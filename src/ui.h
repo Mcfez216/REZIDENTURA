@@ -9,6 +9,8 @@
 #include "gfx.h"
 #include "skin.h"
 #include "sim.h"
+#include "net.h"
+#include <deque>
 #include <array>
 #include <functional>
 #include <set>
@@ -67,7 +69,7 @@ struct App {
     void autosave();
     void doEndDay(bool run);
 
-    enum { T_PLAN, T_NOTES, T_PEOPLE, T_MAP, T_SITES, T_BOARD, T_MAT, T_CENTRE, T_REPORT, T_STATION, T_SURV, T_ACC, T_STATS, T_HOME, T_CAREER, T_MANUAL, N_TAB };
+    enum { T_PLAN, T_NOTES, T_PEOPLE, T_MAP, T_SITES, T_BOARD, T_MAT, T_CENTRE, T_REPORT, T_STATION, T_SURV, T_ACC, T_STATS, T_HOME, T_CAREER, T_MANUAL, T_ONLINE, N_TAB };
     int tab = T_PLAN;
     bool popped[N_TAB] = {};                  // which screens have been lifted off the desk into windows of their own
     void popOut(int t, bool out);
@@ -79,6 +81,8 @@ struct App {
     static std::map<std::string, std::array<float, 4>> rects;
 
     void showMoment(const char* ru, const char* en, unsigned ink);
+    int page = 0;                             // 0 home, 1 a new career, 2 load, 3 service records, 4 play online
+
     // ---- real time: the wall clock drives the world (ui_realtime.cpp)
     int64_t clockOffset = 0;                  // seconds added to the wall clock (the tests move time on with it)
     int64_t nowReal() const;
@@ -90,6 +94,31 @@ struct App {
     int lookType = ST_MEET;                   // what kind of site to look for where you stand
     int selCellX = -1, selCellY = -1;         // the square chosen on the city grid
     std::string lastHere;                     // what came of the last thing you did on the spot
+    // ---- online: a career kept on a world server (ui_online.cpp)
+    struct Online {
+        net::Conn c;
+        int state = 0;                        // 0 off, 1 connecting, 2 connected, 3 greeted, 4 logged in
+        bool reg = false, inWorld = false;    // registering a new name; the game on the desk is the online career
+        std::string host = "localhost", user, pass, status, world, city, motd, title, corp;
+        int port = 7468, faction = 0, theatre = TH_LONDON, saveVer = 0, lastUpDay = -1;
+        int64_t worldStart = 0, lastMsg = 0;
+        double t0 = 0, lastWho = -99, lastMsgs = -99, lastPres = -99, lastUp = 0;
+        bool uploading = false;
+        std::deque<std::function<void(const std::vector<std::string>&)>> waiting;
+        std::vector<std::vector<std::string>> who, msgs, corps;
+        int chan = 0, sel = -1;               // channel shown: 0 all, 1 world, 2 faction, 3 corporation, 4 private
+        std::string input, newCorp, newCorpDesc, post;
+        char hostBuf[96] = "localhost:7468", userBuf[24] = "", passBuf[40] = "";
+    } on;
+    bool online() const { return on.state == 4; }
+    void onlineConnect(bool reg);
+    void onlinePoll();                        // every frame
+    void onlineSend(const std::vector<std::string>& req, std::function<void(const std::vector<std::string>&)> cb = nullptr);
+    void onlineDrop(const std::string& why);
+    void onlineUpload();
+    void onlineEnterWorld(const std::vector<uint8_t>& save, int ver);
+    void tabOnline();
+    void launchOnline();
     void whereYouAre();                       // the panel beside the map in a real-time career     // for the tests: bring a stamp down now
 private:
     int wantTab = -1;
@@ -149,7 +178,6 @@ private:
     void rotateBackups();
 
     // the launcher (ui_launch.cpp)
-    int page = 0;                             // 0 home, 1 a new career, 2 load, 3 service records
     bool peekDone = false, peekOk = false, lastInGame = false;
     std::string peekLine1, peekLine2;
     std::string newName = "Sokolov", newSeed;

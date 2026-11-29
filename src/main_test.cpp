@@ -8,6 +8,8 @@
 #include <chrono>
 #include <cstdio>
 #include <fstream>
+#include <thread>
+#include <chrono>
 #include <map>
 
 static int W = 1600, H = 1000;
@@ -290,6 +292,53 @@ int main(int argc, char** argv) {
         if (onScreen("OK##note")) click("OK##note");
         a.clockOffset = 0;
         s.g.realtime = false; s.g.wantRealtime = false;    // the rest of the script drives the days itself
+    }
+    // ---- online: a world server on a spare port, a new officer signs in, and the shared world is on the desk
+    {
+        std::string server = getenv("REZSERVER") ? getenv("REZSERVER") : "build/rezserver";
+        std::FILE* probe = std::fopen(server.c_str(), "rb");
+        if (!probe) printf("skip  online test: no %s (build it with build_server.sh)\n", server.c_str());
+        else {
+            std::fclose(probe);
+            int port = 19000 + (int)(net::unixNow() % 900);
+            std::string data = outDir + "/server-data";
+            std::string cmd = server + " --port " + std::to_string(port) + " --data " + data + " --name \"Test world\" --motd \"Welcome to London.\" > " + outDir + "/server.log 2>&1 &";
+            if (system(cmd.c_str()) != 0) {}
+            bool wasIn = a.inGame;
+            a.inGame = false;
+            frames(2);
+            a.page = 4;
+            snprintf(a.on.hostBuf, sizeof a.on.hostBuf, "127.0.0.1:%d", port);
+            snprintf(a.on.userBuf, sizeof a.on.userBuf, "Sokolov");
+            snprintf(a.on.passBuf, sizeof a.on.passBuf, "secret");
+            shot("08-online-launcher");
+            for (int k = 0; k < 40 && !a.online(); k++) {
+                if (a.on.state == 0) a.onlineConnect(true);
+                frames(3);
+                std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            }
+            for (int k = 0; k < 40 && !a.on.inWorld; k++) { frames(2); std::this_thread::sleep_for(std::chrono::milliseconds(50)); }
+            check(a.online() && a.on.inWorld && a.inGame && s.g.realtime, "a new officer signs in to the world server and is in the world: " + a.on.status);
+            check(a.on.world == "Test world" && s.g.theatre == TH_LONDON, "on the server's world, in its city");
+            a.onlineSend({"SAY", "world", "Good evening from the rezidentura."});
+            for (int k = 0; k < 30 && a.on.msgs.size() < 2; k++) { a.on.lastMsgs = -99; a.on.lastWho = -99; frames(2); std::this_thread::sleep_for(std::chrono::milliseconds(60)); }
+            bool said = false;
+            for (auto& m : a.on.msgs) if (m.size() > 4 && m[4].find("Good evening from") != std::string::npos) said = true;
+            check(said, "a line on the world channel comes back from the server");
+            check(!a.on.who.empty(), "the officers of the world are listed");
+            check(a.on.saveVer >= 1, fstr("the career is kept on the server (version %d)", a.on.saveVer));
+            click("tab:Online");
+            shot("08-online-tab");
+            click("tab:City map");
+            shot("08-online-map");
+            a.onlineDrop("test over");
+            if (onScreen("OK##note")) click("OK##note");
+            a.on.inWorld = false;
+            std::string kill = "pkill -f 'rezserver --port " + std::to_string(port) + "'";
+            if (system(kill.c_str()) != 0) {}
+            a.inGame = wasIn;
+            a.page = 0;
+        }
     }
     // ---- scenarios: one operation, a few months, a score
     for (int k = 1; k < N_SCENARIO; k++) {

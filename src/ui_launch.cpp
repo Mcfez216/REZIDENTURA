@@ -244,6 +244,7 @@ void App::titleScreen() {
     if (page == 1) launchNew();
     else if (page == 2) launchLoad();
     else if (page == 3) launchRecords();
+    else if (page == 4) launchOnline();
     else launchHome();
     ImGui::PopStyleVar();
     ImGui::EndChild();
@@ -294,6 +295,7 @@ void App::launchHome() {
     for (bool x : got) n += x;
     std::string rec = archive.empty() ? std::string("No career has ended yet") : fstr("%d career%s on file  \xC2\xB7  %d of %d citations", (int)archive.size(), archive.size() == 1 ? "" : "s", n, N_CITATION);
     if (menuRow("New career", "New career", "Choose where to begin, your background and the rules", w, S, true, IC_NEW)) { page = 1; }
+    if (menuRow("Play online", "Play online", "A shared world on a server: other officers, factions and corporations", w, S, true, IC_CABLE)) { page = 4; }
     if (menuRow("Load a saved game", "Load a saved game", "Named saves, quick saves and the monthly backups", w, S, true, IC_LOAD)) { page = 2; loadList.clear(); }
     if (menuRow("Service records", "Service records", rec.c_str(), w, S, true, IC_RECORDS)) { page = 3; readArchive(); }
     if (menuRow("Settings", "Settings", "Display, windows and keys", w, S, true, IC_GEAR)) openSettings = true;
@@ -525,4 +527,54 @@ void App::launchRecords() {
         ImGui::Dummy(ImVec2(1, 6 * S));
     }
     ImGui::EndChild();
+}
+
+// ============================================================================ play online
+void App::launchOnline() {
+    if (backLink(S)) { page = 0; return; }
+    pageTitle("Play online");
+    float w = ImGui::GetContentRegionAvail().x, LW = 150 * S, FW = std::min(w - LW - 10 * S, 320 * S);
+    auto row = [&](const char* label) {
+        ImGui::Dummy(ImVec2(1, 4 * S));
+        ImGui::AlignTextToFramePadding();
+        ImGui::PushFont(F.label);
+        ImGui::TextColored(rgb4(skin::K_BRASS), "%s", label);
+        ImGui::PopFont();
+        ImGui::SameLine(LW);
+    };
+    bool busy = on.state > 0 && on.state < 4;
+    ImGui::BeginDisabled(busy);
+    row("Server");
+    ImGui::SetNextItemWidth(FW);
+    ImGui::InputText("##host", on.hostBuf, sizeof on.hostBuf);
+    uiRec("online:host");
+    row("Name");
+    ImGui::SetNextItemWidth(FW);
+    ImGui::InputText("##user", on.userBuf, sizeof on.userBuf);
+    uiRec("online:user");
+    row("Password");
+    ImGui::SetNextItemWidth(FW);
+    ImGui::InputText("##pass", on.passBuf, sizeof on.passBuf, ImGuiInputTextFlags_Password);
+    uiRec("online:pass");
+    row("New officers");
+    ImGui::RadioButton("KGB rezidentura", &on.faction, 0); uiRec("KGB rezidentura");
+    ImGui::SameLine();
+    ImGui::RadioButton("GRU", &on.faction, 1); uiRec("GRU");
+    ImGui::SetCursorPosX(LW);
+    hint("Your side, if you are new to this server. The first officer of each side heads it, and gives the posts. The security service and the friends open later.");
+    ImGui::Dummy(ImVec2(1, 8 * S));
+    ImGui::SetCursorPosX(LW);
+    if (uiPrimary("Sign in", ImVec2(140 * S, 34 * S))) onlineConnect(false);
+    ImGui::SameLine();
+    if (uiBtn("New officer", ImVec2(140 * S, 34 * S))) onlineConnect(true);
+    ImGui::EndDisabled();
+    ImGui::Dummy(ImVec2(1, 6 * S));
+    ImGui::SetCursorPosX(LW);
+    ImGui::BeginGroup();
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + w - LW - 20 * S);
+    hint(on.status.empty() ? "In a shared world your career is kept on the server and runs on the real clock - one real day is a game week - whether you are signed in or not. "
+                             "Everybody in the city lives in the same week; you see your own side on the city grid, and others when they are close."
+                           : on.status);
+    ImGui::PopTextWrapPos();
+    ImGui::EndGroup();
 }

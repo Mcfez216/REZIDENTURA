@@ -923,6 +923,25 @@ void App::drawMap(ImVec2 a, ImVec2 b) {
             int arr = (int)(g.goEnd % 1440);
             pencil(dl, to + ImVec2(8 * S, -18 * S), fstr("%02d:%02d", arr / 60, arr % 60), rgb(C_PENCIL_RED), -4, F.hand);
         }
+        // the other players of a shared world: your own side always; anybody else only on your square or the next one
+        if (online()) {
+            for (auto& p : on.who) {
+                if (p.size() < 13 || p[0] == on.user || atoi(p[5].c_str()) != g.theatre) continue;
+                int px = atoi(p[7].c_str()), py = atoi(p[8].c_str());
+                if (px < 0 || py < 0) continue;
+                int fac = atoi(p[1].c_str());
+                bool friendSide = fac == on.faction, near = std::abs(px - g.posX) <= 1 && std::abs(py - g.posY) <= 1, colleague = !on.corp.empty() && p[3] == on.corp;
+                if (!friendSide && !near && !colleague) continue;
+                ImVec2 op = P((px + 0.5f) / Sim::GRID_W, (py + 0.5f) / Sim::GRID_H) + ImVec2(5 * S, 5 * S);
+                ImU32 col = fac == 0 ? rgb(0x8C1E1E) : fac == 1 ? rgb(0x2F6B3A) : fac == 2 ? rgb(0x2D4C8A) : rgb(0x6B4A8C);
+                bool live = p[4] == "1";
+                dl->AddCircleFilled(op + ImVec2(1, 1.5f), 6 * S, rgb(0, 0.3f));
+                dl->AddCircleFilled(op, 6 * S, live ? col : rgb(0x9A8F7A));
+                dl->AddCircle(op, 6 * S, rgb(0xF4EEDA), 0, 1.5f * S);
+                std::string label = friendSide || colleague ? p[0] : std::string("?");
+                dl->AddText(F.uiSmall, F.uiSmall->FontSize, op + ImVec2(8 * S, -7 * S), live ? col : rgb(0x7A705E), label.c_str());
+            }
+        }
         // you: a red disc with a white edge, pulsing gently while you move
         float pulse = g.goX >= 0 ? 1.f + 0.15f * std::sin((float)ImGui::GetTime() * 5) : 1.f;
         dl->AddCircleFilled(mp + ImVec2(1, 2), 8 * S * pulse, rgb(0, 0.35f));

@@ -13,8 +13,8 @@ using namespace gfx;
 
 extern const char* const TAB_RU[App::N_TAB];
 extern const char* const TAB_EN[App::N_TAB];
-const char* const TAB_RU[App::N_TAB] = {"ПЛАН РАБОТЫ", "ПАМЯТКА", "АГЕНТУРА", "КАРТА ГОРОДА", "МЕСТА И МАРШРУТЫ", "СХЕМА СВЯЗЕЙ", "МАТЕРИАЛЫ", "ЦЕНТР", "СВОДКА", "РЕЗИДЕНТУРА", "НАРУЖКА", "КАССА", "ОТЧЁТНОСТЬ", "ЛИЧНАЯ ЖИЗНЬ", "ЛИЧНОЕ ДЕЛО", "ИНСТРУКЦИЯ"};
-const char* const TAB_EN[App::N_TAB] = {"Planner", "Checklist", "Contacts", "City map", "Sites", "Case board", "Material", "Centre", "Daily report", "Station", "Surveillance", "Accounts", "Results", "Private life", "Career", "Handbook"};
+const char* const TAB_RU[App::N_TAB] = {"ПЛАН РАБОТЫ", "ПАМЯТКА", "АГЕНТУРА", "КАРТА ГОРОДА", "МЕСТА И МАРШРУТЫ", "СХЕМА СВЯЗЕЙ", "МАТЕРИАЛЫ", "ЦЕНТР", "СВОДКА", "РЕЗИДЕНТУРА", "НАРУЖКА", "КАССА", "ОТЧЁТНОСТЬ", "ЛИЧНАЯ ЖИЗНЬ", "ЛИЧНОЕ ДЕЛО", "ИНСТРУКЦИЯ", "СВЯЗЬ"};
+const char* const TAB_EN[App::N_TAB] = {"Planner", "Checklist", "Contacts", "City map", "Sites", "Case board", "Material", "Centre", "Daily report", "Station", "Surveillance", "Accounts", "Results", "Private life", "Career", "Handbook", "Online"};
 
 bool App::recordRects = false;
 std::map<std::string, std::array<float, 4>> App::rects;
@@ -358,7 +358,7 @@ bool App::loadFrom(const std::string& path) {
     forgetTextures("p");
     return true;
 }
-void App::autosave() { saveTo(saveDir + "/autosave.rez"); }
+void App::autosave() { saveTo(saveDir + (on.inWorld ? "/online-" + on.user + ".rez" : std::string("/autosave.rez"))); }
 void App::resetSelection() {
     selPerson = selSite = selRoll = selReq = selCable = selOfficer = selLog = selDistrict = -1;
     reportDay = -1; selRow = 0; selCol = 1;
@@ -366,6 +366,7 @@ void App::resetSelection() {
 
 // ============================================================================ the frame
 void App::frame() {
+    onlinePoll();
     realtimeTick();
     const ImGuiViewport* vp = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(vp->WorkPos);
@@ -556,6 +557,7 @@ void App::drawTab(int t) {
         case T_STATS: tabReturns(); break;
         case T_HOME: tabPrivate(); break;
         case T_CAREER: tabCareer(); break;
+        case T_ONLINE: tabOnline(); break;
         default: tabManual(); break;
     }
 }
@@ -785,8 +787,8 @@ void App::nav(ImVec2 a, ImVec2 b) {
     dl->AddRectFilledMultiColor(a, b, rgb(0x1E1914), rgb(0x1E1914), rgb(0x151210), rgb(0x151210));
     dl->AddLine(ImVec2(b.x - 2, a.y), ImVec2(b.x - 2, b.y), rgb(K_BRASS_LO), 1);
     dl->AddLine(ImVec2(b.x - 1, a.y), ImVec2(b.x - 1, b.y), rgb(0, 0.7f), 1);
-    static const int ICON[N_TAB] = {IC_PLAN, IC_CHECK, IC_PEOPLE, IC_MAP, IC_SITES, IC_BOARD, IC_MAT, IC_CENTRE, IC_REPORT, IC_STATION, IC_SURV, IC_ACC, IC_RESULTS, IC_HOME, IC_CAREER, IC_BOOK};
-    static const char* const GROUP[N_TAB] = {"Today", nullptr, "Operations", nullptr, nullptr, nullptr, nullptr, "Communications", nullptr, "Station", nullptr, nullptr, nullptr, "Personal", nullptr, nullptr};
+    static const int ICON[N_TAB] = {IC_PLAN, IC_CHECK, IC_PEOPLE, IC_MAP, IC_SITES, IC_BOARD, IC_MAT, IC_CENTRE, IC_REPORT, IC_STATION, IC_SURV, IC_ACC, IC_RESULTS, IC_HOME, IC_CAREER, IC_BOOK, IC_CABLE};
+    static const char* const GROUP[N_TAB] = {"Today", nullptr, "Operations", nullptr, nullptr, nullptr, nullptr, "Communications", nullptr, "Station", nullptr, nullptr, nullptr, "Personal", nullptr, nullptr, "World"};
     float cardH = sim.training() ? 160 * S : 0;
     float avail = b.y - a.y - cardH - 16 * S;
     float th = std::floor(std::min(34 * S, avail / (N_TAB + 5 * 0.9f))), gh = std::floor(th * 0.9f), y = a.y + 6 * S;

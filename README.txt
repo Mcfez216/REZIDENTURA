@@ -98,6 +98,10 @@ REFINEMENTS SINCE 1.6
   - THE CITY GRID: in real time you are on the city plan. Click a square, go there on foot,
     by the Embassy car or by taxi - the journey takes real minutes - and look about you, sit in
     a cafe, search for a site or case one of yours where you stand.
+  - PLAY ONLINE: a shared world on a server you host (rezserver, for Windows or Ubuntu - see
+    docs/SERVER.md). Careers are kept on the server and played on the clock while you are away;
+    one calendar for the city; factions (KGB, GRU) with heads who give posts; corporations;
+    world, faction, corporation and private channels; other officers on the city grid.
   - SCENARIOS: one posting, one operation, a few months and a score - an hour or two of play.
     Choose "Play: Scenario" on the New career page. Four to begin with: a recruitment in London,
     a traitor in Vienna, a rescue in Washington, a flash task in Berlin.

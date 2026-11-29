@@ -1,0 +1,283 @@
+// net.cpp - see net.h.
+#include "net.h"
+#include <chrono>
+#include <cstring>
+#include <random>
+#ifdef _WIN32
+#ifndef FD_SETSIZE
+#define FD_SETSIZE 1024
+#endif
+#include <winsock2.h>
+#include <ws2tcpip.h>
+typedef int socklen_t;
+#else
+#include <arpa/inet.h>
+#include <fcntl.h>
+#include <netdb.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <sys/select.h>
+#include <sys/socket.h>
+#include <unistd.h>
+#include <cerrno>
+#include <csignal>
+#endif
+
+namespace net {
+
+std::string escape(const std::string& s) {
+    std::string o;
+    o.reserve(s.size());
+    for (char c : s) {
+        if (c == '\\') o += "\\\\"; else if (c == '\t') o += "\\t"; else if (c == '\n') o += "\\n"; else if (c == '\r') o += "\\r"; else o += c;
+    }
+    return o;
+}
+std::string unescape(const std::string& s) {
+    std::string o;
+    o.reserve(s.size());
+    for (size_t i = 0; i < s.size(); i++) {
+        if (s[i] != '\\' || i + 1 >= s.size()) { o += s[i]; continue; }
+        char c = s[++i];
+        o += c == 't' ? '\t' : c == 'n' ? '\n' : c == 'r' ? '\r' : c;
+    }
+    return o;
+}
+std::string join(const std::vector<std::string>& f) {
+    std::string o;
+    for (size_t i = 0; i < f.size(); i++) { if (i) o += '\t'; o += escape(f[i]); }
+    return o;
+}
+std::vector<std::string> split(const std::string& line) {
+    std::vector<std::string> v;
+    size_t a = 0;
+    for (;;) {
+        size_t b = line.find('\t', a);
+        v.push_back(unescape(line.substr(a, b == std::string::npos ? std::string::npos : b - a)));
+        if (b == std::string::npos) break;
+        a = b + 1;
+    }
+    return v;
+}
+std::vector<std::string> splitSub(const std::string& s, char sep) {
+    std::vector<std::string> v;
+    if (s.empty()) return v;
+    size_t a = 0;
+    for (;;) {
+        size_t b = s.find(sep, a);
+        v.push_back(s.substr(a, b == std::string::npos ? std::string::npos : b - a));
+        if (b == std::string::npos) break;
+        a = b + 1;
+    }
+    return v;
+}
+std::string joinSub(const std::vector<std::string>& v, char sep) {
+    std::string o;
+    for (size_t i = 0; i < v.size(); i++) { if (i) o += sep; o += v[i]; }
+    return o;
+}
+
+static const char* B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+std::string base64(const std::vector<uint8_t>& d) {
+    std::string o;
+    o.reserve((d.size() + 2) / 3 * 4);
+    for (size_t i = 0; i < d.size(); i += 3) {
+        uint32_t v = (uint32_t)d[i] << 16 | (i + 1 < d.size() ? (uint32_t)d[i + 1] << 8 : 0) | (i + 2 < d.size() ? d[i + 2] : 0);
+        o += B64[(v >> 18) & 63]; o += B64[(v >> 12) & 63];
+        o += i + 1 < d.size() ? B64[(v >> 6) & 63] : '=';
+        o += i + 2 < d.size() ? B64[v & 63] : '=';
+    }
+    return o;
+}
+std::vector<uint8_t> unbase64(const std::string& s) {
+    int T[256];
+    for (int& x : T) x = -1;
+    for (int i = 0; i < 64; i++) T[(unsigned char)B64[i]] = i;
+    std::vector<uint8_t> o;
+    o.reserve(s.size() * 3 / 4);
+    uint32_t v = 0; int bits = 0;
+    for (unsigned char c : s) {
+        if (T[c] < 0) continue;
+        v = (v << 6) | (uint32_t)T[c]; bits += 6;
+        if (bits >= 8) { bits -= 8; o.push_back((uint8_t)((v >> bits) & 0xFF)); }
+    }
+    return o;
+}
+
+// SHA-256 (FIPS 180-4), small and dependency-free
+std::string sha256hex(const std::string& data) {
+    static const uint32_t K[64] = {
+        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe,
+        0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
+        0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
+        0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2};
+    uint32_t h[8] = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
+    std::vector<uint8_t> m(data.begin(), data.end());
+    uint64_t bitlen = (uint64_t)m.size() * 8;
+    m.push_back(0x80);
+    while (m.size() % 64 != 56) m.push_back(0);
+    for (int i = 7; i >= 0; i--) m.push_back((uint8_t)(bitlen >> (i * 8)));
+    auto rotr = [](uint32_t x, int n) { return (x >> n) | (x << (32 - n)); };
+    for (size_t off = 0; off < m.size(); off += 64) {
+        uint32_t w[64];
+        for (int i = 0; i < 16; i++) w[i] = (uint32_t)m[off + i * 4] << 24 | (uint32_t)m[off + i * 4 + 1] << 16 | (uint32_t)m[off + i * 4 + 2] << 8 | m[off + i * 4 + 3];
+        for (int i = 16; i < 64; i++) {
+            uint32_t s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >> 3), s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >> 10);
+            w[i] = w[i - 16] + s0 + w[i - 7] + s1;
+        }
+        uint32_t a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], hh = h[7];
+        for (int i = 0; i < 64; i++) {
+            uint32_t S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25), ch = (e & f) ^ (~e & g), t1 = hh + S1 + ch + K[i] + w[i];
+            uint32_t S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22), mj = (a & b) ^ (a & c) ^ (b & c), t2 = S0 + mj;
+            hh = g; g = f; f = e; e = d + t1; d = c; c = b; b = a; a = t1 + t2;
+        }
+        h[0] += a; h[1] += b; h[2] += c; h[3] += d; h[4] += e; h[5] += f; h[6] += g; h[7] += hh;
+    }
+    static const char* X = "0123456789abcdef";
+    std::string o;
+    for (uint32_t v : h) for (int i = 28; i >= 0; i -= 4) o += X[(v >> i) & 15];
+    return o;
+}
+std::string randomHex(int bytes) {
+    std::random_device rd;
+    std::mt19937_64 g(((uint64_t)rd() << 32) ^ rd() ^ (uint64_t)std::chrono::steady_clock::now().time_since_epoch().count());
+    static const char* X = "0123456789abcdef";
+    std::string o;
+    for (int i = 0; i < bytes * 2; i++) o += X[g() & 15];
+    return o;
+}
+int64_t unixNow() { return (int64_t)std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count(); }
+bool validName(const std::string& n) {
+    if (n.size() < 3 || n.size() > 16) return false;
+    for (char c : n) if (!(isalnum((unsigned char)c) || c == '_' || c == '-')) return false;
+    return true;
+}
+
+// ---- sockets
+bool startup() {
+#ifdef _WIN32
+    static bool done = false;
+    if (done) return true;
+    WSADATA w;
+    done = WSAStartup(MAKEWORD(2, 2), &w) == 0;
+    return done;
+#else
+    signal(SIGPIPE, SIG_IGN);
+    return true;
+#endif
+}
+static int lastErr() {
+#ifdef _WIN32
+    return WSAGetLastError();
+#else
+    return errno;
+#endif
+}
+static bool wouldBlock(int e) {
+#ifdef _WIN32
+    return e == WSAEWOULDBLOCK || e == WSAEINPROGRESS || e == WSAEALREADY;
+#else
+    return e == EWOULDBLOCK || e == EAGAIN || e == EINPROGRESS || e == EINTR;
+#endif
+}
+void closeSock(Sock s) {
+    if (s == BAD) return;
+#ifdef _WIN32
+    closesocket((SOCKET)s);
+#else
+    close((int)s);
+#endif
+}
+void setNonBlocking(Sock s) {
+#ifdef _WIN32
+    u_long one = 1;
+    ioctlsocket((SOCKET)s, FIONBIO, &one);
+#else
+    fcntl((int)s, F_SETFL, fcntl((int)s, F_GETFL, 0) | O_NONBLOCK);
+#endif
+    int one2 = 1;
+    setsockopt((decltype(socket(0, 0, 0)))s, IPPROTO_TCP, TCP_NODELAY, (const char*)&one2, sizeof one2);
+}
+Sock listenOn(int port, std::string& err) {
+    startup();
+    auto s = socket(AF_INET, SOCK_STREAM, 0);
+    if ((Sock)s == BAD || (intptr_t)s < 0) { err = "socket() failed"; return BAD; }
+    int one = 1;
+    setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (const char*)&one, sizeof one);
+    sockaddr_in a;
+    std::memset(&a, 0, sizeof a);
+    a.sin_family = AF_INET; a.sin_port = htons((uint16_t)port); a.sin_addr.s_addr = htonl(INADDR_ANY);
+    if (bind(s, (sockaddr*)&a, sizeof a) != 0) { err = "cannot bind port " + std::to_string(port) + " (already in use?)"; closeSock((Sock)s); return BAD; }
+    if (listen(s, 64) != 0) { err = "listen() failed"; closeSock((Sock)s); return BAD; }
+    setNonBlocking((Sock)s);
+    return (Sock)s;
+}
+Sock acceptFrom(Sock l, std::string& peer) {
+    sockaddr_in a;
+    socklen_t n = sizeof a;
+    auto s = accept((decltype(socket(0, 0, 0)))l, (sockaddr*)&a, &n);
+    if ((intptr_t)s < 0 || (Sock)s == BAD) return BAD;
+    char buf[64] = "?";
+    inet_ntop(AF_INET, &a.sin_addr, buf, sizeof buf);
+    peer = buf;
+    setNonBlocking((Sock)s);
+    return (Sock)s;
+}
+Sock connectTo(const std::string& host, int port, std::string& err) {
+    startup();
+    addrinfo hints, *res = nullptr;
+    std::memset(&hints, 0, sizeof hints);
+    hints.ai_family = AF_INET; hints.ai_socktype = SOCK_STREAM;
+    if (getaddrinfo(host.c_str(), std::to_string(port).c_str(), &hints, &res) != 0 || !res) { err = "cannot find the server " + host; return BAD; }
+    auto s = socket(res->ai_family, res->ai_socktype, res->ai_protocol);
+    if ((intptr_t)s < 0) { freeaddrinfo(res); err = "socket() failed"; return BAD; }
+    setNonBlocking((Sock)s);
+    int r = connect(s, res->ai_addr, (int)res->ai_addrlen);
+    freeaddrinfo(res);
+    if (r != 0 && !wouldBlock(lastErr())) { closeSock((Sock)s); err = "cannot connect to " + host; return BAD; }
+    return (Sock)s;
+}
+std::vector<Sock> wait(const std::vector<Sock>& r, const std::vector<Sock>& w, int ms, std::vector<Sock>* writable) {
+    fd_set rs, ws;
+    FD_ZERO(&rs); FD_ZERO(&ws);
+    intptr_t mx = 0;
+    for (Sock s : r) if (s != BAD) { FD_SET((decltype(socket(0, 0, 0)))s, &rs); mx = std::max(mx, s); }
+    for (Sock s : w) if (s != BAD) { FD_SET((decltype(socket(0, 0, 0)))s, &ws); mx = std::max(mx, s); }
+    timeval tv;
+    tv.tv_sec = ms / 1000; tv.tv_usec = (ms % 1000) * 1000;
+    std::vector<Sock> out;
+    if (select((int)mx + 1, &rs, &ws, nullptr, &tv) <= 0) return out;
+    for (Sock s : r) if (s != BAD && FD_ISSET((decltype(socket(0, 0, 0)))s, &rs)) out.push_back(s);
+    if (writable) for (Sock s : w) if (s != BAD && FD_ISSET((decltype(socket(0, 0, 0)))s, &ws)) writable->push_back(s);
+    return out;
+}
+
+bool Conn::pump() {
+    if (dead || s == BAD) return false;
+    char buf[65536];
+    for (int k = 0; k < 64; k++) {
+        int n = (int)recv((decltype(socket(0, 0, 0)))s, buf, sizeof buf, 0);
+        if (n > 0) { in.append(buf, (size_t)n); if (in.size() > (64u << 20)) { dead = true; return false; } continue; }
+        if (n == 0) { dead = true; return false; }
+        if (!wouldBlock(lastErr())) { dead = true; return false; }
+        break;
+    }
+    while (!out.empty()) {
+        int n = (int)::send((decltype(socket(0, 0, 0)))s, out.data(), (int)std::min<size_t>(out.size(), 1 << 20), 0);
+        if (n > 0) { out.erase(0, (size_t)n); continue; }
+        if (n < 0 && !wouldBlock(lastErr())) { dead = true; return false; }
+        break;
+    }
+    return true;
+}
+bool Conn::line(std::string& l) {
+    size_t p = in.find('\n');
+    if (p == std::string::npos) return false;
+    l = in.substr(0, p);
+    if (!l.empty() && l.back() == '\r') l.pop_back();
+    in.erase(0, p + 1);
+    return true;
+}
+
+}  // namespace net

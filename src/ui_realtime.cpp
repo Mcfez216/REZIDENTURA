@@ -24,23 +24,9 @@ void App::realtimeTick() {
     sim.updatePosition(nm);
     int target = (int)(nm / 1440);
     if (sim.g.day >= target) return;
-    int day0 = sim.g.day, autos = 0, steps = 0;
+    int day0 = sim.g.day, autos = 0;
     size_t cables0 = sim.g.cables.size();
-    while (sim.g.phase == PH_PLAY && sim.g.day < target && steps < 40) {
-        bool away = target > sim.g.day + 1;            // more than a day behind: you were not here
-        if (!sim.g.decisions.empty()) {
-            if (!away) break;                          // you are here: it waits for you (the clock runs on)
-            Decision d = sim.g.decisions[0];
-            sim.decide(d.id, sim.defaultOption(d));    // nobody was there: the sensible thing was done
-            autos++;
-            continue;
-        }
-        sim.askInStreet = cfg.streetChoices && !away;
-        sim.askScenes = cfg.scenes && !away;
-        sim.attention = false;
-        sim.endDay();
-        steps++;
-    }
+    sim.catchUp(nowReal(), true, cfg.streetChoices, cfg.scenes, autos);
     if (sim.g.phase == PH_PLAY || sim.g.phase == PH_INTERLUDE) autosave();
     if (sim.g.day == day0) return;
     reportDay = sim.g.day - 1;

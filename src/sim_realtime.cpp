@@ -190,3 +190,26 @@ std::string Sim::actHere(int kind, int arg, int64_t nowMin) {
     for (size_t i = before; i < day.size(); i++) out += (out.empty() ? "" : "\n") + day[i];
     return out;
 }
+
+int Sim::catchUp(int64_t unixNow, bool present, bool street, bool scenes, int& autos, int maxDays) {
+    autos = 0;
+    if (!g.realtime || g.phase != PH_PLAY || training()) return 0;
+    int64_t nm = gameMinuteAt(unixNow);
+    updatePosition(nm);
+    int target = (int)(nm / 1440), day0 = g.day, guard = 0;
+    while (g.phase == PH_PLAY && g.day < target && g.day - day0 < maxDays && guard++ < maxDays * 4) {
+        bool away = !present || target > g.day + 1;       // more than a day behind: nobody was there
+        if (!g.decisions.empty()) {
+            if (!away) break;                              // you are here: it waits for you
+            Decision d = g.decisions[0];
+            decide(d.id, defaultOption(d));
+            autos++;
+            continue;
+        }
+        askInStreet = street && !away;
+        askScenes = scenes && !away;
+        attention = false;
+        endDay();
+    }
+    return g.day - day0;
+}

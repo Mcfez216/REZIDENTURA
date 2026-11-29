@@ -57,7 +57,13 @@ public:
     void updatePosition(int64_t nowMin);
     std::string moveTo(int x, int y, int mode, int64_t nowMin);
     Pt positionAt(int64_t nowMin) const;
-    std::string actHere(int kind, int arg, int64_t nowMin);   // 0 look about, 1 search for a site (arg: type), 2 case a site (arg: id), 3 a cafe
+    std::string actHere(int kind, int arg, int64_t nowMin);
+    /**
+     * Brings a real-time career up to the given moment: every game day the clock has finished is ended. When the
+     * player is away (present == false), a decision that stops the day is taken as a sensible officer would take it.
+     * Returns the number of days ended; autos counts the decisions taken for him. Used by the screens and the server.
+     */
+    int catchUp(int64_t unixNow, bool present, bool street, bool scenes, int& autos, int maxDays = 400);   // 0 look about, 1 search for a site (arg: type), 2 case a site (arg: id), 3 a cafe
     // ---- operations (sim_ops.cpp)
     Operation* activeOp();
     std::vector<std::pair<std::string, bool>> opStages(const Operation& o);   // each stage, and whether it is done

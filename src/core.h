@@ -286,7 +286,8 @@ struct Person {
     int referrals = 0;                       // colleagues he has put your way
     // --- verification by Centre: 0 none, 1 asked, 2 control questions put to him, 3 done
     int verify = 0, verifyLeft = 0;
-    int giftYear = -1;                       // the year whose birthday has been marked (or missed) - version 13
+    int giftYear = -1;
+    std::string worldKey;                    // a target the whole world's officers know of (version 19)                       // the year whose birthday has been marked (or missed) - version 13
     std::string verifyResult;
     // --- his own life
     int sickUntil = -1;                      // off work, photographing nothing
@@ -324,6 +325,7 @@ struct Person {
         if (a.ver >= 10) a & fed & play & playMeets & confid & lastConfid & escape & escapeDay;
         if (a.ver >= 11) a & note;
         if (a.ver >= 13) a & giftYear;
+        if (a.ver >= 19) a & worldKey;
     }
 };
 
@@ -477,7 +479,7 @@ struct Decision {
     template <class A> void io(A& a) { a & id & kind & ref & day & title & text & opts; }
 };
 enum { DK_APPROACH = 1, DK_RYAN, DK_ORPHANS, DK_POSTED, DK_GAME, DK_GAME_OFFER, DK_EVENT, DK_PLAN, DK_LEAVE, DK_WIFE, DK_WALKIN, DK_SUMMONS, DK_STREET,
-       DK_OP_OFFER, DK_OP_NAME, DK_SCENE };
+       DK_OP_OFFER, DK_OP_NAME, DK_SCENE, DK_PLAYER_PITCH };
 
 /** An operation: a piece of work with a name, a goal, a deadline, stages you can see, and a reckoning at the end (sim_ops.cpp). */
 enum { OP_RECRUIT = 1, OP_LEAK, OP_RESCUE, OP_FLASH };
@@ -535,7 +537,7 @@ struct PostRec {
 };
 
 struct GameState {
-    uint32_t version = 18;
+    uint32_t version = 19;
     std::string notes;                       // the player's notebook
     int background = 0;                      // where the officer came from (BACKGROUND_LABEL)
     int startTheatre = 0;                    // where the career was begun
@@ -617,7 +619,15 @@ struct GameState {
     int posX = -1, posY = -1, goX = -1, goY = -1, goMode = 0;
     int64_t goStart = 0, goEnd = 0;          // game minutes
     int64_t busyUntilMin = 0;
-    std::string busyWhat;        // how you chose to handle today's meetings (the day is replayed with it)
+    std::string busyWhat;
+    // ---- the shared world (version 19): what other players did to you, and what their teams saw of you
+    std::map<int, std::string> extCover;     // game day -> "mask|quality|owner": a player's surveillance team on you
+    int64_t extSeq = 0;                      // the last event from the server applied to this career
+    std::vector<std::string> ciSeen;         // what a team saw, for the server to pass on
+    int ciSeq = 0;
+    std::vector<std::string> extAnswers;     // your answers to other players, for the server: "id<US>answer"
+    bool turned = false;                     // you work for the other side as well
+    std::string turnedBy;
     int deputyDay = -1;                      // the last day he planned      // what you decided in the street today, block by block (the day is replayed with it)
     float distMod[8] = {1, 1, 1, 1, 1, 1, 1, 1};   // HIDDEN - how hard the watchers are working each district, as the months go by
     int lastCarDay = -99;
@@ -693,7 +703,7 @@ struct GameState {
     template <class A> void io(A& a) {
         a & version;
         a.ver = version;
-        if (!a.writing) version = 18;
+        if (!a.writing) version = 19;
         a & difficulty & nextTheatre & wallDown & bugs & totExfil & tut & tutTries & tutMarks & tutMax & tutA & tutB
           & tutMeet & tutDrop & tutSignal & tutRoll & tutText & tutLog & courseReport & pool & watchers & replateDay & months & krEst
           & wx & wxNext & temp & tempNext & sunset & sunrise & forecast & game & gameNext & gameRounds & gameFound & gameDoubt & gameSuspect & gameName & gameLog
@@ -719,5 +729,6 @@ struct GameState {
         if (a.ver >= 16) a & ops & lastOpDay & opsWon & opsLost & sceneForce;
         if (a.ver >= 17) a & scenario & scenarioEnd;
         if (a.ver >= 18) a & realtime & wantRealtime & rtStart & rtMin0 & posX & posY & goX & goY & goMode & goStart & goEnd & busyUntilMin & busyWhat;
+        if (a.ver >= 19) a & extCover & extSeq & ciSeen & ciSeq & extAnswers & turned & turnedBy;
     }
 };

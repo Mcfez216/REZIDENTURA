@@ -605,6 +605,9 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     bool cov = A->covered[b];
     int q = A->teamQ[b];
     if (!cov && g.hot[district] && pct(25)) { cov = true; q = 55; }
+    int eq = 0;
+    bool ciTeam = me() && extCovered(b, &eq);       // a player's team is on you
+    if (ciTeam) { cov = true; q = std::max(q, eq); }
     bool home = eastSide(district);
     if (home) cov = false;
     bool longSdr = me() ? (b > 0 && sdrDone[b - 1]) : (O->a.tradecraft > 30);
@@ -704,6 +707,11 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     } else if (signs > 0) a.txt += me() ? " You pressed on." : " He pressed on.";
     a.observed = cov && !a.abort;
     a.signs = signs;
+    if (ciTeam && !home) {                          // what the other player's team saw, and whom
+        Person* tp = person(o.person);
+        bool ident = tp && !a.abort && (o.type == O_MEET_CLAN ? pct(45) : pct(20));
+        ciObserve(b, district, a.abort ? -o.type - 1 : o.type, a.abort ? nullptr : st, a.abort ? nullptr : tp, signs > 0, ident);
+    }
     if (me() && !home) a.txt += noteVehicle(b, district, signs, cov);
     if (tr == 1 && a.observed && st) {        // the car with diplomatic plates was seen parked by the place
         st->exposure += 6;
@@ -935,6 +943,7 @@ void Sim::meetOvert(const Order& o, int b) {
     money(-cost, std::string(what) + " with " + p.name);
     say(std::string("  ") + what + " with " + p.name + fstr(" (%d %s).", cost, T().currency));
     socialGain(p, 1.0f);
+    if (me()) ciObserve(b, p.district, O_MEET_OVERT, nullptr, &p, false, true);     // a lunch in the open: a watching team sees whom
     birthdayMeeting(o, p);
     confidTalk(p);
     if (b == 2 && me() && p.kompState == 2) { stageCompromise(p); if (!p.live() || g.phase != PH_PLAY) return; }

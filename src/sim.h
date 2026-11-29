@@ -42,6 +42,11 @@ extern const int N_SCENARIO;
 
 class Sim {
 public:
+    // ---- the shared world (sim_world2.cpp)
+    /** Applies one event from the server (another player's act). Events at or below g.extSeq are ignored. Returns what to tell the player, if anything. */
+    std::string applyExternal(int64_t seq, const std::vector<std::string>& ev);
+    bool extCovered(int b, int* quality = nullptr, std::string* owner = nullptr) const;
+    void ciObserve(int b, int district, int act, const Site* s, const Person* p, bool spotted, bool identified);
     // ---- real time and the city grid (sim_realtime.cpp). The wall-clock time is always passed in.
     static const int RT_SPEED = 7;                          // game seconds per real second: one real day is a game week
     static const int GRID_W = 32, GRID_H = 22;              // the city grid

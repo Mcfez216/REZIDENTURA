@@ -58,7 +58,9 @@ int main(int argc, char** argv) {
     check(a.call({"REGISTER", "Sokolov", "other", "0"})[0] == "ERR", "a name can be registered only once");
     check(b.open(port), "a second player connects");
     check(b.call({"REGISTER", "Volkov", "secret2", "1"})[0] == "OK", "a GRU officer registers");
-    check(b.call({"REGISTER", "Sharp", "secret3", "2"})[0] == "ERR", "the security service is not open yet");
+    Cli c;
+    check(c.open(port) && c.call({"REGISTER", "Sharp", "secret3", "2"})[0] == "OK", "a security service officer registers");
+    check(c.call({"REGISTER", "Fischer", "secret4", "3"})[0] == "ERR", "the friends are not open yet");
     // a career, on the world's calendar, kept on the server
     Sim s;
     Sim::CareerOpts o; o.start = TH_LONDON;
@@ -118,6 +120,130 @@ int main(int argc, char** argv) {
         if (k % 8 == 7 && c.open(port)) { c.call({"LOGIN", "Sokolov", "secret1"}); auto gg = c.call({"GETSAVE"}); if (gg.size() > 3) ver = atoi(gg[2].c_str()); if (ver > 2) { Sim t; t.load(net::unbase64(gg[3])); check(t.g.day >= day0 + 20, "while he was away the server played his career on (" + std::to_string(t.g.day - day0) + " days)"); } c.close(); }
     }
     check(ver > 2, "the server's version of the career moved on");
+    // ---- phase 3: the security service, double agents, contested targets
+    // Sokolov is back, playing his career in his game; a colleague of his joins the rezidentura
+    Cli a2;
+    check(a2.open(port) && a2.call({"LOGIN", "Sokolov", "secret1"})[0] == "OK", "Sokolov signs in again");
+    auto gg = a2.call({"GETSAVE"});
+    Sim me;
+    check(gg.size() > 3 && me.load(net::unbase64(gg[3])), "and takes up the server's copy of his career");
+    int ver2 = atoi(gg[2].c_str());
+    {   // (the test sent his calendar ahead to make the server play on for him; a fresh career puts him back on the world's)
+        Sim fresh;
+        Sim::CareerOpts fo; fo.start = TH_LONDON;
+        fresh.newCareer(8, "Sokolov", fo);
+        fresh.g.wantRealtime = true;
+        fresh.startRealtime(net::unixNow());
+        fresh.g.rtStart = worldStart; fresh.g.rtMin0 = (int64_t)fresh.g.postStart * 1440 + 8 * 60;
+        int au = 0;
+        fresh.catchUp(net::unixNow(), true, false, false, au);
+        fresh.g.extSeq = me.g.extSeq;
+        me = fresh;
+    }
+    int64_t seenSeq = me.g.extSeq;
+    auto applyEvents = [&](Cli& cl, Sim& sm) {
+        auto ev = cl.call({"EVENTS", std::to_string(sm.g.extSeq)});
+        int n = 0;
+        for (size_t i = 2; i < ev.size(); i++) {
+            auto f = net::splitSub(ev[i]);
+            if (f.empty()) continue;
+            int64_t seq = atoll(f[0].c_str());
+            sm.applyExternal(seq, std::vector<std::string>(f.begin() + 1, f.end()));
+            n++;
+        }
+        return n;
+    };
+    auto upload = [&](Cli& cl, Sim& sm, int& v) { auto r = cl.call({"PUTSAVE", std::to_string(v), net::base64(sm.save())}); if (r.size() > 2 && r[0] == "OK") v = atoi(r[2].c_str()); return r.size() > 2 && r[0] == "OK"; };
+    check(upload(a2, me, ver2), "his career goes up again");
+    // the world's targets reach him
+    for (int k = 0; k < 40; k++) { std::this_thread::sleep_for(std::chrono::milliseconds(300)); if (applyEvents(a2, me) > 0) break; }
+    int targetsIn = 0;
+    for (auto& p : me.g.persons) if (!p.worldKey.empty()) targetsIn++;
+    check(targetsIn >= 1, fstr("the world's targets are in his contacts (%d)", targetsIn));
+    (void)seenSeq;
+    // the security service puts a team on him for today, all day
+    auto st = c.call({"CI_STATE"});
+    check(st.size() > 5 && st[0] == "OK", "the security service's desk answers");
+    int wd = st.size() > 2 ? atoi(st[2].c_str()) : 0;
+    check(wd == me.g.day, fstr("the desk and the officer are on the same day of the world's calendar (%d / %d)", wd, me.g.day));
+    check(c.call({"CI_ASSIGN", "0", "Sokolov", "7", "0"})[0] == "OK", "a team is put on Sokolov for the whole day");
+    check(a2.call({"CI_ASSIGN", "0", "Volkov", "7", "0"})[0] == "ERR", "an officer of the KGB has no teams");
+    applyEvents(a2, me);
+    check(me.extCovered(0) && me.extCovered(2), "his career knows a team is on him today");
+    // he goes to case one of his sites, and to a lunch: the team sees both
+    Site* s0 = nullptr;
+    for (auto& x : me.g.sites) if (!x.retired && x.type == ST_DROP) { s0 = &x; break; }
+    Person* lunch = nullptr;
+    for (auto& p : me.g.persons) if (p.live() && p.stage != AGENT) { lunch = &p; break; }
+    if (s0) { Order o; o.type = O_CASE; o.site = s0->id; o.policy = 2; me.setOrder(me.g.day, 0, o); }
+    if (lunch) { Order o; o.type = O_MEET_OVERT; o.person = lunch->id; me.setOrder(me.g.day, 1, o); }
+    me.g.realtime = false;                        // play the day out here, at once
+    me.endDay();
+    me.g.realtime = true;
+    check(!me.g.ciSeen.empty(), fstr("the team's observations are kept in his career (%d)", (int)me.g.ciSeen.size()));
+    check(upload(a2, me, ver2), "his career goes up with them");
+    st = c.call({"CI_STATE"});
+    std::string sts;
+    for (auto& x : st) sts += x + "\n";
+    check(sts.find("Sokolov walked slowly past") != std::string::npos || sts.find("Sokolov lunched in the open") != std::string::npos, "the security officer reads what his team saw");
+    int ev = 0;
+    for (size_t i = 6; i < st.size(); i++) { auto f = net::splitSub(st[i]); if (f.size() > 4 && f[0] == "O" && f[1] == "Sokolov") ev = atoi(f[4].c_str()); }
+    check(ev > 0, fstr("and the evidence against Sokolov grows (%d)", ev));
+    bool siteKnown = false;
+    int siteId = -1;
+    for (size_t i = 6; i < st.size(); i++) { auto f = net::splitSub(st[i]); if (f.size() > 3 && f[0] == "S" && f[1] == "Sokolov") { siteKnown = true; siteId = atoi(f[2].c_str()); } }
+    check(siteKnown, "one of his sites is now known to the security service");
+    if (siteId >= 0) {
+        check(c.call({"CI_STAKE", "Sokolov", std::to_string(siteId)})[0] == "OK", "the site is staked out");
+        applyEvents(a2, me);
+        Site* ss = me.site(siteId);
+        check(ss && ss->staked, "and in his career the site is watched");
+    }
+    check(c.call({"CI_EXPEL", "Sokolov"})[0] == "ERR", "too little evidence to expel him yet");
+    check(c.call({"CI_PITCH", "Sokolov", "We know about the park bench."})[0] == (ev >= 40 ? "OK" : "ERR"), "an approach needs evidence to talk about");
+    if (ev < 40) {                                // give the desk more to go on: more watched days, casing his other sites
+        c.call({"CI_ASSIGN", "1", "Sokolov", "7", "0"});
+        for (int k = 0; k < 8; k++) {
+            applyEvents(a2, me);
+            Site* sx = nullptr;
+            for (auto& x : me.g.sites) if (!x.retired && !x.staked) { sx = &x; break; }
+            if (sx) { Order o; o.type = O_CASE; o.site = sx->id; o.policy = 2; me.setOrder(me.g.day, 0, o); me.setOrder(me.g.day, 1, o); }
+            me.g.extCover[me.g.day] = "7|60|Sharp";
+            me.g.realtime = false; me.endDay(); me.g.realtime = true;
+            upload(a2, me, ver2);
+            auto s2 = c.call({"CI_STATE"});
+            int e2 = 0;
+            for (size_t i = 6; i < s2.size(); i++) { auto f = net::splitSub(s2[i]); if (f.size() > 4 && f[0] == "O" && f[1] == "Sokolov") e2 = atoi(f[4].c_str()); }
+            if (e2 >= 40) break;
+        }
+        check(c.call({"CI_PITCH", "Sokolov", "We know about the park bench."})[0] == "OK", "with more evidence, the approach is made");
+    }
+    applyEvents(a2, me);
+    bool asked = false;
+    for (auto& d : me.g.decisions) if (d.kind == DK_PLAYER_PITCH) { asked = true; me.decide(d.id, 0); break; }
+    check(asked && me.g.turned, "the approach reaches him as a decision, and he says yes");
+    check(upload(a2, me, ver2), "his answer goes up");
+    st = c.call({"CI_STATE"});
+    bool ours = false;
+    for (size_t i = 6; i < st.size(); i++) { auto f = net::splitSub(st[i]); if (f.size() > 9 && f[0] == "O" && f[1] == "Sokolov" && f[9] == "1") ours = true; }
+    check(ours, "Sokolov is now the security service's man");
+    int known = 0;
+    for (size_t i = 6; i < st.size(); i++) { auto f = net::splitSub(st[i]); if (f.size() > 3 && f[0] == "P" && f[1] == "Sokolov" && f[3].find(':') != std::string::npos) known++; }
+    check(known >= 1, fstr("and his agents are passed on to his handler (%d)", known));
+    // his own side finds him out
+    Cli k;
+    check(k.open(port) && k.call({"REGISTER", "Gromov", "secret5", "0"})[0] == "OK", "a colleague joins the rezidentura");
+    check(k.call({"DENOUNCE", "Sokolov"})[0] == "OK", "and reports him to Directorate K");
+    applyEvents(a2, me);
+    check(me.g.phase == PH_OVER && me.g.overTitle == "LEFORTOVO", "Directorate K acts: Sokolov's career ends in Lefortovo");
+    auto ke = k.call({"EVENTS", "0"});
+    bool commended = false;
+    for (size_t i = 2; i < ke.size(); i++) if (ke[i].find("STANDING") != std::string::npos && ke[i].find("confirms") != std::string::npos) commended = true;
+    check(commended, "and his colleague is commended");
+    // the world's targets: Volkov recruits one first, and the others lose him
+    auto tg = b.call({"TARGETS"});
+    check(tg.size() > 2, "the world's targets are listed");
+    a2.close(); c.close(); k.close();
     b.close();
     std::string kill = "pkill -f 'rezserver --port " + std::to_string(port) + "'";
     if (system(kill.c_str()) != 0) {}

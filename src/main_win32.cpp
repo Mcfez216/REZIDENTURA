@@ -293,7 +293,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
         if (io.WantTextInput) g_wake = 2;   // keep the text cursor blinking
         if (app.wantQuit) done = true;
     }
-    if (app.inGame && app.sim.g.phase == PH_PLAY) app.autosave();
+    if (app.inGame && app.sim.g.phase == PH_PLAY && !app.on.ciMode) app.autosave();
     app.saveSettings();
     gfx::forgetTextures("");
 

@@ -380,6 +380,7 @@ void App::frame() {
     if (!inGame && lastInGame) { peekDone = false; page = 0; loadList.clear(); }        // back at the launcher: look again at the last game
     lastInGame = inGame;
     if (!inGame) titleScreen();
+    else if (on.ciMode) ciScreen();
     else if (sim.g.phase == PH_INTERLUDE) interludeScreen();
     else if (sim.g.phase == PH_OVER) overScreen();
     else gameScreen();

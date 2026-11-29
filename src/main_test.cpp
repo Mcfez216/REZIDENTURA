@@ -321,9 +321,11 @@ int main(int argc, char** argv) {
             check(a.online() && a.on.inWorld && a.inGame && s.g.realtime, "a new officer signs in to the world server and is in the world: " + a.on.status);
             check(a.on.world == "Test world" && s.g.theatre == TH_LONDON, "on the server's world, in its city");
             a.onlineSend({"SAY", "world", "Good evening from the rezidentura."});
-            for (int k = 0; k < 30 && a.on.msgs.size() < 2; k++) { a.on.lastMsgs = -99; a.on.lastWho = -99; frames(2); std::this_thread::sleep_for(std::chrono::milliseconds(60)); }
             bool said = false;
-            for (auto& m : a.on.msgs) if (m.size() > 4 && m[4].find("Good evening from") != std::string::npos) said = true;
+            for (int k = 0; k < 60 && (!said || a.on.saveVer < 1); k++) {
+                a.on.lastMsgs = -99; a.on.lastWho = -99; frames(2); std::this_thread::sleep_for(std::chrono::milliseconds(60));
+                for (auto& m : a.on.msgs) if (m.size() > 4 && m[4].find("Good evening from") != std::string::npos) said = true;
+            }
             check(said, "a line on the world channel comes back from the server");
             check(!a.on.who.empty(), "the officers of the world are listed");
             check(a.on.saveVer >= 1, fstr("the career is kept on the server (version %d)", a.on.saveVer));
@@ -334,6 +336,33 @@ int main(int argc, char** argv) {
             a.onlineDrop("test over");
             if (onScreen("OK##note")) click("OK##note");
             a.on.inWorld = false;
+            // a security service officer signs in: the desk, not a career
+            a.inGame = false;
+            frames(2);
+            a.page = 4;
+            a.on.faction = 2;
+            snprintf(a.on.userBuf, sizeof a.on.userBuf, "Sharp");
+            for (int k = 0; k < 40 && !a.online(); k++) {
+                if (a.on.state == 0) a.onlineConnect(true);
+                frames(3);
+                std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            }
+            for (int k = 0; k < 40 && !a.on.ciMode; k++) { frames(2); std::this_thread::sleep_for(std::chrono::milliseconds(50)); }
+            check(a.online() && a.on.ciMode && a.inGame, "a security service officer signs in, to the counter-intelligence desk");
+            for (int k = 0; k < 30 && a.on.ciOff.empty(); k++) { a.on.lastCi = -99; frames(2); std::this_thread::sleep_for(std::chrono::milliseconds(60)); }
+            bool sok = false;
+            for (auto& o : a.on.ciOff) if (o.size() > 1 && o[1] == "Sokolov") sok = true;
+            check(sok, "the KGB officer is on his desk, as a diplomat of interest");
+            a.on.ciSel = "Sokolov";
+            bool assigned = false;
+            a.onlineSend({"CI_ASSIGN", "0", "Sokolov", "7", "0"}, [&](const std::vector<std::string>& r) { assigned = r.size() > 0 && r[0] == "OK"; });
+            for (int k = 0; k < 30 && !assigned; k++) { frames(2); std::this_thread::sleep_for(std::chrono::milliseconds(50)); }
+            check(assigned, "and a team is put on him");
+            for (int k = 0; k < 10; k++) { a.on.lastCi = -99; frames(2); std::this_thread::sleep_for(std::chrono::milliseconds(50)); }
+            shot("08-ci-desk");
+            if (onScreen("Sign out")) click("Sign out");
+            check(!a.on.ciMode && !a.inGame, "the security officer signs out");
+            if (onScreen("OK##note")) click("OK##note");
             std::string kill = "pkill -f 'rezserver --port " + std::to_string(port) + "'";
             if (system(kill.c_str()) != 0) {}
             a.inGame = wasIn;

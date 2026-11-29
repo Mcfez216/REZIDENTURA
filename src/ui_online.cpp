@@ -4,6 +4,7 @@
 #include "ui.h"
 #include "imgui.h"
 #include <ctime>
+#include <cfloat>
 using namespace gfx;
 
 static double nowSec() { return ImGui::GetTime(); }
@@ -46,6 +47,18 @@ void App::onlineConnect(bool reg) {
 /** The career from the server, or a new one on the world's calendar. */
 void App::onlineEnterWorld(const std::vector<uint8_t>& save, int ver) {
     int64_t now = nowReal();
+    if (on.faction == 2) {                    // the security service has a desk, not a career
+        on.ciMode = true;
+        on.inWorld = true;
+        sim = Sim();
+        sim.g.theatre = on.theatre;
+        sim.g.officer = on.user;
+        inGame = true;
+        page = 0;
+        on.lastCi = -99;
+        on.status = "At the desk: " + on.world + ".";
+        return;
+    }
     bool resume = on.inWorld && inGame && sim.g.officer == on.user;          // a reconnection: the career on the desk is the newer
     if (resume) { on.saveVer = ver; onlineUpload(); on.status = "Reconnected."; return; }
     if (ver > 0 && !save.empty()) {
@@ -74,7 +87,7 @@ void App::onlineEnterWorld(const std::vector<uint8_t>& save, int ver) {
 }
 
 void App::onlineUpload() {
-    if (!online() || on.uploading || !on.inWorld || !inGame) return;
+    if (!online() || on.uploading || !on.inWorld || !inGame || on.ciMode) return;
     on.uploading = true;
     on.lastUp = nowSec();
     on.lastUpDay = sim.g.day;
@@ -128,7 +141,27 @@ void App::onlinePoll() {
     }
     if (on.state != 4) return;
     // keep the world informed, and keep up with it
-    if (t - on.lastPres > 20) {
+    if (t - on.lastPres > 20 && on.ciMode) {
+        on.lastPres = t;
+        onlineSend({"PRESENCE", std::to_string(on.theatre), std::to_string(on.wd), "-1", "-1", "-1", "Inspector", on.user});
+    }
+    if (on.ciMode && t - on.lastCi > 6) ciRefresh();
+    // what other players have done to this career: applied as it arrives, and sent up again
+    if (!on.ciMode && on.inWorld && inGame && t - on.lastEv > 8) {
+        on.lastEv = t;
+        onlineSend({"EVENTS", std::to_string(sim.g.extSeq)}, [this](const std::vector<std::string>& r) {
+            int n = 0;
+            for (size_t i = 2; i < r.size(); i++) {
+                auto f = net::splitSub(r[i]);
+                if (f.size() < 2) continue;
+                std::string msg = sim.applyExternal(atoll(f[0].c_str()), std::vector<std::string>(f.begin() + 1, f.end()));
+                if (!msg.empty()) note = msg;
+                n++;
+            }
+            if (n) { on.lastUp = -999; autosave(); }        // send the changed career up at once
+        });
+    }
+    if (t - on.lastPres > 20 && !on.ciMode) {
         on.lastPres = t;
         int dist = sim.g.posX >= 0 ? sim.cellDistrict(sim.g.posX, sim.g.posY) : -1;
         onlineSend({"PRESENCE", std::to_string(sim.g.theatre), std::to_string(sim.g.day), std::to_string(sim.g.posX), std::to_string(sim.g.posY), std::to_string(dist),
@@ -159,7 +192,7 @@ void App::onlinePoll() {
             if (on.msgs.size() > 1000) on.msgs.erase(on.msgs.begin(), on.msgs.begin() + (on.msgs.size() - 1000));
         });
     }
-    if (on.inWorld && inGame && (t - on.lastUp > 90 || sim.g.day != on.lastUpDay)) onlineUpload();
+    if (on.inWorld && inGame && !on.ciMode && (t - on.lastUp > 90 || sim.g.day != on.lastUpDay)) onlineUpload();
 }
 
 // ============================================================================ the Online screen
@@ -230,6 +263,16 @@ void App::tabOnline() {
             ImGui::SameLine();
             if (uiBtn("Appoint") && !on.post.empty()) { onlineSend({"APPOINT", (*selp)[0], on.post}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; on.lastWho = -99; }); on.post.clear(); }
         } else text(fstr("You: %s, %s", FAC[std::max(0, std::min(3, on.faction))], on.title.c_str()) + (on.corp.empty() ? "" : ", " + on.corp) + ".  Select an officer to write to him.", rgb(C_INK_FADED));
+        // a colleague you suspect: report him to Directorate K
+        if (!on.ciMode && selp && selp->size() > 1 && atoi((*selp)[1].c_str()) == on.faction && (*selp)[0] != on.user && on.faction < 2) {
+            ImGui::SameLine();
+            if (uiBtn("Report him to Directorate K")) {
+                std::string who = (*selp)[0];
+                confirmText = "Report " + who + " to Directorate K as working for the other side?\n\nIf you are right he is recalled and arrested, and you are commended. If you are wrong, he is cleared, he learns who named him, and your chief will remember it.";
+                confirmAction = [this, who]() { onlineSend({"DENOUNCE", who}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; }); };
+            }
+        }
+        if (!on.ciMode && sim.g.turned) text("You also work for the other side. Your handler writes to you on the private channel. Nothing you do must change.", rgb(C_RED));
     }
     docEnd();
     ImGui::Dummy(ImVec2(1, 8 * S));
@@ -300,4 +343,170 @@ void App::tabOnline() {
     }
     docEnd();
     ImGui::EndGroup();
+}
+
+// ============================================================================ the security service's desk
+void App::ciRefresh() {
+    on.lastCi = ImGui::GetTime();
+    onlineSend({"CI_STATE"}, [this](const std::vector<std::string>& r) {
+        if (r.size() < 6 || r[0] != "OK") return;
+        on.wd = atoi(r[2].c_str()); on.expelled = atoi(r[3].c_str()); on.arrested = atoi(r[4].c_str()); on.turned = atoi(r[5].c_str());
+        on.ciOff.clear(); on.ciTeams.clear(); on.ciSites.clear(); on.ciPersons.clear(); on.ciTargets.clear(); on.ciReports.clear();
+        for (size_t i = 6; i < r.size(); i++) {
+            auto f = net::splitSub(r[i]);
+            if (f.empty()) continue;
+            auto& dst = f[0] == "O" ? on.ciOff : f[0] == "T" ? on.ciTeams : f[0] == "S" ? on.ciSites : f[0] == "P" ? on.ciPersons : f[0] == "G" ? on.ciTargets : on.ciReports;
+            dst.push_back(f);
+        }
+        if (on.ciSel.empty() && !on.ciOff.empty()) on.ciSel = on.ciOff[0][1];
+    });
+}
+
+void App::ciScreen() {
+    using namespace skin;
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    ImVec2 a = vp->WorkPos, b = a + vp->WorkSize;
+    float H = 70 * S;
+    // ---- the top bar: who, where, when, and the score
+    dl->AddRectFilledMultiColor(a, ImVec2(b.x, a.y + H), rgb(0x1B2230), rgb(0x1B2230), rgb(0x121722), rgb(0x121722));
+    dl->AddLine(ImVec2(a.x, a.y + H), ImVec2(b.x, a.y + H), rgb(K_BRASS_LO), 1);
+    std::string who = on.user + "  -  Security Service";
+    dl->AddText(F.uiTitle, F.uiTitle->FontSize, a + ImVec2(20 * S, 12 * S), rgb(0xE8E2D0), who.c_str());
+    std::string where = std::string(THEATRES[std::max(0, std::min(N_THEATRE - 1, on.theatre))].city) + "   \xC2\xB7   " + (on.wd > 0 ? fmtDay(on.wd) : std::string("...")) + "   \xC2\xB7   " + on.world;
+    dl->AddText(F.uiSmall, F.uiSmall->FontSize, a + ImVec2(20 * S, 14 * S + F.uiTitle->FontSize), rgb(K_DIM), where.c_str());
+    std::string score = fstr("Expelled %d     Agents arrested %d     Officers turned %d", on.expelled, on.arrested, on.turned);
+    ImVec2 ss = F.uiMed->CalcTextSizeA(F.uiMed->FontSize, FLT_MAX, 0, score.c_str());
+    dl->AddText(F.uiMed, F.uiMed->FontSize, ImVec2(b.x - ss.x - 150 * S, a.y + (H - ss.y) / 2), rgb(0xF2D58A), score.c_str());
+    ImGui::SetCursorScreenPos(ImVec2(b.x - 130 * S, a.y + 18 * S));
+    if (uiBtn("Sign out", ImVec2(110 * S, 34 * S))) { onlineDrop("signed out"); on.ciMode = false; on.inWorld = false; inGame = false; note.clear(); return; }
+    // ---- the desk and the channels
+    ImGui::SetCursorScreenPos(a + ImVec2(14 * S, H + 10 * S));
+    ImGui::BeginChild("##cidesk", ImVec2(vp->WorkSize.x - 28 * S, vp->WorkSize.y - H - 22 * S), 0, ImGuiWindowFlags_NoBackground);
+    if (ImGui::BeginTabBar("citabs")) {
+        if (ImGui::BeginTabItem("Desk")) {
+            ImVec2 avail = ImGui::GetContentRegionAvail();
+            float c1 = std::floor(avail.x * 0.30f), c2 = std::floor(avail.x * 0.34f);
+            auto text = [](const std::string& s, ImU32 c) { ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(c)); ImGui::PushTextWrapPos(0); ImGui::TextUnformatted(s.c_str()); ImGui::PopTextWrapPos(); ImGui::PopStyleColor(); };
+            // the officers of the other side in this city, and the three teams
+            if (docPanel("ciOff", ImVec2(c1, avail.y), C_CARD, 12, "Diplomats of interest", "click to open his file")) {
+                for (auto& o : on.ciOff) {
+                    if (o.size() < 10) continue;
+                    int ev = atoi(o[4].c_str());
+                    bool sel = on.ciSel == o[1];
+                    ImGui::PushID(o[1].c_str());
+                    if (ImGui::Selectable((o[1] + "  -  " + o[2] + (o[9] == "1" ? "  (OURS)" : "")).c_str(), sel)) on.ciSel = o[1];
+                    uiRec("ci:" + o[1]);
+                    ImVec2 p = ImGui::GetCursorScreenPos();
+                    float w = ImGui::GetContentRegionAvail().x - 60 * S;
+                    ImDrawList* wdl = ImGui::GetWindowDrawList();
+                    wdl->AddRectFilled(p, p + ImVec2(w, 6 * S), rgb(C_RULE, 0.3f));
+                    wdl->AddRectFilled(p, p + ImVec2(w * std::min(1.f, ev / 100.f), 6 * S), rgb(ev >= 100 ? 0xA8231B : ev >= 40 ? 0xC07A1E : 0x55504A));
+                    wdl->AddText(F.uiSmall, F.uiSmall->FontSize, p + ImVec2(w + 6 * S, -5 * S), rgb(C_INK), fstr("%d/100", ev).c_str());
+                    ImGui::Dummy(ImVec2(1, 12 * S));
+                    ImGui::PopID();
+                }
+                if (on.ciOff.empty()) text("No officer of the other side is in the city yet.", rgb(C_INK_FADED));
+                ImGui::Dummy(ImVec2(1, 8 * S));
+                ImGui::PushFont(F.uiBold); text("YOUR TEAMS", rgb(C_INK)); ImGui::PopFont();
+                for (auto& t : on.ciTeams) {
+                    if (t.size() < 5) continue;
+                    int day = atoi(t[2].c_str()), mask = atoi(t[4].c_str());
+                    std::string what = day >= on.wd && !t[3].empty() ? "on " + t[3] + (day == on.wd ? " today" : " tomorrow") + " (" + (mask & 1 ? "M" : "") + (mask & 2 ? "A" : "") + (mask & 4 ? "E" : "") + ")" : "free";
+                    text(fstr("Team %d: ", atoi(t[1].c_str()) + 1) + what, rgb(day >= on.wd && !t[3].empty() ? C_INK : C_INK_FADED));
+                }
+                ImGui::Dummy(ImVec2(1, 4 * S));
+                for (int i = 0; i < 3; i++) { if (i) ImGui::SameLine(); ImGui::RadioButton(fstr("Team %d", i + 1).c_str(), &on.team, i); }
+                bool m = on.teamMask & 1, f = on.teamMask & 2, e = on.teamMask & 4;
+                ImGui::Checkbox("Morning", &m); ImGui::SameLine(); ImGui::Checkbox("Afternoon", &f); ImGui::SameLine(); ImGui::Checkbox("Evening", &e);
+                on.teamMask = (m ? 1 : 0) | (f ? 2 : 0) | (e ? 4 : 0);
+                ImGui::RadioButton("Today", &on.teamOff, 0); ImGui::SameLine(); ImGui::RadioButton("Tomorrow", &on.teamOff, 1);
+                ImGui::BeginDisabled(on.ciSel.empty());
+                if (uiBtn(("Put the team on " + (on.ciSel.empty() ? std::string("...") : on.ciSel)).c_str()))
+                    onlineSend({"CI_ASSIGN", std::to_string(on.team), on.ciSel, std::to_string(on.teamMask), std::to_string(on.teamOff)}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; ciRefresh(); });
+                ImGui::EndDisabled();
+                text("A team sees what he does in those blocks, and whom he meets - if he does not lose it. A man under a team is careful; a man who thinks himself alone is not.", rgb(C_INK_FADED));
+            }
+            docEnd();
+            ImGui::SameLine(0, 12 * S);
+            // his file: what is known, and what can be done about it
+            std::string hint2 = on.ciSel.empty() ? std::string("nobody selected") : on.ciSel;
+            if (docPanel("ciFile", ImVec2(c2, avail.y), C_MANILA, 12, "His file", hint2.c_str())) {
+                int ev = 0;
+                bool ours = false;
+                for (auto& o : on.ciOff) if (o.size() >= 10 && o[1] == on.ciSel) { ev = atoi(o[4].c_str()); ours = o[9] == "1"; text(o[1] + ", " + o[3] + ", " + o[2] + (o[5] == "1" ? "  -  about the city now" : ""), rgb(C_INK)); }
+                text(fstr("Evidence: %d of the 100 the Foreign Office wants before it will expel a diplomat.", ev), rgb(ev >= 100 ? C_RED : C_INK));
+                if (ours) text("HE IS OURS. What he knows reaches this desk; write to him on the private channel.", rgb(C_RED));
+                ImGui::Dummy(ImVec2(1, 6 * S));
+                ImGui::PushFont(F.uiBold); text("PLACES HE USES", rgb(C_INK)); ImGui::PopFont();
+                int n = 0;
+                for (auto& x : on.ciSites) if (x.size() >= 4 && x[1] == on.ciSel) {
+                    n++;
+                    ImGui::PushID(("s" + x[2]).c_str());
+                    text(x[3], rgb(C_INK));
+                    ImGui::SameLine();
+                    if (uiBtn("Stake it out")) onlineSend({"CI_STAKE", on.ciSel, x[2]}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; ciRefresh(); });
+                    ImGui::PopID();
+                }
+                if (!n) text("None known yet. Put a team on him.", rgb(C_INK_FADED));
+                ImGui::Dummy(ImVec2(1, 6 * S));
+                ImGui::PushFont(F.uiBold); text("PEOPLE HE MEETS", rgb(C_INK)); ImGui::PopFont();
+                n = 0;
+                for (auto& x : on.ciPersons) if (x.size() >= 5 && x[1] == on.ciSel) {
+                    n++;
+                    ImGui::PushID(("p" + x[2]).c_str());
+                    text(x[3], rgb(C_INK));
+                    ImGui::SameLine();
+                    ImGui::BeginDisabled(x[4] == "1");
+                    if (uiBtn(x[4] == "1" ? "Under investigation" : "Investigate him")) onlineSend({"CI_INVESTIGATE", on.ciSel, x[2]}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; ciRefresh(); });
+                    ImGui::EndDisabled();
+                    ImGui::PopID();
+                }
+                if (!n) text("Nobody identified yet.", rgb(C_INK_FADED));
+                ImGui::Dummy(ImVec2(1, 10 * S));
+                ImGui::BeginDisabled(on.ciSel.empty() || ours);
+                if (uiBtn("Ask the Foreign Office to expel him")) onlineSend({"CI_EXPEL", on.ciSel}, [this](const std::vector<std::string>& r) { note = r.size() > 2 && r[0] == "ERR" ? r[2] : "Done. He has seven days."; ciRefresh(); });
+                uiText("##pitch", on.pitchText, ImVec2(ImGui::GetContentRegionAvail().x, 0), false, "what you will say to him (or leave it to the desk)");
+                if (uiBtn("Make him an approach")) onlineSend({"CI_PITCH", on.ciSel, on.pitchText}, [this](const std::vector<std::string>& r) { note = r.size() > 2 && r[0] == "ERR" ? r[2] : "The approach is made. He will answer in his own time."; ciRefresh(); });
+                ImGui::EndDisabled();
+                text("An approach needs 40 of evidence to talk about, and costs 20 of it. A man who says yes stays where he is, and works for you.", rgb(C_INK_FADED));
+            }
+            docEnd();
+            ImGui::SameLine(0, 12 * S);
+            // reports, and the men everybody is after
+            ImGui::BeginGroup();
+            float rw = ImGui::GetContentRegionAvail().x, gh = std::floor(avail.y * 0.36f);
+            if (docPanel("ciTargets", ImVec2(rw, gh), C_CARD, 12, "Men everybody is after", "the world's targets")) {
+                for (auto& t : on.ciTargets) {
+                    if (t.size() < 6) continue;
+                    ImGui::PushID(t[1].c_str());
+                    text(t[2] + ", " + t[3] + ", " + t[4] + (t[5].empty() ? "" : "  -  recruited by somebody"), rgb(t[5].empty() ? C_INK : C_RED));
+                    ImGui::SameLine();
+                    if (uiBtn("Watch him")) onlineSend({"CI_WATCH", t[1]}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; ciRefresh(); });
+                    ImGui::PopID();
+                }
+                if (on.ciTargets.empty()) text("None named yet.", rgb(C_INK_FADED));
+            }
+            docEnd();
+            ImGui::Dummy(ImVec2(1, 8 * S));
+            if (docPanel("ciReports", ImVec2(rw, avail.y - gh - 18 * S), C_TELETYPE, 12, "Reports", nullptr)) {
+                ImGui::PushFont(F.small);
+                for (auto& r : on.ciReports) {
+                    if (r.size() < 3) continue;
+                    time_t tt = (time_t)atoll(r[1].c_str());
+                    char hm[16];
+                    strftime(hm, sizeof hm, "%d %b %H:%M", localtime(&tt));
+                    text(std::string(hm) + "  " + r[2], rgb(C_INK));
+                }
+                if (on.ciReports.empty()) text("Nothing yet. Put a team on somebody.", rgb(C_INK_FADED));
+                ImGui::PopFont();
+            }
+            docEnd();
+            ImGui::EndGroup();
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("Channels and officers")) { tabOnline(); ImGui::EndTabItem(); }
+        ImGui::EndTabBar();
+    }
+    ImGui::EndChild();
 }

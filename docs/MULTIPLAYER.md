@@ -1,7 +1,7 @@
 # Rezidentura Online — design for the shared world (phases 2 and 3)
 
-Status: **design, not yet built.** Phase 1 (real time and the city grid) is in the game now. This
-document is the plan for the parts that need a server. Comments welcome before it is built.
+Status: **phases 1, 2 and 3 are built.** See docs/SERVER.md for hosting. Still to come: the friends
+(Eastern allies) as a playable faction, and corporations with money and premises.
 
 ## What it is
 

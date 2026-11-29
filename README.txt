@@ -102,6 +102,11 @@ REFINEMENTS SINCE 1.6
     docs/SERVER.md). Careers are kept on the server and played on the clock while you are away;
     one calendar for the city; factions (KGB, GRU) with heads who give posts; corporations;
     world, faction, corporation and private channels; other officers on the city grid.
+  - PHASE 3 - THE OTHER SIDE: the security service is playable. Its officers have a desk:
+    three surveillance teams to put on KGB and GRU players, reports and evidence from what
+    those players really do, stake-outs, investigations, expulsions and approaches. Double
+    agents: a player who accepts an approach stays in place and feeds his handler; his own side
+    can report him to Directorate K. Contested targets: men every officer in the city is after.
   - SCENARIOS: one posting, one operation, a few months and a score - an hour or two of play.
     Choose "Play: Scenario" on the New career page. Four to begin with: a recruitment in London,
     a traitor in Vienna, a rescue in Washington, a flash task in Berlin.

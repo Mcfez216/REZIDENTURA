@@ -109,6 +109,13 @@ struct App {
         int chan = 0, sel = -1;               // channel shown: 0 all, 1 world, 2 faction, 3 corporation, 4 private
         std::string input, newCorp, newCorpDesc, post;
         char hostBuf[96] = "localhost:7468", userBuf[24] = "", passBuf[40] = "";
+        double lastEv = -99;
+        bool ciMode = false;                  // signed in as an officer of the security service: the desk, not a career
+        // the counter-intelligence desk, as the server last described it
+        int wd = 0, expelled = 0, arrested = 0, turned = 0, team = 0, teamMask = 7, teamOff = 0;
+        std::vector<std::vector<std::string>> ciOff, ciTeams, ciSites, ciPersons, ciTargets, ciReports;
+        std::string ciSel, pitchText;
+        double lastCi = -99;
     } on;
     bool online() const { return on.state == 4; }
     void onlineConnect(bool reg);
@@ -119,6 +126,8 @@ struct App {
     void onlineEnterWorld(const std::vector<uint8_t>& save, int ver);
     void tabOnline();
     void launchOnline();
+    void ciScreen();                          // the security service's desk (ui_online.cpp)
+    void ciRefresh();
     void whereYouAre();                       // the panel beside the map in a real-time career     // for the tests: bring a stamp down now
 private:
     int wantTab = -1;

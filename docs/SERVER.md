@@ -78,6 +78,9 @@ data/world.tsv       the moment the world's calendar began (delete it to start a
 data/accounts.tsv    accounts: name, faction, post, corporation, password hash, where they are
 data/corps.tsv       corporations
 data/messages.tsv    every channel message, appended
+data/events.tsv      what players have done to each other, waiting for careers to take it in
+data/targets.tsv     the world's targets, and approaches waiting for an answer
+data/ci/*.tsv        each security officer's desk: teams, evidence, what he knows, reports
 data/saves/*.rez     each player's career (with a .bak of the one before)
 ```
 
@@ -97,9 +100,22 @@ encrypted: do not let players reuse a password that matters to them.
   any decision is taken as his standing orders say - exactly as the game itself would when he
   came back. When he signs in again he takes up the server's copy.
 * **One session per account.** Signing in from a second place takes over from the first.
-* **Factions.** New officers choose the KGB rezidentura or the GRU. The first officer of each is its
-  head and appoints the others to posts (Rezident, head of line, ...). The security service and the
-  friends are reserved for the next phase.
+* **Factions.** New officers choose the KGB rezidentura, the GRU or the security service. The first
+  officer of each is its head and appoints the others to posts (Rezident, head of line, ...). The
+  friends (Eastern allies) are not open yet.
+* **The security service** plays a desk, not a career: three surveillance teams to put on KGB and
+  GRU players, reports and evidence from what those players actually do, stake-outs,
+  investigations, expulsions and recruitment approaches.
+* **Players act on each other through the server.** What one player does to another (a team on
+  him, a site staked out, an approach, an expulsion) is queued as an event for that player's
+  career: his game applies it when he is signed in, or the server does when it plays his career
+  for him. What a team saw of a player is read back from his career whenever the server sees a
+  fresh copy of it.
+* **Double agents.** An officer who accepts an approach stays in his faction; what he knows reaches
+  his handler, and money reaches him. A colleague can report him to Directorate K: right, and he is
+  arrested; wrong, and the accuser pays.
+* **The world's targets.** Every few real days the server names a man worth knowing; he appears in
+  every officer's contacts, and the first to recruit him has him.
 * **Corporations** are player organisations: one is founded by a player, who invites others.
 * **Who sees whom.** Officers in the same city see their own side on the city grid always, and
   anybody else only when on the same square or the next one.

@@ -116,6 +116,11 @@ struct App {
         std::vector<std::vector<std::string>> ciOff, ciTeams, ciSites, ciPersons, ciTargets, ciReports;
         std::string ciSel, pitchText;
         double lastCi = -99;
+        // the social side
+        std::vector<std::vector<std::string>> gaz, board;
+        double lastGaz = -99;
+        int view = 0, favBlock = 2, favOff = 1, giftSel = -1;
+        bool helpOn = true;
     } on;
     bool online() const { return on.state == 4; }
     void onlineConnect(bool reg);

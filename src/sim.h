@@ -42,6 +42,11 @@ extern const int N_SCENARIO;
 
 class Sim {
 public:
+    // ---- colleagues who are other players (sim_world2.cpp)
+    bool extHelped(int b, std::string* helper = nullptr) const;
+    std::vector<uint8_t> exportPerson(int id, const std::string& to);      // hands a contact or agent over; empty if he cannot be
+    bool importPerson(const std::vector<uint8_t>& data, const std::string& from, bool legacy);
+    std::vector<uint8_t> personBytes(const Person& p) const;               // for leaving agents in the station safe
     // ---- a double life, and friends (sim_west.cpp)
     std::string drinksWith(Officer& o);
     // ---- the shared world (sim_world2.cpp)

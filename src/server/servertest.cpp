@@ -243,6 +243,59 @@ int main(int argc, char** argv) {
     // the world's targets: Volkov recruits one first, and the others lose him
     auto tg = b.call({"TARGETS"});
     check(tg.size() > 2, "the world's targets are listed");
+    // ---- the social side: cover between colleagues, a file handed over, the station safe, the gazette, the plan
+    auto freshCareer = [&](const std::string& name, uint64_t seed) {
+        Sim f; Sim::CareerOpts fo; fo.start = TH_LONDON;
+        f.newCareer(seed, name, fo);
+        f.g.wantRealtime = true;
+        f.startRealtime(net::unixNow());
+        f.g.rtStart = worldStart; f.g.rtMin0 = (int64_t)f.g.postStart * 1440 + 8 * 60;
+        int au = 0; f.catchUp(net::unixNow(), true, false, false, au);
+        return f;
+    };
+    Cli iv, pe;
+    check(iv.open(port) && iv.call({"REGISTER", "Ivanov", "secret6", "0"})[0] == "OK" && pe.open(port) && pe.call({"REGISTER", "Petrov", "secret7", "0"})[0] == "OK", "two more officers of the rezidentura");
+    Sim ivs = freshCareer("Ivanov", 31), pes = freshCareer("Petrov", 32);
+    int ivv = 0, pev = 0;
+    check(upload(iv, ivs, ivv) && upload(pe, pes, pev), "both careers are on the server");
+    iv.call({"PRESENCE", std::to_string(ivs.g.theatre), std::to_string(ivs.g.day), "5", "5", "1", "Captain", "Ivanov"});
+    pe.call({"PRESENCE", std::to_string(pes.g.theatre), std::to_string(pes.g.day), "6", "6", "1", "Captain", "Petrov"});
+    auto fv = iv.call({"FAVOUR_CS", "Petrov", std::to_string(ivs.g.day + 1), "4"});
+    check(fv.size() > 2 && fv[0] == "OK", "Ivanov asks Petrov to cover him tomorrow evening, and Petrov's standing order says yes");
+    applyEvents(iv, ivs); applyEvents(pe, pes);
+    bool helped = ivs.g.extHelp.count(ivs.g.day + 1) > 0;
+    check(helped, "Ivanov's career knows Petrov will be behind him");
+    check(pe.call({"SETHELP", "0"})[0] == "OK" && iv.call({"FAVOUR_CS", "Petrov", std::to_string(ivs.g.day + 2), "4"})[0] == "ERR", "an officer who does not cover colleagues says no");
+    Person* gift = nullptr;
+    for (auto& p : ivs.g.persons) if (p.live() && p.stage != AGENT) { gift = &p; break; }
+    std::string giftName = gift ? gift->name : "";
+    if (gift) {
+        auto bytes = ivs.exportPerson(gift->id, "Petrov");
+        check(!bytes.empty() && iv.call({"GIVE", "Petrov", net::base64(bytes)})[0] == "OK", "Ivanov hands a contact to Petrov");
+        applyEvents(pe, pes);
+        bool has = false;
+        for (auto& p : pes.g.persons) if (p.name == giftName && p.live()) has = true;
+        check(has, "and Petrov has him, file and all");
+    }
+    // Ivanov's tour ends: his agents go into the safe, and the next officer of his side here takes them over
+    int agentsLeft = 0;
+    for (auto& p : ivs.g.persons) if (p.stage == AGENT) agentsLeft++;
+    ivs.g.phase = PH_INTERLUDE;
+    check(upload(iv, ivs, ivv), "Ivanov's tour is over");
+    int got = 0;
+    for (int k = 0; k < 40 && got == 0; k++) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        applyEvents(pe, pes);
+        for (auto& p : pes.g.persons) for (auto& f : p.file) if (f.find("station safe") != std::string::npos) got++;
+    }
+    check(agentsLeft == 0 || got > 0, fstr("Petrov takes over what Ivanov left in the station safe (%d of %d)", got, agentsLeft));
+    auto gz = pe.call({"GAZETTE"});
+    std::string gzs;
+    for (auto& x : gz) gzs += x + "\n";
+    check(gzs.find("Ivanov's tour in London is over") != std::string::npos, "the faction's bulletin says so");
+    auto bd = pe.call({"BOARD"});
+    check(bd.size() > 3 && bd[2].rfind("PLAN", 0) == 0, "the honour board and the month's plan are kept");
+    iv.close(); pe.close();
     a2.close(); c.close(); k.close();
     b.close();
     std::string kill = "pkill -f 'rezserver --port " + std::to_string(port) + "'";

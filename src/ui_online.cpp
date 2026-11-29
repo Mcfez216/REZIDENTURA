@@ -176,6 +176,11 @@ void App::onlinePoll() {
         });
         onlineSend({"CORPS"}, [this](const std::vector<std::string>& r) { on.corps.clear(); for (size_t i = 2; i < r.size(); i++) on.corps.push_back(net::splitSub(r[i])); });
     }
+    if (t - on.lastGaz > 30) {
+        on.lastGaz = t;
+        onlineSend({"GAZETTE"}, [this](const std::vector<std::string>& r) { on.gaz.clear(); for (size_t i = 2; i < r.size(); i++) on.gaz.push_back(net::splitSub(r[i])); });
+        onlineSend({"BOARD"}, [this](const std::vector<std::string>& r) { on.board.clear(); for (size_t i = 2; i < r.size(); i++) on.board.push_back(net::splitSub(r[i])); });
+    }
     if (t - on.lastMsgs > 5) {
         on.lastMsgs = t;
         onlineSend({"MSGS", std::to_string(on.lastMsg)}, [this](const std::vector<std::string>& r) {
@@ -272,6 +277,46 @@ void App::tabOnline() {
                 confirmAction = [this, who]() { onlineSend({"DENOUNCE", who}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; }); };
             }
         }
+        // favours between colleagues: they work whether he is here or not
+        if (!on.ciMode && selp && selp->size() > 1 && atoi((*selp)[1].c_str()) == on.faction && (*selp)[0] != on.user && on.faction < 2) {
+            std::string col = (*selp)[0];
+            static const char* const BL[] = {"morning", "afternoon", "evening"};
+            std::vector<Opt> days, blocks;
+            for (int k = 0; k <= 6; k++) days.push_back({k == 0 ? std::string("today") : k == 1 ? std::string("tomorrow") : fmtDay(sim.g.day + k), k});
+            for (int k = 0; k < 3; k++) blocks.push_back({BL[k], k});
+            uiCombo("##favday", on.favOff, days, 150 * S);
+            ImGui::SameLine();
+            uiCombo("##favblock", on.favBlock, blocks, 110 * S);
+            ImGui::SameLine();
+            if (uiBtn(("Ask " + col + " to cover you").c_str()))
+                onlineSend({"FAVOUR_CS", col, std::to_string(sim.g.day + on.favOff), std::to_string(1 << on.favBlock)}, [this, col](const std::vector<std::string>& r) {
+                    note = r.size() > 2 && r[0] == "ERR" ? r[2] : col + " will be behind you. (His standing order answered for him.)";
+                    on.lastEv = -99;
+                });
+            std::vector<Opt> files;
+            for (auto& p : sim.g.persons) if (p.live() && p.handler == 0) files.push_back({p.full() + " - " + STAGE_LABEL[p.stage], p.id});
+            if (!files.empty()) {
+                bool ok = false;
+                for (auto& f2 : files) if (f2.value == on.giftSel) ok = true;
+                if (!ok) on.giftSel = files[0].value;
+                uiCombo("##giftsel", on.giftSel, files, 270 * S);
+                ImGui::SameLine();
+                if (uiBtn(("Hand the file to " + col).c_str())) {
+                    int pid = on.giftSel;
+                    Person* gp = sim.person(pid);
+                    confirmText = "Hand " + (gp ? gp->full() : std::string("him")) + " over to " + col + "? The file goes with him - and so does whatever he really is.";
+                    confirmAction = [this, pid, col]() {
+                        auto bytes = sim.exportPerson(pid, col);
+                        if (bytes.empty()) { note = "He cannot be handed over."; return; }
+                        onlineSend({"GIVE", col, net::base64(bytes)}, [this](const std::vector<std::string>& r) { note = r.size() > 2 && r[0] == "ERR" ? r[2] : "Handed over."; });
+                        on.lastUp = -999;
+                    };
+                }
+            }
+        }
+        if (!on.ciMode && on.faction < 2) {
+            if (uiCheck("Cover colleagues who ask - also while I am away", &on.helpOn)) onlineSend({"SETHELP", on.helpOn ? "1" : "0"});
+        }
         if (!on.ciMode && sim.g.turned) text("You also work for the other side. Your handler writes to you on the private channel. Nothing you do must change.", rgb(C_RED));
     }
     docEnd();
@@ -309,6 +354,54 @@ void App::tabOnline() {
     ImGui::BeginGroup();
     float rw = ImGui::GetContentRegionAvail().x;
     if (docPanel("onlMsgs", ImVec2(rw, avail.y), C_TELETYPE, 14, "Channels", on.motd.empty() ? nullptr : on.motd.c_str())) {
+        static const char* const VIEW[] = {"Channels", "The gazette", "Honour board"};
+        for (int i = 0; i < 3; i++) { if (i) ImGui::SameLine(); ImGui::RadioButton(VIEW[i], &on.view, i); uiRec(std::string("view:") + VIEW[i]); }
+        if (on.view == 1) {               // the newspapers, and your side's bulletin
+            ImGui::BeginChild("##gaz", ImVec2(0, 0), 0);
+            ImGui::PushFont(F.small);
+            for (auto& g2 : on.gaz) {
+                if (g2.size() < 3) continue;
+                time_t tt = (time_t)atoll(g2[0].c_str());
+                char hm[16];
+                strftime(hm, sizeof hm, "%d %b %H:%M", localtime(&tt));
+                bool paper = g2[1] == "-1";
+                text(std::string(hm) + "  " + (paper ? "" : "[bulletin] ") + g2[2], paper ? rgb(C_INK) : rgb(C_PENCIL_BLUE));
+            }
+            if (on.gaz.empty()) text("Nothing in the papers yet, and nothing in the bulletin.", rgb(C_INK_FADED));
+            ImGui::PopFont();
+            ImGui::EndChild();
+            docEnd();
+            ImGui::EndGroup();
+            return;
+        }
+        if (on.view == 2) {               // the honour board and the month's plan
+            ImGui::BeginChild("##board", ImVec2(0, 0), 0);
+            for (auto& b2 : on.board) {
+                if (b2.empty()) continue;
+                if (b2[0] == "PLAN" && b2.size() >= 4) {
+                    float pr = (float)atof(b2[1].c_str()), tg = std::max(1.f, (float)atof(b2[2].c_str()));
+                    text(fstr("THE MONTH'S PLAN FOR YOUR SIDE: %d of %d (the month ends ", (int)pr, (int)tg) + fmtDay(atoi(b2[3].c_str())) + ")", rgb(C_INK));
+                    ImVec2 p0 = ImGui::GetCursorScreenPos();
+                    float w = ImGui::GetContentRegionAvail().x - 10 * S;
+                    ImDrawList* bdl = ImGui::GetWindowDrawList();
+                    bdl->AddRectFilled(p0, p0 + ImVec2(w, 10 * S), rgb(C_RULE, 0.3f));
+                    bdl->AddRectFilled(p0, p0 + ImVec2(w * std::min(1.f, pr / tg), 10 * S), rgb(pr >= tg ? 0x2F6B3A : 0xA8231B));
+                    ImGui::Dummy(ImVec2(1, 16 * S));
+                    text("Every officer's graded material counts towards it. Fulfilled, the whole side is thanked; not, the whole side hears of it.", rgb(C_INK_FADED));
+                    ImGui::Dummy(ImVec2(1, 8 * S));
+                    ImGui::PushFont(F.uiBold); text("THIS MONTH, BY OFFICER", rgb(C_INK)); ImGui::PopFont();
+                } else if (b2[0] == "OFF" && b2.size() >= 6) {
+                    text(b2[1] + "  -  " + b2[2] + fstr(":  %s this month,  %s in all", b2[3].c_str(), b2[4].c_str()) + (b2[5] == "1" ? "  (gone)" : ""), rgb(b2[1] == on.user ? C_RED : C_INK));
+                }
+            }
+            ImGui::Dummy(ImVec2(1, 8 * S));
+            ImGui::PushFont(F.uiBold); text("EACH SIDE, THIS MONTH", rgb(C_INK)); ImGui::PopFont();
+            for (auto& b2 : on.board) if (b2.size() >= 3 && b2[0] == "SIDE") text(b2[1] + ": " + b2[2], rgb(C_INK));
+            ImGui::EndChild();
+            docEnd();
+            ImGui::EndGroup();
+            return;
+        }
         static const char* const CH[] = {"Everything", "World", "Faction", "Corporation", "Private"};
         for (int i = 0; i < 5; i++) { if (i) ImGui::SameLine(); ImGui::RadioButton(CH[i], &on.chan, i); uiRec(std::string("chan:") + CH[i]); }
         float inH = 40 * S;

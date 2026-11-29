@@ -15,6 +15,16 @@
 #include "sim.h"
 
 std::vector<std::string> net_split_bar(const std::string& s);
+static std::vector<uint8_t> unbase64str(const std::string& s) {
+    static const char* B = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    int T[256];
+    for (int& x : T) x = -1;
+    for (int i = 0; i < 64; i++) T[(unsigned char)B[i]] = i;
+    std::vector<uint8_t> o;
+    uint32_t v = 0; int bits = 0;
+    for (unsigned char c : s) { if (T[c] < 0) continue; v = (v << 6) | (uint32_t)T[c]; bits += 6; if (bits >= 8) { bits -= 8; o.push_back((uint8_t)((v >> bits) & 0xFF)); } }
+    return o;
+}
 static std::string fld(const std::vector<std::string>& v, size_t i) { return i < v.size() ? v[i] : std::string(); }
 
 bool Sim::extCovered(int b, int* quality, std::string* owner) const {
@@ -132,5 +142,100 @@ std::string Sim::applyExternal(int64_t seq, const std::vector<std::string>& ev) 
         return "";
     }
     if (k == "CABLE") { cable(fld(ev, 1), fld(ev, 2), fld(ev, 3)); return ""; }
+    if (k == "HELP") {                            // a colleague will cover your back in those blocks of that day
+        int day = atoi(fld(ev, 1).c_str()), mask = atoi(fld(ev, 2).c_str());
+        auto it = g.extHelp.find(day);
+        if (it != g.extHelp.end()) mask |= atoi(net_split_bar(it->second)[0].c_str());
+        g.extHelp[day] = std::to_string(mask) + "|" + fld(ev, 3);
+        while (!g.extHelp.empty() && g.extHelp.begin()->first < g.day - 30) g.extHelp.erase(g.extHelp.begin());
+        static const char* const BL[] = {"morning", "afternoon", "evening"};
+        std::string bl;
+        for (int b = 0; b < 3; b++) if (mask & (1 << b)) bl += (bl.empty() ? "" : ", ") + std::string(BL[b]);
+        cable(fld(ev, 3), "Cover", "I will be behind you on " + fmtDay(day) + " (" + bl + "). Tick nothing: I will be there. If I see a team, you will know it in time.");
+        return "";
+    }
+    if (k == "HELPED") {                          // you covered a colleague: a little of your own cover spent
+        g.you.heat = clampf(g.you.heat + 1.5f, 0, 100);
+        g.fatigue = clampf(g.fatigue + 6, 0, 100);
+        cable("Rezidentura duty officer", "Cover for a colleague", "You spent part of " + fmtDay(atoi(fld(ev, 2).c_str())) + " behind " + fld(ev, 1) + ", watching his back. Every officer who does it shows himself a little.");
+        return "";
+    }
+    if (k == "GIFT" || k == "LEGACY") {
+        std::string b = fld(ev, 1);
+        std::vector<uint8_t> bytes = unbase64str(b);
+        if (importPerson(bytes, fld(ev, 2), k == "LEGACY")) return k == "GIFT" ? fld(ev, 2) + " has handed you a file." : "";
+        return "";
+    }
     return "";
+}
+
+bool Sim::extHelped(int b, std::string* helper) const {
+    auto it = g.extHelp.find(g.day);
+    if (it == g.extHelp.end()) return false;
+    auto f = net_split_bar(it->second);
+    if (!(atoi(f[0].c_str()) & (1 << b))) return false;
+    if (helper && f.size() > 1) *helper = f[1];
+    return true;
+}
+
+std::vector<uint8_t> Sim::personBytes(const Person& p) const {
+    Ar a;
+    a.writing = true;
+    a.ver = (int)g.version;
+    uint8_t v = (uint8_t)g.version;
+    a.raw(&v, 1);
+    Person q = p;
+    a & q;
+    return a.buf;
+}
+
+/** Hands a contact or an agent to a colleague: the file goes with him, and so does whatever he really is. */
+std::vector<uint8_t> Sim::exportPerson(int id, const std::string& to) {
+    Person* p = person(id);
+    if (!p || !p->live() || p->handler != 0) return {};
+    std::vector<uint8_t> out = personBytes(*p);
+    clearAppointments(*p);
+    for (int rid : p->held) if (Roll* x = roll(rid)) x->state = R_LOST;
+    p->held.clear();
+    p->stage = p->stage == AGENT ? TERMINATED : BROKEN;
+    p->nextMeet = -1; p->nextDrop = -1;
+    file(*p, "Handed over to " + to + ", with his file.");
+    return out;
+}
+
+bool Sim::importPerson(const std::vector<uint8_t>& data, const std::string& from, bool legacy) {
+    if (data.size() < 8 || g.phase != PH_PLAY) return false;
+    Ar a;
+    a.writing = false; a.buf = data; a.pos = 1; a.ver = data[0];
+    Person p;
+    a & p;
+    if (!a.ok || p.name.empty()) return false;
+    for (auto& q : g.persons) if (q.name == p.name && q.live()) return false;      // he is here already
+    p.id = g.nextId++;
+    p.handler = 0; p.pitchAuth = false; p.witting.clear();
+    p.held.clear(); p.warn.clear();
+    p.worldKey.clear();
+    p.meetSites.clear(); p.meetIdx = 0; p.dropSite = -1; p.signalSite = -1; p.dropEvery = 0; p.nextDrop = -1; p.fetchDay = -1; p.misses = 0; p.callout = false;
+    p.lastContact = g.day;
+    if (p.stage == AGENT) {
+        for (auto& q : g.persons) if (q.codename == p.codename) { p.codename += "-2"; break; }
+        Site* ms = nullptr;
+        for (auto& s : g.sites) if (s.type == ST_MEET && !s.retired && !s.flat && (!ms || s.exposure < ms->exposure)) ms = &s;
+        if (!ms) ms = &inherit(ST_MEET, 4);
+        p.meetSites = {ms->id};
+        if (p.meetEvery <= 0) p.meetEvery = 28;
+        p.nextMeet = g.day + 7 + r().n(5);
+        p.rapport = clampf(p.rapport - 10, 0, 100);
+        p.stress = clampf(p.stress + 8, 0, 100);
+    }
+    p.file.push_back(pad(fmtShort(g.day), 11) + (legacy ? "Left in the station safe by " + from + ", whose tour here ended. Taken over by you." : "Handed over to you by " + from + ", with his file."));
+    g.persons.push_back(p);
+    Person& q = g.persons.back();
+    if (q.stage == AGENT) schedule(q);
+    Person* keep = subj; subj = &q;
+    cable(legacy ? std::string(T().role == 3 ? "Centre" : "Rezident") : from, legacy ? "From the station safe" : "A file handed over",
+          (legacy ? "Your predecessor in this line, " + from + ", left " + q.full() + " in the station safe when his tour ended. He is yours now." : from + " has handed you " + q.full() + ".")
+              + (q.stage == AGENT ? " First meeting under your own plan: " + fmtDay(q.nextMeet) + ", evening, at " + (site(q.meetSites[0]) ? site(q.meetSites[0])->name : std::string("?")) + "." : std::string(" Make his acquaintance again.")));
+    subj = keep;
+    return true;
 }

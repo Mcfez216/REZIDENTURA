@@ -331,6 +331,13 @@ int main(int argc, char** argv) {
             check(a.on.saveVer >= 1, fstr("the career is kept on the server (version %d)", a.on.saveVer));
             click("tab:Online");
             shot("08-online-tab");
+            for (int k = 0; k < 20 && a.on.board.empty(); k++) { a.on.lastGaz = -99; frames(2); std::this_thread::sleep_for(std::chrono::milliseconds(60)); }
+            check(!a.on.board.empty(), "the honour board and the month's plan come from the server");
+            click("view:The gazette");
+            shot("08-online-gazette");
+            click("view:Honour board");
+            shot("08-online-board");
+            click("view:Channels");
             click("tab:City map");
             shot("08-online-map");
             a.onlineDrop("test over");

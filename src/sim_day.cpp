@@ -612,7 +612,8 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     if (home) cov = false;
     bool longSdr = me() ? (b > 0 && sdrDone[b - 1]) : (O->a.tradecraft > 30);
     Site* route = me() && longSdr ? site(sdrRoute[b - 1]) : nullptr;
-    bool cs = csToday(o);
+    std::string helper;
+    bool cs = csToday(o) || (me() && extHelped(b, &helper));     // a team of the station's, or a colleague (another player) covering you
     float fat = fatigueNow();
     float fatPen = fat > 70 ? 15 : (fat > 50 ? 6 : 0);
     float det = (longSdr ? 66 : 36) + (A->tradecraft - 50) * 0.5f + A->street * 0.25f - q * 0.3f - fatPen

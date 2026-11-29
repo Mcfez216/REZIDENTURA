@@ -539,7 +539,7 @@ struct PostRec {
 };
 
 struct GameState {
-    uint32_t version = 20;
+    uint32_t version = 21;
     std::string notes;                       // the player's notebook
     int background = 0;                      // where the officer came from (BACKGROUND_LABEL)
     int startTheatre = 0;                    // where the career was begun
@@ -638,6 +638,7 @@ struct GameState {
     int westNext = -1, westMeets = 0, westMoney = 0, westLunch = 0, westMotive = 0;
     bool westSit = false, escapeReady = false;
     int escapeStage = 0, escapeTries = 0, escapeMod = 0, mhHint = 0;
+    std::map<int, std::string> extHelp;     // game day -> "mask|helper": a colleague (another player) covering your back (version 21)
     int deputyDay = -1;                      // the last day he planned      // what you decided in the street today, block by block (the day is replayed with it)
     float distMod[8] = {1, 1, 1, 1, 1, 1, 1, 1};   // HIDDEN - how hard the watchers are working each district, as the months go by
     int lastCarDay = -99;
@@ -713,7 +714,7 @@ struct GameState {
     template <class A> void io(A& a) {
         a & version;
         a.ver = version;
-        if (!a.writing) version = 20;
+        if (!a.writing) version = 21;
         a & difficulty & nextTheatre & wallDown & bugs & totExfil & tut & tutTries & tutMarks & tutMax & tutA & tutB
           & tutMeet & tutDrop & tutSignal & tutRoll & tutText & tutLog & courseReport & pool & watchers & replateDay & months & krEst
           & wx & wxNext & temp & tempNext & sunset & sunrise & forecast & game & gameNext & gameRounds & gameFound & gameDoubt & gameSuspect & gameName & gameLog
@@ -742,5 +743,6 @@ struct GameState {
         if (a.ver >= 19) a & extCover & extSeq & ciSeen & ciSeq & extAnswers & turned & turnedBy;
         if (a.ver >= 20) a & west & westCode & westMan & westValue & molehunt & westNext & westMeets & westMoney & westLunch & westMotive & westSit & escapeReady
                            & escapeStage & escapeTries & escapeMod & mhHint;
+        if (a.ver >= 21) a & extHelp;
     }
 };

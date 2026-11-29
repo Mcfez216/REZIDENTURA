@@ -102,6 +102,11 @@ REFINEMENTS SINCE 1.6
     docs/SERVER.md). Careers are kept on the server and played on the clock while you are away;
     one calendar for the city; factions (KGB, GRU) with heads who give posts; corporations;
     world, faction, corporation and private channels; other officers on the city grid.
+  - THE SOCIAL SIDE, WITHOUT NEEDING ANYBODY ONLINE: ask a colleague of your side to cover your
+    back (his standing order answers for him, even asleep); hand a contact or agent to a
+    colleague; agents left in the station safe pass to the next officer of your side in that
+    city; the gazette (newspapers and your side's bulletin); the honour board and the side's
+    monthly plan, which scales with how many officers it has.
   - A DOUBLE LIFE (after Ben Macintyre's histories of the Cold War): hear the West's approach out
     instead of reporting it; lunches, an offer, a codename, and monthly evenings in a flat
     deciding what to give them - your station, Moscow's cables, your own agents' names. A hidden

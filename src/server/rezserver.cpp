@@ -48,7 +48,15 @@ struct Account {
     int harvestSeq = 0, answersSeen = 0, lastPayDay = -1;
     int64_t appliedSeq = 0;                  // the last event his career has applied
     bool recalled = false;
+    // the social side
+    bool helpOn = true;                      // covers colleagues who ask, even while he is away
+    int lastRec = 0, lastRank = -1, lastOps = 0, lastTheatre = -1, lastPhase = -1, helpDay = -1;
+    float lastValue = 0, monthValue = 0, careerValue = 0;
+    std::set<int> arrestedSeen;
 };
+struct Gaz { int64_t time = 0; int faction = -1; std::string text; };     // faction -1: in the newspapers
+struct Legacy { int faction = 0, theatre = 0; std::string from, data; };
+struct Plan { int month = -1; float target = 0, progress = 0; };
 struct Event { int64_t seq = 0; std::string to; std::vector<std::string> f; };
 struct Target { std::string key, name, job, employer, takenBy; int sector = 0, access = 50, takenPerson = -1; int64_t created = 0; };
 struct Pitch { int id = 0; std::string ci, target, text; bool open = true; };
@@ -80,6 +88,10 @@ static std::map<int, Pitch> pitches;
 static int nextPitch = 1;
 static std::map<std::string, CiDesk> desks;                    // by lower-case name
 static std::set<std::string> dirtyDesks;
+static std::deque<Gaz> gazette;
+static std::vector<Legacy> safe;
+static Plan plans[N_FACTION];
+static bool dirtySoc = false;
 static volatile bool running = true;
 
 static std::string lower(std::string s) { for (auto& c : s) c = (char)tolower((unsigned char)c); return s; }
@@ -118,7 +130,10 @@ static void saveAccounts() {
         s += net::join({a.name, std::to_string(a.faction), a.title, a.corp, a.salt, a.hash, std::to_string(a.created), std::to_string(a.lastSeen), std::to_string(a.saveVer),
                         std::to_string(a.theatre), std::to_string(a.day), std::to_string(a.x), std::to_string(a.y), std::to_string(a.district), a.rank, a.officer,
                         a.doubledBy, net::joinSub(std::vector<std::string>(a.sentTargets.begin(), a.sentTargets.end()), ','), std::to_string(a.harvestSeq),
-                        std::to_string(a.answersSeen), std::to_string(a.lastPayDay), std::to_string(a.appliedSeq), a.recalled ? "1" : "0"}) + "\n";
+                        std::to_string(a.answersSeen), std::to_string(a.lastPayDay), std::to_string(a.appliedSeq), a.recalled ? "1" : "0",
+                        a.helpOn ? "1" : "0", std::to_string(a.lastRec), std::to_string(a.lastRank), std::to_string(a.lastOps), std::to_string(a.lastTheatre), std::to_string(a.lastPhase),
+                        fstr("%.1f", a.lastValue), fstr("%.1f", a.monthValue), fstr("%.1f", a.careerValue), std::to_string(a.helpDay),
+                        [&] { std::string x; for (int id : a.arrestedSeen) x += (x.empty() ? "" : ",") + std::to_string(id); return x; }()}) + "\n";
     }
     writeAtomic(fs::path(dataDir) / "accounts.tsv", s);
     dirtyAcc = false;
@@ -184,6 +199,26 @@ static void saveDesk(const std::string& lname) {
     fs::create_directories(fs::path(dataDir) / "ci");
     writeAtomic(fs::path(dataDir) / "ci" / (lname + ".tsv"), s);
 }
+static void saveSocial() {
+    std::string s = "# gazette, the station safe and the factions' plans\n";
+    for (auto& g : gazette) s += net::join({"G", std::to_string(g.time), std::to_string(g.faction), g.text}) + "\n";
+    for (auto& l : safe) s += net::join({"L", std::to_string(l.faction), std::to_string(l.theatre), l.from, l.data}) + "\n";
+    for (int f = 0; f < N_FACTION; f++) s += net::join({"P", std::to_string(f), std::to_string(plans[f].month), fstr("%.1f", plans[f].target), fstr("%.1f", plans[f].progress)}) + "\n";
+    writeAtomic(fs::path(dataDir) / "social.tsv", s);
+    dirtySoc = false;
+}
+static void loadSocial() {
+    for (auto& r : readTsv(fs::path(dataDir) / "social.tsv")) {
+        if (r[0] == "G" && r.size() >= 4) gazette.push_back({atoll(r[1].c_str()), atoi(r[2].c_str()), r[3]});
+        else if (r[0] == "L" && r.size() >= 5) safe.push_back({atoi(r[1].c_str()), atoi(r[2].c_str()), r[3], r[4]});
+        else if (r[0] == "P" && r.size() >= 5) { int f = atoi(r[1].c_str()); if (f >= 0 && f < N_FACTION) { plans[f].month = atoi(r[2].c_str()); plans[f].target = (float)atof(r[3].c_str()); plans[f].progress = (float)atof(r[4].c_str()); } }
+    }
+}
+static void gaz(int faction, const std::string& text) {
+    gazette.push_back({net::unixNow(), faction, clean(text, 400)});
+    while (gazette.size() > 400) gazette.pop_front();
+    dirtySoc = true;
+}
 static void loadPhase3() {
     for (auto& r : readTsv(fs::path(dataDir) / "events.tsv")) {
         if (r.size() < 3) continue;
@@ -235,6 +270,12 @@ static void loadAll() {
             a.harvestSeq = atoi(r[18].c_str()); a.answersSeen = atoi(r[19].c_str()); a.lastPayDay = atoi(r[20].c_str());
             a.appliedSeq = atoll(r[21].c_str()); a.recalled = r[22] == "1";
         }
+        if (r.size() >= 33) {
+            a.helpOn = r[23] == "1"; a.lastRec = atoi(r[24].c_str()); a.lastRank = atoi(r[25].c_str()); a.lastOps = atoi(r[26].c_str());
+            a.lastTheatre = atoi(r[27].c_str()); a.lastPhase = atoi(r[28].c_str()); a.lastValue = (float)atof(r[29].c_str()); a.monthValue = (float)atof(r[30].c_str());
+            a.careerValue = (float)atof(r[31].c_str()); a.helpDay = atoi(r[32].c_str());
+        }
+        if (r.size() >= 34) for (auto& x : net::splitSub(r[33], ',')) a.arrestedSeen.insert(atoi(x.c_str()));
         accounts[lower(a.name)] = a;
     }
     for (auto& r : readTsv(fs::path(dataDir) / "corps.tsv")) {
@@ -253,6 +294,7 @@ static void loadAll() {
         if (msgs.size() > 5000) msgs.pop_front();
     }
     loadPhase3();
+    loadSocial();
     auto w = readTsv(fs::path(dataDir) / "world.tsv");
     if (!w.empty() && !w[0].empty()) worldStart = atoll(w[0][0].c_str());
     if (worldStart <= 0) {
@@ -392,7 +434,76 @@ static void harvest(Account& a, Sim& s) {
             if (ci) report(ci->name, p.name + " (" + p.job + ") has been arrested and charged. He was " + a.name + "'s agent.");
         }
     }
+    // ---- the social side: what his faction's bulletin and the newspapers say, the plan, and the station safe
+    if (isOfficer(a)) {
+        if (a.lastTheatre != s.g.theatre) { a.lastTheatre = s.g.theatre; a.lastValue = s.g.totValue; a.lastRec = s.g.totRecruited; a.lastOps = s.g.opsWon; }
+        float dv = s.g.totValue - a.lastValue;
+        if (dv > 0) { a.monthValue += dv; a.careerValue += dv; plans[a.faction].progress += dv; dirtySoc = true; }
+        a.lastValue = s.g.totValue;
+        if (s.g.totRecruited > a.lastRec) gaz(a.faction, a.name + " has a new agent on the books.");
+        a.lastRec = std::max(a.lastRec, s.g.totRecruited);
+        if (a.lastRank >= 0 && s.g.rank > a.lastRank) gaz(a.faction, a.name + " is promoted to " + std::string(RANK[std::max(0, std::min(4, s.g.rank))]) + ".");
+        a.lastRank = s.g.rank;
+        if (s.g.opsWon > a.lastOps) gaz(a.faction, a.name + " has brought an operation to a successful end.");
+        a.lastOps = std::max(a.lastOps, s.g.opsWon);
+        for (auto& p : s.g.persons)
+            if (p.stage == ARRESTED && !a.arrestedSeen.count(p.id)) {
+                a.arrestedSeen.insert(p.id);
+                gaz(-1, "NEWSPAPERS: " + p.name + fstr(", %d, ", p.age) + p.job + ", " + p.employer + ", has been charged under the Official Secrets Act.");
+            }
+        // his tour is over: what he leaves in the safe goes to the next officer of his side posted here
+        if (a.lastPhase == PH_PLAY && s.g.phase != PH_PLAY) {
+            int n = 0;
+            for (auto& p : s.g.persons) {
+                if (p.stage != AGENT || n >= 3) continue;
+                safe.push_back({a.faction, s.g.theatre, a.name, net::base64(s.personBytes(p))});
+                n++;
+            }
+            gaz(a.faction, a.name + "'s tour in " + std::string(THEATRES[s.g.theatre].city) + " is over" + (n ? fstr(". He leaves %d agent%s in the station safe for whoever comes next.", n, n == 1 ? "" : "s") : "."));
+            dirtySoc = true;
+        }
+        a.lastPhase = s.g.phase;
+    }
     dirtyAcc = true;
+}
+
+/** An officer of the right side in the right city takes over what a predecessor left in the safe. */
+static void deliverLegacy(Account& a) {
+    if (!isOfficer(a) || a.saveVer == 0 || a.recalled || a.lastPhase != PH_PLAY) return;
+    for (size_t i = 0; i < safe.size();) {
+        if (safe[i].faction == a.faction && safe[i].theatre == a.theatre && lower(safe[i].from) != lower(a.name)) {
+            pushEvent(a.name, {"LEGACY", safe[i].data, safe[i].from});
+            gaz(a.faction, a.name + " has taken over an agent left in the station safe by " + safe[i].from + ".");
+            safe.erase(safe.begin() + (long)i);
+            dirtySoc = true;
+        } else i++;
+    }
+}
+
+/** Each faction's monthly plan: a target that grows with the number of its officers, and a verdict at the month's end. */
+static void tendPlans() {
+    int month = worldDay() / 30;
+    for (int f = 0; f < N_FACTION; f++) {
+        if (f == F_SEC || f == F_FRIENDS) continue;
+        Plan& p = plans[f];
+        if (p.month == month) continue;
+        int members = 0;
+        for (auto& kv : accounts) if (kv.second.faction == f && isOfficer(kv.second) && !kv.second.recalled && kv.second.saveVer > 0) members++;
+        if (p.month >= 0 && members > 0 && p.target > 0) {
+            bool met = p.progress >= p.target;
+            for (auto& kv : accounts) {
+                Account& a = kv.second;
+                if (a.faction != f || !isOfficer(a) || a.recalled || a.saveVer == 0) continue;
+                pushEvent(a.name, {"STANDING", met ? "5" : "-2", met ? "The month's plan for the station is fulfilled. The collective is thanked." : "The month's plan for the station is not fulfilled. Every officer will look to his own work."});
+                a.monthValue = 0;
+            }
+            gaz(f, fstr("The month's plan: %d of %d. ", (int)p.progress, (int)p.target) + (met ? "FULFILLED." : "Not fulfilled."));
+        }
+        p.month = month;
+        p.target = 30.f * std::max(1, members);
+        p.progress = 0;
+        dirtySoc = true;
+    }
 }
 
 /** The world's targets: a few at the start, one more every three real days or so, none twice. */
@@ -636,6 +747,53 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
         std::vector<std::string> v;
         for (auto& t : targets) v.push_back(net::joinSub({t.key, t.name, t.job, t.employer, t.takenBy.empty() ? "" : (me->faction == F_SEC ? t.takenBy : "taken")}));
         ok(v);
+    } else if (cmd == "SETHELP") {
+        me->helpOn = arg(1) == "1";
+        dirtyAcc = true;
+        ok({});
+    } else if (cmd == "FAVOUR_CS") {
+        // ask a colleague to cover your back; his standing setting answers, whether he is here or not
+        Account* t = acc(arg(1));
+        int day = atoi(arg(2).c_str()), mask = atoi(arg(3).c_str()) & 7;
+        if (!isOfficer(*me) || !t || t == me || t->faction != me->faction || !isOfficer(*t) || t->recalled) { err("Only a colleague of your own side can cover you."); return; }
+        if (t->theatre != me->theatre) { err("He is not in your city."); return; }
+        if (!mask || day < worldDay() || day > worldDay() + 7) { err("Ask for blocks of a day in the coming week."); return; }
+        if (!t->helpOn) { err(t->name + " does not cover colleagues at present."); return; }
+        if (t->helpDay == day) { err(t->name + " is already covering somebody that day."); return; }
+        t->helpDay = day;
+        pushEvent(me->name, {"HELP", std::to_string(day), std::to_string(mask), t->name});
+        pushEvent(t->name, {"HELPED", me->name, std::to_string(day)});
+        post("server", "to:" + t->name, me->name + " asked you to cover him on " + fmtDay(day) + ". Your standing order says yes; you will be there.");
+        dirtyAcc = true;
+        ok({t->name});
+    } else if (cmd == "GIVE") {
+        // a contact or an agent handed to a colleague, file and all
+        Account* t = acc(arg(1));
+        if (!isOfficer(*me) || !t || t == me || t->faction != me->faction || t->recalled || t->saveVer == 0) { err("Only a colleague of your own side with a career can take a file."); return; }
+        if (arg(2).size() < 8) { err("No file."); return; }
+        pushEvent(t->name, {"GIFT", arg(2), me->name});
+        post("server", "to:" + t->name, me->name + " has handed you a file.");
+        ok({});
+    } else if (cmd == "GAZETTE") {
+        std::vector<std::string> v;
+        int n = 0;
+        for (auto it = gazette.rbegin(); it != gazette.rend() && n < 80; ++it) {
+            if (it->faction >= 0 && it->faction != me->faction) continue;
+            v.push_back(net::joinSub({std::to_string(it->time), std::to_string(it->faction), it->text}));
+            n++;
+        }
+        ok(v);
+    } else if (cmd == "BOARD") {
+        // the honour board of his own side, and the plan; for everybody, each side's total for the month
+        std::vector<std::string> v;
+        int f = me->faction;
+        v.push_back(net::joinSub({"PLAN", fstr("%.0f", plans[f].progress), fstr("%.0f", plans[f].target), std::to_string((plans[f].month + 1) * 30)}));
+        for (int k = 0; k < N_FACTION; k++) if (k != F_FRIENDS) v.push_back(net::joinSub({"SIDE", FACTION[k], fstr("%.0f", plans[k].progress)}));
+        std::vector<const Account*> mine;
+        for (auto& kv : accounts) if (kv.second.faction == f && isOfficer(kv.second)) mine.push_back(&kv.second);
+        std::sort(mine.begin(), mine.end(), [](const Account* x, const Account* y) { return x->monthValue > y->monthValue; });
+        for (auto* a : mine) v.push_back(net::joinSub({"OFF", a->name, a->rank, fstr("%.0f", a->monthValue), fstr("%.0f", a->careerValue), a->recalled ? "1" : "0"}));
+        ok(v);
     } else if (cmd == "DENOUNCE") {
         // an officer reports a colleague of his own side to Directorate K
         Account* t = acc(arg(1));
@@ -840,7 +998,8 @@ int main(int argc, char** argv) {
         if (now - lastWorld >= 10) {                      // the world's targets, and putting them in careers
             lastWorld = now;
             tendTargets();
-            for (auto& kv : accounts) deliverTargets(kv.second);
+            for (auto& kv : accounts) { deliverTargets(kv.second); deliverLegacy(kv.second); }
+            tendPlans();
         }
         if (now - lastFlush >= 1) {
             if (dirtyEv) {                                // forget what every career has already taken in
@@ -848,6 +1007,7 @@ int main(int argc, char** argv) {
                 saveEvents();
             }
             if (dirtyTg) saveTargets();
+            if (dirtySoc) saveSocial();
             for (auto& n : dirtyDesks) saveDesk(n);
             dirtyDesks.clear();
             if (dirtyAcc) saveAccounts();

@@ -81,6 +81,7 @@ data/messages.tsv    every channel message, appended
 data/events.tsv      what players have done to each other, waiting for careers to take it in
 data/targets.tsv     the world's targets, and approaches waiting for an answer
 data/ci/*.tsv        each security officer's desk: teams, evidence, what he knows, reports
+data/social.tsv      the gazette, the station safe, and each side's monthly plan
 data/saves/*.rez     each player's career (with a .bak of the one before)
 ```
 
@@ -114,6 +115,11 @@ encrypted: do not let players reuse a password that matters to them.
 * **Double agents.** An officer who accepts an approach stays in his faction; what he knows reaches
   his handler, and money reaches him. A colleague can report him to Directorate K: right, and he is
   arrested; wrong, and the accuser pays.
+* **The social side works with few players.** Favours between colleagues are answered by each
+  player's standing setting, signed in or not (cover on a chosen day and block; a contact or agent
+  handed over). When an officer's tour ends, his agents go into the station safe and pass to the
+  next officer of his side posted to the city. The gazette, the honour board and each side's
+  monthly plan (30 points of material per officer) are kept by the server.
 * **The world's targets.** Every few real days the server names a man worth knowing; he appears in
   every officer's contacts, and the first to recruit him has him.
 * **Corporations** are player organisations: one is founded by a player, who invites others.

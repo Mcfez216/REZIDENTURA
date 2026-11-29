@@ -820,11 +820,7 @@ void App::drawMap(ImVec2 a, ImVec2 b) {
     const char* embName = sim.training() ? "ШКОЛА" : t.friends ? "ПРЕДСТАВИТЕЛЬСТВО" : "ПОСОЛЬСТВО";
     dl->AddText(F.tiny, F.tiny->FontSize, emb + ImVec2(13 * S, -4 * S), rgb(C_RED), embName);
     // sites
-    auto sitePos = [&](const Site& s) {
-        uint32_t h = hsh(seed + 31, (uint32_t)s.id);
-        float ang = frac(h) * 6.2831853f, rr = 0.025f + frac(h >> 5) * 0.055f;
-        return P(t.at[s.district].x + std::cos(ang) * rr, t.at[s.district].y + std::sin(ang) * rr * 1.1f);
-    };
+    auto sitePos = [&](const Site& s) { Pt q = sim.sitePt(s); return P(q.x, q.y); };
     for (auto& s : g.sites) {
         if (s.retired) continue;
         ImVec2 c = sitePos(s);
@@ -898,6 +894,61 @@ void App::drawMap(ImVec2 a, ImVec2 b) {
         ImVec2 ts = F.hand->CalcTextSizeA(F.hand->FontSize * 0.8f, FLT_MAX, 0, n.c_str());
         dl->AddText(F.hand, F.hand->FontSize * 0.8f, lab - ts * 0.5f, rgb(C_PENCIL_BLUE), n.c_str());
     }
+    // ---- real time: the grid, where you are, and where you are going
+    ImVec2 mouse = ImGui::GetIO().MousePos;
+    int hx = -1, hy = -1;
+    if (g.realtime) {
+        int64_t nm = nowGameMin();
+        float cw = W / Sim::GRID_W, ch = H / Sim::GRID_H;
+        for (int i = 1; i < Sim::GRID_W; i++) dl->AddLine(P((float)i / Sim::GRID_W, 0), P((float)i / Sim::GRID_W, 1), rgb(C_INK, 0.14f), 1);
+        for (int j = 1; j < Sim::GRID_H; j++) dl->AddLine(P(0, (float)j / Sim::GRID_H), P(1, (float)j / Sim::GRID_H), rgb(C_INK, 0.14f), 1);
+        if (mouse.x >= a.x && mouse.x < b.x && mouse.y >= a.y && mouse.y < b.y && ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem)) {
+            hx = std::max(0, std::min(Sim::GRID_W - 1, (int)((mouse.x - a.x) / cw)));
+            hy = std::max(0, std::min(Sim::GRID_H - 1, (int)((mouse.y - a.y) / ch)));
+            ImVec2 c0(a.x + hx * cw, a.y + hy * ch);
+            dl->AddRect(c0, c0 + ImVec2(cw, ch), rgb(C_PENCIL_BLUE, 0.8f), 0, 0, 1.5f * S);
+        }
+        if (selCellX >= 0) {
+            ImVec2 c0(a.x + selCellX * cw, a.y + selCellY * ch);
+            dl->AddRectFilled(c0, c0 + ImVec2(cw, ch), rgb(C_PENCIL_BLUE, 0.15f));
+            dl->AddRect(c0, c0 + ImVec2(cw, ch), rgb(C_PENCIL_BLUE), 0, 0, 2 * S);
+        }
+        Pt me = sim.positionAt(nm);
+        ImVec2 mp = P(me.x, me.y);
+        if (g.goX >= 0) {                     // the journey, in pencil, with the time of arrival
+            ImVec2 to = P((g.goX + 0.5f) / Sim::GRID_W, (g.goY + 0.5f) / Sim::GRID_H);
+            ImVec2 d = to - mp;
+            float l = std::sqrt(d.x * d.x + d.y * d.y);
+            for (float s2 = 0; s2 < l; s2 += 8 * S) dl->AddLine(mp + d * (s2 / l), mp + d * (std::min(l, s2 + 4 * S) / l), rgb(C_PENCIL_RED), 2 * S);
+            int arr = (int)(g.goEnd % 1440);
+            pencil(dl, to + ImVec2(8 * S, -18 * S), fstr("%02d:%02d", arr / 60, arr % 60), rgb(C_PENCIL_RED), -4, F.hand);
+        }
+        // the other players of a shared world: your own side always; anybody else only on your square or the next one
+        if (online()) {
+            for (auto& p : on.who) {
+                if (p.size() < 13 || p[0] == on.user || atoi(p[5].c_str()) != g.theatre) continue;
+                int px = atoi(p[7].c_str()), py = atoi(p[8].c_str());
+                if (px < 0 || py < 0) continue;
+                int fac = atoi(p[1].c_str());
+                bool friendSide = fac == on.faction, near = std::abs(px - g.posX) <= 1 && std::abs(py - g.posY) <= 1, colleague = !on.corp.empty() && p[3] == on.corp;
+                if (!friendSide && !near && !colleague) continue;
+                ImVec2 op = P((px + 0.5f) / Sim::GRID_W, (py + 0.5f) / Sim::GRID_H) + ImVec2(5 * S, 5 * S);
+                ImU32 col = fac == 0 ? rgb(0x8C1E1E) : fac == 1 ? rgb(0x2F6B3A) : fac == 2 ? rgb(0x2D4C8A) : rgb(0x6B4A8C);
+                bool live = p[4] == "1";
+                dl->AddCircleFilled(op + ImVec2(1, 1.5f), 6 * S, rgb(0, 0.3f));
+                dl->AddCircleFilled(op, 6 * S, live ? col : rgb(0x9A8F7A));
+                dl->AddCircle(op, 6 * S, rgb(0xF4EEDA), 0, 1.5f * S);
+                std::string label = friendSide || colleague ? p[0] : std::string("?");
+                dl->AddText(F.uiSmall, F.uiSmall->FontSize, op + ImVec2(8 * S, -7 * S), live ? col : rgb(0x7A705E), label.c_str());
+            }
+        }
+        // you: a red disc with a white edge, pulsing gently while you move
+        float pulse = g.goX >= 0 ? 1.f + 0.15f * std::sin((float)ImGui::GetTime() * 5) : 1.f;
+        dl->AddCircleFilled(mp + ImVec2(1, 2), 8 * S * pulse, rgb(0, 0.35f));
+        dl->AddCircleFilled(mp, 8 * S * pulse, rgb(0xB3171B));
+        dl->AddCircle(mp, 8 * S * pulse, rgb(0xFFFFFF), 0, 2 * S);
+        dl->AddText(F.uiBold, F.uiBold->FontSize * 0.85f, mp + ImVec2(11 * S, -8 * S), rgb(0x5A0E0E), "you");
+    }
     // cartouche, north arrow, the restriction stamp
     ImVec2 ca = P(0, 1) + ImVec2(14 * S, -96 * S), cb = ca + ImVec2(250 * S, 82 * S);
     dl->AddRectFilled(ca, cb, rgb(0xF4EEDA));
@@ -939,8 +990,19 @@ void App::drawMap(ImVec2 a, ImVec2 b) {
             float dd = d.x * d.x + d.y * d.y;
             if (dd < dd2) { dd2 = dd; bestD = i; }
         }
-        if (best) ImGui::SetTooltip("%s\n%s", best->flat ? "Safe flat" : SITETYPE_LABEL[best->type], best->name.c_str());
-        else if (bestD >= 0) ImGui::SetTooltip("%s", t.district[bestD]);
+        std::string travel;
+        if (g.realtime && hx >= 0) {
+            int fx = g.goX >= 0 ? g.goX : g.posX, fy = g.goX >= 0 ? g.goY : g.posY;
+            static const char* const HOW[] = {"On foot", "Embassy car", "Taxi"};
+            int mins = sim.travelMinutes(fx, fy, hx, hy, mapMode);
+            travel = fstr("\n\n%s: %d min game time (%d min %02d s real)\nDouble-click to go there; click to choose it.", HOW[mapMode], mins, mins * 60 / Sim::RT_SPEED / 60, mins * 60 / Sim::RT_SPEED % 60)
+                     + std::string("\nDistrict: ") + t.district[sim.cellDistrict(hx, hy)];
+        }
+        if (best) ImGui::SetTooltip("%s\n%s%s", best->flat ? "Safe flat" : SITETYPE_LABEL[best->type], best->name.c_str(), travel.c_str());
+        else if (bestD >= 0) ImGui::SetTooltip("%s%s", t.district[bestD], travel.c_str());
+        else if (!travel.empty()) ImGui::SetTooltip("%s", travel.substr(2).c_str());
+        if (g.realtime && hx >= 0 && ImGui::IsItemClicked()) { selCellX = hx; selCellY = hy; }
+        if (g.realtime && hx >= 0 && ImGui::IsMouseDoubleClicked(0)) { std::string e = sim.moveTo(hx, hy, mapMode, nowGameMin()); if (!e.empty()) note = e; }
         if (ImGui::IsItemClicked()) {
             if (best) { selSite = best->id; selDistrict = best->district; }
             else if (bestD >= 0) { selDistrict = bestD; selSite = -1; }
@@ -963,7 +1025,8 @@ void App::tabMap() {
         drawMap(a + ImVec2(10 * S, bh + 8 * S), fb - ImVec2(10 * S, 10 * S));
     }
     ImGui::SetCursorScreenPos(a + ImVec2(mapW + 16 * S, 0));
-    if (docPanel("mapNotes", ImVec2(avail.x - mapW - 16 * S, avail.y), C_CARD, 14, "About the map", nullptr)) {
+    if (docPanel("mapNotes", ImVec2(avail.x - mapW - 16 * S, avail.y), C_CARD, 14, g.realtime ? "Where you are" : "About the map", nullptr)) {
+        if (g.realtime) whereYouAre();
         ImDrawList* dl = ImGui::GetWindowDrawList();
         // legend
         ImVec2 p = ImGui::GetCursorScreenPos();
@@ -1676,8 +1739,14 @@ void App::tabStation() {
             uiCombo("##opolicy", o->policy, pol, 330 * S);
             controls = true;
         }
+        if (o && !o->gone && !sim.training()) {
+            if (controls) ImGui::SameLine();
+            if (uiBtn("Drinks with him")) note = sim.drinksWith(*o);
+            if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("An evening with a colleague, once a week at most. Friends vouch for you when Directorate K asks about you, and tell you what is being said.");
+            controls = true;
+        }
         if (o && !o->gone && o->role != ROLE_REZIDENT && o->role != ROLE_KR && !sim.training()) {
-            if (o->role == ROLE_SUB) ImGui::SameLine();
+            ImGui::SameLine();
             if (uiBtn("Report him to Directorate K")) {
                 int id = o->id;
                 confirmText = "Report your suspicions of " + o->title() + " to Directorate K, over the head of the station?\n\nIf you are right, a traitor is removed. If you are wrong, you have accused a comrade and everybody will know it.";

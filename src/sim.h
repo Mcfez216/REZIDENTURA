@@ -42,6 +42,40 @@ extern const int N_SCENARIO;
 
 class Sim {
 public:
+    // ---- colleagues who are other players (sim_world2.cpp)
+    bool extHelped(int b, std::string* helper = nullptr) const;
+    std::vector<uint8_t> exportPerson(int id, const std::string& to);      // hands a contact or agent over; empty if he cannot be
+    bool importPerson(const std::vector<uint8_t>& data, const std::string& from, bool legacy);
+    std::vector<uint8_t> personBytes(const Person& p) const;               // for leaving agents in the station safe
+    // ---- a double life, and friends (sim_west.cpp)
+    std::string drinksWith(Officer& o);
+    // ---- the shared world (sim_world2.cpp)
+    /** Applies one event from the server (another player's act). Events at or below g.extSeq are ignored. Returns what to tell the player, if anything. */
+    std::string applyExternal(int64_t seq, const std::vector<std::string>& ev);
+    bool extCovered(int b, int* quality = nullptr, std::string* owner = nullptr) const;
+    void ciObserve(int b, int district, int act, const Site* s, const Person* p, bool spotted, bool identified);
+    // ---- real time and the city grid (sim_realtime.cpp). The wall-clock time is always passed in.
+    static const int RT_SPEED = 7;                          // game seconds per real second: one real day is a game week
+    static const int GRID_W = 32, GRID_H = 22;              // the city grid
+    int64_t gameMinuteAt(int64_t unixNow) const;            // game minutes since day 0, 00:00
+    static int blockAt(int64_t gameMin);
+    void startRealtime(int64_t unixNow);
+    int defaultOption(const Decision& d) const;
+    Pt sitePt(const Site& s) const;
+    void cellOf(Pt p, int& x, int& y) const;
+    void embassyCell(int& x, int& y) const;
+    int cellDistrict(int x, int y) const;
+    int travelMinutes(int fx, int fy, int tx, int ty, int mode) const;
+    void updatePosition(int64_t nowMin);
+    std::string moveTo(int x, int y, int mode, int64_t nowMin);
+    Pt positionAt(int64_t nowMin) const;
+    std::string actHere(int kind, int arg, int64_t nowMin);
+    /**
+     * Brings a real-time career up to the given moment: every game day the clock has finished is ended. When the
+     * player is away (present == false), a decision that stops the day is taken as a sensible officer would take it.
+     * Returns the number of days ended; autos counts the decisions taken for him. Used by the screens and the server.
+     */
+    int catchUp(int64_t unixNow, bool present, bool street, bool scenes, int& autos, int maxDays = 400);   // 0 look about, 1 search for a site (arg: type), 2 case a site (arg: id), 3 a cafe
     // ---- operations (sim_ops.cpp)
     Operation* activeOp();
     std::vector<std::pair<std::string, bool>> opStages(const Operation& o);   // each stage, and whether it is done
@@ -192,6 +226,14 @@ public:
     int unread() const;
 
 private:
+    void addMolehunt(float x);
+    void westStart();
+    void westDawn();
+    void westDecide(const Decision& d, int option);
+    void escapeBegin(int bonus);
+    void escapeDecide(const Decision& d, int option);
+    void confrontDecide(const Decision& d, int option);
+    bool freeAct = false;                                   // an act on the spot, outside the day's orders
     void opsDawn();
     void scenarioSetup(int k);
     void scenarioFinish(bool forced, const std::string& why);

@@ -547,7 +547,19 @@ void Sim::kompSanction(Person& p) {
 // ============================================================================ the text of the Private Life screen
 std::string Sim::privateText() {
     if (training()) return "PRIVATE LIFE\n\nOn the course you have none.\n";
-    std::string sb = "AT HOME\n";
+    std::string sec;
+    if (g.west == 1) sec = "THURSDAYS\n  You lunch now and then with " + g.westMan + ". You have not reported him.\n\n";
+    if (g.west == 2) {
+        static const char* const MH[] = {"nothing is being said", "nothing you have heard", "people are asking questions", "the circle is narrowing", "they are very close"};
+        std::string said = g.mhHint >= 2 ? MH[3] : g.mhHint >= 1 ? MH[2] : MH[1];
+        sec = "THURSDAYS  (this page is for you alone)\n  You work for the West. They call you " + g.westCode + "; " + g.westMan + " runs you.\n"
+              + fstr("  Meetings: %d.  Next: about ", g.westMeets) + fmtShort(g.westNext) + ".\n"
+              + "  What they do with it: " + (g.westSit ? "they sit on it until you are out" : "they use it") + ".\n"
+              + "  Escape plan: " + (g.escapeReady ? "rehearsed - the corner, the carrier bag, the chocolate bar" : "NOT YET - ask for it at a meeting") + ".\n"
+              + (g.westMoney > 0 ? fstr("  In an account abroad: %d %s.\n", g.westMoney, T().currency) : std::string(""))
+              + "  At the station: " + said + ".\n\n";
+    }
+    std::string sb = sec + "AT HOME\n";
     if (g.wifeHere) {
         sb += "  Your wife and children are with you at the post.\n";
         sb += "  How things are at home: " + word(g.home, W_HOME, 5) + ".\n";

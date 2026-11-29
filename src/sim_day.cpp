@@ -605,11 +605,15 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     bool cov = A->covered[b];
     int q = A->teamQ[b];
     if (!cov && g.hot[district] && pct(25)) { cov = true; q = 55; }
+    int eq = 0;
+    bool ciTeam = me() && extCovered(b, &eq);       // a player's team is on you
+    if (ciTeam) { cov = true; q = std::max(q, eq); }
     bool home = eastSide(district);
     if (home) cov = false;
     bool longSdr = me() ? (b > 0 && sdrDone[b - 1]) : (O->a.tradecraft > 30);
     Site* route = me() && longSdr ? site(sdrRoute[b - 1]) : nullptr;
-    bool cs = csToday(o);
+    std::string helper;
+    bool cs = csToday(o) || (me() && extHelped(b, &helper));     // a team of the station's, or a colleague (another player) covering you
     float fat = fatigueNow();
     float fatPen = fat > 70 ? 15 : (fat > 50 ? 6 : 0);
     float det = (longSdr ? 66 : 36) + (A->tradecraft - 50) * 0.5f + A->street * 0.25f - q * 0.3f - fatPen
@@ -675,7 +679,7 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     a.abort = (signs == 2 && o.policy != 2) || (signs == 1 && o.policy == 0);
     // your own meeting or drop, with something seen: the decision is yours, on the spot
     bool hotAct = o.type == O_MEET_CLAN || o.type == O_LOAD_DROP || o.type == O_UNLOAD_DROP || o.type == O_LINE_N;
-    if (me() && signs > 0 && hotAct && askInStreet && !training() && rep) {
+    if (me() && signs > 0 && hotAct && askInStreet && !training() && rep && !freeAct) {
         int f = g.streetForce[b];
         if (f < 0) {
             StreetHalt h;
@@ -704,6 +708,11 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     } else if (signs > 0) a.txt += me() ? " You pressed on." : " He pressed on.";
     a.observed = cov && !a.abort;
     a.signs = signs;
+    if (ciTeam && !home) {                          // what the other player's team saw, and whom
+        Person* tp = person(o.person);
+        bool ident = tp && !a.abort && (o.type == O_MEET_CLAN ? pct(45) : pct(20));
+        ciObserve(b, district, a.abort ? -o.type - 1 : o.type, a.abort ? nullptr : st, a.abort ? nullptr : tp, signs > 0, ident);
+    }
     if (me() && !home) a.txt += noteVehicle(b, district, signs, cov);
     if (tr == 1 && a.observed && st) {        // the car with diplomatic plates was seen parked by the place
         st->exposure += 6;
@@ -935,6 +944,7 @@ void Sim::meetOvert(const Order& o, int b) {
     money(-cost, std::string(what) + " with " + p.name);
     say(std::string("  ") + what + " with " + p.name + fstr(" (%d %s).", cost, T().currency));
     socialGain(p, 1.0f);
+    if (me()) ciObserve(b, p.district, O_MEET_OVERT, nullptr, &p, false, true);     // a lunch in the open: a watching team sees whom
     birthdayMeeting(o, p);
     confidTalk(p);
     if (b == 2 && me() && p.kompState == 2) { stageCompromise(p); if (!p.live() || g.phase != PH_PLAY) return; }

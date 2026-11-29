@@ -36,10 +36,12 @@ void Sim::endDay() {
 
 void Sim::endDayInner() {
     rep = &g.reports[g.day];
+    std::vector<std::string> earlier = *rep;          // what you did on the spot during the day (real time)
     rep->clear();
     attempted.clear();
     say("OPERATIONS REPORT - " + upper(fmtDay(g.day)) + " - " + upper(T().city));
     say("");
+    if (!earlier.empty()) { say("IN THE CITY"); for (auto& l : earlier) rep->push_back(l); say(""); }
     if (g.deputy && !deputyLog.empty()) { say(deputyLog); say(""); }
     for (int b = 0; b < 3; b++) { sdrDone[b] = false; sdrRoute[b] = -1; }
     if (g.fatigue >= 92) {
@@ -717,9 +719,12 @@ void Sim::dawn() {
               "It is a pitch, and a competent one. The rules say you report it to Line KR within twenty-four hours.",
             {"Report it to Line KR this morning (some hours of statements; you will be watched by your own side for a while)",
              "Say nothing. Nothing happened, and a report goes on your file for ever",
-             "Report it, and propose to Line KR that you play along with him (an operational game)"});
+             "Report it, and propose to Line KR that you play along with him (an operational game)",
+             "Say nothing to anybody - and go to the lunch on Thursday"});
     }
     events();
+    westDawn();
+    if (g.phase != PH_PLAY) return;
     if (g.game == 2) gameRound();
     if (g.rank < std::min(3, T().slot + 1) && g.standCentre >= 72 && g.day - g.postStart > 365) {
         g.rank++;

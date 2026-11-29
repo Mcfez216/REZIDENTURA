@@ -8,6 +8,8 @@
 #include <chrono>
 #include <cstdio>
 #include <fstream>
+#include <thread>
+#include <chrono>
 #include <map>
 
 static int W = 1600, H = 1000;
@@ -247,6 +249,151 @@ int main(int argc, char** argv) {
         int t1 = s.rezident()->temper;
         s.newCareer(5, "Ivanov", o);
         check(s.rezident()->temper == t1, "the same world number gives the same Rezident");
+    }
+    // ---- real time: the clock ends the days; you move about the city grid and act where you stand
+    {
+        Sim::CareerOpts o;
+        o.start = TH_LONDON;
+        s.newCareer(31, "Petrov", o);
+        a.inGame = true;
+        s.g.wantRealtime = true;
+        a.clockOffset = 0;
+        s.startRealtime(a.nowReal());
+        int d0 = s.g.day;
+        frames(2);
+        check(s.g.realtime && s.g.day == d0, "a real-time career starts at eight in the morning, and the day is not over");
+        click("tab:City map");
+        shot("07-rt-map");
+        // walk two squares east: four minutes of game time each... in real seconds
+        int x0 = s.g.posX, y0 = s.g.posY;
+        std::string e = s.moveTo(std::min(Sim::GRID_W - 1, x0 + 3), y0, 0, a.nowGameMin());
+        check(e.empty() && s.g.goX >= 0, "you can set off across the grid");
+        a.clockOffset += (int64_t)(s.g.goEnd - a.nowGameMin()) * 60 / Sim::RT_SPEED + 5;
+        frames(3);
+        check(s.g.goX < 0 && s.g.posX == std::min(Sim::GRID_W - 1, x0 + 3), "and you arrive when the real minutes have passed");
+        std::string r = s.actHere(0, 0, a.nowGameMin());
+        check(!r.empty(), "you can look about you where you stand");
+        shot("07-rt-map-moved");
+        // the rest of the day passes: the day ends by itself at midnight, game time
+        while (a.nowGameMin() < (int64_t)(d0 + 1) * 1440 + 30) a.clockOffset += 600;
+        frames(3);
+        if (onScreen("OK##note")) click("OK##note");
+        check(s.g.day == d0 + 1, fstr("midnight passes and the day is reported by itself (day %d)", s.g.day - d0));
+        bool city = false;
+        auto it = s.g.reports.find(d0);
+        if (it != s.g.reports.end()) for (auto& l : it->second) if (l == "IN THE CITY") city = true;
+        check(city, "what you did on the spot is in the day's report");
+        // three real days away: three game weeks pass at once, and you are told
+        a.clockOffset += 3 * 86400;
+        for (int k = 0; k < 8; k++) frames(1);
+        check(s.g.day >= d0 + 20, fstr("after three real days away, three game weeks have passed (%d days)", s.g.day - d0));
+        check(!a.awayNote.empty(), "and you are told what happened while you were away");
+        shot("07-rt-away");
+        if (onScreen("OK##note")) click("OK##note");
+        a.clockOffset = 0;
+        s.g.realtime = false; s.g.wantRealtime = false;    // the rest of the script drives the days itself
+    }
+    // ---- online: a world server on a spare port, a new officer signs in, and the shared world is on the desk
+    {
+        std::string server = getenv("REZSERVER") ? getenv("REZSERVER") : "build/rezserver";
+        std::FILE* probe = std::fopen(server.c_str(), "rb");
+        if (!probe) printf("skip  online test: no %s (build it with build_server.sh)\n", server.c_str());
+        else {
+            std::fclose(probe);
+            int port = 19000 + (int)(net::unixNow() % 900);
+            std::string data = outDir + "/server-data";
+            std::string cmd = server + " --port " + std::to_string(port) + " --data " + data + " --name \"Test world\" --motd \"Welcome to London.\" > " + outDir + "/server.log 2>&1 &";
+            if (system(cmd.c_str()) != 0) {}
+            bool wasIn = a.inGame;
+            a.inGame = false;
+            frames(2);
+            a.page = 4;
+            snprintf(a.on.hostBuf, sizeof a.on.hostBuf, "127.0.0.1:%d", port);
+            snprintf(a.on.userBuf, sizeof a.on.userBuf, "Sokolov");
+            snprintf(a.on.passBuf, sizeof a.on.passBuf, "secret");
+            shot("08-online-launcher");
+            for (int k = 0; k < 40 && !a.online(); k++) {
+                if (a.on.state == 0) a.onlineConnect(true);
+                frames(3);
+                std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            }
+            for (int k = 0; k < 40 && !a.on.inWorld; k++) { frames(2); std::this_thread::sleep_for(std::chrono::milliseconds(50)); }
+            check(a.online() && a.on.inWorld && a.inGame && s.g.realtime, "a new officer signs in to the world server and is in the world: " + a.on.status);
+            check(a.on.world == "Test world" && s.g.theatre == TH_LONDON, "on the server's world, in its city");
+            a.onlineSend({"SAY", "world", "Good evening from the rezidentura."});
+            bool said = false;
+            for (int k = 0; k < 60 && (!said || a.on.saveVer < 1); k++) {
+                a.on.lastMsgs = -99; a.on.lastWho = -99; frames(2); std::this_thread::sleep_for(std::chrono::milliseconds(60));
+                for (auto& m : a.on.msgs) if (m.size() > 4 && m[4].find("Good evening from") != std::string::npos) said = true;
+            }
+            check(said, "a line on the world channel comes back from the server");
+            check(!a.on.who.empty(), "the officers of the world are listed");
+            check(a.on.saveVer >= 1, fstr("the career is kept on the server (version %d)", a.on.saveVer));
+            click("tab:Online");
+            shot("08-online-tab");
+            for (int k = 0; k < 20 && a.on.board.empty(); k++) { a.on.lastGaz = -99; frames(2); std::this_thread::sleep_for(std::chrono::milliseconds(60)); }
+            check(!a.on.board.empty(), "the honour board and the month's plan come from the server");
+            click("view:The gazette");
+            shot("08-online-gazette");
+            click("view:Honour board");
+            shot("08-online-board");
+            click("view:Channels");
+            click("tab:City map");
+            shot("08-online-map");
+            a.onlineDrop("test over");
+            if (onScreen("OK##note")) click("OK##note");
+            a.on.inWorld = false;
+            // a security service officer signs in: the desk, not a career
+            a.inGame = false;
+            frames(2);
+            a.page = 4;
+            a.on.faction = 2;
+            snprintf(a.on.userBuf, sizeof a.on.userBuf, "Sharp");
+            for (int k = 0; k < 40 && !a.online(); k++) {
+                if (a.on.state == 0) a.onlineConnect(true);
+                frames(3);
+                std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            }
+            for (int k = 0; k < 40 && !a.on.ciMode; k++) { frames(2); std::this_thread::sleep_for(std::chrono::milliseconds(50)); }
+            check(a.online() && a.on.ciMode && a.inGame, "a security service officer signs in, to the counter-intelligence desk");
+            for (int k = 0; k < 30 && a.on.ciOff.empty(); k++) { a.on.lastCi = -99; frames(2); std::this_thread::sleep_for(std::chrono::milliseconds(60)); }
+            bool sok = false;
+            for (auto& o : a.on.ciOff) if (o.size() > 1 && o[1] == "Sokolov") sok = true;
+            check(sok, "the KGB officer is on his desk, as a diplomat of interest");
+            a.on.ciSel = "Sokolov";
+            bool assigned = false;
+            a.onlineSend({"CI_ASSIGN", "0", "Sokolov", "7", "0"}, [&](const std::vector<std::string>& r) { assigned = r.size() > 0 && r[0] == "OK"; });
+            for (int k = 0; k < 30 && !assigned; k++) { frames(2); std::this_thread::sleep_for(std::chrono::milliseconds(50)); }
+            check(assigned, "and a team is put on him");
+            for (int k = 0; k < 10; k++) { a.on.lastCi = -99; frames(2); std::this_thread::sleep_for(std::chrono::milliseconds(50)); }
+            shot("08-ci-desk");
+            if (onScreen("Sign out")) click("Sign out");
+            check(!a.on.ciMode && !a.inGame, "the security officer signs out");
+            if (onScreen("OK##note")) click("OK##note");
+            std::string kill = "pkill -f 'rezserver --port " + std::to_string(port) + "'";
+            if (system(kill.c_str()) != 0) {}
+            a.inGame = wasIn;
+            a.page = 0;
+        }
+    }
+    // ---- a double life, and friends at the station
+    {
+        Sim::CareerOpts o;
+        o.start = TH_VIENNA;
+        s.newCareer(41, "Petrov", o);
+        a.inGame = true;
+        s.g.west = 2; s.g.westCode = "NOCTURNE"; s.g.westMan = "Mr Hartley"; s.g.westNext = s.g.day + 20; s.g.westMeets = 3; s.g.escapeReady = true;
+        check(s.privateText().find("THURSDAYS") != std::string::npos && s.privateText().find("NOCTURNE") != std::string::npos, "the double life is on the private page, for you alone");
+        click("tab:Private life");
+        shot("09-thursdays");
+        click("tab:Station");
+        for (auto& x : s.g.officers) if (x.role == ROLE_COLLEAGUE && !x.gone) { click("officer:" + x.name); break; }
+        bool drank = onScreen("Drinks with him");
+        if (drank) click("Drinks with him");
+        check(drank && onScreen("OK##note"), "drinks with a colleague, from the Station screen");
+        shot("09-drinks");
+        if (onScreen("OK##note")) click("OK##note");
+        s.g.west = 0;
     }
     // ---- scenarios: one operation, a few months, a score
     for (int k = 1; k < N_SCENARIO; k++) {

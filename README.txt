@@ -92,6 +92,32 @@ REFINEMENTS SINCE 1.6
     on the checklist.
   - Stamps across the desk for the moments that matter: a recruitment, an agent brought out,
     a promotion, a requirement met, material of considerable value - and an arrest.
+  - REAL TIME (the default for a new career): one real day is one game week, and the world
+    runs while the game is closed. The day reports itself at midnight game time (about every
+    3.5 real hours); after time away, the days that passed are played out and summarised.
+  - THE CITY GRID: in real time you are on the city plan. Click a square, go there on foot,
+    by the Embassy car or by taxi - the journey takes real minutes - and look about you, sit in
+    a cafe, search for a site or case one of yours where you stand.
+  - PLAY ONLINE: a shared world on a server you host (rezserver, for Windows or Ubuntu - see
+    docs/SERVER.md). Careers are kept on the server and played on the clock while you are away;
+    one calendar for the city; factions (KGB, GRU) with heads who give posts; corporations;
+    world, faction, corporation and private channels; other officers on the city grid.
+  - THE SOCIAL SIDE, WITHOUT NEEDING ANYBODY ONLINE: ask a colleague of your side to cover your
+    back (his standing order answers for him, even asleep); hand a contact or agent to a
+    colleague; agents left in the station safe pass to the next officer of your side in that
+    city; the gazette (newspapers and your side's bulletin); the honour board and the side's
+    monthly plan, which scales with how many officers it has.
+  - A DOUBLE LIFE (after Ben Macintyre's histories of the Cold War): hear the West's approach out
+    instead of reporting it; lunches, an offer, a codename, and monthly evenings in a flat
+    deciding what to give them - your station, Moscow's cables, your own agents' names. A hidden
+    mole hunt closes in; the summons and the dacha, or a friend sent to bring you home; and, if
+    the plan was rehearsed, the signal at the corner, the chocolate bar, the boot of a car.
+  - FRIENDS AT THE STATION: drinks with colleagues; friends vouch for you and pass on gossip.
+  - PHASE 3 - THE OTHER SIDE: the security service is playable. Its officers have a desk:
+    three surveillance teams to put on KGB and GRU players, reports and evidence from what
+    those players really do, stake-outs, investigations, expulsions and approaches. Double
+    agents: a player who accepts an approach stays in place and feeds his handler; his own side
+    can report him to Directorate K. Contested targets: men every officer in the city is after.
   - SCENARIOS: one posting, one operation, a few months and a score - an hour or two of play.
     Choose "Play: Scenario" on the New career page. Four to begin with: a recruitment in London,
     a traitor in Vienna, a rescue in Washington, a flash task in Berlin.

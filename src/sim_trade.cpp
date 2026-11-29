@@ -318,7 +318,7 @@ void Sim::summons() {
 
 void Sim::summonsDecide(int option) {
     if (option == 1) {
-        if (pct(55)) {
+        if (pct(g.west == 2 ? (g.escapeReady ? 85 : 60) : 55)) {
             finishCareer("DEFECTOR",
                          "You rang the number from a call-box and said the sentence you had been given. Two days later, on the road to the airport, your car stopped at a lay-by you had been told to look for. "
                          "You crossed a frontier in the boot of another car, under a blanket that was meant to hide the heat of a body, with a sedative in your pocket that you did not take.\n\n"
@@ -332,6 +332,7 @@ void Sim::summonsDecide(int option) {
     }
     // the dacha, the brandy, the questions
     float confess = 45 - (g.patron >= 55 ? 20 : 0) + (g.fatigue > 60 ? 10 : 0) - g.you.tradecraft / 10.f + (g.home < 30 ? 8 : 0);
+    if (g.west == 2) confess -= 10;               // the drug loosens tongues; a man who has rehearsed his denials for years holds on longer
     if (pct(clampf(confess, 10, 80))) {
         finishCareer("LEFORTOVO",
                      "They took you to a dacha outside Moscow, 'to wait for the General'. There was a housekeeper, and sandwiches, and Armenian brandy. After the second glass the room began to move. "
@@ -340,6 +341,15 @@ void Sim::summonsDecide(int option) {
         return;
     }
     g.dirt = 0;
+    if (g.west == 2) {                       // you came out of the dacha a free man - for now; tonight you go
+        cable("Directorate K", "Leave", "You are on leave until further notice. You will remain in Moscow. You will not leave the city.");
+        escapeBegin(g.escapeReady ? 0 : -40);
+        if (!g.escapeReady) {
+            g.decisions.erase(std::remove_if(g.decisions.begin(), g.decisions.end(), [](const Decision& x) { return x.kind == DK_ESCAPE; }), g.decisions.end());
+            addDecision(DK_ESCAPE, 4, "The Embassy gate", "There is no plan, no signal, no car. There is the British Embassy, on the embankment, and a militiaman at its gate.", {"Go"});
+        }
+        return;
+    }
     endPosting(END_RECALLED, "RECALLED TO MOSCOW",
                "They took you to a dacha outside Moscow, 'to wait for the General'. There was a housekeeper, and sandwiches, and Armenian brandy. After the second glass the room began to move. "
                "Two men you had never seen asked you questions for five hours. You remember denying everything, and you remember that it was difficult.\n\n"

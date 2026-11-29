@@ -16,15 +16,15 @@ obj() {  # obj <source> <object>
   for h in "$1" $HDRS; do [ -f "$h" ] && [ "$h" -nt "$2" ] && stale=1; done
   if [ $stale = 1 ]; then echo "  compiling $1"; $CXX $FLAGS -c "$1" -o "$2"; fi
 }
-SIMSRC="content sim_day sim_night sim_career sim_spy sim_tutorial sim_life sim_world sim_events sim_office sim_trade sim_text sim_deputy sim_ops sim_scene"
+SIMSRC="content sim_day sim_night sim_career sim_spy sim_tutorial sim_life sim_world sim_events sim_office sim_trade sim_text sim_deputy sim_ops sim_scene sim_realtime"
 for f in $SIMSRC bot; do obj src/$f.cpp build/$f.o; done
 SIM=""; for f in $SIMSRC; do SIM="$SIM build/$f.o"; done
 $CXX -o build/bot $SIM build/bot.o
 echo built build/bot
 [ "$1" = "bot" ] && exit 0
-for f in art gfx skin ui ui_tabs ui_extra ui_launch main_test; do obj src/$f.cpp build/$f.o; done
+for f in art gfx skin ui ui_tabs ui_extra ui_launch ui_realtime main_test; do obj src/$f.cpp build/$f.o; done
 for f in imgui imgui_draw imgui_tables imgui_widgets; do
   { [ -f build/$f.o ] && [ ! third_party/imgui/$f.cpp -nt build/$f.o ] && [ ! third_party/imgui/imgui.h -nt build/$f.o ]; } || { echo "  compiling $f.cpp"; $CXX -std=c++17 -O2 -Ithird_party/imgui -c third_party/imgui/$f.cpp -o build/$f.o; }
 done
-$CXX -o build/uitest $SIM build/art.o build/gfx.o build/skin.o build/ui.o build/ui_tabs.o build/ui_extra.o build/ui_launch.o build/main_test.o build/imgui.o build/imgui_draw.o build/imgui_tables.o build/imgui_widgets.o
+$CXX -o build/uitest $SIM build/art.o build/gfx.o build/skin.o build/ui.o build/ui_tabs.o build/ui_extra.o build/ui_launch.o build/ui_realtime.o build/main_test.o build/imgui.o build/imgui_draw.o build/imgui_tables.o build/imgui_widgets.o
 echo built build/uitest

@@ -675,7 +675,7 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     a.abort = (signs == 2 && o.policy != 2) || (signs == 1 && o.policy == 0);
     // your own meeting or drop, with something seen: the decision is yours, on the spot
     bool hotAct = o.type == O_MEET_CLAN || o.type == O_LOAD_DROP || o.type == O_UNLOAD_DROP || o.type == O_LINE_N;
-    if (me() && signs > 0 && hotAct && askInStreet && !training() && rep) {
+    if (me() && signs > 0 && hotAct && askInStreet && !training() && rep && !freeAct) {
         int f = g.streetForce[b];
         if (f < 0) {
             StreetHalt h;

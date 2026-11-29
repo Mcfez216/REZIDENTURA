@@ -42,6 +42,22 @@ extern const int N_SCENARIO;
 
 class Sim {
 public:
+    // ---- real time and the city grid (sim_realtime.cpp). The wall-clock time is always passed in.
+    static const int RT_SPEED = 7;                          // game seconds per real second: one real day is a game week
+    static const int GRID_W = 32, GRID_H = 22;              // the city grid
+    int64_t gameMinuteAt(int64_t unixNow) const;            // game minutes since day 0, 00:00
+    static int blockAt(int64_t gameMin);
+    void startRealtime(int64_t unixNow);
+    int defaultOption(const Decision& d) const;
+    Pt sitePt(const Site& s) const;
+    void cellOf(Pt p, int& x, int& y) const;
+    void embassyCell(int& x, int& y) const;
+    int cellDistrict(int x, int y) const;
+    int travelMinutes(int fx, int fy, int tx, int ty, int mode) const;
+    void updatePosition(int64_t nowMin);
+    std::string moveTo(int x, int y, int mode, int64_t nowMin);
+    Pt positionAt(int64_t nowMin) const;
+    std::string actHere(int kind, int arg, int64_t nowMin);   // 0 look about, 1 search for a site (arg: type), 2 case a site (arg: id), 3 a cafe
     // ---- operations (sim_ops.cpp)
     Operation* activeOp();
     std::vector<std::pair<std::string, bool>> opStages(const Operation& o);   // each stage, and whether it is done
@@ -192,6 +208,7 @@ public:
     int unread() const;
 
 private:
+    bool freeAct = false;                                   // an act on the spot, outside the day's orders
     void opsDawn();
     void scenarioSetup(int k);
     void scenarioFinish(bool forced, const std::string& why);

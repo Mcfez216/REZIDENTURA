@@ -248,6 +248,49 @@ int main(int argc, char** argv) {
         s.newCareer(5, "Ivanov", o);
         check(s.rezident()->temper == t1, "the same world number gives the same Rezident");
     }
+    // ---- real time: the clock ends the days; you move about the city grid and act where you stand
+    {
+        Sim::CareerOpts o;
+        o.start = TH_LONDON;
+        s.newCareer(31, "Petrov", o);
+        a.inGame = true;
+        s.g.wantRealtime = true;
+        a.clockOffset = 0;
+        s.startRealtime(a.nowReal());
+        int d0 = s.g.day;
+        frames(2);
+        check(s.g.realtime && s.g.day == d0, "a real-time career starts at eight in the morning, and the day is not over");
+        click("tab:City map");
+        shot("07-rt-map");
+        // walk two squares east: four minutes of game time each... in real seconds
+        int x0 = s.g.posX, y0 = s.g.posY;
+        std::string e = s.moveTo(std::min(Sim::GRID_W - 1, x0 + 3), y0, 0, a.nowGameMin());
+        check(e.empty() && s.g.goX >= 0, "you can set off across the grid");
+        a.clockOffset += (int64_t)(s.g.goEnd - a.nowGameMin()) * 60 / Sim::RT_SPEED + 5;
+        frames(3);
+        check(s.g.goX < 0 && s.g.posX == std::min(Sim::GRID_W - 1, x0 + 3), "and you arrive when the real minutes have passed");
+        std::string r = s.actHere(0, 0, a.nowGameMin());
+        check(!r.empty(), "you can look about you where you stand");
+        shot("07-rt-map-moved");
+        // the rest of the day passes: the day ends by itself at midnight, game time
+        while (a.nowGameMin() < (int64_t)(d0 + 1) * 1440 + 30) a.clockOffset += 600;
+        frames(3);
+        if (onScreen("OK##note")) click("OK##note");
+        check(s.g.day == d0 + 1, fstr("midnight passes and the day is reported by itself (day %d)", s.g.day - d0));
+        bool city = false;
+        auto it = s.g.reports.find(d0);
+        if (it != s.g.reports.end()) for (auto& l : it->second) if (l == "IN THE CITY") city = true;
+        check(city, "what you did on the spot is in the day's report");
+        // three real days away: three game weeks pass at once, and you are told
+        a.clockOffset += 3 * 86400;
+        for (int k = 0; k < 8; k++) frames(1);
+        check(s.g.day >= d0 + 20, fstr("after three real days away, three game weeks have passed (%d days)", s.g.day - d0));
+        check(!a.awayNote.empty(), "and you are told what happened while you were away");
+        shot("07-rt-away");
+        if (onScreen("OK##note")) click("OK##note");
+        a.clockOffset = 0;
+        s.g.realtime = false; s.g.wantRealtime = false;    // the rest of the script drives the days itself
+    }
     // ---- scenarios: one operation, a few months, a score
     for (int k = 1; k < N_SCENARIO; k++) {
         Sim::CareerOpts o;

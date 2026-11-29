@@ -373,6 +373,19 @@ void App::launchNew() {
         ImGui::SetCursorPosX(LW);
         ImGui::BeginGroup(); hint(BACKGROUND_TEXT[newBackground]); ImGui::EndGroup();
     }
+    row("Time");
+    {
+        int rt = newRealtime ? 1 : 0;
+        ImGui::RadioButton("Real time", &rt, 1); uiRec("Real time");
+        ImGui::SameLine();
+        ImGui::RadioButton("Turn by turn", &rt, 0); uiRec("Turn by turn");
+        newRealtime = rt == 1;
+        ImGui::SetCursorPosX(LW);
+        ImGui::BeginGroup(); ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + FW);
+        hint(newRealtime ? "One real day is one game week, and the world runs while the game is closed: a posting takes about seven months. Move about the city on the grid; check in a few times a day."
+                         : "The classic game: the world waits while you plan, and moves when you press End Day.");
+        ImGui::PopTextWrapPos(); ImGui::EndGroup();
+    }
     row("Opposition");
     for (int i = 0; i < 3; i++) {
         if (i) ImGui::SameLine();
@@ -405,6 +418,8 @@ void App::launchNew() {
         Sim::CareerOpts o;
         o.start = newStart; o.background = newBackground; o.difficulty = newDifficulty; o.ironman = newIronman; o.scenario = newScenario;
         sim.newCareer(seed, newName.empty() ? std::string("Sokolov") : newName, o);
+        sim.g.wantRealtime = newRealtime;
+        if (newRealtime && !sim.training()) sim.startRealtime(nowReal());
         inGame = true;
         page = 0;
         resetSelection();

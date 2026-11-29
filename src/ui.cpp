@@ -366,6 +366,7 @@ void App::resetSelection() {
 
 // ============================================================================ the frame
 void App::frame() {
+    realtimeTick();
     const ImGuiViewport* vp = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(vp->WorkPos);
     ImGui::SetNextWindowSize(vp->WorkSize);
@@ -473,6 +474,7 @@ void App::overScreen() {
 
 // ============================================================================ the game screen
 void App::doEndDay(bool run) {
+    if (sim.g.realtime) { note = "In a real-time career the day ends by itself, at midnight game time."; return; }
     if (!sim.g.decisions.empty()) { note = "A decision is waiting for you."; return; }
     sim.askInStreet = cfg.streetChoices; sim.askScenes = cfg.scenes;
     if (cfg.confirmEndDay && !sureEndDay && sim.g.phase == PH_PLAY) {
@@ -622,6 +624,23 @@ void App::header(ImVec2 a, ImVec2 b) {
         icon(dl, ic, ImVec2(tp.x + tw + 16 * S, p.y + size.y / 2 + (held ? 1 : 0)), 16 * S, rgb(kind == B_PRIMARY ? 0xFFE6B0 : K_BRASS, al));
         return hit;
     };
+    if (g.realtime) {          // the clock on the wall of the rezidentura: the day ends by itself
+        ImVec2 ca(bx, by), cb(bx + wEnd + gap + wRun, by + bh);
+        dl->AddRectFilled(ca, cb, rgb(0x15110D));
+        dl->AddRect(ca, cb, rgb(K_BRASS_LO), 0, 0, 1);
+        int64_t nm = nowGameMin();
+        int mm = (int)(((nm % 1440) + 1440) % 1440);
+        std::string clock = fstr("%02d:%02d", mm / 60, mm % 60);
+        int64_t left = std::max<int64_t>(0, ((int64_t)(g.day + 1) * 1440 - nm) * 60 / Sim::RT_SPEED);     // real seconds to midnight, game time
+        std::string sub = !g.decisions.empty() ? std::string("a decision is waiting") : fstr("report in %dh %02dm", (int)(left / 3600), (int)(left % 3600 / 60));
+        dl->AddText(F.figure, F.figure->FontSize * 1.25f, ca + ImVec2(14 * S, (bh - F.figure->FontSize * 1.25f) / 2), rgb(0xF2D58A), clock.c_str());
+        dl->AddText(F.uiSmall, F.uiSmall->FontSize, ca + ImVec2(100 * S, bh / 2 - F.uiSmall->FontSize - 1 * S), rgb(K_DIM), BLOCK_LABEL[Sim::blockAt(nm)]);
+        dl->AddText(F.uiSmall, F.uiSmall->FontSize, ca + ImVec2(100 * S, bh / 2 + 1 * S), rgb(g.decisions.empty() ? K_TEXT : 0xE0503A), sub.c_str());
+        ImGui::SetCursorScreenPos(ca);
+        ImGui::InvisibleButton("rtclock", cb - ca);
+        if (ImGui::IsItemHovered() && cfg.tooltips)
+            ImGui::SetTooltip("Real time: one real day is one game week, and the world runs while the game is closed.\nThe day's orders are carried out and reported at midnight, game time - about every three and a half hours.\nA block that has begun can no longer be changed.");
+    } else {
     ImGui::BeginDisabled(!g.decisions.empty());
     if (bigButton("END DAY >", "End day", IC_ARROW, ImVec2(bx, by), ImVec2(wEnd, bh), B_PRIMARY)) doEndDay(false);
     ImGui::EndDisabled();
@@ -630,6 +649,7 @@ void App::header(ImVec2 a, ImVec2 b) {
     if (bigButton("Run to next event >>", "Skip ahead", IC_SKIP, ImVec2(bx + wEnd + gap, by), ImVec2(wRun, bh), B_NORMAL)) doEndDay(true);
     if (ImGui::IsItemHovered() && cfg.tooltips)
         ImGui::SetTooltip("Let the days pass until something needs you  (Ctrl+Shift+Enter)\nWhat stops it is chosen in the settings.");
+    }
     float sx = bx + wEnd + gap + wRun + gap;
     ImGui::BeginDisabled(g.ironman);
     if (iconButton("Save", IC_SAVE, ImVec2(sx, by), ImVec2(wIcon, bh), S) && !g.ironman) openSave = true;
@@ -849,6 +869,7 @@ void App::nav(ImVec2 a, ImVec2 b) {
 
 // ============================================================================ the order form
 void App::beginEdit(int day, int block) {
+    if (blockLocked(day, block)) { note = "That block has already begun: what is done is done. Give orders for the blocks to come."; return; }
     edDay = day; edBlock = block;
     ed = sim.order(day, block);
     // an agreed meeting opened for the first time: fill in the usual agenda, which the player can change
@@ -861,6 +882,7 @@ void App::beginEdit(int day, int block) {
 }
 
 std::string App::place(Order o, int day, int block) {
+    if (blockLocked(day, block)) return "that block has already begun.";
     if (sim.isSet(day, block) && sim.order(day, block).appointment) return "that block holds an agreed meeting.";
     o.cs = false;                              // the team is arranged day by day; ask again
     o.appointment = false;
@@ -1183,7 +1205,7 @@ void App::orderEditor() {
         if (!usesPerson) out.person = -1;
         if (!usesSite) out.site = -1;
         if (!o.setMeetSites) out.meetSites.clear();
-        std::string err = sim.validate(out, edDay, edBlock);
+        std::string err = blockLocked(edDay, edBlock) ? std::string("That block began while the form was open. What is done is done.") : sim.validate(out, edDay, edBlock);
         if (err.empty()) {
             sim.setOrder(edDay, edBlock, out);
             if (edRepeat > 0 && !o.appointment) {       // the same order on later days, wherever the block is free and the order is allowed

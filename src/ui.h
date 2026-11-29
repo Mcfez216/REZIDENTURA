@@ -78,7 +78,19 @@ struct App {
     static bool recordRects;
     static std::map<std::string, std::array<float, 4>> rects;
 
-    void showMoment(const char* ru, const char* en, unsigned ink);     // for the tests: bring a stamp down now
+    void showMoment(const char* ru, const char* en, unsigned ink);
+    // ---- real time: the wall clock drives the world (ui_realtime.cpp)
+    int64_t clockOffset = 0;                  // seconds added to the wall clock (the tests move time on with it)
+    int64_t nowReal() const;
+    int64_t nowGameMin() const { return sim.gameMinuteAt(nowReal()); }
+    void realtimeTick();                      // called every frame: ends the days the clock has finished
+    bool blockLocked(int day, int block) const;   // that block has already begun
+    std::string awayNote;                     // what happened while you were away, shown once
+    int mapMode = 0;                          // how you travel when you click the grid: 0 on foot, 1 the Embassy car, 2 a taxi
+    int lookType = ST_MEET;                   // what kind of site to look for where you stand
+    int selCellX = -1, selCellY = -1;         // the square chosen on the city grid
+    std::string lastHere;                     // what came of the last thing you did on the spot
+    void whereYouAre();                       // the panel beside the map in a real-time career     // for the tests: bring a stamp down now
 private:
     int wantTab = -1;
     int selRow = 0, selCol = 1;               // planner cell
@@ -142,6 +154,7 @@ private:
     std::string peekLine1, peekLine2;
     std::string newName = "Sokolov", newSeed;
     int newStart = 0, newBackground = 0, newScenario = 0;
+    bool newRealtime = true;
     bool newIronman = false;
     std::vector<std::string> loadInfo;
     std::vector<Record> archive;

@@ -36,10 +36,12 @@ void Sim::endDay() {
 
 void Sim::endDayInner() {
     rep = &g.reports[g.day];
+    std::vector<std::string> earlier = *rep;          // what you did on the spot during the day (real time)
     rep->clear();
     attempted.clear();
     say("OPERATIONS REPORT - " + upper(fmtDay(g.day)) + " - " + upper(T().city));
     say("");
+    if (!earlier.empty()) { say("IN THE CITY"); for (auto& l : earlier) rep->push_back(l); say(""); }
     if (g.deputy && !deputyLog.empty()) { say(deputyLog); say(""); }
     for (int b = 0; b < 3; b++) { sdrDone[b] = false; sdrRoute[b] = -1; }
     if (g.fatigue >= 92) {

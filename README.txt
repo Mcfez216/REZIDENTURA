@@ -92,6 +92,12 @@ REFINEMENTS SINCE 1.6
     on the checklist.
   - Stamps across the desk for the moments that matter: a recruitment, an agent brought out,
     a promotion, a requirement met, material of considerable value - and an arrest.
+  - REAL TIME (the default for a new career): one real day is one game week, and the world
+    runs while the game is closed. The day reports itself at midnight game time (about every
+    3.5 real hours); after time away, the days that passed are played out and summarised.
+  - THE CITY GRID: in real time you are on the city plan. Click a square, go there on foot,
+    by the Embassy car or by taxi - the journey takes real minutes - and look about you, sit in
+    a cafe, search for a site or case one of yours where you stand.
   - SCENARIOS: one posting, one operation, a few months and a score - an hour or two of play.
     Choose "Play: Scenario" on the New career page. Four to begin with: a recruitment in London,
     a traitor in Vienna, a rescue in Washington, a flash task in Berlin.

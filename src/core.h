@@ -535,7 +535,7 @@ struct PostRec {
 };
 
 struct GameState {
-    uint32_t version = 17;
+    uint32_t version = 18;
     std::string notes;                       // the player's notebook
     int background = 0;                      // where the officer came from (BACKGROUND_LABEL)
     int startTheatre = 0;                    // where the career was begun
@@ -608,7 +608,16 @@ struct GameState {
     std::vector<Operation> ops;              // operations offered, running and finished this posting (version 16)
     int lastOpDay = -9999, opsWon = 0, opsLost = 0;
     int sceneForce[3] = {-1, -1, -1};
-    int scenario = 0, scenarioEnd = -1;      // a short scenario instead of a career (version 17)        // how you chose to handle today's meetings (the day is replayed with it)
+    int scenario = 0, scenarioEnd = -1;      // a short scenario instead of a career (version 17)
+    // ---- real time (version 18): one real day is one game week, and the world runs while you are away
+    bool realtime = false, wantRealtime = false;    // wantRealtime: chosen at the start, begins with the first real posting
+    int64_t rtStart = 0;                     // a real moment (seconds since 1970)...
+    int64_t rtMin0 = 0;                      // ...and the game minute (from day 0, 00:00) it corresponds to
+    // where you are on the city grid, where you are going, and what you are doing there
+    int posX = -1, posY = -1, goX = -1, goY = -1, goMode = 0;
+    int64_t goStart = 0, goEnd = 0;          // game minutes
+    int64_t busyUntilMin = 0;
+    std::string busyWhat;        // how you chose to handle today's meetings (the day is replayed with it)
     int deputyDay = -1;                      // the last day he planned      // what you decided in the street today, block by block (the day is replayed with it)
     float distMod[8] = {1, 1, 1, 1, 1, 1, 1, 1};   // HIDDEN - how hard the watchers are working each district, as the months go by
     int lastCarDay = -99;
@@ -684,7 +693,7 @@ struct GameState {
     template <class A> void io(A& a) {
         a & version;
         a.ver = version;
-        if (!a.writing) version = 17;
+        if (!a.writing) version = 18;
         a & difficulty & nextTheatre & wallDown & bugs & totExfil & tut & tutTries & tutMarks & tutMax & tutA & tutB
           & tutMeet & tutDrop & tutSignal & tutRoll & tutText & tutLog & courseReport & pool & watchers & replateDay & months & krEst
           & wx & wxNext & temp & tempNext & sunset & sunrise & forecast & game & gameNext & gameRounds & gameFound & gameDoubt & gameSuspect & gameName & gameLog
@@ -709,5 +718,6 @@ struct GameState {
         if (a.ver >= 15) a & deputy & deputyDay;
         if (a.ver >= 16) a & ops & lastOpDay & opsWon & opsLost & sceneForce;
         if (a.ver >= 17) a & scenario & scenarioEnd;
+        if (a.ver >= 18) a & realtime & wantRealtime & rtStart & rtMin0 & posX & posY & goX & goY & goMode & goStart & goEnd & busyUntilMin & busyWhat;
     }
 };

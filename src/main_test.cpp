@@ -369,6 +369,25 @@ int main(int argc, char** argv) {
             a.page = 0;
         }
     }
+    // ---- a double life, and friends at the station
+    {
+        Sim::CareerOpts o;
+        o.start = TH_VIENNA;
+        s.newCareer(41, "Petrov", o);
+        a.inGame = true;
+        s.g.west = 2; s.g.westCode = "NOCTURNE"; s.g.westMan = "Mr Hartley"; s.g.westNext = s.g.day + 20; s.g.westMeets = 3; s.g.escapeReady = true;
+        check(s.privateText().find("THURSDAYS") != std::string::npos && s.privateText().find("NOCTURNE") != std::string::npos, "the double life is on the private page, for you alone");
+        click("tab:Private life");
+        shot("09-thursdays");
+        click("tab:Station");
+        for (auto& x : s.g.officers) if (x.role == ROLE_COLLEAGUE && !x.gone) { click("officer:" + x.name); break; }
+        bool drank = onScreen("Drinks with him");
+        if (drank) click("Drinks with him");
+        check(drank && onScreen("OK##note"), "drinks with a colleague, from the Station screen");
+        shot("09-drinks");
+        if (onScreen("OK##note")) click("OK##note");
+        s.g.west = 0;
+    }
     // ---- scenarios: one operation, a few months, a score
     for (int k = 1; k < N_SCENARIO; k++) {
         Sim::CareerOpts o;

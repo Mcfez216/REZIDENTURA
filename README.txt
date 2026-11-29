@@ -102,6 +102,12 @@ REFINEMENTS SINCE 1.6
     docs/SERVER.md). Careers are kept on the server and played on the clock while you are away;
     one calendar for the city; factions (KGB, GRU) with heads who give posts; corporations;
     world, faction, corporation and private channels; other officers on the city grid.
+  - A DOUBLE LIFE (after Ben Macintyre's histories of the Cold War): hear the West's approach out
+    instead of reporting it; lunches, an offer, a codename, and monthly evenings in a flat
+    deciding what to give them - your station, Moscow's cables, your own agents' names. A hidden
+    mole hunt closes in; the summons and the dacha, or a friend sent to bring you home; and, if
+    the plan was rehearsed, the signal at the corner, the chocolate bar, the boot of a car.
+  - FRIENDS AT THE STATION: drinks with colleagues; friends vouch for you and pass on gossip.
   - PHASE 3 - THE OTHER SIDE: the security service is playable. Its officers have a desk:
     three surveillance teams to put on KGB and GRU players, reports and evidence from what
     those players really do, stake-outs, investigations, expulsions and approaches. Double

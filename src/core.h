@@ -466,10 +466,12 @@ struct Officer {
     int temper = 0;                          // a Rezident's way of running his station (TEMPER_LABEL)
     int assign = AS_SUPPORT, sector = 0, policy = 1;
     int lastAct = -99;
-    int waryUntil = -1;                      // he saw surveillance, or Line KR named him: lying low until then (version 14)
+    int waryUntil = -1;
+    float friendship = 0;                    // how close a friend of yours he is (version 20)
+    int lastDrinks = -99;                      // he saw surveillance, or Line KR named him: lying low until then (version 14)
     std::vector<std::string> file;
     std::string title() const { return std::string(RANK_ABBR[rank]) + " " + name; }
-    template <class A> void io(A& ar) { ar & id & role & rank & name & a & nose & diligence & mole & moleDay & defectDay & cautious & gone & assign & sector & policy & lastAct & file; if (ar.ver >= 12) ar & temper; if (ar.ver >= 14) ar & waryUntil; }
+    template <class A> void io(A& ar) { ar & id & role & rank & name & a & nose & diligence & mole & moleDay & defectDay & cautious & gone & assign & sector & policy & lastAct & file; if (ar.ver >= 12) ar & temper; if (ar.ver >= 14) ar & waryUntil; if (ar.ver >= 20) ar & friendship & lastDrinks; }
 };
 
 struct Decision {
@@ -479,7 +481,7 @@ struct Decision {
     template <class A> void io(A& a) { a & id & kind & ref & day & title & text & opts; }
 };
 enum { DK_APPROACH = 1, DK_RYAN, DK_ORPHANS, DK_POSTED, DK_GAME, DK_GAME_OFFER, DK_EVENT, DK_PLAN, DK_LEAVE, DK_WIFE, DK_WALKIN, DK_SUMMONS, DK_STREET,
-       DK_OP_OFFER, DK_OP_NAME, DK_SCENE, DK_PLAYER_PITCH };
+       DK_OP_OFFER, DK_OP_NAME, DK_SCENE, DK_PLAYER_PITCH, DK_WEST, DK_ESCAPE, DK_CONFRONT };
 
 /** An operation: a piece of work with a name, a goal, a deadline, stages you can see, and a reckoning at the end (sim_ops.cpp). */
 enum { OP_RECRUIT = 1, OP_LEAK, OP_RESCUE, OP_FLASH };
@@ -537,7 +539,7 @@ struct PostRec {
 };
 
 struct GameState {
-    uint32_t version = 19;
+    uint32_t version = 20;
     std::string notes;                       // the player's notebook
     int background = 0;                      // where the officer came from (BACKGROUND_LABEL)
     int startTheatre = 0;                    // where the career was begun
@@ -628,6 +630,14 @@ struct GameState {
     std::vector<std::string> extAnswers;     // your answers to other players, for the server: "id<US>answer"
     bool turned = false;                     // you work for the other side as well
     std::string turnedBy;
+    // ---- a double life (version 20): working for the West from inside the service
+    int west = 0;                            // 0 no, 1 being courted at lunches, 2 working for them, 3 finished
+    std::string westCode, westMan;           // the name they gave you; the man who runs you
+    float westValue = 0;                     // what you have given them, as they value it
+    float molehunt = 0;                      // HIDDEN - how close Directorate K is to the leak
+    int westNext = -1, westMeets = 0, westMoney = 0, westLunch = 0, westMotive = 0;
+    bool westSit = false, escapeReady = false;
+    int escapeStage = 0, escapeTries = 0, escapeMod = 0, mhHint = 0;
     int deputyDay = -1;                      // the last day he planned      // what you decided in the street today, block by block (the day is replayed with it)
     float distMod[8] = {1, 1, 1, 1, 1, 1, 1, 1};   // HIDDEN - how hard the watchers are working each district, as the months go by
     int lastCarDay = -99;
@@ -703,7 +713,7 @@ struct GameState {
     template <class A> void io(A& a) {
         a & version;
         a.ver = version;
-        if (!a.writing) version = 19;
+        if (!a.writing) version = 20;
         a & difficulty & nextTheatre & wallDown & bugs & totExfil & tut & tutTries & tutMarks & tutMax & tutA & tutB
           & tutMeet & tutDrop & tutSignal & tutRoll & tutText & tutLog & courseReport & pool & watchers & replateDay & months & krEst
           & wx & wxNext & temp & tempNext & sunset & sunrise & forecast & game & gameNext & gameRounds & gameFound & gameDoubt & gameSuspect & gameName & gameLog
@@ -730,5 +740,7 @@ struct GameState {
         if (a.ver >= 17) a & scenario & scenarioEnd;
         if (a.ver >= 18) a & realtime & wantRealtime & rtStart & rtMin0 & posX & posY & goX & goY & goMode & goStart & goEnd & busyUntilMin & busyWhat;
         if (a.ver >= 19) a & extCover & extSeq & ciSeen & ciSeq & extAnswers & turned & turnedBy;
+        if (a.ver >= 20) a & west & westCode & westMan & westValue & molehunt & westNext & westMeets & westMoney & westLunch & westMotive & westSit & escapeReady
+                           & escapeStage & escapeTries & escapeMod & mhHint;
     }
 };

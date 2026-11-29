@@ -46,6 +46,9 @@ int Sim::defaultOption(const Decision& d) const {
     if (d.kind == DK_SCENE) return n == 5 ? std::max(0, std::min(4, order(g.day, std::max(0, std::min(2, d.ref))).pitch < 0 ? 4 : order(g.day, d.ref).pitch)) : 0;
     if (d.kind == DK_OP_OFFER) return 1;              // nobody took it on
     if (d.kind == DK_PLAYER_PITCH) return 1;          // nobody was there to say yes
+    if (d.kind == DK_WEST) return d.ref == 2 ? 2 : d.ref == 3 ? 3 : d.ref == 4 ? 1 : 0;   // keep lunching; refuse an offer; pass nothing; sit on it
+    if (d.kind == DK_ESCAPE) return 0;
+    if (d.kind == DK_CONFRONT) return 1;
     if (d.kind == DK_OP_NAME) return n - 1;
     return 0;
 }

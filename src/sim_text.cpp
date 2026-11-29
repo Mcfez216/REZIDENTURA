@@ -162,7 +162,9 @@ std::string Sim::dossier(const Person& p, bool withHead) {
 }
 
 std::string Sim::officerFile(const Officer& o) {
-    std::string sb = upper(o.title()) + "\n" + OROLE[o.role] + (o.gone ? "  -  NO LONGER AT THE STATION" : "") + "\n\n";
+    std::string sb = upper(o.title()) + "\n" + OROLE[o.role] + (o.gone ? "  -  NO LONGER AT THE STATION" : "") + "\n";
+    static const char* const FR[] = {"a colleague", "an acquaintance", "becoming a friend", "a friend", "a close friend - he would vouch for you"};
+    sb += "Between you: " + word(o.friendship, FR, 5) + "\n\n";
     if (o.role == ROLE_SUB) {
         sb += "Tradecraft: " + word(o.a.tradecraft, W_LEVEL, 5) + "     Judgement of people: " + word(o.nose, W_LEVEL, 5) + "     Knowledge of the city: " + word(o.a.street, W_LEVEL, 5) + "\n";
         sb += std::string("Assignment: ") + ASSIGN_LABEL[o.assign] + (o.assign == AS_SPOT ? std::string(" - ") + SECTOR_SHORT[o.sector] + " circle" : std::string("")) + "\n";

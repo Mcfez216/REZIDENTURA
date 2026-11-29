@@ -8,6 +8,7 @@ static inline bool has(const std::vector<int>& v, int x) { return std::find(v.be
 struct Bot {
     Sim& s;
     bool careful;
+    bool traitor = false;                 // hears the West out, and lives a double life
     GameState& g;
     Bot(Sim& sim, bool c) : s(sim), careful(c), g(sim.g) {}
 
@@ -90,6 +91,9 @@ struct Bot {
             case DK_STREET: return careful ? (d.title.rfind("SURVEILLANCE", 0) == 0 ? 0 : 1) : n - 1;   // careful: walk on from a confirmed team
             case DK_ORPHANS: return (int)(g.seed % 3);
             case DK_OP_OFFER: return careful || g.seed % 3 ? 0 : 1;
+            case DK_WEST: return d.ref == 1 ? 0 : d.ref == 2 ? (int)(g.seed % 2) : d.ref == 4 ? (int)(g.seed % 3 == 0) : (g.westMeets % 4 == 3 || !g.escapeReady ? 3 : (int)(g.westMeets % 3));
+            case DK_ESCAPE: return d.ref == 3 ? (int)(g.seed % 2) : 0;
+            case DK_CONFRONT: return (int)(g.seed % 3);
             case DK_OP_NAME: {                    // the officer a marked card caught, if any; otherwise nobody
                 int i = 0;
                 for (auto& x : g.officers) {
@@ -99,7 +103,8 @@ struct Bot {
                 }
                 return n - 1;
             }
-            case DK_APPROACH: if (d.ref == 1) return careful ? 0 : 1 + (int)(g.seed % 2);
+            case DK_APPROACH: if (traitor && d.ref == 0) return 3;
+                              if (d.ref == 1) return careful ? 0 : 1 + (int)(g.seed % 2);
                               return careful ? (g.seed % 3 == 0 ? 2 : 0) : (g.seed % 2 ? 2 : 1);
             case DK_PLAN: return careful ? 1 : 2;
             case DK_SUMMONS: return 0;
@@ -140,6 +145,7 @@ struct Bot {
         const Theatre& t = s.T();
         int day = g.day;
         while (!g.decisions.empty()) s.decide(g.decisions[0].id, choose(g.decisions[0]));
+        if (traitor && g.seed % 2 == 0 && day % 9 == 0) for (auto& o : g.officers) if (!o.gone && o.role == ROLE_COLLEAGUE) { s.drinksWith(o); break; }
         // an operation: a leak hunt is closed with a name a week before the day; a rescue starts with the documents
         if (Operation* op = s.activeOp()) {
             if (op->kind == OP_LEAK && g.day >= op->due - 7) { s.nameTraitor(); while (!g.decisions.empty()) s.decide(g.decisions[0].id, choose(g.decisions[0])); }

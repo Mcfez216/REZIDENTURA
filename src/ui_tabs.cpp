@@ -1739,8 +1739,14 @@ void App::tabStation() {
             uiCombo("##opolicy", o->policy, pol, 330 * S);
             controls = true;
         }
+        if (o && !o->gone && !sim.training()) {
+            if (controls) ImGui::SameLine();
+            if (uiBtn("Drinks with him")) note = sim.drinksWith(*o);
+            if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("An evening with a colleague, once a week at most. Friends vouch for you when Directorate K asks about you, and tell you what is being said.");
+            controls = true;
+        }
         if (o && !o->gone && o->role != ROLE_REZIDENT && o->role != ROLE_KR && !sim.training()) {
-            if (o->role == ROLE_SUB) ImGui::SameLine();
+            ImGui::SameLine();
             if (uiBtn("Report him to Directorate K")) {
                 int id = o->id;
                 confirmText = "Report your suspicions of " + o->title() + " to Directorate K, over the head of the station?\n\nIf you are right, a traitor is removed. If you are wrong, you have accused a comrade and everybody will know it.";

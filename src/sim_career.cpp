@@ -21,7 +21,7 @@ bool Sim::load(const std::vector<uint8_t>& data) {
     a.writing = false; a.buf = data; a.pos = 4;
     GameState t;
     a & t;
-    if (!a.ok || a.ver < 8 || a.ver > 19 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
+    if (!a.ok || a.ver < 8 || a.ver > 20 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
     g = t;
     if (g.patronName.empty()) g.patronName = RU_LAST[(size_t)(g.seed % RU_LAST.size())];     // a save from before version 1.2
     if (a.ver < 9) g.planYear = dateOf(g.day).y;                                             // no plan until next January
@@ -612,8 +612,15 @@ void Sim::decide(int decisionId, int option) {
                 cable("Line KR", "Your report of an approach", "Your report is noted, and so is your proposal. It has gone to Centre with this Line's support. Until Centre answers you will not see him, "
                       "and you will not discuss it with anybody, including your wife.\n\nLINE KR");
                 gameStart();
-            } else if (pct(35)) pend(g.day + 30 + r().n(150), P_SECRET, 0, 3);
+            } else if (option == 3) westStart();
+            else if (pct(35)) pend(g.day + 30 + r().n(150), P_SECRET, 0, 3);
             break;
+        case DK_WEST: westDecide(d, option); break;
+        case DK_ESCAPE:
+            if (d.ref == 2 && d.title == "Nobody came" && option == 1) { Decision e = d; e.ref = 4; escapeDecide(e, 0); }
+            else escapeDecide(d, option);
+            break;
+        case DK_CONFRONT: confrontDecide(d, option); break;
         case DK_WALKIN: walkInDecide(d.ref, option); break;
         case DK_SUMMONS: summonsDecide(option); break;
         case DK_PLAN: planDecide(option); break;

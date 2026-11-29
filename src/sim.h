@@ -42,6 +42,8 @@ extern const int N_SCENARIO;
 
 class Sim {
 public:
+    // ---- a double life, and friends (sim_west.cpp)
+    std::string drinksWith(Officer& o);
     // ---- the shared world (sim_world2.cpp)
     /** Applies one event from the server (another player's act). Events at or below g.extSeq are ignored. Returns what to tell the player, if anything. */
     std::string applyExternal(int64_t seq, const std::vector<std::string>& ev);
@@ -219,6 +221,13 @@ public:
     int unread() const;
 
 private:
+    void addMolehunt(float x);
+    void westStart();
+    void westDawn();
+    void westDecide(const Decision& d, int option);
+    void escapeBegin(int bonus);
+    void escapeDecide(const Decision& d, int option);
+    void confrontDecide(const Decision& d, int option);
     bool freeAct = false;                                   // an act on the spot, outside the day's orders
     void opsDawn();
     void scenarioSetup(int k);

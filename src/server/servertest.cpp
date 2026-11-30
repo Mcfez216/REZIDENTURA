@@ -355,6 +355,69 @@ int main(int argc, char** argv) {
     if (system(kill.c_str()) != 0) {}
     std::error_code ec;
     fs::remove_all(data, ec);
+    // ---- the admin pages: sign in, ban, mute, bar an address, the mailing list
+    {
+        fs::path d3 = fs::temp_directory_path() / ("rezserver-test-" + net::randomHex(4));
+        fs::create_directories(d3);
+        int p3 = port + 2;
+        if (system((server + " --set-admin-password AdminPass99 --data " + d3.string() + " > /dev/null").c_str()) != 0) {}
+        if (system((server + " --port " + std::to_string(p3) + " --data " + d3.string() + " --bots 0 > " + d3.string() + ".log 2>&1 &").c_str()) != 0) {}
+        auto http = [&](const std::string& method, const std::string& path, const std::string& body, const std::string& cookie, const std::string& extra = "") {
+            std::string e;
+            net::Conn h; h.s = net::connectTo("127.0.0.1", p3, e);
+            std::vector<net::Sock> w; net::wait({}, {h.s}, 2000, &w);
+            h.out = method + " " + path + " HTTP/1.1\r\nHost: x\r\n" + (cookie.empty() ? "" : "Cookie: rezadmin=" + cookie + "\r\n") + extra
+                    + (body.empty() ? "" : "Content-Type: application/x-www-form-urlencoded\r\nContent-Length: " + std::to_string(body.size()) + "\r\n") + "\r\n" + body;
+            std::string got;
+            for (int k = 0; k < 200; k++) { if (!h.pump()) { got += h.in; break; } got += h.in; h.in.clear(); net::wait({h.s}, {}, 20); }
+            net::closeSock(h.s);
+            return got;
+        };
+        Cli pl;
+        check(pl.open(p3), "a world with admin pages");
+        std::map<std::string, std::string> keep = pw;
+        check(reg(pl, "Rowdy", 0), "a player joins");
+        std::string rowdyPw = pw["Rowdy"];
+        pw = keep;
+        std::string lg = http("POST", "/admin/login", "password=wrong", "");
+        check(lg.find("Wrong password") != std::string::npos, "the admin pages refuse a wrong password");
+        lg = http("POST", "/admin/login", "password=AdminPass99", "");
+        size_t ck = lg.find("rezadmin=");
+        std::string tok = ck == std::string::npos ? "" : lg.substr(ck + 9, 48);
+        check(tok.size() == 48, "and sign the administrator in");
+        std::string dash = http("GET", "/admin", "", tok);
+        size_t cs = dash.find("name=csrf value='");
+        std::string csrf = cs == std::string::npos ? "" : dash.substr(cs + 17, 24);
+        check(dash.find("signed in now") != std::string::npos && csrf.size() == 24, "the dashboard");
+        check(http("GET", "/admin/players", "", tok).find("Rowdy") != std::string::npos, "the players' list");
+        check(http("GET", "/admin/mail", "", tok).find("rowdy@example.org") != std::string::npos, "the mailing list");
+        check(http("GET", "/admin", "", tok, "Cf-Ray: 1\r\nCf-Connecting-Ip: 9.9.9.9\r\n").find("403") != std::string::npos, "nobody reaches them through Cloudflare");
+        check(http("POST", "/admin/act", "csrf=forged&act=ban&name=Rowdy", tok).find("403") != std::string::npos, "a forged action is refused");
+        // muted: he may not speak
+        http("POST", "/admin/act", "csrf=" + csrf + "&act=mute&name=Rowdy&hours=24&back=%2Fadmin", tok);
+        auto sy = pl.call({"SAY", "world", "Buy cheap gold!"});
+        check(sy.size() > 2 && sy[0] == "ERR" && sy[2].find("muted") != std::string::npos, "a muted player cannot speak on the channels");
+        http("POST", "/admin/act", "csrf=" + csrf + "&act=unmute&name=Rowdy&back=%2Fadmin", tok);
+        check(pl.call({"SAY", "world", "Sorry."})[0] == "OK", "and speaks again when unmuted");
+        // banned: he is put out, and cannot sign in
+        http("POST", "/admin/act", "csrf=" + csrf + "&act=ban&name=Rowdy&reason=spam&back=%2Fadmin", tok);
+        bool bye = false;
+        for (int k = 0; k < 40 && !bye; k++) { pl.c.pump(); std::string l; while (pl.c.line(l)) if (l.rfind("BYE", 0) == 0 && l.find("spam") != std::string::npos) bye = true; net::wait({pl.c.s}, {}, 25); }
+        check(bye, "a banned player is put out, and told why");
+        Cli p2;
+        auto lr = p2.open(p3) ? p2.call({"LOGIN", "Rowdy", rowdyPw}) : std::vector<std::string>{};
+        check(lr.size() > 2 && lr[0] == "ERR" && lr[2].find("banned") != std::string::npos, "and cannot sign in again");
+        // an address barred: nobody from it can join
+        http("POST", "/admin/act", "csrf=" + csrf + "&act=ipban&ip=127.0.0.1&reason=test&back=%2Fadmin", tok);
+        auto rr = p2.call({"REGISTER", "Newcomer", "n@example.org", "1", "0", "1"});
+        check(rr.size() > 2 && rr[0] == "ERR" && rr[2].find("barred") != std::string::npos, "nobody can join from a barred address");
+        http("POST", "/admin/act", "csrf=" + csrf + "&act=ipunban&ip=127.0.0.1&back=%2Fadmin", tok);
+        check(http("GET", "/admin/mail.csv", "", tok).find("rowdy@example.org") != std::string::npos, "the mailing list downloads as CSV");
+        pl.close(); p2.close();
+        if (system(("pkill -f 'rezserver --port " + std::to_string(p3) + "'").c_str()) != 0) {}
+        std::error_code e3;
+        fs::remove_all(d3, e3);
+    }
     // ---- a living world: officers played by the server in every city, and the end of the war
     {
         fs::path d2 = fs::temp_directory_path() / ("rezserver-test-" + net::randomHex(4));

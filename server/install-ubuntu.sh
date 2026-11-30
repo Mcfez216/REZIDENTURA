@@ -18,7 +18,8 @@ systemctl restart rezserver
 if command -v ufw >/dev/null 2>&1 && ufw status | grep -q active; then ufw allow "$PORT"/tcp; fi
 echo
 echo "rezserver is running on port $PORT."
-echo "  mailing: sudo /opt/rezidentura/rezserver --export-mailing ~/mailing.txt --data /opt/rezidentura/data"
+echo "  admin:   sudo /opt/rezidentura/rezserver --set-admin-password --data /opt/rezidentura/data"
+echo "           then open http://$(hostname -I | awk '{print $1}'):$PORT/admin in a browser on your network"
 echo "  status:  systemctl status rezserver"
 echo "  log:     journalctl -u rezserver -f"
 echo "  data:    /opt/rezidentura/data   (back this folder up)"

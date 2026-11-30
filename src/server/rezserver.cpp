@@ -61,6 +61,10 @@ struct Account {
     std::set<int> arrestedSeen;
     // the open world
     bool ai = false;                         // an officer played by the server
+    // moderation (the admin pages)
+    bool banned = false;
+    std::string banReason, lastIp;
+    int64_t muteUntil = 0;                   // he may not speak on the channels until then
     int home = TH_LONDON;                    // the city he chose: a new career's first posting, a security officer's desk
     int64_t aiNextSay = 0;
 };
@@ -82,12 +86,17 @@ struct CiDesk {
 };
 struct Corp { std::string name, owner, desc; int64_t created = 0; std::set<std::string> members, invites; };
 struct Msg { int64_t id = 0, time = 0; std::string from, channel, text; };
-struct Client { int id = 0; net::Conn c; std::string peer, user; int64_t opened = 0, lastIn = 0; };
+struct Client { int id = 0; net::Conn c; std::string peer, user; int64_t opened = 0, lastIn = 0;
+                std::string ip() const { return c.realIp.empty() ? peer : c.realIp; } };     // through Cloudflare, the address Cloudflare saw
 
 static std::string dataDir = "data", worldName = WORLD_NAME, motd = "";
-static int port = WORLD_PORT, tickSecs = 300, leaseSecs = 60, era = 1, botsPerSide = 2;
+static int port = 7468, tickSecs = 300, leaseSecs = 60, era = 1, botsPerSide = 2;
 static int64_t worldStart = 0, nextMsgId = 1, testEraSecs = 0;
-static float eraScore[4] = {0, 0, 0, 0};                 // each side's account of the whole war: material, and the security service's catches
+static float eraScore[4] = {0, 0, 0, 0};
+static std::map<std::string, std::string> bannedIps;    // address -> reason
+static std::set<int64_t> deletedMsgs;                   // channel messages taken down by an administrator
+static std::deque<std::string> logRing;                 // the last lines of the log, for the admin pages
+static bool adminRemote = false;                        // --admin-remote: the admin pages answer through the tunnel too                 // each side's account of the whole war: material, and the security service's catches
 static std::vector<std::vector<std::string>> hall;       // the hall of fame: one line for every war fought in this world
 static const int CITIES[] = {TH_LONDON, TH_VIENNA, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN};
 static int cityKey(int th) { return th == TH_BERLIN2 ? TH_BERLIN1 : th; }    // Karlshorst is one city, whichever decade
@@ -118,6 +127,8 @@ static void logf(const std::string& s) {
     strftime(b, sizeof b, "%Y-%m-%d %H:%M:%S", localtime(&t));
     printf("%s  %s\n", b, s.c_str());
     fflush(stdout);
+    logRing.push_back(std::string(b) + "  " + s);
+    while (logRing.size() > 400) logRing.pop_front();
 }
 static std::string clean(std::string s, size_t maxLen) {
     for (auto& c : s) if (c == '\x1f' || c == '\n' || c == '\r' || c == '\t') c = ' ';
@@ -179,7 +190,7 @@ static void saveAccounts() {
                         a.helpOn ? "1" : "0", std::to_string(a.lastRec), std::to_string(a.lastRank), std::to_string(a.lastOps), std::to_string(a.lastTheatre), std::to_string(a.lastPhase),
                         fstr("%.1f", a.lastValue), fstr("%.1f", a.monthValue), fstr("%.1f", a.careerValue), std::to_string(a.helpDay),
                         [&] { std::string x; for (int id : a.arrestedSeen) x += (x.empty() ? "" : ",") + std::to_string(id); return x; }(),
-                        a.ai ? "1" : "0", std::to_string(a.home)}) + "\n";
+                        a.ai ? "1" : "0", std::to_string(a.home), a.banned ? "1" : "0", a.banReason, std::to_string(a.muteUntil), a.lastIp}) + "\n";
     }
     writeAtomic(fs::path(dataDir) / "accounts.tsv", s);
     dirtyAcc = false;
@@ -304,6 +315,7 @@ static void loadPhase3() {
     }
 }
 
+static void loadAdminFiles();
 static void loadAll() {
     fs::create_directories(fs::path(dataDir) / "saves");
     for (auto& r : readTsv(fs::path(dataDir) / "accounts.tsv")) {
@@ -326,6 +338,7 @@ static void loadAll() {
         }
         if (r.size() >= 34) for (auto& x : net::splitSub(r[33], ',')) a.arrestedSeen.insert(atoi(x.c_str()));
         if (r.size() >= 36) { a.ai = r[34] == "1"; a.home = atoi(r[35].c_str()); }
+        if (r.size() >= 40) { a.banned = r[36] == "1"; a.banReason = r[37]; a.muteUntil = atoll(r[38].c_str()); a.lastIp = r[39]; }
         accounts[lower(a.name)] = a;
     }
     for (auto& r : readTsv(fs::path(dataDir) / "corps.tsv")) {
@@ -353,6 +366,7 @@ static void loadAll() {
         writeAtomic(fs::path(dataDir) / "world.tsv", "# the real moment the war began, which war this is, and the year it began in\n" + net::join({std::to_string(worldStart), std::to_string(era), "1955"}) + "\n");
     }
     hall = readTsv(fs::path(dataDir) / "halloffame.tsv");
+    loadAdminFiles();
 }
 
 // ============================================================================ the world
@@ -606,7 +620,7 @@ static void advanceOffline(bool force) {
     int64_t now = net::unixNow();
     for (auto& kv : accounts) {
         Account& a = kv.second;
-        if (a.conn >= 0 || now < a.leaseUntil || a.saveVer == 0) continue;
+        if (a.conn >= 0 || now < a.leaseUntil || a.saveVer == 0 || a.banned) continue;
         if (!force && now - a.lastAdvance < tickSecs) continue;
         a.lastAdvance = now;
         std::vector<uint8_t> d;
@@ -649,6 +663,7 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
         // REGISTER name email mailing faction city -> the server makes the password and says it once
         // LOGIN name password
         std::string name = arg(1), pass;
+        if (bannedIps.count(cl.ip())) { err("This connection is barred from the world."); return; }
         if (!net::validName(name)) { err("A name is 3 to 16 letters, digits, - or _."); return; }
         Account* a = acc(name);
         if (cmd == "REGISTER") {
@@ -676,7 +691,10 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
         } else {
             pass = arg(2);
             if (!a || !passOk(a->salt, a->hash, pass)) { err("Wrong name or password."); return; }
+            if (a->ai) { err("That officer is played by the server."); return; }
         }
+        if (a->banned) { err("This officer is banned from the world" + (a->banReason.empty() ? std::string(".") : ": " + a->banReason)); return; }
+        a->lastIp = cl.ip(); dirtyAcc = true;
         // one session per account: a new login takes over
         if (a->conn >= 0 && a->conn != cl.id) { auto it = clients.find(a->conn); if (it != clients.end()) { it->second.c.send({"BYE", "Logged in from somewhere else."}); it->second.user.clear(); } }
         a->conn = cl.id; a->lastSeen = now;
@@ -728,6 +746,7 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
     } else if (cmd == "SAY") {
         std::string ch = arg(1), text = arg(2);
         if (text.empty()) { err("Nothing to say."); return; }
+        if (me->muteUntil > now) { err(me->muteUntil > now + 10LL * 365 * 86400 ? std::string("You are muted.") : "You are muted until " + [&] { time_t t = (time_t)me->muteUntil; char b[40]; strftime(b, sizeof b, "%d %b %H:%M", localtime(&t)); return std::string(b); }() + "."); return; }
         if (ch == "faction") ch = "faction:" + std::to_string(me->faction);
         else if (ch == "corp") { if (me->corp.empty()) { err("You belong to no corporation."); return; } ch = "corp:" + me->corp; }
         else if (ch.rfind("to:", 0) == 0) { Account* t = acc(ch.substr(3)); if (!t) { err("Nobody of that name."); return; } ch = "to:" + t->name; }
@@ -740,7 +759,7 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
         int n = 0;
         for (auto it = msgs.rbegin(); it != msgs.rend() && n < 300; ++it) {
             if (it->id <= since) break;
-            if (!canSee(*me, *it)) continue;
+            if (!canSee(*me, *it) || deletedMsgs.count(it->id)) continue;
             v.push_back(net::joinSub({std::to_string(it->id), std::to_string(it->time), it->from, it->channel, clean(it->text, 600)}));
             n++;
         }
@@ -1236,12 +1255,16 @@ static void endEra() {
     dirtyAcc = dirtyEv = dirtyTg = dirtySoc = true;
 }
 
+#include "admin.inc"
+
 static void onSignal(int) { running = false; }
 #ifdef _WIN32
 static BOOL WINAPI onConsole(DWORD) { running = false; return TRUE; }
 #endif
 
 int main(int argc, char** argv) {
+    bool setAdminPw = false;
+    std::string adminPwArg;
     for (int i = 1; i < argc; i++) {
         std::string a = argv[i], v = i + 1 < argc ? argv[i + 1] : "";
         if (a == "--port") { port = atoi(v.c_str()); i++; }
@@ -1249,6 +1272,8 @@ int main(int argc, char** argv) {
         else if (a == "--city") { i++; }                                 // (servers of one city: every city is open now)
         else if (a == "--name") { worldName = v; i++; }
         else if (a == "--bots") { botsPerSide = std::max(0, std::min(6, atoi(v.c_str()))); i++; }
+        else if (a == "--admin-remote") adminRemote = true;
+        else if (a == "--set-admin-password") { setAdminPw = true; if (!v.empty() && v.rfind("--", 0) != 0) { adminPwArg = v; i++; } }
         else if (a == "--test-era-secs") { testEraSecs = atoll(v.c_str()); i++; }     // for tests: the war ends this many seconds after it began
         else if (a == "--export-mailing") {
             // the mailing list leaves the server: appended to the file named, and emptied here
@@ -1272,9 +1297,21 @@ int main(int argc, char** argv) {
             printf("rezserver - the Rezidentura world server\n\n  --port N      TCP port (default 7468)\n  --data DIR    where the world is kept (default ./data)\n"
                    "  --bots N      officers the server plays itself, per side and city (default 2, 0 for none)\n"
                    "  --export-mailing FILE   append the mailing list to FILE and empty the server's copy, then stop\n"
+                   "  --set-admin-password [PW]  set the password of the admin pages (http://<address>:7468/admin); made and printed if not given\n"
+                   "  --admin-remote  let the admin pages answer through the Cloudflare Tunnel as well (off: only on your own network)\n"
                    "  --name TEXT   the world's name, if not the one built in (world_config.h)\n  --motd TEXT   a line of news shown at login\n  --tick SECS   how often careers of absent players are brought up to time (default 300)\n  --lease SECS  how long after a player disconnects before the server plays on for him (default 60)\n");
             return 0;
         }
+    }
+    if (setAdminPw) {
+        // the password for the admin pages: given, or made here and printed once
+        std::string pw = adminPwArg.empty() ? makePassword() : adminPwArg;
+        if (pw.size() < 8) { fprintf(stderr, "The admin password must be at least 8 characters.\n"); return 1; }
+        fs::create_directories(dataDir);
+        std::string salt = net::randomHex(16);
+        writeAtomic(fs::path(dataDir) / "admin.tsv", "# the admin pages' password: salt and iterated hash\n" + net::join({salt, passHash(salt, pw)}) + "\n");
+        printf("The admin password is now:  %s\n\nOpen http://<this machine's address on your network>:%d/admin in a browser on your own network.\n", pw.c_str(), port);
+        return 0;
     }
 #ifdef _WIN32
     SetConsoleCtrlHandler(onConsole, TRUE);
@@ -1311,6 +1348,7 @@ int main(int argc, char** argv) {
         for (auto& kv : clients) {
             Client& cl = kv.second;
             if (!cl.c.pump()) { gone.push_back(cl.id); continue; }
+            if (cl.c.mode == 8) { handleHttp(cl); cl.c.pump(); continue; }      // a web page: the admin pages, or the line that says what this is
             std::string l;
             int n = 0;
             while (n++ < 200 && cl.c.line(l)) {

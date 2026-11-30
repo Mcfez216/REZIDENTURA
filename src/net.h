@@ -56,7 +56,13 @@ struct Conn {
     void sniff() { mode = 1; }                                       // server side: WebSocket or plain TCP, as the client speaks
     void startWs(const std::string& host, const std::string& path);  // client side: speak WebSocket
     bool isWs() const { return mode == 2 || mode == 4; }
-    int mode = 0;                                                    // 0 plain, 1 sniffing, 2 WebSocket (server), 3 handshaking, 4 WebSocket (client)
+    int mode = 0;                                                    // 0 plain, 1 sniffing, 2 WebSocket (server), 3 handshaking, 4 WebSocket (client),
+                                                                     // 8 a web request waiting for respond(), 9 answered (closing)
+    // a web request (mode 8): the server answers it with respond()
+    std::string httpMethod, httpPath, httpHead, httpBody, realIp;
+    bool viaProxy = false;                                           // it came through a proxy (Cloudflare): the headers said so
+    std::string httpHeader(const std::string& name) const;
+    void respond(const std::string& status, const std::string& type, const std::string& body, const std::string& extra = "");
     std::string raw, held, key;
 private:
     void frame(int opcode, const std::string& payload);

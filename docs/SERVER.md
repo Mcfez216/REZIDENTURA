@@ -131,8 +131,46 @@ address and your router must forward **TCP port 7468** to the PC running the ser
 | `--tick SECS` | 300 | how often the careers of absent players are brought up to time |
 | `--lease SECS` | 60 | how long after a player disconnects before the server plays on for him |
 | `--export-mailing FILE` | | append the mailing list to FILE, empty the server's copy, and stop |
+| `--set-admin-password [PW]` | | set the admin pages' password (made and printed if not given), and stop |
+| `--admin-remote` | off | let the admin pages answer through the Cloudflare Tunnel as well |
 
 (`--city` from earlier versions is accepted and ignored: every city is open.)
+
+## The admin pages
+
+The server has its own admin site: players, bans, mutes, the mailing list, the chat, the log.
+
+1. **Set the admin password**, on the server:
+
+   ```sh
+   sudo /opt/rezidentura/rezserver --set-admin-password --data /opt/rezidentura/data
+   ```
+
+   It makes a password and prints it (or give your own: `--set-admin-password MyLongPassword`). No
+   restart is needed. Run it again whenever you want to change it.
+2. **Open the pages** in a browser on your own network: `http://<the VM's address>:7468/admin`
+   (the address `hostname -I` shows on the VM, e.g. `http://192.168.1.57:7468/admin`).
+
+They are refused to anybody who comes through Cloudflare, so the public address
+(`play.rezidentura.online`) never shows them. If you need them from outside your home, start the
+server with `--admin-remote` (add it to the `ExecStart` line in `/etc/systemd/system/rezserver.service`,
+then `sudo systemctl daemon-reload && sudo systemctl restart rezserver`) - the password still guards
+them, but think twice. Five wrong passwords from one address shut it out for ten minutes.
+
+| Page | What you can do |
+|---|---|
+| Dashboard | how many players, who is signed in now, the war's date; **announce** something on the world channel; set the **line of news** shown on every Online screen |
+| Players | every account: side, city, post, corporation, career, last seen, last address; search by name, address or corporation; tick to include the officers played by the server |
+| A player | **ban** (with a reason he is told; optionally bar his address too), **mute** on the channels for an hour, a day, a week or until further notice, **sign him out**, give him a **post**, make a **new password** (shown to you once, to pass on), **delete** the account; what he has said lately |
+| Mailing list | every address and when it signed up; **download as CSV** (for Mailchimp, Buttondown, a spreadsheet or the BCC line); remove one; empty the list |
+| Chat | the world, faction and corporation channels; **take a message down** (and restore it). Private cables between players are not shown |
+| Bans | bar an address by hand, lift a bar; the banned and the muted |
+| Log | the server's last 400 lines |
+| Hall of fame | every war fought in this world |
+
+A banned officer cannot sign in, and his career stops while he is banned. A barred address can
+neither sign in nor join. Bans, barred addresses, taken-down messages and the line of news are kept
+in `data/accounts.tsv`, `data/bans.tsv`, `data/deleted.tsv` and `data/motd.txt`.
 
 ## Passwords, e-mail addresses and what a break-in would cost
 

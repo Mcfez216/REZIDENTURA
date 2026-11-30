@@ -56,6 +56,7 @@ int main(int argc, char** argv) {
                         int d0 = t.g.day; b1.plan(); if (t.g.day == d0) t.endDay();
                         d0 = u.g.day; b2.plan(); if (u.g.day == d0) u.endDay();
                     }
+                    { Sim v; if (!v.load(t.save())) { saveFail++; printf("A LOADED GAME, SAVED AGAIN, DID NOT LOAD: seed %llu\n", (unsigned long long)seed); } }
                     if (t.save() != u.save()) { saveFail++; printf("NON-DETERMINISTIC after load: seed %llu day %d\n", (unsigned long long)seed, s.g.day); }
                 }
             }

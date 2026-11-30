@@ -10,7 +10,7 @@ Wants=network-online.target
 Type=simple
 User=rezidentura
 WorkingDirectory=/opt/rezidentura
-ExecStart=/opt/rezidentura/rezserver --port 7468 --data /opt/rezidentura/data --city london --name "Rezidentura"
+ExecStart=/opt/rezidentura/rezserver --port 7468 --data /opt/rezidentura/data --bots 2
 Restart=on-failure
 RestartSec=5
 # the server writes only its data folder

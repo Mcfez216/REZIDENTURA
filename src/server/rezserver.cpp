@@ -1,13 +1,18 @@
 // rezserver - the Rezidentura world server. One program, Windows or Linux, no dependencies.
 //
-//   rezserver [--port 7468] [--data ./data] [--city london] [--name "My world"] [--tick 300]
+//   rezserver [--port 7468] [--data ./data] [--tick 300] [--bots 2]
+//   rezserver --export-mailing FILE        (moves the mailing list off the server: appended to FILE, emptied here)
 //
 // What it does:
 //   * accounts (names and salted SHA-256 passwords) in factions, with posts appointed by the head of each faction
 //   * each player's career is kept here; while he is connected his game is the authority, and it uploads as it goes;
 //     while he is away the server plays his career on the real clock (one real day is one game week), as the game
 //     itself would when reopened: his deputy keeps the routine, and decisions are taken as his standing orders say
-//   * one calendar for the city: everybody who joins arrives in the same week
+//   * one world: every city at once, on one calendar that opens in January 1955 and runs to December 1991; then the
+//     result goes into the hall of fame and the world begins again in 1955
+//   * passwords are made by the server (players cannot reuse one from elsewhere) and stored as iterated salted
+//     hashes; e-mail addresses go only to the mailing list, which is kept apart from the accounts
+//   * officers played by the server itself (--bots), so that a small world is never an empty one
 //   * where everybody is on the city grid, for the players who should see them
 //   * channels: the world, a faction, a corporation, and private cables between players
 //   * corporations: player organisations with an owner, members and invitations
@@ -16,6 +21,7 @@
 // The protocol is in net.h: one line per message, tab-separated, request and answer in order.
 #include "../net.h"
 #include "../sim.h"
+#include "../world_config.h"
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -29,7 +35,7 @@
 #endif
 
 namespace fs = std::filesystem;
-static const char* PROTO = "1";
+static const char* PROTO = "2";
 enum { F_KGB, F_GRU, F_SEC, F_FRIENDS, N_FACTION };
 static const char* FACTION[N_FACTION] = {"KGB rezidentura", "GRU (the neighbours)", "Security service", "The friends"};
 static const bool FACTION_OPEN[N_FACTION] = {true, true, true, false};    // the friends are not open yet
@@ -53,12 +59,16 @@ struct Account {
     int lastRec = 0, lastRank = -1, lastOps = 0, lastTheatre = -1, lastPhase = -1, helpDay = -1;
     float lastValue = 0, monthValue = 0, careerValue = 0;
     std::set<int> arrestedSeen;
+    // the open world
+    bool ai = false;                         // an officer played by the server
+    int home = TH_LONDON;                    // the city he chose: a new career's first posting, a security officer's desk
+    int64_t aiNextSay = 0;
 };
 struct Gaz { int64_t time = 0; int faction = -1; std::string text; };     // faction -1: in the newspapers
 struct Legacy { int faction = 0, theatre = 0; std::string from, data; };
 struct Plan { int month = -1; float target = 0, progress = 0; };
 struct Event { int64_t seq = 0; std::string to; std::vector<std::string> f; };
-struct Target { std::string key, name, job, employer, takenBy; int sector = 0, access = 50, takenPerson = -1; int64_t created = 0; };
+struct Target { std::string key, name, job, employer, takenBy; int sector = 0, access = 50, takenPerson = -1, theatre = TH_LONDON; int64_t created = 0; };
 struct Pitch { int id = 0; std::string ci, target, text; bool open = true; };
 /** A counter-intelligence officer's desk: his teams, his evidence, what he knows of whom, and his results. */
 struct CiDesk {
@@ -74,9 +84,16 @@ struct Corp { std::string name, owner, desc; int64_t created = 0; std::set<std::
 struct Msg { int64_t id = 0, time = 0; std::string from, channel, text; };
 struct Client { int id = 0; net::Conn c; std::string peer, user; int64_t opened = 0, lastIn = 0; };
 
-static std::string dataDir = "data", worldName = "Rezidentura", city = "london", motd = "";
-static int port = 7468, tickSecs = 300, theatre = TH_LONDON, leaseSecs = 60;
-static int64_t worldStart = 0, nextMsgId = 1;
+static std::string dataDir = "data", worldName = WORLD_NAME, motd = "";
+static int port = WORLD_PORT, tickSecs = 300, leaseSecs = 60, era = 1, botsPerSide = 2;
+static int64_t worldStart = 0, nextMsgId = 1, testEraSecs = 0;
+static float eraScore[4] = {0, 0, 0, 0};                 // each side's account of the whole war: material, and the security service's catches
+static std::vector<std::vector<std::string>> hall;       // the hall of fame: one line for every war fought in this world
+static const int CITIES[] = {TH_LONDON, TH_VIENNA, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN};
+static int cityKey(int th) { return th == TH_BERLIN2 ? TH_BERLIN1 : th; }    // Karlshorst is one city, whichever decade
+static bool sameCity(int a, int b) { return a >= 0 && b >= 0 && cityKey(a) == cityKey(b); }
+static int worldFromDay() { return dayOf(WORLD_FROM_Y, WORLD_FROM_M, WORLD_FROM_D); }
+static int worldToDay() { return dayOf(WORLD_TO_Y, WORLD_TO_M, WORLD_TO_D); }
 static std::map<std::string, Account> accounts;          // by lower-case name
 static std::map<std::string, Corp> corps;                // by lower-case name
 static std::deque<Msg> msgs;
@@ -108,6 +125,34 @@ static std::string clean(std::string s, size_t maxLen) {
     return s;
 }
 
+// ============================================================================ passwords and the mailing list
+/** An iterated salted hash: a stolen accounts file costs an attacker a great deal of work per guess. */
+static std::string passHash(const std::string& salt, const std::string& pass) {
+    std::string h = net::sha256hex(salt + "|" + pass);
+    for (int i = 0; i < 20000; i++) h = net::sha256hex(h + salt);
+    return "i2$" + h;
+}
+static bool passOk(const std::string& salt, const std::string& hash, const std::string& pass) {
+    if (hash.rfind("i2$", 0) == 0) return passHash(salt, pass) == hash;
+    return net::sha256hex(salt + pass) == hash;            // accounts made before passwords were generated
+}
+/** A password made by the server: 15 letters and digits in three groups, easy to read and to type, used nowhere else. */
+static std::string makePassword() {
+    static const char* A = "abcdefghjkmnpqrstuvwxyz23456789";
+    std::string hex = net::randomHex(15), out;
+    for (int i = 0; i < 15; i++) {
+        if (i && i % 5 == 0) out += '-';
+        out += A[strtol(hex.substr(i * 2, 2).c_str(), nullptr, 16) % 31];
+    }
+    return out;
+}
+static bool validEmail(const std::string& e) {
+    size_t at = e.find('@');
+    if (e.size() < 5 || e.size() > 120 || at == std::string::npos || at == 0 || e.find('.', at) == std::string::npos || e.back() == '.') return false;
+    for (char c : e) if ((unsigned char)c <= ' ' || c == ',' || c == ';' || c == '"' || c == '<' || c == '>') return false;
+    return true;
+}
+
 // ============================================================================ files
 static std::vector<std::vector<std::string>> readTsv(const fs::path& p) {
     std::vector<std::vector<std::string>> v;
@@ -133,7 +178,8 @@ static void saveAccounts() {
                         std::to_string(a.answersSeen), std::to_string(a.lastPayDay), std::to_string(a.appliedSeq), a.recalled ? "1" : "0",
                         a.helpOn ? "1" : "0", std::to_string(a.lastRec), std::to_string(a.lastRank), std::to_string(a.lastOps), std::to_string(a.lastTheatre), std::to_string(a.lastPhase),
                         fstr("%.1f", a.lastValue), fstr("%.1f", a.monthValue), fstr("%.1f", a.careerValue), std::to_string(a.helpDay),
-                        [&] { std::string x; for (int id : a.arrestedSeen) x += (x.empty() ? "" : ",") + std::to_string(id); return x; }()}) + "\n";
+                        [&] { std::string x; for (int id : a.arrestedSeen) x += (x.empty() ? "" : ",") + std::to_string(id); return x; }(),
+                        a.ai ? "1" : "0", std::to_string(a.home)}) + "\n";
     }
     writeAtomic(fs::path(dataDir) / "accounts.tsv", s);
     dirtyAcc = false;
@@ -178,8 +224,8 @@ static void saveEvents() {
     dirtyEv = false;
 }
 static void saveTargets() {
-    std::string s = "# key name job employer sector access takenBy takenPerson created\n";
-    for (auto& t : targets) s += net::join({t.key, t.name, t.job, t.employer, std::to_string(t.sector), std::to_string(t.access), t.takenBy, std::to_string(t.takenPerson), std::to_string(t.created)}) + "\n";
+    std::string s = "# key name job employer sector access takenBy takenPerson created theatre\n";
+    for (auto& t : targets) s += net::join({t.key, t.name, t.job, t.employer, std::to_string(t.sector), std::to_string(t.access), t.takenBy, std::to_string(t.takenPerson), std::to_string(t.created), std::to_string(t.theatre)}) + "\n";
     for (auto& kv : pitches) s += net::join({"#P", std::to_string(kv.second.id), kv.second.ci, kv.second.target, kv.second.text, kv.second.open ? "1" : "0"}) + "\n";
     writeAtomic(fs::path(dataDir) / "targets.tsv", s);
     dirtyTg = false;
@@ -204,6 +250,7 @@ static void saveSocial() {
     for (auto& g : gazette) s += net::join({"G", std::to_string(g.time), std::to_string(g.faction), g.text}) + "\n";
     for (auto& l : safe) s += net::join({"L", std::to_string(l.faction), std::to_string(l.theatre), l.from, l.data}) + "\n";
     for (int f = 0; f < N_FACTION; f++) s += net::join({"P", std::to_string(f), std::to_string(plans[f].month), fstr("%.1f", plans[f].target), fstr("%.1f", plans[f].progress)}) + "\n";
+    s += net::join({"E", fstr("%.1f", eraScore[0]), fstr("%.1f", eraScore[1]), fstr("%.1f", eraScore[2]), fstr("%.1f", eraScore[3])}) + "\n";
     writeAtomic(fs::path(dataDir) / "social.tsv", s);
     dirtySoc = false;
 }
@@ -211,6 +258,7 @@ static void loadSocial() {
     for (auto& r : readTsv(fs::path(dataDir) / "social.tsv")) {
         if (r[0] == "G" && r.size() >= 4) gazette.push_back({atoll(r[1].c_str()), atoi(r[2].c_str()), r[3]});
         else if (r[0] == "L" && r.size() >= 5) safe.push_back({atoi(r[1].c_str()), atoi(r[2].c_str()), r[3], r[4]});
+        else if (r[0] == "E" && r.size() >= 5) for (int f = 0; f < 4; f++) eraScore[f] = (float)atof(r[1 + f].c_str());
         else if (r[0] == "P" && r.size() >= 5) { int f = atoi(r[1].c_str()); if (f >= 0 && f < N_FACTION) { plans[f].month = atoi(r[2].c_str()); plans[f].target = (float)atof(r[3].c_str()); plans[f].progress = (float)atof(r[4].c_str()); } }
     }
 }
@@ -235,6 +283,7 @@ static void loadPhase3() {
         if (r.size() < 9) continue;
         Target t; t.key = r[0]; t.name = r[1]; t.job = r[2]; t.employer = r[3]; t.sector = atoi(r[4].c_str()); t.access = atoi(r[5].c_str());
         t.takenBy = r[6]; t.takenPerson = atoi(r[7].c_str()); t.created = atoll(r[8].c_str());
+        if (r.size() >= 10) t.theatre = atoi(r[9].c_str());
         targets.push_back(t);
     }
     std::error_code ec;
@@ -276,6 +325,7 @@ static void loadAll() {
             a.careerValue = (float)atof(r[31].c_str()); a.helpDay = atoi(r[32].c_str());
         }
         if (r.size() >= 34) for (auto& x : net::splitSub(r[33], ',')) a.arrestedSeen.insert(atoi(x.c_str()));
+        if (r.size() >= 36) { a.ai = r[34] == "1"; a.home = atoi(r[35].c_str()); }
         accounts[lower(a.name)] = a;
     }
     for (auto& r : readTsv(fs::path(dataDir) / "corps.tsv")) {
@@ -296,11 +346,13 @@ static void loadAll() {
     loadPhase3();
     loadSocial();
     auto w = readTsv(fs::path(dataDir) / "world.tsv");
-    if (!w.empty() && !w[0].empty()) worldStart = atoll(w[0][0].c_str());
+    // a world.tsv of one field is from the servers of one city: their careers cannot be read now, and the world begins anew
+    if (!w.empty() && w[0].size() >= 3 && w[0][2] == "1955") { worldStart = atoll(w[0][0].c_str()); era = std::max(1, atoi(w[0][1].c_str())); }
     if (worldStart <= 0) {
         worldStart = net::unixNow();
-        writeAtomic(fs::path(dataDir) / "world.tsv", "# the real moment this world's calendar began\n" + std::to_string(worldStart) + "\n");
+        writeAtomic(fs::path(dataDir) / "world.tsv", "# the real moment the war began, which war this is, and the year it began in\n" + net::join({std::to_string(worldStart), std::to_string(era), "1955"}) + "\n");
     }
+    hall = readTsv(fs::path(dataDir) / "halloffame.tsv");
 }
 
 // ============================================================================ the world
@@ -324,9 +376,8 @@ static bool canSee(const Account& a, const Msg& m) {
 
 // ============================================================================ phase 3: players acting on each other
 static int worldDay() {
-    const Theatre& t = THEATRES[theatre];
     int64_t mins = 8 * 60 + (net::unixNow() - worldStart) * Sim::RT_SPEED / 60;
-    return dayOf(t.sy, t.sm, t.sd) + (int)(mins / 1440);
+    return worldFromDay() + (int)(mins / 1440);
 }
 static void pushEvent(const std::string& to, const std::vector<std::string>& f) {
     Event e; e.seq = nextEventSeq++; e.to = lower(to); e.f = f;
@@ -395,6 +446,7 @@ static void harvest(Account& a, Sim& s) {
         if (f[1] == "1") {
             a.doubledBy = it->second.ci;
             desk(it->second.ci).turned++;
+            eraScore[F_SEC] += 30; dirtySoc = true;
             report(it->second.ci, a.name + " has accepted. He is ours. What he knows will reach you; write to him on the private channel.");
         } else report(it->second.ci, a.name + " refused, and has very likely reported the approach.");
     }
@@ -429,6 +481,7 @@ static void harvest(Account& a, Sim& s) {
             if (!kv.second.investigated.count(key)) continue;
             kv.second.investigated.erase(key);
             kv.second.arrested++;
+            eraScore[F_SEC] += 10; dirtySoc = true;
             dirtyDesks.insert(kv.first);
             Account* ci = acc(kv.first);
             if (ci) report(ci->name, p.name + " (" + p.job + ") has been arrested and charged. He was " + a.name + "'s agent.");
@@ -436,9 +489,10 @@ static void harvest(Account& a, Sim& s) {
     }
     // ---- the social side: what his faction's bulletin and the newspapers say, the plan, and the station safe
     if (isOfficer(a)) {
+        if (a.lastTheatre != s.g.theatre && s.g.phase == PH_PLAY) a.recalled = false;     // a new posting: whatever happened in the last city stays there
         if (a.lastTheatre != s.g.theatre) { a.lastTheatre = s.g.theatre; a.lastValue = s.g.totValue; a.lastRec = s.g.totRecruited; a.lastOps = s.g.opsWon; }
         float dv = s.g.totValue - a.lastValue;
-        if (dv > 0) { a.monthValue += dv; a.careerValue += dv; plans[a.faction].progress += dv; dirtySoc = true; }
+        if (dv > 0) { a.monthValue += dv; a.careerValue += dv; plans[a.faction].progress += dv; eraScore[a.faction] += dv; dirtySoc = true; }
         a.lastValue = s.g.totValue;
         if (s.g.totRecruited > a.lastRec) gaz(a.faction, a.name + " has a new agent on the books.");
         a.lastRec = std::max(a.lastRec, s.g.totRecruited);
@@ -471,7 +525,7 @@ static void harvest(Account& a, Sim& s) {
 static void deliverLegacy(Account& a) {
     if (!isOfficer(a) || a.saveVer == 0 || a.recalled || a.lastPhase != PH_PLAY) return;
     for (size_t i = 0; i < safe.size();) {
-        if (safe[i].faction == a.faction && safe[i].theatre == a.theatre && lower(safe[i].from) != lower(a.name)) {
+        if (safe[i].faction == a.faction && sameCity(safe[i].theatre, a.theatre) && lower(safe[i].from) != lower(a.name)) {
             pushEvent(a.name, {"LEGACY", safe[i].data, safe[i].from});
             gaz(a.faction, a.name + " has taken over an agent left in the station safe by " + safe[i].from + ".");
             safe.erase(safe.begin() + (long)i);
@@ -506,38 +560,41 @@ static void tendPlans() {
     }
 }
 
-/** The world's targets: a few at the start, one more every three real days or so, none twice. */
+/** The world's targets: in every city a few at the start, one more every three real days or so, none twice. */
 static void tendTargets() {
-    const Theatre& t = THEATRES[theatre];
-    int open = 0;
-    int64_t newest = 0;
-    for (auto& x : targets) { if (x.takenBy.empty()) open++; newest = std::max(newest, x.created); }
     int64_t now = net::unixNow();
-    if (!(targets.size() < 4 || (open < 6 && now - newest > 3 * 86400))) return;
     static uint64_t rs = 0;
     if (!rs) rs = (uint64_t)now * 2654435761ull;
     auto rnd = [&](int n) { rs = rs * 6364136223846793005ull + 1442695040888963407ull; return n <= 0 ? 0 : (int)((rs >> 33) % (uint64_t)n); };
-    Target x;
-    x.sector = rnd(4);
-    const auto& jobs = t.jobs[x.sector];
-    if (jobs.empty()) return;
-    const JobT* j = &jobs[(size_t)rnd((int)jobs.size())];
-    for (int k = 0; k < 10; k++) { const JobT* c = &jobs[(size_t)rnd((int)jobs.size())]; if (c->hi > j->hi) j = c; }
-    bool woman = !j->maleOnly && rnd(4) == 0;
-    const auto& first = woman ? t.female : t.male;
-    x.name = std::string(first[(size_t)rnd((int)first.size())]) + " " + t.last[(size_t)rnd((int)t.last.size())];
-    x.job = j->job; x.employer = j->employer;
-    x.access = std::max(j->lo, 60) + rnd(std::max(1, j->hi - std::max(j->lo, 60) + 1));
-    x.key = "W" + std::to_string(targets.size() + 1);
-    x.created = now;
-    targets.push_back(x);
-    dirtyTg = true;
-    post("server", "world", "Word goes round the embassies: " + x.name + ", " + x.job + ", is worth knowing.");
+    for (int c : CITIES) {
+        int open = 0, all = 0;
+        int64_t newest = 0;
+        for (auto& x : targets) if (sameCity(x.theatre, c)) { all++; if (x.takenBy.empty()) open++; newest = std::max(newest, x.created); }
+        if (!(all < 2 || (open < 3 && now - newest > 3 * 86400))) continue;
+        const Theatre& t = THEATRES[Sim::worldCity(c, worldDay())];
+        Target x;
+        x.theatre = c;
+        x.sector = rnd(4);
+        const auto& jobs = t.jobs[x.sector];
+        if (jobs.empty()) continue;
+        const JobT* j = &jobs[(size_t)rnd((int)jobs.size())];
+        for (int k = 0; k < 10; k++) { const JobT* q = &jobs[(size_t)rnd((int)jobs.size())]; if (q->hi > j->hi) j = q; }
+        bool woman = !j->maleOnly && rnd(4) == 0;
+        const auto& first = woman ? t.female : t.male;
+        x.name = std::string(first[(size_t)rnd((int)first.size())]) + " " + t.last[(size_t)rnd((int)t.last.size())];
+        x.job = j->job; x.employer = j->employer;
+        x.access = std::max(j->lo, 60) + rnd(std::max(1, j->hi - std::max(j->lo, 60) + 1));
+        x.key = "W" + std::to_string(era) + "-" + std::to_string(targets.size() + 1);
+        x.created = now;
+        targets.push_back(x);
+        dirtyTg = true;
+        post("server", "world", "Word goes round the embassies in " + std::string(t.city) + ": " + x.name + ", " + x.job + ", is worth knowing.");
+    }
 }
 static void deliverTargets(Account& a) {
-    if (!isOfficer(a) || a.saveVer == 0 || a.theatre != theatre || a.recalled) return;
+    if (!isOfficer(a) || a.saveVer == 0 || a.recalled) return;
     for (auto& t : targets) {
-        if (a.sentTargets.count(t.key) || !t.takenBy.empty()) continue;
+        if (a.sentTargets.count(t.key) || !t.takenBy.empty() || !sameCity(t.theatre, a.theatre)) continue;
         a.sentTargets.insert(t.key);
         pushEvent(a.name, {"TARGET", t.key, t.name, t.job, t.employer, std::to_string(t.sector), std::to_string(t.access)});
         dirtyAcc = true;
@@ -555,8 +612,10 @@ static void advanceOffline(bool force) {
         std::vector<uint8_t> d;
         if (!readSave(a.name, d)) continue;
         Sim s;
-        if (!s.load(d) || !s.g.realtime || s.g.phase != PH_PLAY) continue;
+        if (!s.load(d) || !s.g.realtime || !s.g.world || s.g.rtStart != worldStart) continue;
         int autos = 0;
+        if (s.g.phase == PH_INTERLUDE) { s.chooseInterlude((int)(s.g.seed % 3)); autos++; }     // the personnel directorate does not wait
+        if (s.g.phase != PH_PLAY) continue;
         int ev = applyPending(a, s);                  // what other players did to him while he was away
         int n = s.catchUp(now, false, false, false, autos);
         if (n <= 0 && ev == 0) continue;
@@ -565,7 +624,7 @@ static void advanceOffline(bool force) {
         a.saveVer++;
         a.day = s.g.day; a.theatre = s.g.theatre;
         dirtyAcc = true;
-        logf(a.name + ": " + std::to_string(n) + " day(s) played while away" + (autos ? " (" + std::to_string(autos) + " decision(s) taken)" : ""));
+        if (n > 0 && !a.ai) logf(a.name + ": " + std::to_string(n) + " day(s) played while away" + (autos ? " (" + std::to_string(autos) + " decision(s) taken)" : ""));
     }
 }
 
@@ -580,31 +639,51 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
     Account* me = cl.user.empty() ? nullptr : acc(cl.user);
     int64_t now = net::unixNow();
 
-    if (cmd == "HELLO") { ok({worldName, city, std::to_string(theatre), std::to_string(worldStart), motd, PROTO, std::to_string(Sim::RT_SPEED)}); return; }
+    if (cmd == "HELLO") {
+        ok({worldName, std::to_string(era), std::to_string(worldStart), motd, PROTO, std::to_string(Sim::RT_SPEED), std::to_string(worldFromDay()), std::to_string(worldToDay()), std::to_string(worldDay())});
+        return;
+    }
     if (cmd == "PING") { ok({std::to_string(now)}); return; }
+    if (cmd == "HALL") { std::vector<std::string> v; for (auto& h : hall) v.push_back(net::joinSub(h)); ok(v); return; }
     if (cmd == "REGISTER" || cmd == "LOGIN") {
-        std::string name = arg(1), pass = arg(2);
+        // REGISTER name email mailing faction city -> the server makes the password and says it once
+        // LOGIN name password
+        std::string name = arg(1), pass;
         if (!net::validName(name)) { err("A name is 3 to 16 letters, digits, - or _."); return; }
-        if (pass.size() < 4) { err("The password must be at least 4 characters."); return; }
         Account* a = acc(name);
         if (cmd == "REGISTER") {
+            std::string email = clean(arg(2), 120);
+            bool mailing = arg(3) == "1";
+            int fac = atoi(arg(4).c_str()), city = atoi(arg(5).c_str());
             if (a) { err("That name is taken."); return; }
-            int fac = atoi(arg(3).c_str());
+            if (!validEmail(email)) { err("That does not look like an e-mail address."); return; }
             if (fac < 0 || fac >= N_FACTION || !FACTION_OPEN[fac]) { err("That faction is not open yet."); return; }
+            bool okc = false;
+            for (int c : CITIES) if (c == city) okc = true;
+            if (!okc) city = TH_LONDON;
+            pass = makePassword();
             Account n;
-            n.name = name; n.faction = fac; n.salt = net::randomHex(16); n.hash = net::sha256hex(n.salt + pass); n.created = now;
+            n.name = name; n.faction = fac; n.salt = net::randomHex(16); n.hash = passHash(n.salt, pass); n.created = now; n.home = city;
+            if (fac == F_SEC) n.theatre = city;
             n.title = factionHeadCount(fac) == 0 ? "Head" : "Officer";
             accounts[lower(name)] = n;
             a = acc(name);
             dirtyAcc = true;
-            logf("new account " + name + " (" + FACTION[fac] + ")");
-            post("server", "world", name + " has arrived in the city.");
-        } else if (!a || net::sha256hex(a->salt + pass) != a->hash) { err("Wrong name or password."); return; }
+            // the address goes on the mailing list and nowhere else: not with the account, not with the name
+            if (mailing) { std::ofstream f(fs::path(dataDir) / "mailing.tsv", std::ios::app); f << net::join({std::to_string(now), lower(email)}) << "\n"; }
+            logf("new account " + name + " (" + FACTION[fac] + ", " + THEATRES[city].city + ")");
+            post("server", "world", name + " has arrived in " + std::string(THEATRES[city].city) + ".");
+        } else {
+            pass = arg(2);
+            if (!a || !passOk(a->salt, a->hash, pass)) { err("Wrong name or password."); return; }
+        }
         // one session per account: a new login takes over
         if (a->conn >= 0 && a->conn != cl.id) { auto it = clients.find(a->conn); if (it != clients.end()) { it->second.c.send({"BYE", "Logged in from somewhere else."}); it->second.user.clear(); } }
         a->conn = cl.id; a->lastSeen = now;
         cl.user = a->name;
-        ok({a->name, std::to_string(a->faction), a->title, a->corp, std::to_string(a->saveVer)});
+        std::vector<std::string> v = {a->name, std::to_string(a->faction), a->title, a->corp, std::to_string(a->saveVer), std::to_string(a->home)};
+        if (cmd == "REGISTER") v.push_back(pass);
+        ok(v);
         return;
     }
     if (!me) { err("Log in first."); return; }
@@ -620,6 +699,7 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
         if (base != me->saveVer) { cl.c.send({"ERR", cmd, "stale", std::to_string(me->saveVer)}); return; }
         Sim t;
         if (d.size() < 8 || d.size() > (32u << 20) || !t.load(d)) { err("That is not a saved game this server can read."); return; }
+        if (!t.g.world || t.g.rtStart != worldStart) { cl.c.send({"ERR", cmd, "oldworld", "That career belongs to another war. Begin a new one."}); return; }
         writeSave(me->name, d);
         me->saveVer++;
         me->theatre = t.g.theatre; me->day = t.g.day; me->rank = RANK[std::max(0, std::min(4, t.g.rank))]; me->officer = t.g.officer;
@@ -636,13 +716,13 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
         std::vector<std::string> v;
         for (auto& kv : accounts) {
             const Account& a = kv.second;
-            bool online = a.conn >= 0;
+            bool online = a.conn >= 0 || a.ai;
             // where a man is on the grid is known to his own faction; to anybody else only when they are in the same city
             // (and the game shows him only when close by)
             bool sameCity = a.theatre == me->theatre;
             v.push_back(net::joinSub({a.name, std::to_string(a.faction), a.title, a.corp, online ? "1" : "0", std::to_string(a.theatre), std::to_string(a.day),
                                       sameCity ? std::to_string(a.x) : "-1", sameCity ? std::to_string(a.y) : "-1", std::to_string(a.district), a.rank, a.officer,
-                                      std::to_string(now - a.lastSeen)}));
+                                      std::to_string(now - a.lastSeen), a.ai ? "1" : "0"}));
         }
         ok(v);
     } else if (cmd == "SAY") {
@@ -745,7 +825,7 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
         ok(v);
     } else if (cmd == "TARGETS") {
         std::vector<std::string> v;
-        for (auto& t : targets) v.push_back(net::joinSub({t.key, t.name, t.job, t.employer, t.takenBy.empty() ? "" : (me->faction == F_SEC ? t.takenBy : "taken")}));
+        for (auto& t : targets) if (sameCity(t.theatre, me->theatre)) v.push_back(net::joinSub({t.key, t.name, t.job, t.employer, t.takenBy.empty() ? "" : (me->faction == F_SEC ? t.takenBy : "taken")}));
         ok(v);
     } else if (cmd == "SETHELP") {
         me->helpOn = arg(1) == "1";
@@ -756,7 +836,7 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
         Account* t = acc(arg(1));
         int day = atoi(arg(2).c_str()), mask = atoi(arg(3).c_str()) & 7;
         if (!isOfficer(*me) || !t || t == me || t->faction != me->faction || !isOfficer(*t) || t->recalled) { err("Only a colleague of your own side can cover you."); return; }
-        if (t->theatre != me->theatre) { err("He is not in your city."); return; }
+        if (!sameCity(t->theatre, me->theatre)) { err("He is not in your city."); return; }
         if (!mask || day < worldDay() || day > worldDay() + 7) { err("Ask for blocks of a day in the coming week."); return; }
         if (!t->helpOn) { err(t->name + " does not cover colleagues at present."); return; }
         if (t->helpDay == day) { err(t->name + " is already covering somebody that day."); return; }
@@ -788,7 +868,7 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
         std::vector<std::string> v;
         int f = me->faction;
         v.push_back(net::joinSub({"PLAN", fstr("%.0f", plans[f].progress), fstr("%.0f", plans[f].target), std::to_string((plans[f].month + 1) * 30)}));
-        for (int k = 0; k < N_FACTION; k++) if (k != F_FRIENDS) v.push_back(net::joinSub({"SIDE", FACTION[k], fstr("%.0f", plans[k].progress)}));
+        for (int k = 0; k < N_FACTION; k++) if (k != F_FRIENDS) v.push_back(net::joinSub({"SIDE", FACTION[k], fstr("%.0f", plans[k].progress), fstr("%.0f", eraScore[k])}));
         std::vector<const Account*> mine;
         for (auto& kv : accounts) if (kv.second.faction == f && isOfficer(kv.second)) mine.push_back(&kv.second);
         std::sort(mine.begin(), mine.end(), [](const Account* x, const Account* y) { return x->monthValue > y->monthValue; });
@@ -818,19 +898,19 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
         if (me->faction != F_SEC) { err("That is the security service's business."); return; }
         CiDesk& d = desk(me->name);
         int wd = worldDay();
-        auto target = [&](const std::string& n) -> Account* { Account* t = acc(n); return t && isOfficer(*t) && t->theatre == theatre && !t->recalled ? t : nullptr; };
+        auto target = [&](const std::string& n) -> Account* { Account* t = acc(n); return t && isOfficer(*t) && sameCity(t->theatre, me->theatre) && !t->recalled ? t : nullptr; };
         if (cmd == "CI_STATE") {
             std::vector<std::string> v = {std::to_string(wd), std::to_string(d.expelled), std::to_string(d.arrested), std::to_string(d.turned)};
             for (auto& kv : accounts) {
                 const Account& a = kv.second;
-                if (!isOfficer(a) || a.theatre != theatre || a.recalled) continue;
+                if (!isOfficer(a) || !sameCity(a.theatre, me->theatre) || a.recalled) continue;
                 int ev = d.evidence.count(a.name) ? d.evidence.at(a.name) : 0;
                 v.push_back(net::joinSub({"O", a.name, FACTION[a.faction], a.rank, std::to_string(ev), a.conn >= 0 ? "1" : "0", std::to_string(a.x), std::to_string(a.y), std::to_string(a.district), a.doubledBy == me->name ? "1" : "0"}));
             }
             for (int i = 0; i < 3; i++) v.push_back(net::joinSub({"T", std::to_string(i), std::to_string(d.teams[i].day), d.teams[i].target, std::to_string(d.teams[i].mask)}));
             for (auto& kv : d.sites) for (auto& x : kv.second) v.push_back(net::joinSub({"S", kv.first, std::to_string(x.first), clean(x.second, 200)}));
             for (auto& kv : d.persons) for (auto& x : kv.second) v.push_back(net::joinSub({"P", kv.first, std::to_string(x.first), clean(x.second, 200), d.investigated.count(kv.first + ":" + std::to_string(x.first)) ? "1" : "0"}));
-            for (auto& t : targets) v.push_back(net::joinSub({"G", t.key, t.name, t.job, t.employer, t.takenBy}));
+            for (auto& t : targets) if (sameCity(t.theatre, me->theatre)) v.push_back(net::joinSub({"G", t.key, t.name, t.job, t.employer, t.takenBy}));
             int n = 0;
             for (auto it = d.reports.rbegin(); it != d.reports.rend() && n < 120; ++it, ++n) v.push_back(net::joinSub({"R", std::to_string(it->first), clean(it->second, 500)}));
             ok(v);
@@ -873,6 +953,7 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
             pushEvent(t->name, {"EXPEL", me->name});
             d.evidence[t->name] = 0;
             d.expelled++;
+            eraScore[F_SEC] += 25; dirtySoc = true;
             t->recalled = true;
             post("server", "world", "The Foreign Office has declared " + t->name + " persona non grata for 'activities incompatible with his diplomatic status'.");
             report(me->name, t->name + " is declared persona non grata.");
@@ -891,6 +972,17 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
             pushEvent(t->name, {"PITCH", std::to_string(p.id), me->name, p.text});
             d.evidence[t->name] -= 20;
             report(me->name, "The approach has been made to " + t->name + ". He will answer in his own time.");
+            ok({});
+        } else if (cmd == "CI_CITY") {
+            // the service moves an officer's desk to another city: his teams start again from nothing there
+            int c = atoi(arg(1).c_str());
+            bool okc = false;
+            for (int x : CITIES) if (x == c) okc = true;
+            if (!okc) { err("No such city."); return; }
+            me->home = me->theatre = c;
+            for (auto& t : d.teams) t = CiDesk::Team();
+            dirtyAcc = true;
+            report(me->name, "Your desk is now in " + std::string(THEATRES[c].city) + ".");
             ok({});
         } else if (cmd == "CI_WATCH") {
             // a team on one of the world's targets: if somebody runs him, it leads back to him
@@ -914,6 +1006,236 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
     } else err("Unknown command.");
 }
 
+// ============================================================================ officers played by the server
+// A world of three players is a quiet one. The server keeps --bots officers of each side in every city (and a
+// security officer's desk in each): their careers are real careers, played on the clock by their deputies exactly as an
+// absent player's is; they walk about the grid by day, compete for the world's targets, cover colleagues who ask, put
+// teams on officers, expel the careless, make the odd approach, and talk on the channels. WHO marks them.
+static uint64_t botRs = 0;
+static int brnd(int n) { if (!botRs) botRs = (uint64_t)net::unixNow() * 0x9E3779B97F4A7C15ull | 1; botRs ^= botRs << 13; botRs ^= botRs >> 7; botRs ^= botRs << 17; return n <= 0 ? 0 : (int)(botRs % (uint64_t)n); }
+
+/** A new career in the world: today's date, the city chosen, on the world's clock. */
+static std::vector<uint8_t> worldCareer(const std::string& name, int city, uint64_t seed) {
+    Sim s;
+    Sim::CareerOpts o;
+    o.start = city; o.worldDay = worldDay(); o.worldEnd = worldToDay();
+    s.newCareer(seed, name, o);
+    s.g.wantRealtime = true;
+    s.startRealtime(net::unixNow());
+    s.g.rtStart = worldStart;
+    s.g.rtMin0 = (int64_t)worldFromDay() * 1440 + 8 * 60;
+    return s.save();
+}
+static std::string botName(int faction, int city) {
+    const Theatre& t = THEATRES[Sim::worldCity(city, worldDay())];
+    for (int k = 0; k < 200; k++) {
+        std::string n = faction == F_SEC ? std::string(t.last[(size_t)brnd((int)t.last.size())]) : std::string(RU_LAST[(size_t)brnd((int)RU_LAST.size())]);
+        if (k > 40) n += std::to_string(2 + brnd(8));
+        if (net::validName(n) && !acc(n)) return n;
+    }
+    return "Officer" + std::to_string(brnd(100000));
+}
+static const char* const SAY_OFFICER[] = {
+    "Fog on the river again this morning. Good weather for some kinds of work.",
+    "The watchers have had a car outside the Embassy all week. Same two men. They must be bored stiff.",
+    "Has anyone found a barber in %s who does not talk?",
+    "The ambassador's reception on Thursday: who is going? I need someone to talk to the attache's wife.",
+    "Centre wants another assessment by Friday. Of course it does.",
+    "Quiet week. Too quiet. I do not like it.",
+    "If anyone has a spare roll of film, I will owe you a bottle.",
+    "Somebody in the trade mission talks too much on the telephone. You know who you are.",
+    "The new requirements came in. Half of them are last year's with the dates changed.",
+    "Walked past the old flat in %s today. They have painted the door.",
+    "Three hours in a cinema for a man who never came. The film was terrible as well.",
+    "Word is the other side has new people in %s. Watch your routes.",
+};
+static const char* const SAY_SEC[] = {
+    "Another slow week in %s. Somebody on the other side is being careful.",
+    "The car pool has given us the green Austin again. Every Soviet in the city knows it by now.",
+    "Reminder: logs to the desk by Friday, legible this time.",
+    "One of theirs took a very long way home last night. We will see.",
+};
+static const char* const REPLY[] = {
+    "Not on an open line.", "Later. Not here.", "I will see you at the usual place.", "Understood.", "Ask me again on Thursday.", "Who is asking?",
+};
+
+static void tendBots() {
+    if (botsPerSide <= 0) return;
+    int64_t now = net::unixNow();
+    int wd = worldDay();
+    // enough of them, in every city
+    for (int c : CITIES)
+        for (int f : {F_KGB, F_GRU, F_SEC}) {
+            int want = f == F_SEC ? 1 : botsPerSide, have = 0;
+            for (auto& kv : accounts) if (kv.second.ai && kv.second.faction == f && sameCity(kv.second.home, c)) have++;
+            for (; have < want; have++) {
+                Account a;
+                a.name = botName(f, c); a.faction = f; a.ai = true; a.home = c; a.theatre = c; a.created = now; a.lastSeen = now;
+                a.salt = net::randomHex(16); a.hash = passHash(a.salt, net::randomHex(16));
+                a.title = "Officer";
+                a.aiNextSay = now + 600 + brnd(6 * 3600);
+                accounts[lower(a.name)] = a;
+                dirtyAcc = true;
+                logf("server officer " + a.name + " (" + FACTION[f] + ", " + THEATRES[c].city + ")");
+            }
+        }
+    static int64_t lastWalk = 0, lastCi = 0;
+    static int64_t replied = -1;
+    if (replied < 0) replied = nextMsgId - 1;          // what was said before the server started is not answered
+    for (auto& kv : accounts) {
+        Account& a = kv.second;
+        if (!a.ai) continue;
+        // a career, if he has none or his last is over
+        if (isOfficer(a)) {
+            bool need = a.saveVer == 0;
+            if (!need && a.lastPhase == PH_OVER) need = true;
+            if (need) {
+                writeSave(a.name, worldCareer(a.name, a.home, (uint64_t)now * 31 + (uint64_t)brnd(1 << 20)));
+                a.saveVer++; a.theatre = Sim::worldCity(a.home, wd); a.day = wd; a.lastPhase = PH_PLAY; a.rank = RANK[0];
+                a.lastAdvance = 0;
+                dirtyAcc = true;
+            }
+        }
+        // presence: about the city by day, at the Embassy by night
+        if (now - lastWalk >= 60) {
+            int64_t mins = 8 * 60 + (now - worldStart) * Sim::RT_SPEED / 60;
+            int hour = (int)((mins % 1440) / 60);
+            Sim t; t.g.theatre = Sim::worldCity(a.theatre >= 0 ? a.theatre : a.home, wd);
+            if (hour < 8 || hour >= 21) t.embassyCell(a.x, a.y);
+            else if (a.x < 0 || brnd(3) == 0) { a.x = brnd(Sim::GRID_W); a.y = brnd(Sim::GRID_H); }
+            else { a.x = std::max(0, std::min(Sim::GRID_W - 1, a.x + brnd(5) - 2)); a.y = std::max(0, std::min(Sim::GRID_H - 1, a.y + brnd(5) - 2)); }
+            a.district = t.cellDistrict(a.x, a.y);
+            a.day = wd;
+            if (a.faction == F_SEC) a.theatre = a.home;
+        }
+        // talk on the channels now and then
+        if (now >= a.aiNextSay) {
+            a.aiNextSay = now + 3 * 3600 + brnd(9 * 3600);
+            const char* line = a.faction == F_SEC ? SAY_SEC[brnd(4)] : SAY_OFFICER[brnd(12)];
+            std::string dist = THEATRES[Sim::worldCity(a.home, wd)].district[brnd(8)];
+            post(a.name, brnd(4) == 0 ? "world" : "faction:" + std::to_string(a.faction), fstr(line, dist.c_str()));
+        }
+    }
+    if (now - lastWalk >= 60) lastWalk = now;
+    // a cable to one of them gets an answer of sorts
+    std::vector<std::pair<std::string, std::string>> answers;
+    for (auto& m : msgs) {
+        if (m.id <= replied) continue;
+        replied = m.id;
+        if (m.channel.rfind("to:", 0) != 0) continue;
+        Account* to = acc(m.channel.substr(3));
+        Account* from = acc(m.from);
+        if (to && to->ai && from && !from->ai) answers.push_back({to->name, from->name});
+    }
+    for (auto& x : answers) post(x.first, "to:" + x.second, REPLY[brnd(6)]);
+    // the security officers' desks, once a game day or so (every three and a half real hours)
+    if (now - lastCi < 3 * 3600 + 1800 && lastCi) return;
+    lastCi = now;
+    for (auto& kv : accounts) {
+        Account& ci = kv.second;
+        if (!ci.ai || ci.faction != F_SEC) continue;
+        CiDesk& d = desk(ci.name);
+        std::vector<Account*> mark;
+        for (auto& kx : accounts) { Account& t = kx.second; if (isOfficer(t) && !t.recalled && t.saveVer > 0 && sameCity(t.theatre, ci.home)) mark.push_back(&t); }
+        if (mark.empty()) continue;
+        // teams on the most promising, with a little chance in it; new arrivals are left a week to settle in
+        std::map<Account*, int> w;
+        for (Account* t : mark) w[t] = d.evidence[t->name] + brnd(30);
+        std::sort(mark.begin(), mark.end(), [&](Account* x, Account* y) { return w[x] > w[y]; });
+        int teams = 0;
+        for (Account* t : mark) {
+            if (teams >= 2) break;
+            if (now - t->created < 2 * 86400 && !t->ai) continue;
+            int mask = 1 << brnd(3);
+            if (brnd(3) == 0) mask |= 1 << brnd(3);
+            d.teams[teams].day = wd + 1; d.teams[teams].target = t->name; d.teams[teams].mask = mask;
+            pushEvent(t->name, {"COVER", std::to_string(wd + 1), std::to_string(mask), std::to_string(45 + 3 * std::min(6, d.expelled + d.arrested + d.turned)), ci.name});
+            teams++;
+        }
+        for (Account* t : mark) {
+            int ev = d.evidence[t->name];
+            if (ev >= 100) {                                  // enough for the Foreign Office
+                pushEvent(t->name, {"EXPEL", ci.name});
+                d.evidence[t->name] = 0; d.expelled++; t->recalled = true;
+                eraScore[F_SEC] += 25; dirtySoc = dirtyAcc = true;
+                post("server", "world", "The Foreign Office has declared " + t->name + " persona non grata for 'activities incompatible with his diplomatic status'.");
+                gaz(-1, "NEWSPAPERS: " + t->name + " of the Soviet mission in " + std::string(THEATRES[Sim::worldCity(ci.home, wd)].city) + " is expelled.");
+                break;
+            }
+            if (!d.sites[t->name].empty() && ev >= 50 && brnd(3) == 0) {
+                auto it = d.sites[t->name].begin(); std::advance(it, brnd((int)d.sites[t->name].size()));
+                pushEvent(t->name, {"STAKE", std::to_string(it->first), ci.name});
+                d.evidence[t->name] = std::max(0, ev - 5);
+            }
+            for (auto& px : d.persons[t->name]) {
+                std::string key = t->name + ":" + std::to_string(px.first);
+                if (d.investigated.count(key) || brnd(4)) continue;
+                d.investigated.insert(key);
+                pushEvent(t->name, {"INVESTIGATE", std::to_string(px.first), "30", ci.name});
+                break;
+            }
+            bool pending = false;
+            for (auto& pk : pitches) if (pk.second.open && pk.second.target == t->name) pending = true;
+            if (!pending && t->doubledBy.empty() && ev >= 45 && ev < 90 && brnd(8) == 0) {
+                Pitch pk; pk.id = nextPitch++; pk.ci = ci.name; pk.target = t->name;
+                pk.text = "We know what you do, and so far nobody else does. It could stay that way. And there would be money.";
+                pitches[pk.id] = pk; dirtyTg = true;
+                pushEvent(t->name, {"PITCH", std::to_string(pk.id), ci.name, pk.text});
+                d.evidence[t->name] -= 20;
+            }
+        }
+    }
+}
+
+// ============================================================================ the end of the war, and the next one
+/** December 1991: the result goes into the hall of fame, this war's files into data/eras, and the world begins again in 1955. */
+static void endEra() {
+    int64_t now = net::unixNow();
+    static const char* SHORT[] = {"KGB", "GRU", "Security service", "Friends"};
+    int win = 0;
+    for (int f = 1; f < 3; f++) if (eraScore[f] > eraScore[win]) win = f;
+    std::vector<const Account*> best;
+    for (auto& kv : accounts) if (isOfficer(kv.second) && kv.second.careerValue > 0) best.push_back(&kv.second);
+    std::sort(best.begin(), best.end(), [](const Account* x, const Account* y) { return x->careerValue > y->careerValue; });
+    std::string top;
+    for (size_t i = 0; i < best.size() && i < 3; i++) top += (i ? ", " : "") + best[i]->name + fstr(" (%s, %.0f)", SHORT[best[i]->faction], best[i]->careerValue);
+    std::string ciBest;
+    int ciPts = 0;
+    for (auto& kv : desks) { int pts = kv.second.expelled * 25 + kv.second.arrested * 10 + kv.second.turned * 30; Account* a = acc(kv.first); if (a && pts > ciPts) { ciPts = pts; ciBest = a->name; } }
+    std::vector<std::string> line = {std::to_string(era), std::to_string(worldStart), std::to_string(now), SHORT[win],
+                                     fstr("KGB %.0f, GRU %.0f, Security service %.0f", eraScore[0], eraScore[1], eraScore[2]), top, ciBest};
+    hall.push_back(line);
+    { std::ofstream f(fs::path(dataDir) / "halloffame.tsv", std::ios::app); f << net::join(line) << "\n"; }
+    post("server", "world", "25 December 1991. The red flag over the Kremlin has been lowered, and the Cold War is over. The war in this world was won by the " + std::string(SHORT[win])
+         + fstr(" (KGB %.0f, GRU %.0f, Security service %.0f).", eraScore[0], eraScore[1], eraScore[2]) + (top.empty() ? "" : " Remembered: " + top + ".")
+         + " It is January 1955 again; every officer begins a new career.");
+    logf(fstr("the war of era %d is over: %s won", era, SHORT[win]));
+    // this war's files go to the archive
+    fs::path arch = fs::path(dataDir) / "eras" / ("era-" + std::to_string(era));
+    std::error_code ec;
+    fs::create_directories(arch, ec);
+    for (const char* n : {"saves", "ci", "events.tsv", "targets.tsv", "social.tsv"}) { fs::path from = fs::path(dataDir) / n; if (fs::exists(from, ec)) fs::rename(from, arch / n, ec); }
+    fs::create_directories(fs::path(dataDir) / "saves", ec);
+    events.clear(); targets.clear(); pitches.clear(); desks.clear(); dirtyDesks.clear(); gazette.clear(); safe.clear();
+    for (auto& p : plans) p = Plan();
+    for (float& x : eraScore) x = 0;
+    for (auto& kv : accounts) {
+        Account& a = kv.second;
+        Account fresh;
+        fresh.name = a.name; fresh.title = a.title; fresh.corp = a.corp; fresh.salt = a.salt; fresh.hash = a.hash; fresh.faction = a.faction;
+        fresh.created = a.created; fresh.lastSeen = a.lastSeen; fresh.ai = a.ai; fresh.home = a.home; fresh.helpOn = a.helpOn; fresh.conn = a.conn;
+        if (a.faction == F_SEC) fresh.theatre = a.home;
+        a = fresh;
+    }
+    era++;
+    worldStart = now;
+    writeAtomic(fs::path(dataDir) / "world.tsv", "# the real moment the war began, which war this is, and the year it began in\n" + net::join({std::to_string(worldStart), std::to_string(era), "1955"}) + "\n");
+    gaz(-1, "JANUARY 1955. A new war begins.");
+    for (auto& kv : clients) if (!kv.second.user.empty()) { kv.second.c.send({"BYE", "The Cold War is over. A new world begins in January 1955: sign in again to begin your new career."}); kv.second.user.clear(); }
+    for (auto& kv : accounts) kv.second.conn = -1;
+    dirtyAcc = dirtyEv = dirtyTg = dirtySoc = true;
+}
+
 static void onSignal(int) { running = false; }
 #ifdef _WIN32
 static BOOL WINAPI onConsole(DWORD) { running = false; return TRUE; }
@@ -924,22 +1246,36 @@ int main(int argc, char** argv) {
         std::string a = argv[i], v = i + 1 < argc ? argv[i + 1] : "";
         if (a == "--port") { port = atoi(v.c_str()); i++; }
         else if (a == "--data") { dataDir = v; i++; }
-        else if (a == "--city") { city = lower(v); i++; }
+        else if (a == "--city") { i++; }                                 // (servers of one city: every city is open now)
         else if (a == "--name") { worldName = v; i++; }
+        else if (a == "--bots") { botsPerSide = std::max(0, std::min(6, atoi(v.c_str()))); i++; }
+        else if (a == "--test-era-secs") { testEraSecs = atoll(v.c_str()); i++; }     // for tests: the war ends this many seconds after it began
+        else if (a == "--export-mailing") {
+            // the mailing list leaves the server: appended to the file named, and emptied here
+            std::string out = v, dd = dataDir;
+            for (int k = i + 2; k + 1 < argc; k++) if (std::string(argv[k]) == "--data") dd = argv[k + 1];
+            auto rows = readTsv(fs::path(dd) / "mailing.tsv");
+            std::set<std::string> seen;
+            std::ofstream f(out, std::ios::app);
+            if (!f) { fprintf(stderr, "Cannot write %s\n", out.c_str()); return 1; }
+            int n = 0;
+            for (auto& r : rows) if (r.size() >= 2 && seen.insert(r[1]).second) { f << r[1] << "\n"; n++; }
+            f.close();
+            { std::ofstream z(fs::path(dd) / "mailing.tsv", std::ios::trunc); }     // emptied in place: the file keeps its owner
+            printf("%d address(es) appended to %s; the server's copy is now empty.\n", n, out.c_str());
+            return 0;
+        }
         else if (a == "--motd") { motd = v; i++; }
         else if (a == "--tick") { tickSecs = std::max(1, atoi(v.c_str())); i++; }
         else if (a == "--lease") { leaseSecs = std::max(0, atoi(v.c_str())); i++; }
         else if (a == "--help" || a == "-h") {
             printf("rezserver - the Rezidentura world server\n\n  --port N      TCP port (default 7468)\n  --data DIR    where the world is kept (default ./data)\n"
-                   "  --city NAME   the city new officers are posted to: london vienna delhi washington berlin bonn (default london)\n"
-                   "  --name TEXT   the world's name, shown to players\n  --motd TEXT   a line of news shown at login\n  --tick SECS   how often careers of absent players are brought up to time (default 300)\n  --lease SECS  how long after a player disconnects before the server plays on for him (default 60)\n");
+                   "  --bots N      officers the server plays itself, per side and city (default 2, 0 for none)\n"
+                   "  --export-mailing FILE   append the mailing list to FILE and empty the server's copy, then stop\n"
+                   "  --name TEXT   the world's name, if not the one built in (world_config.h)\n  --motd TEXT   a line of news shown at login\n  --tick SECS   how often careers of absent players are brought up to time (default 300)\n  --lease SECS  how long after a player disconnects before the server plays on for him (default 60)\n");
             return 0;
         }
     }
-    static const std::pair<const char*, int> CITIES[] = {{"london", TH_LONDON}, {"vienna", TH_VIENNA}, {"delhi", TH_DELHI}, {"washington", TH_WASHINGTON}, {"berlin", TH_BERLIN1}, {"bonn", TH_BONN}};
-    bool found = false;
-    for (auto& c : CITIES) if (city == c.first) { theatre = c.second; found = true; }
-    if (!found) { fprintf(stderr, "Unknown city '%s'.\n", city.c_str()); return 1; }
 #ifdef _WIN32
     SetConsoleCtrlHandler(onConsole, TRUE);
 #else
@@ -951,7 +1287,7 @@ int main(int argc, char** argv) {
     std::string e;
     net::Sock ls = net::listenOn(port, e);
     if (ls == net::BAD) { fprintf(stderr, "rezserver: %s\n", e.c_str()); return 1; }
-    logf("Rezidentura world '" + worldName + "' - " + std::string(THEATRES[theatre].city) + " - listening on port " + std::to_string(port) + ", data in " + fs::absolute(dataDir).string());
+    logf("Rezidentura world '" + worldName + "' - war " + std::to_string(era) + ", now " + fmtDay(worldDay()) + " - listening on port " + std::to_string(port) + ", data in " + fs::absolute(dataDir).string());
     logf(std::to_string(accounts.size()) + " account(s), " + std::to_string(corps.size()) + " corporation(s)");
     int nextId = 1;
     int64_t lastFlush = 0;
@@ -997,6 +1333,8 @@ int main(int argc, char** argv) {
         static int64_t lastWorld = 0;
         if (now - lastWorld >= 10) {                      // the world's targets, and putting them in careers
             lastWorld = now;
+            if (worldDay() > worldToDay() || (testEraSecs > 0 && now - worldStart >= testEraSecs)) endEra();
+            tendBots();
             tendTargets();
             for (auto& kv : accounts) { deliverTargets(kv.second); deliverLegacy(kv.second); }
             tendPlans();

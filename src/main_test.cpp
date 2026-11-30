@@ -302,15 +302,17 @@ int main(int argc, char** argv) {
             std::fclose(probe);
             int port = 19000 + (int)(net::unixNow() % 900);
             std::string data = outDir + "/server-data";
-            std::string cmd = server + " --port " + std::to_string(port) + " --data " + data + " --name \"Test world\" --motd \"Welcome to London.\" > " + outDir + "/server.log 2>&1 &";
+            std::string cmd = server + " --port " + std::to_string(port) + " --data " + data + " --bots 1 --name \"Test world\" --motd \"Welcome to London.\" > " + outDir + "/server.log 2>&1 &";
             if (system(cmd.c_str()) != 0) {}
             bool wasIn = a.inGame;
             a.inGame = false;
             frames(2);
             a.page = 4;
-            snprintf(a.on.hostBuf, sizeof a.on.hostBuf, "127.0.0.1:%d", port);
+            setenv("REZ_SERVER", ("127.0.0.1:" + std::to_string(port)).c_str(), 1);     // the built-in world, for a test, is elsewhere
+            a.on.credsRead = true;
+            a.on.newMode = true;
             snprintf(a.on.userBuf, sizeof a.on.userBuf, "Sokolov");
-            snprintf(a.on.passBuf, sizeof a.on.passBuf, "secret");
+            snprintf(a.on.emailBuf, sizeof a.on.emailBuf, "sokolov@example.org");
             shot("08-online-launcher");
             for (int k = 0; k < 40 && !a.online(); k++) {
                 if (a.on.state == 0) a.onlineConnect(true);
@@ -319,7 +321,14 @@ int main(int argc, char** argv) {
             }
             for (int k = 0; k < 40 && !a.on.inWorld; k++) { frames(2); std::this_thread::sleep_for(std::chrono::milliseconds(50)); }
             check(a.online() && a.on.inWorld && a.inGame && s.g.realtime, "a new officer signs in to the world server and is in the world: " + a.on.status);
-            check(a.on.world == "Test world" && s.g.theatre == TH_LONDON, "on the server's world, in its city");
+            check(a.on.world == "Test world" && s.g.theatre == TH_LONDON && s.g.world && dateOf(s.g.day).y == 1955, "on the server's world, in London, in 1955: " + fmtDay(s.g.day));
+            {
+                std::ifstream cf(a.saveDir + "/online-login.txt");
+                std::string cl; std::getline(cf, cl);
+                check(a.on.pass.size() >= 15 && cl == "Sokolov\t" + a.on.pass && onScreen("OK##note"), "the server made his password; he is shown it once, and this computer remembers it");
+            }
+            shot("08-online-password");
+            if (onScreen("OK##note")) click("OK##note");
             a.onlineSend({"SAY", "world", "Good evening from the rezidentura."});
             bool said = false;
             for (int k = 0; k < 60 && (!said || a.on.saveVer < 1); k++) {
@@ -348,7 +357,9 @@ int main(int argc, char** argv) {
             frames(2);
             a.page = 4;
             a.on.faction = 2;
+            a.on.newMode = true;
             snprintf(a.on.userBuf, sizeof a.on.userBuf, "Sharp");
+            snprintf(a.on.emailBuf, sizeof a.on.emailBuf, "sharp@example.org");
             for (int k = 0; k < 40 && !a.online(); k++) {
                 if (a.on.state == 0) a.onlineConnect(true);
                 frames(3);
@@ -356,6 +367,7 @@ int main(int argc, char** argv) {
             }
             for (int k = 0; k < 40 && !a.on.ciMode; k++) { frames(2); std::this_thread::sleep_for(std::chrono::milliseconds(50)); }
             check(a.online() && a.on.ciMode && a.inGame, "a security service officer signs in, to the counter-intelligence desk");
+            for (int k = 0; k < 5; k++) { frames(2); if (onScreen("OK##note")) click("OK##note"); }      // (his password, shown once)
             for (int k = 0; k < 30 && a.on.ciOff.empty(); k++) { a.on.lastCi = -99; frames(2); std::this_thread::sleep_for(std::chrono::milliseconds(60)); }
             bool sok = false;
             for (auto& o : a.on.ciOff) if (o.size() > 1 && o[1] == "Sokolov") sok = true;
@@ -372,6 +384,7 @@ int main(int argc, char** argv) {
             if (onScreen("OK##note")) click("OK##note");
             std::string kill = "pkill -f 'rezserver --port " + std::to_string(port) + "'";
             if (system(kill.c_str()) != 0) {}
+            unsetenv("REZ_SERVER");
             a.inGame = wasIn;
             a.page = 0;
         }

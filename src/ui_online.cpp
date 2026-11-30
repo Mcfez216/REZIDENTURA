@@ -3,6 +3,9 @@
 // plays it on. Around it, the shared world: who is in the city and where, the channels, factions and corporations.
 #include "ui.h"
 #include "imgui.h"
+#include "world_config.h"
+#include <fstream>
+#include <cstdlib>
 #include <ctime>
 #include <cfloat>
 using namespace gfx;
@@ -25,15 +28,47 @@ void App::onlineDrop(const std::string& why) {
     if (was) note = "The connection to the world server was lost: " + why + "\n\nYour career goes on here on the clock; reconnect from the Online screen and it is sent up again.";
 }
 
+int App::onlineWorldDay() const {
+    int64_t mins = 8 * 60 + (nowReal() - on.worldStart) * Sim::RT_SPEED / 60;
+    return on.fromDay + (int)(mins / 1440);
+}
+
+/** The name and password remembered on this computer, so that the password the server made need not be typed. */
+void App::onlineCreds(bool write) {
+    std::string path = saveDir + "/online-login.txt";
+    if (write) {
+        if (!on.remember) { std::remove(path.c_str()); return; }
+        std::ofstream f(path, std::ios::binary);
+        f << on.user << "\t" << on.pass << "\n";
+        return;
+    }
+    std::ifstream f(path, std::ios::binary);
+    std::string l;
+    if (std::getline(f, l)) {
+        size_t t = l.find('\t');
+        if (t != std::string::npos) {
+            snprintf(on.userBuf, sizeof on.userBuf, "%s", l.substr(0, t).c_str());
+            std::string p = l.substr(t + 1);
+            while (!p.empty() && (p.back() == '\r' || p.back() == '\n')) p.pop_back();
+            snprintf(on.passBuf, sizeof on.passBuf, "%s", p.c_str());
+        }
+    }
+}
+
 void App::onlineConnect(bool reg) {
-    std::string hp = on.hostBuf;
+    // the one world: the address is built in; REZ_SERVER=host:port points a test game elsewhere
+    std::string hp = std::string(WORLD_HOST) + fstr(":%d", WORLD_PORT);
+    if (const char* e = getenv("REZ_SERVER")) if (*e) hp = e;
     size_t colon = hp.rfind(':');
     on.host = colon == std::string::npos ? hp : hp.substr(0, colon);
-    on.port = colon == std::string::npos ? 7468 : atoi(hp.c_str() + colon + 1);
+    on.port = colon == std::string::npos ? WORLD_PORT : atoi(hp.c_str() + colon + 1);
     if (on.host.empty()) on.host = "localhost";
     on.user = on.userBuf; on.pass = on.passBuf; on.reg = reg;
     if (!net::validName(on.user)) { on.status = "A name is 3 to 16 letters, digits, - or _."; return; }
-    if (on.pass.size() < 4) { on.status = "The password must be at least 4 characters."; return; }
+    if (reg) {
+        std::string e = on.emailBuf;
+        if (e.find('@') == std::string::npos || e.find('.') == std::string::npos || e.size() < 5) { on.status = "Give an e-mail address."; return; }
+    } else if (on.pass.size() < 4) { on.status = "Type the password the server gave you."; return; }
     if (on.c.s != net::BAD) net::closeSock(on.c.s);
     on.c = net::Conn();
     on.waiting.clear();
@@ -59,21 +94,25 @@ void App::onlineEnterWorld(const std::vector<uint8_t>& save, int ver) {
         on.status = "At the desk: " + on.world + ".";
         return;
     }
-    bool resume = on.inWorld && inGame && sim.g.officer == on.user;          // a reconnection: the career on the desk is the newer
+    bool fresh = on.forceNew;
+    on.forceNew = false;
+    // a reconnection: the career on the desk is the newer - if it belongs to this war
+    bool resume = !fresh && on.inWorld && inGame && sim.g.officer == on.user && sim.g.world && sim.g.rtStart == on.worldStart;
     if (resume) { on.saveVer = ver; onlineUpload(); on.status = "Reconnected."; return; }
-    if (ver > 0 && !save.empty()) {
-        Sim t;
-        if (!t.load(save)) { on.status = "The server's copy of your career could not be read."; return; }
-        sim = t;
-    } else {
+    Sim t;
+    if (!fresh && ver > 0 && !save.empty() && t.load(save) && t.g.world && t.g.rtStart == on.worldStart) sim = t;
+    else {
+        // a new career: today's date in the world, in the city he chose, on the world's clock
         Sim::CareerOpts o;
-        o.start = on.theatre;
+        o.start = on.home;
+        o.worldDay = onlineWorldDay();
+        o.worldEnd = on.toDay;
         sim.newCareer((uint64_t)(now % 1000000) + 1, on.user, o);
         sim.g.wantRealtime = true;
         sim.startRealtime(now);
-        // the world's calendar: everybody in this city lives in the same week
-        if (on.worldStart > 0 && on.worldStart < now) { sim.g.rtStart = on.worldStart; sim.g.rtMin0 = (int64_t)sim.g.postStart * 1440 + 8 * 60; }
-        ver = 0;
+        sim.g.rtStart = on.worldStart;
+        sim.g.rtMin0 = (int64_t)on.fromDay * 1440 + 8 * 60;
+        if (ver > 0) on.status = "A new career begins.";
     }
     on.saveVer = ver;
     on.inWorld = true;
@@ -83,7 +122,7 @@ void App::onlineEnterWorld(const std::vector<uint8_t>& save, int ver) {
     forgetTextures("p");
     wantTab = T_ONLINE;
     on.status = "In the world: " + on.world + ".";
-    if (ver == 0) onlineUpload();
+    if (sim.g.postStart >= onlineWorldDay() - 1) onlineUpload();
 }
 
 void App::onlineUpload() {
@@ -95,6 +134,7 @@ void App::onlineUpload() {
         on.uploading = false;
         if (r.size() > 2 && r[0] == "OK") on.saveVer = atoi(r[2].c_str());
         else if (r.size() > 3 && r[2] == "stale") { on.saveVer = atoi(r[3].c_str()); onlineUpload(); }    // ours is the career being played
+        else if (r.size() > 2 && r[2] == "oldworld") { on.forceNew = true; onlineEnterWorld({}, on.saveVer); note = "That career belonged to a war that is over. A new one begins, in the world as it is now."; }
     });
 }
 
@@ -109,13 +149,26 @@ void App::onlinePoll() {
             on.status = "Connected. Greeting the server...";
             onlineSend({"HELLO", REZ_VERSION}, [this](const std::vector<std::string>& r) {
                 if (r.size() < 8 || r[0] != "OK") { onlineDrop("this is not a Rezidentura server"); return; }
-                on.world = r[2]; on.city = r[3]; on.theatre = atoi(r[4].c_str()); on.worldStart = atoll(r[5].c_str()); on.motd = r[6];
+                if (r.size() < 11 || r[6] != "2") { onlineDrop("the server is a different version of the game: update the game, or the server"); return; }
+                on.world = r[2]; on.era = atoi(r[3].c_str()); on.worldStart = atoll(r[4].c_str()); on.motd = r[5];
+                on.fromDay = atoi(r[8].c_str()); on.toDay = atoi(r[9].c_str());
                 on.state = 3;
-                std::vector<std::string> req = {on.reg ? "REGISTER" : "LOGIN", on.user, on.pass};
-                if (on.reg) req.push_back(std::to_string(on.faction));
+                static const int CITY[] = {TH_LONDON, TH_VIENNA, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN};
+                std::vector<std::string> req = on.reg ? std::vector<std::string>{"REGISTER", on.user, on.emailBuf, on.mailing ? "1" : "0", std::to_string(on.faction), std::to_string(CITY[std::max(0, std::min(5, on.cityIdx))])}
+                                                      : std::vector<std::string>{"LOGIN", on.user, on.pass};
                 onlineSend(req, [this](const std::vector<std::string>& r2) {
-                    if (r2.size() < 7 || r2[0] != "OK") { std::string why = r2.size() > 2 ? r2[2] : "no answer"; onlineDrop(why); return; }
+                    if (r2.size() < 8 || r2[0] != "OK") { std::string why = r2.size() > 2 ? r2[2] : "no answer"; onlineDrop(why); return; }
                     on.user = r2[2]; on.faction = atoi(r2[3].c_str()); on.title = r2[4]; on.corp = r2[5];
+                    on.home = atoi(r2[7].c_str());
+                    on.theatre = Sim::worldCity(on.home, onlineWorldDay());
+                    if (on.reg && r2.size() > 8) {
+                        on.pass = r2[8];
+                        snprintf(on.passBuf, sizeof on.passBuf, "%s", on.pass.c_str());
+                        on.newMode = false;
+                        note = "WELCOME, " + on.user + ".\n\nThe server has made your password:\n\n        " + on.pass + "\n\nWrite it down. " + (on.remember ? "This computer will remember it for you; on another computer you will need to type it." : "You will need it to sign in.")
+                               + "\n\nNobody chose it but the server, and it is used nowhere else: if the server were ever broken into, no password of yours from anywhere else would go with it.";
+                    }
+                    onlineCreds(true);
                     on.state = 4;
                     on.lastMsg = 0; on.lastWho = on.lastMsgs = on.lastPres = -99;
                     onlineSend({"GETSAVE"}, [this](const std::vector<std::string>& r3) {
@@ -180,6 +233,7 @@ void App::onlinePoll() {
         on.lastGaz = t;
         onlineSend({"GAZETTE"}, [this](const std::vector<std::string>& r) { on.gaz.clear(); for (size_t i = 2; i < r.size(); i++) on.gaz.push_back(net::splitSub(r[i])); });
         onlineSend({"BOARD"}, [this](const std::vector<std::string>& r) { on.board.clear(); for (size_t i = 2; i < r.size(); i++) on.board.push_back(net::splitSub(r[i])); });
+        onlineSend({"HALL"}, [this](const std::vector<std::string>& r) { on.hall.clear(); for (size_t i = 2; i < r.size(); i++) on.hall.push_back(net::splitSub(r[i])); });
     }
     if (t - on.lastMsgs > 5) {
         on.lastMsgs = t;
@@ -220,7 +274,7 @@ void App::tabOnline() {
     // ---- left: who is in the world, and the corporations
     ImGui::BeginGroup();
     float whoH = std::floor(avail.y * 0.58f);
-    std::string hint = on.world + "  -  " + std::string(THEATRES[std::max(0, std::min(N_THEATRE - 1, on.theatre))].city);
+    std::string hint = on.world + fstr("  -  war %d  -  ", on.era) + fmtDay(onlineWorldDay());
     if (docPanel("onlWho", ImVec2(leftW, whoH), C_LEDGER, 12, "In the world", hint.c_str())) {
         ImGui::PushFont(F.ui);
         if (ImGui::BeginTable("who", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp, ImVec2(0, ImGui::GetContentRegionAvail().y - 70 * S))) {
@@ -245,7 +299,9 @@ void App::tabOnline() {
                 {   // a dot: green for signed in, hollow for away
                     ImDrawList* wdl = ImGui::GetWindowDrawList();
                     ImVec2 c = dp + ImVec2(6 * S, ImGui::GetTextLineHeight() / 2);
-                    if (live) wdl->AddCircleFilled(c, 4 * S, rgb(0x3E8E4A)); else wdl->AddCircle(c, 4 * S, rgb(C_INK_FADED), 0, 1.2f * S);
+                    bool ai = p.size() > 13 && p[13] == "1";
+                    if (ai) wdl->AddRectFilled(c - ImVec2(3.5f * S, 3.5f * S), c + ImVec2(3.5f * S, 3.5f * S), rgb(skin::K_BRASS));      // played by the server
+                    else if (live) wdl->AddCircleFilled(c, 4 * S, rgb(0x3E8E4A)); else wdl->AddCircle(c, 4 * S, rgb(C_INK_FADED), 0, 1.2f * S);
                 }
                 uiRec("who:" + p[0]);
                 ImGui::TableNextColumn(); ImGui::TextUnformatted(FAC[std::max(0, std::min(3, atoi(p[1].c_str())))]);
@@ -396,7 +452,20 @@ void App::tabOnline() {
             }
             ImGui::Dummy(ImVec2(1, 8 * S));
             ImGui::PushFont(F.uiBold); text("EACH SIDE, THIS MONTH", rgb(C_INK)); ImGui::PopFont();
-            for (auto& b2 : on.board) if (b2.size() >= 3 && b2[0] == "SIDE") text(b2[1] + ": " + b2[2], rgb(C_INK));
+            for (auto& b2 : on.board) if (b2.size() >= 3 && b2[0] == "SIDE") text(b2[1] + ": " + b2[2] + (b2.size() > 3 ? "   (the whole war: " + b2[3] + ")" : ""), rgb(C_INK));
+            ImGui::Dummy(ImVec2(1, 8 * S));
+            ImGui::PushFont(F.uiBold); text("THE WAR", rgb(C_INK)); ImGui::PopFont();
+            {
+                int wd = onlineWorldDay();
+                float pct = on.toDay > on.fromDay ? 100.f * (wd - on.fromDay) / (on.toDay - on.fromDay) : 0;
+                text(fstr("War %d of this world: ", on.era) + fmtDay(wd) + fstr(" - %.0f%% of the way from January 1955 to December 1991. ", pct)
+                     + "When the Soviet Union ends, the side with the most to show for the war wins it, the result goes into the hall of fame, and the world begins again in 1955.", rgb(C_INK_FADED));
+            }
+            ImGui::Dummy(ImVec2(1, 8 * S));
+            ImGui::PushFont(F.uiBold); text("THE HALL OF FAME", rgb(C_INK)); ImGui::PopFont();
+            if (on.hall.empty()) text("No war has ended in this world yet.", rgb(C_INK_FADED));
+            for (auto& h : on.hall) if (h.size() >= 6)
+                text("War " + h[0] + ", won by the " + h[3] + ". " + h[4] + "." + (h[5].empty() ? "" : " Remembered: " + h[5] + ".") + (h.size() > 6 && !h[6].empty() ? " The service's best: " + h[6] + "." : ""), rgb(C_INK));
             ImGui::EndChild();
             docEnd();
             ImGui::EndGroup();

@@ -139,7 +139,9 @@ static void frame() {
     ImGui::Render();
 }
 static void frames(int n) { for (int i = 0; i < n; i++) frame(); }
+static std::string lastShot;
 static void shot(const std::string& name) {
+    lastShot = name;
     frames(3);
     raster(ImGui::GetDrawData());
     png(outDir + "/" + name + ".png");
@@ -151,12 +153,27 @@ static bool click(const std::string& key, bool dbl) {
     frames(2);
     // an action kept under "More actions": open the menu first, as a player would
     if (!App::rects.count(key) && App::rects.count("More actions")) { clickRaw("More actions", false); frames(2); }
+    // a long card index: scroll it, as a player would, until the name comes into view
+    if (!App::rects.count(key) && key.rfind("person:", 0) == 0)
+        for (int dir : {-1, 1})
+            for (int k = 0; k < 40 && !App::rects.count(key); k++) {
+                float x = -1, y = -1;
+                for (auto& kv : App::rects) if (kv.first.rfind("person:", 0) == 0) { x = (kv.second[0] + kv.second[2]) / 2; y = (kv.second[1] + kv.second[3]) / 2; break; }
+                if (x < 0) break;
+                ImGuiIO& io = ImGui::GetIO();
+                io.AddMousePosEvent(std::min(x, 200.f), y);
+                io.AddMouseWheelEvent(0, (float)dir);
+                frames(2);
+            }
     return clickRaw(key, dbl);
 }
 static bool clickRaw(const std::string& key, bool dbl) {
     frames(1);
     auto it = App::rects.find(key);
-    if (it == App::rects.end()) { printf("FAIL  nothing on screen called '%s'\n", key.c_str()); fails++; return false; }
+    if (it == App::rects.end()) {
+        int np = 0; for (auto& kv : App::rects) if (kv.first.rfind("person:", 0) == 0) np++;
+        printf("FAIL  nothing on screen called '%s' (after shot %s; %d names in view)\n", key.c_str(), lastShot.c_str(), np); fails++; return false;
+    }
     ImGuiIO& io = ImGui::GetIO();
     float x = (it->second[0] + it->second[2]) / 2, y = (it->second[1] + it->second[3]) / 2;
     x = std::min(x, it->second[0] + 60);              // long rows: click near the left end
@@ -732,7 +749,7 @@ int main(int argc, char** argv) {
         for (auto& o : s.g.officers) if (o.role == ROLE_SUB && !o.gone) { click("officer:" + o.name); break; }
         shot(fstr("4%d-station", posting));
         click("tab:Contacts");
-        for (auto& p : s.g.persons) if (p.stage == AGENT && p.handler != 0) { click("person:" + p.name); if (onScreen("Instruct...")) { click("Instruct..."); shot(fstr("4%d-instruct", posting)); click("Cancel##instr"); } break; }
+        for (auto& p : s.g.persons) if (p.stage == AGENT && p.handler != 0 && onScreen("person:" + p.name)) { click("person:" + p.name); if (onScreen("Instruct...")) { click("Instruct..."); shot(fstr("4%d-instruct", posting)); click("Cancel##instr"); } break; }
         shot(fstr("4%d-contacts", posting));
         // Centre's verification of an agent, through the screens
         for (auto& p : s.g.persons) if (p.stage == AGENT && p.handler == 0 && p.verify == 0) {
@@ -815,7 +832,7 @@ int main(int argc, char** argv) {
                 q = s.person(id);
                 check(q && (q->kompState == 3 || q->kompState == 4), "the operation is staged at a dinner");
                 click("tab:Contacts");
-                if (q) click("person:" + q->name);
+                if (q && q->live()) click("person:" + q->name);          // (a contact who broke off after the dinner is filed as closed)
                 shot("4x-compromise-file");
                 break;
             }

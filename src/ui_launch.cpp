@@ -586,7 +586,8 @@ void App::launchOnline() {
         row("Your city");
         static const char* const CITY[] = {"London", "Vienna", "New Delhi", "Washington", "Berlin", "Bonn"};
         for (int i = 0; i < 6; i++) {
-            if (i) ImGui::SameLine();
+            if (i == 3) ImGui::SetCursorPosX(LW);
+            else if (i) ImGui::SameLine(LW + (i % 3) * 120 * S);
             ImGui::RadioButton(CITY[i], &on.cityIdx, i);
             uiRec(std::string("city:") + CITY[i]);
         }

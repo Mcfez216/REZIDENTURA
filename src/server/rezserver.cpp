@@ -1303,7 +1303,7 @@ int main(int argc, char** argv) {
             for (int k = 0; k < 16; k++) {
                 net::Sock c = net::acceptFrom(ls, peer);
                 if (c == net::BAD) break;
-                Client cl; cl.id = nextId++; cl.c.s = c; cl.peer = peer; cl.opened = cl.lastIn = now;
+                Client cl; cl.id = nextId++; cl.c.s = c; cl.c.sniff(); cl.peer = peer; cl.opened = cl.lastIn = now;     // plain TCP, or WebSocket through a web proxy
                 clients[cl.id] = cl;
             }
         }

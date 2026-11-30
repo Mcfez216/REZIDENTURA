@@ -325,7 +325,7 @@ int main(int argc, char** argv) {
             a.inGame = false;
             frames(2);
             a.page = 4;
-            setenv("REZ_SERVER", ("127.0.0.1:" + std::to_string(port)).c_str(), 1);     // the built-in world, for a test, is elsewhere
+            setenv("REZ_SERVER", ("ws://127.0.0.1:" + std::to_string(port)).c_str(), 1);     // the built-in world, for a test, is elsewhere: as through the tunnel, a WebSocket
             a.on.credsRead = true;
             a.on.newMode = true;
             snprintf(a.on.userBuf, sizeof a.on.userBuf, "Sokolov");
@@ -338,6 +338,7 @@ int main(int argc, char** argv) {
             }
             for (int k = 0; k < 40 && !a.on.inWorld; k++) { frames(2); std::this_thread::sleep_for(std::chrono::milliseconds(50)); }
             check(a.online() && a.on.inWorld && a.inGame && s.g.realtime, "a new officer signs in to the world server and is in the world: " + a.on.status);
+            check(a.on.c.isWs(), "the game reached the server as a WebSocket, as it does through the Cloudflare Tunnel");
             check(a.on.world == "Test world" && s.g.theatre == TH_LONDON && s.g.world && dateOf(s.g.day).y == 1955, "on the server's world, in London, in 1955: " + fmtDay(s.g.day));
             {
                 std::ifstream cf(a.saveDir + "/online-login.txt");

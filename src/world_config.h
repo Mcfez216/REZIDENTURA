@@ -2,16 +2,22 @@
 // by this name. Change the lines below, rebuild the game (build.bat / build_win.sh) and the server, and hand out
 // the new Rezidentura.exe.
 //
-//   WORLD_HOST   the address players' games connect to: a domain name ("rez.example.org") or an IP address.
-//                For a server at home, use your public address or a dynamic-DNS name, and forward the port.
-//   WORLD_PORT   the TCP port the server listens on (rezserver --port must match; 7468 is the default).
-//   WORLD_NAME   the world's name, shown on the launcher and on every Online screen.
+//   WORLD_HOST       the address players' games connect to: a domain name or an IP address.
+//   WORLD_PORT       the port they connect to.
+//   WORLD_WEBSOCKET  1: through a web proxy - a Cloudflare Tunnel - as a WebSocket on port 80. The tunnel's public
+//                    hostname (WORLD_HOST) points at the server, http://localhost:7468; no port is forwarded, and
+//                    the server's own address is never seen. 0: plain TCP straight to the server (WORLD_PORT is then
+//                    the port rezserver listens on, normally 7468, forwarded on the router).
+//   WORLD_NAME       the world's name, shown on the launcher and on every Online screen.
 //
-// For testing only, the environment variable REZ_SERVER=host:port makes a game connect somewhere else.
+// For testing only, the environment variable REZ_SERVER makes a game connect somewhere else:
+//   REZ_SERVER=192.168.1.57:7468            plain TCP
+//   REZ_SERVER=ws://play.example.org:80     a WebSocket, through a web proxy
 #pragma once
 
-#define WORLD_HOST "127.0.0.1"
-#define WORLD_PORT 7468
+#define WORLD_HOST "play.rezidentura.online"
+#define WORLD_PORT 80
+#define WORLD_WEBSOCKET 1
 #define WORLD_NAME "Rezidentura"
 
 // The world's calendar: it opens on Monday 3 January 1955 and runs, one real day to one game week, to the end of the

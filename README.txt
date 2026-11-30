@@ -99,7 +99,8 @@ REFINEMENTS SINCE 1.6
     by the Embassy car or by taxi - the journey takes real minutes - and look about you, sit in
     a cafe, search for a site or case one of yours where you stand.
   - PLAY ONLINE - THE ONE WORLD: the game connects to one world server (its address is built
-    in: src/world_config.h; rezserver runs on Windows or Ubuntu - see docs/SERVER.md). Every
+    in: src/world_config.h - play.rezidentura.online, through a Cloudflare Tunnel, so no port
+    is forwarded; rezserver runs on Windows or Ubuntu - see docs/SERVER.md). Every
     city at once, on one calendar from January 1955 to the end of the Soviet Union in December
     1991 (about five real years); then the war's winner goes into the hall of fame and the
     world begins again in 1955. Careers are kept on the server and played on the clock while

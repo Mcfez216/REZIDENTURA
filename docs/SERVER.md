@@ -14,17 +14,59 @@ database and no other software, and keeps everything in plain files in one folde
 There is no address box in the game: the address is built in, in `src/world_config.h`.
 
 ```c
-#define WORLD_HOST "127.0.0.1"     // your server's address: a domain name or an IP address
-#define WORLD_PORT 7468
-#define WORLD_NAME "Rezidentura"   // the world's name, shown to players
+#define WORLD_HOST "play.rezidentura.online"   // the address players' games connect to
+#define WORLD_PORT 80
+#define WORLD_WEBSOCKET 1                      // 1: through a Cloudflare Tunnel; 0: plain TCP, port forwarded
+#define WORLD_NAME "Rezidentura"
 ```
 
-Change those three lines, rebuild the game (`build.bat`, `build_win.sh` or CMake) and the server, and
-hand out the new `Rezidentura.exe`. For a server at home use your **public** address (or a free
-dynamic-DNS name, which keeps working when your provider changes your address) and forward the port
-(below). While you test on your own PC, set the environment variable `REZ_SERVER=host:port` (for
-example `set REZ_SERVER=192.168.1.57:7468` in a Command Prompt, then start the game from it) to make
-that one copy connect somewhere else.
+Change those lines, rebuild the game (`build.bat`, `build_win.sh` or CMake) and hand out the new
+`Rezidentura.exe`. While testing, the environment variable `REZ_SERVER` makes one copy connect
+elsewhere: `set REZ_SERVER=192.168.1.57:7468` (plain TCP, on your own network) or
+`set REZ_SERVER=ws://play.example.org:80` (through a tunnel), then start the game from that window.
+
+### Through a Cloudflare Tunnel (no port forwarding)
+
+The game speaks to the server inside a WebSocket on port 80, which a Cloudflare Tunnel carries like
+any web traffic: nothing is forwarded on your router and your own address is never seen. The server
+tells for itself whether a connection is a WebSocket or plain TCP, so nothing changes on its side.
+
+1. **On the machine running cloudflared**, give the tunnel a public hostname for the world. In the
+   Cloudflare dashboard: *Zero Trust -> Networks -> Tunnels ->* your tunnel *-> Public Hostname -> Add a
+   public hostname*:
+   * Subdomain `play`, domain `rezidentura.online`
+   * Service type **HTTP**, URL **`localhost:7468`** (if cloudflared runs on another machine than
+     rezserver, that machine's address instead of `localhost`)
+
+   Or, in a cloudflared `config.yml`:
+
+   ```yaml
+   ingress:
+     - hostname: play.rezidentura.online
+       service: http://localhost:7468
+     - service: http_status:404
+   ```
+2. **Let plain http through for that hostname.** The game connects with `ws://` on port 80. If
+   *SSL/TLS -> Edge Certificates -> Always Use HTTPS* is on for the domain, Cloudflare answers the game
+   with a redirect and it cannot connect: turn it off (or, if you want it on for a website on the same
+   domain, use a rule that leaves `play.rezidentura.online` out).
+3. **Check it** with a browser: `http://play.rezidentura.online` should show the line *Rezidentura
+   world server. Players connect from the game.* If it redirects to https, step 2 is not done; if it
+   shows a Cloudflare error page, the tunnel cannot reach the server (is `rezserver` running, on port
+   7468?).
+
+The server can then stay closed to the internet: no port needs to be open on its firewall (the
+install script opens 7468 in `ufw` for local players; `sudo ufw delete allow 7468/tcp` closes it).
+
+Between the player and Cloudflare the connection is plain `ws://`, not encrypted. The passwords are
+made by the server and used nowhere else, so the worst a listener on the player's network could do
+is sign in as that officer; encrypted `wss://` would need TLS built into the game, and can come later.
+
+### Plain TCP (port forwarding)
+
+Set `WORLD_WEBSOCKET 0`, `WORLD_PORT 7468` and `WORLD_HOST` to a DNS name (in Cloudflare, an A record
+with the proxy *off* - the grey cloud) or your public address, and forward TCP 7468 on the router to
+the server.
 
 Players need only the game: **Play online**, then **New officer** the first time (a name, an e-mail
 address, a side and a city - the server makes the password and shows it once), and **Sign in** after.
@@ -73,9 +115,9 @@ people play; it prints who signs in. The world is kept in the `data` folder besi
 
 ## Letting friends in from outside your home
 
-If the server runs at home, players outside your network connect to your **public** address
-(search "what is my IP"), and your router must forward **TCP port 7468** to the PC running the
-server ("port forwarding" in the router's settings). On a VPS there is nothing to forward.
+With the Cloudflare Tunnel (above) there is nothing to do: players reach the server through
+Cloudflare wherever they are. Without it, players outside your network connect to your **public**
+address and your router must forward **TCP port 7468** to the PC running the server.
 
 ## Settings
 

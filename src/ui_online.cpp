@@ -57,11 +57,15 @@ void App::onlineCreds(bool write) {
 
 void App::onlineConnect(bool reg) {
     // the one world: the address is built in; REZ_SERVER=host:port points a test game elsewhere
-    std::string hp = std::string(WORLD_HOST) + fstr(":%d", WORLD_PORT);
+    std::string hp = std::string(WORLD_WEBSOCKET ? "ws://" : "") + WORLD_HOST + fstr(":%d", WORLD_PORT);
     if (const char* e = getenv("REZ_SERVER")) if (*e) hp = e;
+    bool ws = hp.rfind("ws://", 0) == 0;
+    if (ws) hp = hp.substr(5);
+    std::string path = "/";
+    if (size_t sl = hp.find('/'); sl != std::string::npos) { path = hp.substr(sl); hp = hp.substr(0, sl); }
     size_t colon = hp.rfind(':');
     on.host = colon == std::string::npos ? hp : hp.substr(0, colon);
-    on.port = colon == std::string::npos ? WORLD_PORT : atoi(hp.c_str() + colon + 1);
+    on.port = colon == std::string::npos ? (ws ? 80 : 7468) : atoi(hp.c_str() + colon + 1);
     if (on.host.empty()) on.host = "localhost";
     on.user = on.userBuf; on.pass = on.passBuf; on.reg = reg;
     if (!net::validName(on.user)) { on.status = "A name is 3 to 16 letters, digits, - or _."; return; }
@@ -75,6 +79,7 @@ void App::onlineConnect(bool reg) {
     std::string e;
     on.c.s = net::connectTo(on.host, on.port, e);
     if (on.c.s == net::BAD) { on.state = 0; on.status = e; return; }
+    if (ws) on.c.startWs(on.port == 80 ? on.host : on.host + fstr(":%d", on.port), path);     // through the tunnel
     on.state = 1; on.t0 = nowSec();
     on.status = "Connecting to " + on.host + "...";
 }
@@ -180,7 +185,7 @@ void App::onlinePoll() {
         } else if (t - on.t0 > 10) onlineDrop("the server did not answer at " + on.host + fstr(":%d", on.port));
     }
     if (on.state >= 2) {
-        if (!on.c.pump()) { onlineDrop("the server closed the connection"); return; }
+        if (!on.c.pump()) { onlineDrop(on.c.why.empty() ? "the server closed the connection" : on.c.why); return; }
         std::string l;
         while (on.c.line(l)) {
             auto f = net::split(l);

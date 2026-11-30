@@ -12,7 +12,7 @@ for f in src/content.cpp src/sim_day.cpp src/sim_night.cpp src/sim_career.cpp sr
          third_party/imgui/imgui.cpp third_party/imgui/imgui_draw.cpp third_party/imgui/imgui_tables.cpp third_party/imgui/imgui_widgets.cpp \
          third_party/imgui/backends/imgui_impl_win32.cpp third_party/imgui/backends/imgui_impl_dx11.cpp; do
   o="build/win/$(basename "$f" .cpp).obj"
-  if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ src/core.h -nt "$o" ] || [ src/sim.h -nt "$o" ] || [ src/ui.h -nt "$o" ] || [ src/content.h -nt "$o" ] || [ src/gfx.h -nt "$o" ] || [ src/art.h -nt "$o" ] || [ src/skin.h -nt "$o" ] || [ src/records.h -nt "$o" ]; then
+  if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ src/core.h -nt "$o" ] || [ src/sim.h -nt "$o" ] || [ src/ui.h -nt "$o" ] || [ src/content.h -nt "$o" ] || [ src/gfx.h -nt "$o" ] || [ src/art.h -nt "$o" ] || [ src/skin.h -nt "$o" ] || [ src/records.h -nt "$o" ] || [ src/net.h -nt "$o" ] || [ src/world_config.h -nt "$o" ]; then
     echo "  compiling $f"; $ZIG c++ $FLAGS -c "$f" -o "$o"
   fi
   OBJS="$OBJS $o"

@@ -40,6 +40,16 @@ struct Cli {
         }
         return {};
     }
+    bool openWs(int port) {                                   // as the game does through a Cloudflare Tunnel
+        std::string e;
+        c = net::Conn();
+        c.s = net::connectTo("127.0.0.1", port, e);
+        std::vector<net::Sock> w;
+        net::wait({}, {c.s}, 2000, &w);
+        if (w.empty()) return false;
+        c.startWs("play.example.org", "/");
+        return call({"PING"}).size() > 1 && c.isWs();
+    }
     void close() { net::closeSock(c.s); c = net::Conn(); }
 };
 
@@ -149,6 +159,33 @@ int main(int argc, char** argv) {
         if (k % 8 == 7 && c.open(port)) { c.call({"LOGIN", "Sokolov", pw["Sokolov"]}); auto gg = c.call({"GETSAVE"}); if (gg.size() > 3) ver = atoi(gg[2].c_str()); if (ver > 2) { Sim t; t.load(net::unbase64(gg[3])); check(t.g.day >= day0 + 20, "while he was away the server played his career on (" + std::to_string(t.g.day - day0) + " days)"); } c.close(); }
     }
     check(ver > 2, "the server's version of the career moved on");
+    // ---- through a web proxy: the same conversation inside WebSocket messages
+    {
+        Cli w;
+        check(w.openWs(port), "a game connects as a WebSocket, as it does through a Cloudflare Tunnel");
+        auto hw = w.call({"HELLO", "test"});
+        check(hw.size() > 4 && hw[2] == "Testworld", "and the server answers inside WebSocket messages");
+        check(reg(w, "Webber", 0), "an officer registers over the WebSocket");
+        Sim ws = worldSim("Webber", 77, 0);
+        ws.g.realtime = false;
+        for (int k = 0; k < 400 && ws.g.phase == PH_PLAY; k++) { ws.g.decisions.clear(); ws.endDay(); }     // a fuller save: more than 64 KB once encoded
+        ws.g.realtime = true;
+        std::string enc = net::base64(ws.save());
+        auto pw2 = w.call({"PUTSAVE", "0", enc});
+        check(pw2.size() > 2 && pw2[0] == "OK", fstr("a career of %d KB goes up in one message", (int)(enc.size() / 1024)));
+        auto gw = w.call({"GETSAVE"});
+        check(gw.size() > 3 && gw[3] == enc, "and comes back down intact");
+        w.close();
+        // a browser that wanders to the address gets a page, not a hang
+        std::string e;
+        net::Conn h; h.s = net::connectTo("127.0.0.1", port, e);
+        std::vector<net::Sock> hw2; net::wait({}, {h.s}, 2000, &hw2);
+        h.out = "GET / HTTP/1.1\r\nHost: play.example.org\r\n\r\n";
+        std::string got;
+        for (int k = 0; k < 80 && got.find("Rezidentura") == std::string::npos; k++) { h.pump(); got += h.in; h.in.clear(); net::wait({h.s}, {}, 25); }
+        check(got.find("200 OK") != std::string::npos && got.find("Rezidentura world server") != std::string::npos, "a plain web request gets a page saying what this is");
+        net::closeSock(h.s);
+    }
     // ---- phase 3: the security service, double agents, contested targets
     // Sokolov is back, playing his career in his game; a colleague of his joins the rezidentura
     Cli a2;

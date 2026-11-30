@@ -9,7 +9,7 @@ cd "$(dirname "$0")"
 mkdir -p build
 CXX="${CXX:-g++}"
 FLAGS="-std=c++17 -O2 -g -Wall -Wextra -Wno-unused-parameter -Isrc -Ithird_party/imgui"
-HDRS="src/core.h src/sim.h src/content.h src/ui.h src/bot.h src/gfx.h src/art.h src/records.h src/skin.h"
+HDRS="src/core.h src/sim.h src/content.h src/ui.h src/bot.h src/gfx.h src/art.h src/records.h src/skin.h src/net.h src/world_config.h"
 obj() {  # obj <source> <object>
   stale=0
   [ -f "$2" ] || stale=1

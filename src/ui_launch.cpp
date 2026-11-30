@@ -3,6 +3,7 @@
 // When a career is begun or loaded the window grows into the desk (main_win32.cpp does the resizing).
 #include "records.h"
 #include "ui.h"
+#include "world_config.h"
 #include "imgui.h"
 #include "imgui_internal.h"
 #include <cfloat>
@@ -295,7 +296,7 @@ void App::launchHome() {
     for (bool x : got) n += x;
     std::string rec = archive.empty() ? std::string("No career has ended yet") : fstr("%d career%s on file  \xC2\xB7  %d of %d citations", (int)archive.size(), archive.size() == 1 ? "" : "s", n, N_CITATION);
     if (menuRow("New career", "New career", "Choose where to begin, your background and the rules", w, S, true, IC_NEW)) { page = 1; }
-    if (menuRow("Play online", "Play online", "A shared world on a server: other officers, factions and corporations", w, S, true, IC_CABLE)) { page = 4; }
+    if (menuRow("Play online", "Play online", "The shared world, 1955-1991: other officers, every city, one calendar", w, S, true, IC_CABLE)) { page = 4; }
     if (menuRow("Load a saved game", "Load a saved game", "Named saves, quick saves and the monthly backups", w, S, true, IC_LOAD)) { page = 2; loadList.clear(); }
     if (menuRow("Service records", "Service records", rec.c_str(), w, S, true, IC_RECORDS)) { page = 3; readArchive(); }
     if (menuRow("Settings", "Settings", "Display, windows and keys", w, S, true, IC_GEAR)) openSettings = true;
@@ -532,7 +533,8 @@ void App::launchRecords() {
 // ============================================================================ play online
 void App::launchOnline() {
     if (backLink(S)) { page = 0; return; }
-    pageTitle("Play online");
+    if (!on.credsRead) { on.credsRead = true; onlineCreds(false); if (!on.userBuf[0]) on.newMode = true; }
+    pageTitle(WORLD_NAME);
     float w = ImGui::GetContentRegionAvail().x, LW = 150 * S, FW = std::min(w - LW - 10 * S, 320 * S);
     auto row = [&](const char* label) {
         ImGui::Dummy(ImVec2(1, 4 * S));
@@ -544,36 +546,67 @@ void App::launchOnline() {
     };
     bool busy = on.state > 0 && on.state < 4;
     ImGui::BeginDisabled(busy);
-    row("Server");
-    ImGui::SetNextItemWidth(FW);
-    ImGui::InputText("##host", on.hostBuf, sizeof on.hostBuf);
-    uiRec("online:host");
+    ImGui::SetCursorPosX(LW);
+    int mode = on.newMode ? 1 : 0;
+    if (ImGui::RadioButton("I have an officer", &mode, 0)) on.newMode = false;
+    uiRec("online:signin");
+    ImGui::SameLine();
+    if (ImGui::RadioButton("New officer", &mode, 1)) on.newMode = true;
+    uiRec("online:new");
     row("Name");
     ImGui::SetNextItemWidth(FW);
     ImGui::InputText("##user", on.userBuf, sizeof on.userBuf);
     uiRec("online:user");
-    row("Password");
-    ImGui::SetNextItemWidth(FW);
-    ImGui::InputText("##pass", on.passBuf, sizeof on.passBuf, ImGuiInputTextFlags_Password);
-    uiRec("online:pass");
-    row("New officers");
-    ImGui::RadioButton("KGB rezidentura", &on.faction, 0); uiRec("KGB rezidentura");
-    ImGui::SameLine();
-    ImGui::RadioButton("GRU", &on.faction, 1); uiRec("GRU");
-    ImGui::SetCursorPosX(LW);
-    hint("Your side, if you are new to this server. The first officer of each side heads it, and gives the posts. The security service and the friends open later.");
-    ImGui::Dummy(ImVec2(1, 8 * S));
-    ImGui::SetCursorPosX(LW);
-    if (uiPrimary("Sign in", ImVec2(140 * S, 34 * S))) onlineConnect(false);
-    ImGui::SameLine();
-    if (uiBtn("New officer", ImVec2(140 * S, 34 * S))) onlineConnect(true);
+    if (!on.newMode) {
+        row("Password");
+        ImGui::SetNextItemWidth(FW);
+        ImGui::InputText("##pass", on.passBuf, sizeof on.passBuf, ImGuiInputTextFlags_Password);
+        uiRec("online:pass");
+        ImGui::SetCursorPosX(LW);
+        ImGui::Checkbox("Remember me on this computer", &on.remember);
+        ImGui::Dummy(ImVec2(1, 8 * S));
+        ImGui::SetCursorPosX(LW);
+        if (uiPrimary("Sign in", ImVec2(160 * S, 34 * S))) onlineConnect(false);
+    } else {
+        row("E-mail");
+        ImGui::SetNextItemWidth(FW);
+        ImGui::InputText("##email", on.emailBuf, sizeof on.emailBuf);
+        uiRec("online:email");
+        ImGui::SetCursorPosX(LW);
+        ImGui::Checkbox("Send me news of the world (the mailing list)", &on.mailing);
+        uiRec("online:mailing");
+        ImGui::SetCursorPosX(LW);
+        hint("Your address is kept on the mailing list and nowhere else - not with your officer, not with your name. Untick the box and it is not kept at all.");
+        row("Your side");
+        ImGui::RadioButton("KGB rezidentura", &on.faction, 0); uiRec("KGB rezidentura");
+        ImGui::SameLine();
+        ImGui::RadioButton("GRU", &on.faction, 1); uiRec("GRU");
+        ImGui::SameLine();
+        ImGui::RadioButton("Security service", &on.faction, 2); uiRec("Security service");
+        row("Your city");
+        static const char* const CITY[] = {"London", "Vienna", "New Delhi", "Washington", "Berlin", "Bonn"};
+        for (int i = 0; i < 6; i++) {
+            if (i == 3) ImGui::SetCursorPosX(LW);
+            else if (i) ImGui::SameLine(LW + (i % 3) * 120 * S);
+            ImGui::RadioButton(CITY[i], &on.cityIdx, i);
+            uiRec(std::string("city:") + CITY[i]);
+        }
+        ImGui::SetCursorPosX(LW);
+        hint(on.faction == 2 ? "The security service of the city you choose: a desk, three surveillance teams, and the Soviet officers of that city to watch."
+                             : "Your first posting. Later postings follow from how your tours go. The first officer of each side heads it, and gives the posts.");
+        ImGui::Dummy(ImVec2(1, 8 * S));
+        ImGui::SetCursorPosX(LW);
+        if (uiPrimary("Join the world", ImVec2(160 * S, 34 * S))) onlineConnect(true);
+        ImGui::SameLine();
+        hint("The server makes your password and shows it once.");
+    }
     ImGui::EndDisabled();
     ImGui::Dummy(ImVec2(1, 6 * S));
     ImGui::SetCursorPosX(LW);
     ImGui::BeginGroup();
     ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + w - LW - 20 * S);
-    hint(on.status.empty() ? "In a shared world your career is kept on the server and runs on the real clock - one real day is a game week - whether you are signed in or not. "
-                             "Everybody in the city lives in the same week; you see your own side on the city grid, and others when they are close."
+    hint(on.status.empty() ? "One world, every city, on one calendar: it opens in January 1955 and runs - one real day to a game week - to the end of the Soviet Union in December 1991. "
+                             "Your career is kept on the server and goes on whether you are signed in or not. When the war ends, the side with most to show for it wins, and the world begins again in 1955."
                            : on.status);
     ImGui::PopTextWrapPos();
     ImGui::EndGroup();

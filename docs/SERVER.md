@@ -1,23 +1,41 @@
-# Hosting a Rezidentura world
+# Hosting the Rezidentura world
 
-`rezserver` is one small program. It keeps a shared world: accounts, factions, corporations, the
-channels, where everybody is on the city grid, and every player's career, which it plays on the
-real clock (one real day = one game week) while the player is away. It runs on **Windows** or
-**Ubuntu** (any Linux), needs no database and no other software, and keeps everything in plain
-files in one folder.
+`rezserver` is one small program. It keeps **the** world - the one every copy of the game connects
+to: accounts, factions, corporations, the channels, where everybody is on the city grids, and every
+player's career, which it plays on the real clock (one real day = one game week) while the player is
+away. It holds every city at once, on one calendar that opens in January 1955 and ends with the Soviet
+Union in December 1991 (about five real years); then the war's result goes into the hall of fame and
+the world begins again in 1955. It also plays officers of its own in every city, so that a world of a
+few players is never an empty one. It runs on **Windows** or **Ubuntu** (any Linux), needs no
+database and no other software, and keeps everything in plain files in one folder.
 
-Players need only the game: on the launcher, **Play online**, type the server's address, and sign
-in (or **New officer** the first time).
+## Pointing the game at your server
 
----
+There is no address box in the game: the address is built in, in `src/world_config.h`.
+
+```c
+#define WORLD_HOST "127.0.0.1"     // your server's address: a domain name or an IP address
+#define WORLD_PORT 7468
+#define WORLD_NAME "Rezidentura"   // the world's name, shown to players
+```
+
+Change those three lines, rebuild the game (`build.bat`, `build_win.sh` or CMake) and the server, and
+hand out the new `Rezidentura.exe`. For a server at home use your **public** address (or a free
+dynamic-DNS name, which keeps working when your provider changes your address) and forward the port
+(below). While you test on your own PC, set the environment variable `REZ_SERVER=host:port` (for
+example `set REZ_SERVER=192.168.1.57:7468` in a Command Prompt, then start the game from it) to make
+that one copy connect somewhere else.
+
+Players need only the game: **Play online**, then **New officer** the first time (a name, an e-mail
+address, a side and a city - the server makes the password and shows it once), and **Sign in** after.
 
 ## On Ubuntu (a VPS or a home server)
 
 The quickest way, from the game's source folder:
 
 ```sh
-sudo sh server/install-ubuntu.sh            # port 7468, city London
-sudo sh server/install-ubuntu.sh 7468 bonn  # or another port and city
+sudo sh server/install-ubuntu.sh            # port 7468
+sudo sh server/install-ubuntu.sh 7500       # or another port (change WORLD_PORT in the game to match)
 ```
 
 That installs `g++` if needed, builds the server, creates a `rezidentura` system user, puts the
@@ -35,7 +53,7 @@ By hand instead:
 ```sh
 sudo apt install g++
 sh build_server.sh                       # -> build/rezserver
-./build/rezserver --port 7468 --data ./data --city london --name "My world"
+./build/rezserver --port 7468 --data ./data
 ```
 
 **Cloud firewalls:** on AWS, Azure, Google Cloud, Oracle, DigitalOcean and the like, also allow
@@ -65,16 +83,42 @@ server ("port forwarding" in the router's settings). On a VPS there is nothing t
 |---|---|---|
 | `--port N` | 7468 | the TCP port players connect to |
 | `--data DIR` | `./data` | where the world is kept |
-| `--city NAME` | `london` | the city new officers are posted to: `london vienna delhi washington berlin bonn` |
-| `--name TEXT` | Rezidentura | the world's name, shown to players |
+| `--bots N` | 2 | officers the server plays itself, per side (KGB, GRU) in every city, plus one security-service desk per city; 0 for none |
 | `--motd TEXT` | | a line of news shown on the Online screen |
+| `--name TEXT` | from `world_config.h` | the world's name, if you want another without rebuilding |
 | `--tick SECS` | 300 | how often the careers of absent players are brought up to time |
 | `--lease SECS` | 60 | how long after a player disconnects before the server plays on for him |
+| `--export-mailing FILE` | | append the mailing list to FILE, empty the server's copy, and stop |
+
+(`--city` from earlier versions is accepted and ignored: every city is open.)
+
+## Passwords, e-mail addresses and what a break-in would cost
+
+* **The server makes every password** (15 letters and digits) and shows it to the player once; the
+  game can remember it. Nobody can reuse a password from elsewhere, so a stolen accounts file gives
+  away nothing a player uses anywhere else.
+* **Passwords are stored as iterated salted hashes** (SHA-256, 20,000 rounds), never in clear.
+* **E-mail addresses are not kept with the accounts.** They go to `data/mailing.tsv` - the address and
+  the time, no name - and only if the player ticks the mailing-list box. To keep even that off the
+  server, move it off now and then:
+
+  ```sh
+  sudo /opt/rezidentura/rezserver --export-mailing ~/mailing.txt --data /opt/rezidentura/data
+  ```
+
+  That appends the addresses (each once) to `~/mailing.txt` and empties the server's copy. Keep that
+  file somewhere other than the server. If the server were broken into after an export, there would
+  be no addresses on it to take.
+* **The connection itself is not encrypted.** The password the server makes is used nowhere else, so
+  the worst a listener could do is sign in as that officer.
 
 ## The data folder - back it up
 
 ```
-data/world.tsv       the moment the world's calendar began (delete it to start a new calendar)
+data/world.tsv       the moment this war began, and which war it is (delete it to start a new war now)
+data/halloffame.tsv  every war fought in this world: dates, who won, the scores, who is remembered
+data/eras/era-N/     the files of a war that is over: careers, desks, events, the gazette
+data/mailing.tsv     the mailing list: addresses and times only (see above)
 data/accounts.tsv    accounts: name, faction, post, corporation, password hash, where they are
 data/corps.tsv       corporations
 data/messages.tsv    every channel message, appended
@@ -93,8 +137,20 @@ encrypted: do not let players reuse a password that matters to them.
 
 ## How the shared world works (for the host)
 
-* **One calendar.** The world's calendar starts when the server is first run. Everybody who joins
-  arrives in the same week of that city, however late they come.
+* **One world, one calendar.** Every city is open. The calendar starts in January 1955 when the
+  server is first run, and everybody who joins arrives on the same date, in the city he chooses,
+  however late he comes. His postings last a little over three years and lead to other cities.
+* **The end of the war.** On 25 December 1991 the side with most to show for the war wins: the KGB
+  and the GRU by the material their officers produced, the security service by its expulsions,
+  arrests and turned officers. The result goes into `halloffame.tsv` and the Honour board, the war's
+  files go to `data/eras/`, everybody signed in is told, and the world begins again in January 1955.
+  Accounts, factions, posts and corporations carry over; careers begin anew.
+* **Officers played by the server** (`--bots`). In every city, officers of the KGB and the GRU with
+  real careers, played on the clock exactly as an absent player's is, and a security officer whose
+  desk puts teams on the Soviet officers of the city (players among them), stakes out what it learns,
+  expels the careless and now and then makes an approach. They walk about the grid by day, compete
+  for the world's targets, cover colleagues who ask, talk on the channels and answer a private cable
+  after a fashion. The Online screen marks them with a small brass square.
 * **Careers live on the server.** While a player is signed in, his game plays his career and sends
   it up as it goes (every minute and a half, and every game day). When he signs out, the server
   waits `--lease` seconds and then plays it on the real clock - his deputy keeps the routine and

@@ -98,10 +98,17 @@ REFINEMENTS SINCE 1.6
   - THE CITY GRID: in real time you are on the city plan. Click a square, go there on foot,
     by the Embassy car or by taxi - the journey takes real minutes - and look about you, sit in
     a cafe, search for a site or case one of yours where you stand.
-  - PLAY ONLINE: a shared world on a server you host (rezserver, for Windows or Ubuntu - see
-    docs/SERVER.md). Careers are kept on the server and played on the clock while you are away;
-    one calendar for the city; factions (KGB, GRU) with heads who give posts; corporations;
-    world, faction, corporation and private channels; other officers on the city grid.
+  - PLAY ONLINE - THE ONE WORLD: the game connects to one world server (its address is built
+    in: src/world_config.h; rezserver runs on Windows or Ubuntu - see docs/SERVER.md). Every
+    city at once, on one calendar from January 1955 to the end of the Soviet Union in December
+    1991 (about five real years); then the war's winner goes into the hall of fame and the
+    world begins again in 1955. Careers are kept on the server and played on the clock while
+    you are away; postings begin on the world's date and lead from city to city; the events of
+    the Cold War reach every station. Officers played by the server in every city keep a small
+    world alive. Sign-up takes a name, an e-mail address (kept only on the mailing list, apart
+    from the accounts), a side and a city; the server makes the password, shows it once, and
+    the game can remember it. Factions with heads who give posts; corporations; channels;
+    other officers on the city grid.
   - THE SOCIAL SIDE, WITHOUT NEEDING ANYBODY ONLINE: ask a colleague of your side to cover your
     back (his standing order answers for him, even asleep); hand a contact or agent to a
     colleague; agents left in the station safe pass to the next officer of your side in that
@@ -138,7 +145,8 @@ REFINEMENTS SINCE 1.6
     keep spotting them get better teams. Your own pattern is on the Surveillance screen.
   - "Watched" at the top of the desk: Line KR's weekly estimate of how closely you are followed.
   - Your officers lie low after seeing surveillance and move their agents off worn sites.
-  - Saved games from 1.6 (and earlier, as before) load in this version.
+  - SAVED GAMES: the calendar now counts from 1950, so that a career can begin in 1955. Saved
+    games from earlier versions cannot be loaded in this one.
 
 NEW IN 1.6
   - A new look: the desk is now dark, with every screen in a brass-framed panel with its
@@ -216,8 +224,8 @@ TO CHANGE THE GAME
     uitest ...... runs the real screens with no window, clicks through them by script, and
                   writes PNG screenshots:   uitest <output folder>
 
-  Saved games from versions 1.1, 1.2, 1.3, 1.4 and 1.5 load in this version (1.6). Older
-  ones cannot be loaded.
+  Saved games from earlier versions cannot be loaded in this one (the calendar now counts from
+  1950, for the shared world of 1955-1991).
 
   third_party\imgui is Dear ImGui 1.91.5 (the "docking" branch) by Omar Cornut and contributors (MIT licence, see
   its LICENSE.txt).

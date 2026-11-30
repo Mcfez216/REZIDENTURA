@@ -8,6 +8,9 @@
 #include <cstdlib>
 #include <filesystem>
 #include <thread>
+#include <map>
+#include <set>
+#include <fstream>
 
 static int fails = 0;
 static void check(bool ok, const std::string& what) { printf("%s  %s\n", ok ? "ok  " : "FAIL", what.c_str()); if (!ok) fails++; }
@@ -45,29 +48,51 @@ int main(int argc, char** argv) {
     namespace fs = std::filesystem;
     fs::path data = fs::temp_directory_path() / ("rezserver-test-" + net::randomHex(4));
     int port = 17000 + (int)(net::unixNow() % 2000);
-    std::string cmd = server + " --port " + std::to_string(port) + " --data " + data.string() + " --tick 1 --lease 1 --name Testworld > " + (data.string() + ".log") + " 2>&1 &";
+    std::string cmd = server + " --port " + std::to_string(port) + " --data " + data.string() + " --tick 1 --lease 1 --bots 0 --name Testworld > " + (data.string() + ".log") + " 2>&1 &";
     fs::create_directories(data);
     if (system(cmd.c_str()) != 0) { printf("FAIL  could not start %s\n", server.c_str()); return 1; }
     net::startup();
     Cli a, b;
     check(a.open(port), "the server answers on its port");
     auto h = a.call({"HELLO", "test"});
-    check(h.size() >= 9 && h[0] == "OK" && h[2] == "Testworld" && atoll(h[5].c_str()) > 0, "HELLO: the world, its city and the start of its calendar");
-    int64_t worldStart = h.size() > 5 ? atoll(h[5].c_str()) : 0;
-    check(a.call({"REGISTER", "Sokolov", "secret1", "0"})[0] == "OK", "a KGB officer registers");
-    check(a.call({"REGISTER", "Sokolov", "other", "0"})[0] == "ERR", "a name can be registered only once");
+    check(h.size() >= 11 && h[0] == "OK" && h[2] == "Testworld" && atoll(h[4].c_str()) > 0, "HELLO: the world, which war, and the start of its calendar");
+    int64_t worldStart = h.size() > 4 ? atoll(h[4].c_str()) : 0;
+    int fromDay = h.size() > 8 ? atoi(h[8].c_str()) : 0, wday = h.size() > 10 ? atoi(h[10].c_str()) : 0;
+    check(dateOf(fromDay).y == 1955 && dateOf(wday).y == 1955, "the world's calendar begins in January 1955 (" + fmtDay(wday) + ")");
+    std::map<std::string, std::string> pw;
+    auto reg = [&](Cli& cl, const std::string& name, int fac, int city = TH_LONDON, const std::string& email = "") {
+        auto r = cl.call({"REGISTER", name, email.empty() ? name + "@example.org" : email, "1", std::to_string(fac), std::to_string(city)});
+        if (r.size() > 8 && r[0] == "OK") { pw[name] = r[8]; return true; }
+        return false;
+    };
+    check(reg(a, "Sokolov", 0), "a KGB officer registers");
+    check(pw["Sokolov"].size() >= 15, "the server makes his password (" + pw["Sokolov"] + ")");
+    check(!reg(a, "Sokolov", 0), "a name can be registered only once");
+    check(!reg(a, "Nomail", 0, TH_LONDON, "not-an-address"), "an e-mail address is needed");
     check(b.open(port), "a second player connects");
-    check(b.call({"REGISTER", "Volkov", "secret2", "1"})[0] == "OK", "a GRU officer registers");
+    check(reg(b, "Volkov", 1), "a GRU officer registers");
     Cli c;
-    check(c.open(port) && c.call({"REGISTER", "Sharp", "secret3", "2"})[0] == "OK", "a security service officer registers");
-    check(c.call({"REGISTER", "Fischer", "secret4", "3"})[0] == "ERR", "the friends are not open yet");
-    // a career, on the world's calendar, kept on the server
-    Sim s;
-    Sim::CareerOpts o; o.start = TH_LONDON;
-    s.newCareer(7, "Sokolov", o);
-    s.g.wantRealtime = true;
-    s.startRealtime(net::unixNow());
-    s.g.rtStart = worldStart; s.g.rtMin0 = (int64_t)s.g.day * 1440 + 8 * 60;      // the world's calendar
+    check(c.open(port) && reg(c, "Sharp", 2), "a security service officer registers, with a desk in London");
+    check(!reg(c, "Fischer", 3), "the friends are not open yet");
+    std::this_thread::sleep_for(std::chrono::milliseconds(1300));     // (the server writes its files once a second)
+    {
+        std::ifstream mf(data / "mailing.tsv");
+        std::string ml((std::istreambuf_iterator<char>(mf)), std::istreambuf_iterator<char>());
+        std::ifstream af(data / "accounts.tsv");
+        std::string al((std::istreambuf_iterator<char>(af)), std::istreambuf_iterator<char>());
+        check(ml.find("sokolov@example.org") != std::string::npos && ml.find("Sokolov\t") == std::string::npos, "the address goes on the mailing list, without his name");
+        check(al.find("example.org") == std::string::npos && al.find(pw["Sokolov"]) == std::string::npos && al.find("i2$") != std::string::npos, "the accounts file holds neither addresses nor passwords, only iterated hashes");
+    }
+    // a career, on the world's calendar, kept on the server - begun 25 days back, so that the server has days to play
+    auto worldSim = [&](const std::string& name, uint64_t seed, int back) {
+        Sim f; Sim::CareerOpts fo; fo.start = TH_LONDON; fo.worldDay = wday - back; fo.worldEnd = dayOf(1991, 12, 25);
+        f.newCareer(seed, name, fo);
+        f.g.wantRealtime = true;
+        f.startRealtime(net::unixNow());
+        f.g.rtStart = worldStart; f.g.rtMin0 = (int64_t)fromDay * 1440 + 8 * 60;
+        return f;
+    };
+    Sim s = worldSim("Sokolov", 7, 0);
     auto g0 = a.call({"GETSAVE"});
     check(g0.size() >= 3 && g0[2] == "0", "a new player has no career on the server yet");
     auto p1 = a.call({"PUTSAVE", "0", net::base64(s.save())});
@@ -96,8 +121,8 @@ int main(int argc, char** argv) {
     check(all.find("rezidentura only") == std::string::npos, "a faction channel does not reach the other faction");
     check(all.find("A word in private") != std::string::npos, "a private cable reaches its man");
     // factions and corporations
-    auto la = a.call({"LOGIN", "Sokolov", "secret1"});
-    check(la.size() > 4 && la[4] == "Head", "the first officer of a faction is its head");
+    auto la = a.call({"LOGIN", "Sokolov", pw["Sokolov"]});
+    check(la.size() > 4 && la[4] == "Head", "the first officer of a faction is its head, and signs in with the password he was given");
     check(a.call({"APPOINT", "Volkov", "Rezident"})[0] == "ERR", "the head of one faction cannot give posts in another");
     check(b.call({"CORP", "CREATE", "Baltic Timber Ltd", "Imports, exports, and no questions"})[0] == "OK", "a corporation is founded");
     check(b.call({"CORP", "INVITE", "Sokolov"})[0] == "OK", "its owner invites a member");
@@ -105,8 +130,12 @@ int main(int argc, char** argv) {
     auto cs = a.call({"CORPS"});
     check(cs.size() > 2 && cs[2].find("Sokolov") != std::string::npos, "the corporation lists its members");
     check(a.call({"LOGIN", "Sokolov", "wrong"})[0] == "ERR", "a wrong password is refused");
-    // the server plays on for a player who is away: put his calendar three real days back, and leave
-    s.g.rtStart = net::unixNow() - 3 * 86400;
+    Sim old = s;
+    old.g.rtStart = worldStart - 3600;
+    auto po = a.call({"PUTSAVE", "1", net::base64(old.save())});
+    check(po.size() > 2 && po[2] == "oldworld", "a career from another war is refused");
+    // the server plays on for a player who is away: a career begun 25 days back, and he leaves
+    s = worldSim("Sokolov", 7, 25);
     auto p2 = a.call({"PUTSAVE", "1", net::base64(s.save())});
     check(p2.size() > 2 && p2[2] == "2", "a second upload (version 2)");
     int day0 = s.g.day;
@@ -117,24 +146,19 @@ int main(int argc, char** argv) {
         auto w = b.call({"WHO"});
         (void)w;
         Cli c;
-        if (k % 8 == 7 && c.open(port)) { c.call({"LOGIN", "Sokolov", "secret1"}); auto gg = c.call({"GETSAVE"}); if (gg.size() > 3) ver = atoi(gg[2].c_str()); if (ver > 2) { Sim t; t.load(net::unbase64(gg[3])); check(t.g.day >= day0 + 20, "while he was away the server played his career on (" + std::to_string(t.g.day - day0) + " days)"); } c.close(); }
+        if (k % 8 == 7 && c.open(port)) { c.call({"LOGIN", "Sokolov", pw["Sokolov"]}); auto gg = c.call({"GETSAVE"}); if (gg.size() > 3) ver = atoi(gg[2].c_str()); if (ver > 2) { Sim t; t.load(net::unbase64(gg[3])); check(t.g.day >= day0 + 20, "while he was away the server played his career on (" + std::to_string(t.g.day - day0) + " days)"); } c.close(); }
     }
     check(ver > 2, "the server's version of the career moved on");
     // ---- phase 3: the security service, double agents, contested targets
     // Sokolov is back, playing his career in his game; a colleague of his joins the rezidentura
     Cli a2;
-    check(a2.open(port) && a2.call({"LOGIN", "Sokolov", "secret1"})[0] == "OK", "Sokolov signs in again");
+    check(a2.open(port) && a2.call({"LOGIN", "Sokolov", pw["Sokolov"]})[0] == "OK", "Sokolov signs in again");
     auto gg = a2.call({"GETSAVE"});
     Sim me;
     check(gg.size() > 3 && me.load(net::unbase64(gg[3])), "and takes up the server's copy of his career");
     int ver2 = atoi(gg[2].c_str());
-    {   // (the test sent his calendar ahead to make the server play on for him; a fresh career puts him back on the world's)
-        Sim fresh;
-        Sim::CareerOpts fo; fo.start = TH_LONDON;
-        fresh.newCareer(8, "Sokolov", fo);
-        fresh.g.wantRealtime = true;
-        fresh.startRealtime(net::unixNow());
-        fresh.g.rtStart = worldStart; fresh.g.rtMin0 = (int64_t)fresh.g.postStart * 1440 + 8 * 60;
+    {   // (a fresh career puts him on today's date)
+        Sim fresh = worldSim("Sokolov", 8, 0);
         int au = 0;
         fresh.catchUp(net::unixNow(), true, false, false, au);
         fresh.g.extSeq = me.g.extSeq;
@@ -232,7 +256,7 @@ int main(int argc, char** argv) {
     check(known >= 1, fstr("and his agents are passed on to his handler (%d)", known));
     // his own side finds him out
     Cli k;
-    check(k.open(port) && k.call({"REGISTER", "Gromov", "secret5", "0"})[0] == "OK", "a colleague joins the rezidentura");
+    check(k.open(port) && reg(k, "Gromov", 0), "a colleague joins the rezidentura");
     check(k.call({"DENOUNCE", "Sokolov"})[0] == "OK", "and reports him to Directorate K");
     applyEvents(a2, me);
     check(me.g.phase == PH_OVER && me.g.overTitle == "LEFORTOVO", "Directorate K acts: Sokolov's career ends in Lefortovo");
@@ -244,17 +268,9 @@ int main(int argc, char** argv) {
     auto tg = b.call({"TARGETS"});
     check(tg.size() > 2, "the world's targets are listed");
     // ---- the social side: cover between colleagues, a file handed over, the station safe, the gazette, the plan
-    auto freshCareer = [&](const std::string& name, uint64_t seed) {
-        Sim f; Sim::CareerOpts fo; fo.start = TH_LONDON;
-        f.newCareer(seed, name, fo);
-        f.g.wantRealtime = true;
-        f.startRealtime(net::unixNow());
-        f.g.rtStart = worldStart; f.g.rtMin0 = (int64_t)f.g.postStart * 1440 + 8 * 60;
-        int au = 0; f.catchUp(net::unixNow(), true, false, false, au);
-        return f;
-    };
+    auto freshCareer = [&](const std::string& name, uint64_t seed) { Sim f = worldSim(name, seed, 0); int au = 0; f.catchUp(net::unixNow(), true, false, false, au); return f; };
     Cli iv, pe;
-    check(iv.open(port) && iv.call({"REGISTER", "Ivanov", "secret6", "0"})[0] == "OK" && pe.open(port) && pe.call({"REGISTER", "Petrov", "secret7", "0"})[0] == "OK", "two more officers of the rezidentura");
+    check(iv.open(port) && reg(iv, "Ivanov", 0) && pe.open(port) && reg(pe, "Petrov", 0), "two more officers of the rezidentura");
     Sim ivs = freshCareer("Ivanov", 31), pes = freshCareer("Petrov", 32);
     int ivv = 0, pev = 0;
     check(upload(iv, ivs, ivv) && upload(pe, pes, pev), "both careers are on the server");
@@ -302,6 +318,59 @@ int main(int argc, char** argv) {
     if (system(kill.c_str()) != 0) {}
     std::error_code ec;
     fs::remove_all(data, ec);
+    // ---- a living world: officers played by the server in every city, and the end of the war
+    {
+        fs::path d2 = fs::temp_directory_path() / ("rezserver-test-" + net::randomHex(4));
+        fs::create_directories(d2);
+        int p2 = port + 1;
+        std::string c2 = server + " --port " + std::to_string(p2) + " --data " + d2.string() + " --tick 1 --lease 1 --bots 1 --test-era-secs 30 > " + (d2.string() + ".log") + " 2>&1 &";
+        if (system(c2.c_str()) != 0) {}
+        Cli x;
+        check(x.open(p2), "a second world, with officers played by the server");
+        auto hx = x.call({"HELLO", "test"});
+        check(hx.size() > 3 && hx[2] == "Rezidentura" && hx[3] == "1", "its name is the one built in, and this is its first war");
+        std::map<std::string, std::string> pw2;
+        auto rx = x.call({"REGISTER", "Kuznetsov", "k@example.org", "0", "0", std::to_string(TH_VIENNA)});
+        check(rx.size() > 8 && rx[0] == "OK" && rx[7] == std::to_string(TH_VIENNA), "an officer chooses Vienna");
+        std::this_thread::sleep_for(std::chrono::milliseconds(1500));
+        auto wx = x.call({"WHO"});
+        int bots = 0, botCities = 0, botCareers = 0;
+        std::set<int> cities;
+        std::string botName;
+        for (size_t i = 2; i < wx.size(); i++) { auto r = net::splitSub(wx[i]); if (r.size() > 13 && r[13] == "1") { bots++; cities.insert(atoi(r[5].c_str()) == TH_BERLIN2 ? TH_BERLIN1 : atoi(r[5].c_str())); if (r[1] == "0" && botName.empty()) botName = r[0]; } }
+        botCities = (int)cities.size();
+        check(bots == 18 && botCities == 6, fstr("server officers in every city (%d officers, %d cities)", bots, botCities));
+        std::ifstream af(d2 / "accounts.tsv");
+        std::string al((std::istreambuf_iterator<char>(af)), std::istreambuf_iterator<char>());
+        for (auto& e : fs::directory_iterator(d2 / "saves")) if (e.path().extension() == ".rez") botCareers++;
+        check(botCareers >= 12, fstr("each officer of the KGB and the GRU has a career (%d)", botCareers));
+        if (!botName.empty()) {
+            x.call({"SAY", "to:" + botName, "Comrade, a word?"});
+            std::this_thread::sleep_for(std::chrono::milliseconds(11000));
+            auto mx = x.call({"MSGS", "0"});
+            bool answered = false;
+            for (size_t i = 3; i < mx.size(); i++) { auto m = net::splitSub(mx[i]); if (m.size() > 4 && m[2] == botName && m[3] == "to:Kuznetsov") answered = true; }
+            check(answered, "a cable to one of them gets an answer of sorts");
+        }
+        // the war ends (30 seconds in this test, five years in earnest): the hall of fame, and a new war
+        bool bye = false;
+        for (int k = 0; k < 120 && !bye; k++) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(500));
+            x.c.pump();
+            std::string l;
+            while (x.c.line(l)) if (l.rfind("BYE", 0) == 0) bye = true;
+        }
+        check(bye, "December 1991: everybody signed in is told the war is over");
+        Cli y;
+        check(y.open(p2), "and signs in again");
+        auto hy = y.call({"HELLO", "test"});
+        check(hy.size() > 10 && hy[3] == "2" && dateOf(atoi(hy[10].c_str())).y == 1955, "to the second war, in January 1955");
+        auto hl = y.call({"HALL"});
+        check(hl.size() > 2 && hl[2].rfind("1", 0) == 0, "the first war is in the hall of fame");
+        check(fs::exists(d2 / "eras" / "era-1" / "saves"), "its files are archived");
+        if (system(("pkill -f 'rezserver --port " + std::to_string(p2) + "'").c_str()) != 0) {}
+        fs::remove_all(d2, ec);
+    }
     printf("%d failure(s)\n", fails);
     return fails ? 1 : 0;
 }

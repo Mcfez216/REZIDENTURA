@@ -1163,6 +1163,19 @@ void Sim::walkIn() {
 
 void Sim::history(const Date& d) {
     const Theatre& t = T();
+    if (g.world)                                 // the world's news, unless the city has its own account of the day
+        for (size_t i = 0; i < WORLD_HIST.size(); i++) {
+            const HistT& h = WORLD_HIST[i];
+            if (h.y != d.y || h.m != d.m || h.d != d.d || has(g.histDone, 1000 + (int)i)) continue;
+            bool own = false;
+            for (auto& x : t.hist) if (x.y == h.y && x.m == h.m && x.d == h.d) own = true;
+            g.histDone.push_back(1000 + (int)i);
+            if (own) continue;
+            g.a4Base += h.a4Base;
+            g.a4 = clampf(g.a4 + h.a4Now, 0.3f, 2.4f);
+            g.you.heat = clampf(g.you.heat + h.heat, 0, 100);
+            cable(h.from, h.title, h.text);
+        }
     for (size_t i = 0; i < t.hist.size(); i++) {
         const HistT& h = t.hist[i];
         if (h.y != d.y || h.m != d.m || h.d != d.d || has(g.histDone, (int)i)) continue;

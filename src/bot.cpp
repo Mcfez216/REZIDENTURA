@@ -9,11 +9,11 @@
 
 int main(int argc, char** argv) {
     int n = argc > 1 ? atoi(argv[1]) : 20;
-    bool careful = true, immortal = false, course = false;
+    bool careful = true, immortal = false, course = false, world = false;
     uint64_t first = 1;
     for (int i = 2; i < argc; i++) {
         std::string a = argv[i];
-        if (a == "reckless") careful = false; else if (a == "careful") careful = true; else if (a == "immortal") immortal = true; else if (a == "course") course = true; else first = (uint64_t)atoll(argv[i]);
+        if (a == "reckless") careful = false; else if (a == "careful") careful = true; else if (a == "immortal") immortal = true; else if (a == "course") course = true; else if (a == "world") world = true; else first = (uint64_t)atoll(argv[i]);
     }
     int reached[N_THEATRE] = {}, n91 = 0, saveFail = 0;
     double score[N_THEATRE] = {}, value[N_THEATRE] = {}, recruited[N_THEATRE] = {}, arrested[N_THEATRE] = {};
@@ -23,13 +23,20 @@ int main(int argc, char** argv) {
     std::map<std::string, int> endings;
     for (uint64_t seed = first; seed < first + (uint64_t)n; seed++) {
         Sim s;
-        s.newCareer(seed, "Testov", 1, course);
+        if (world) {                             // a career in the shared world: begun in some year after 1955, in any city
+            Sim::CareerOpts o;
+            static const int CITY[] = {TH_LONDON, TH_VIENNA, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN};
+            o.start = CITY[seed % 6];
+            o.worldDay = dayOf(1955 + (int)(seed * 7 % 30), 1 + (int)(seed % 12), 3);
+            o.worldEnd = dayOf(1991, 12, 25);
+            s.newCareer(seed, "Testov", o);
+        } else s.newCareer(seed, "Testov", 1, course);
         s.askInStreet = seed % 2 == 0;
         s.askScenes = seed % 3 == 0;            // a third play their meetings as scenes
         s.g.deputy = false;                      // the test player does its own routine           // half the careers decide in the street, the other half leave it to the abort policy
         Bot bot(s, careful);
         int guard = 0, checked = 0;
-        while (s.g.phase != PH_OVER && guard++ < 12000) {
+        while (s.g.phase != PH_OVER && guard++ < (world ? 16000 : 12000)) {
             if (s.g.phase == PH_INTERLUDE) { opsW += s.g.opsWon; opsL += s.g.opsLost; if (immortal) { s.g.png = 0; s.g.recalls = 0; s.g.poorPostings = 0; } s.chooseInterlude((int)(seed % 3)); continue; }
             int dPlan = s.g.day;
             for (auto& d : s.g.decisions) if (d.kind == DK_STREET) streetAsked++; else if (d.kind == DK_SCENE) scenes++;
@@ -49,6 +56,7 @@ int main(int argc, char** argv) {
                         int d0 = t.g.day; b1.plan(); if (t.g.day == d0) t.endDay();
                         d0 = u.g.day; b2.plan(); if (u.g.day == d0) u.endDay();
                     }
+                    { Sim v; if (!v.load(t.save())) { saveFail++; printf("A LOADED GAME, SAVED AGAIN, DID NOT LOAD: seed %llu\n", (unsigned long long)seed); } }
                     if (t.save() != u.save()) { saveFail++; printf("NON-DETERMINISTIC after load: seed %llu day %d\n", (unsigned long long)seed, s.g.day); }
                 }
             }
@@ -78,7 +86,7 @@ int main(int argc, char** argv) {
         for (auto& rc : s.g.record) exfil += rc.exfil;
         if (!s.g.courseReport.empty()) { courses++; if (s.g.courseReport.find("not completed") == std::string::npos) coursePass++; }
         if (s.g.overTitle.find("1991") != std::string::npos) n91++;
-        if (n <= 12) { printf("seed %llu: %s, %s |", (unsigned long long)seed, s.g.overTitle.c_str(), RANK[s.g.rank]); static const char* H[] = {"tour", "PNG", "expelled", "RECALLED"}; for (auto& rc : s.g.record) printf(" %s %s %.0f (%dd, arr %d) |", THEATRES[rc.theatre].city, H[rc.how], rc.score, rc.endDay - rc.startDay, rc.arrested); printf("\n"); }
+        if (n <= 12) { printf("seed %llu: %s, %s%s |", (unsigned long long)seed, s.g.overTitle.c_str(), RANK[s.g.rank], world ? (" from " + fmtShort(s.g.worldStartDay) + " to " + fmtShort(s.g.day)).c_str() : ""); static const char* H[] = {"tour", "PNG", "expelled", "RECALLED"}; for (auto& rc : s.g.record) printf(" %s %s %.0f (%dd, arr %d) |", THEATRES[rc.theatre].city, H[rc.how], rc.score, rc.endDay - rc.startDay, rc.arrested); printf("\n"); }
     }
     printf("\n%d careers (%s%s)\n", n, careful ? "careful" : "reckless", immortal ? ", immortal" : "");
     for (int t = 0; t < N_THEATRE; t++) if (cnt[t])

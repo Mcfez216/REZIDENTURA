@@ -121,7 +121,14 @@ struct App {
         double lastGaz = -99;
         int view = 0, favBlock = 2, favOff = 1, giftSel = -1;
         bool helpOn = true;
+        // the one world (world_config.h): which war, its calendar, and signing up
+        int era = 0, fromDay = 0, toDay = 0, home = TH_LONDON, cityIdx = 0;
+        bool mailing = true, remember = true, forceNew = false, newMode = false, credsRead = false;
+        char emailBuf[128] = "";
+        std::vector<std::vector<std::string>> hall;
     } on;
+    int onlineWorldDay() const;                // today's date in the world, from its clock
+    void onlineCreds(bool write);              // the name and password remembered on this computer
     bool online() const { return on.state == 4; }
     void onlineConnect(bool reg);
     void onlinePoll();                        // every frame

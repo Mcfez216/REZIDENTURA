@@ -469,6 +469,10 @@ void App::overScreen() {
     ImGui::EndChild();
     stamp(dl, ImVec2(pb.x - 104 * S, pa.y + 300 * S), "РАССЕКРЕЧЕНО", rgb(C_RED, 0.8f), -12, F.stampBig, 28 * S, 1, "DECLASSIFIED 1992");
     ImGui::SetCursorScreenPos(ImVec2(pa.x + 30 * S, pb.y - 46 * S));
+    if (on.inWorld && online()) {
+        if (uiPrimary("Begin a new career in the world")) { on.forceNew = true; onlineEnterWorld({}, on.saveVer); }
+        ImGui::SameLine();
+    }
     if (uiBtn("Return to the title screen")) inGame = false;
     ImGui::SameLine();
     if (uiBtn("Quit")) wantQuit = true;

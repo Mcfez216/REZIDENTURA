@@ -55,4 +55,5 @@ struct Theatre {
 };
 
 extern const std::vector<Theatre> THEATRES;
+extern const std::vector<HistT> WORLD_HIST;      // the world, 1955-1991: every station hears of these on a world server
 extern const std::vector<const char*> CODENAMES, RU_FIRST, RU_LAST;

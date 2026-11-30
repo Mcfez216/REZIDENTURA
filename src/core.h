@@ -94,7 +94,7 @@ inline int daysFromCivil(int y, int m, int d) {
     return era * 146097 + (int)doe - 719468;
 }
 struct Date { int y, m, d, dow; };          // dow: 0 = Monday ... 6 = Sunday
-inline const int EPOCH = daysFromCivil(1968, 1, 1);
+inline const int EPOCH = daysFromCivil(1950, 1, 1);     // day 0 (save version 22 on: the shared world begins in 1955)
 inline int dayOf(int y, int m, int d) { return daysFromCivil(y, m, d) - EPOCH; }
 inline Date dateOf(int day) {
     int z = day + EPOCH + 719468;
@@ -539,7 +539,7 @@ struct PostRec {
 };
 
 struct GameState {
-    uint32_t version = 21;
+    uint32_t version = 22;
     std::string notes;                       // the player's notebook
     int background = 0;                      // where the officer came from (BACKGROUND_LABEL)
     int startTheatre = 0;                    // where the career was begun
@@ -639,6 +639,9 @@ struct GameState {
     bool westSit = false, escapeReady = false;
     int escapeStage = 0, escapeTries = 0, escapeMod = 0, mhHint = 0;
     std::map<int, std::string> extHelp;     // game day -> "mask|helper": a colleague (another player) covering your back (version 21)
+    // version 22: the shared world of a server, 1955-1991 - postings begin on the world's date, in any city
+    bool world = false;
+    int worldStartDay = 0, worldEnd = 0, worldTours = 0;
     int deputyDay = -1;                      // the last day he planned      // what you decided in the street today, block by block (the day is replayed with it)
     float distMod[8] = {1, 1, 1, 1, 1, 1, 1, 1};   // HIDDEN - how hard the watchers are working each district, as the months go by
     int lastCarDay = -99;
@@ -714,7 +717,7 @@ struct GameState {
     template <class A> void io(A& a) {
         a & version;
         a.ver = version;
-        if (!a.writing) version = 21;
+        if (!a.writing) version = 22;          // a loaded game is saved again in the present version
         a & difficulty & nextTheatre & wallDown & bugs & totExfil & tut & tutTries & tutMarks & tutMax & tutA & tutB
           & tutMeet & tutDrop & tutSignal & tutRoll & tutText & tutLog & courseReport & pool & watchers & replateDay & months & krEst
           & wx & wxNext & temp & tempNext & sunset & sunrise & forecast & game & gameNext & gameRounds & gameFound & gameDoubt & gameSuspect & gameName & gameLog
@@ -744,5 +747,6 @@ struct GameState {
         if (a.ver >= 20) a & west & westCode & westMan & westValue & molehunt & westNext & westMeets & westMoney & westLunch & westMotive & westSit & escapeReady
                            & escapeStage & escapeTries & escapeMod & mhHint;
         if (a.ver >= 21) a & extHelp;
+        if (a.ver >= 22) a & world & worldStartDay & worldEnd & worldTours;
     }
 };

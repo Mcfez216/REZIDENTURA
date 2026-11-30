@@ -1,7 +1,19 @@
 # Rezidentura Online — design for the shared world (phases 2 and 3)
 
-Status: **phases 1, 2 and 3 are built.** See docs/SERVER.md for hosting. Still to come: the friends
-(Eastern allies) as a playable faction, and corporations with money and premises.
+Status: **phases 1, 2 and 3 are built, and the world is now one open world** (below). See
+docs/SERVER.md for hosting. Still to come: the friends (Eastern allies) as a playable faction, and
+corporations with money and premises.
+
+**The one world.** The game connects to one server, built in (`src/world_config.h`), and that server
+holds every city at once on a single calendar: it opens on 3 January 1955 and runs, one real day to a
+game week, to 25 December 1991 - about five real years. A new officer chooses a side and a city; his
+postings begin on the world's date, last a little over three years, and lead on to other cities. The
+dated events of the Cold War (Budapest, Sputnik, the U-2, the Wall, Cuba, Prague, Afghanistan, the
+KAL airliner, Chernobyl, the Wall coming down, the August coup) reach every station. When the Soviet
+Union ends, the side with most to show for the war (material for the KGB and GRU; expulsions, arrests
+and turned officers for the security service) wins it, the result goes into the hall of fame, and the
+world begins again in 1955. The server keeps officers of its own in every city (`--bots`), with real
+careers, so a world of three players is not an empty one.
 
 ## What it is
 
@@ -12,8 +24,8 @@ a choice on the launcher.
 
 ## The shape of a world
 
-* **A world is one city and one era** (e.g. *London 1968–1972*), hosted by one server. A server can
-  host several worlds. Real time: 1 real day = 1 game week, so a 4-year world runs ~7 months.
+* **A world is every city and 1955–1991**, hosted by one server. Real time: 1 real day = 1 game
+  week, so the whole war runs about five real years before the world begins again.
 * **The server is the authority.** It runs the same simulation code as the game (`src/sim_*.cpp`),
   owns the clock, and resolves each game day at midnight game time. Clients send *orders* and
   *moves*; the server sends back what each player is allowed to know. A client never sees a hidden

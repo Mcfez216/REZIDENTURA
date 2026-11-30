@@ -19,7 +19,8 @@ void App::realtimeTick() {
     // between them pass in a moment) starts the clock again at eight in the morning of the first day
     if (sim.g.wantRealtime && !sim.g.realtime) sim.startRealtime(nowReal());
     if (!sim.g.realtime) return;
-    if (nowGameMin() < (int64_t)sim.g.day * 1440 - 60) { sim.startRealtime(nowReal()); autosave(); }
+    // (in the shared world the clock is the world's and is never restarted: a new posting that begins tomorrow waits for it)
+    if (!sim.g.world && nowGameMin() < (int64_t)sim.g.day * 1440 - 60) { sim.startRealtime(nowReal()); autosave(); }
     int64_t nm = nowGameMin();
     sim.updatePosition(nm);
     int target = (int)(nm / 1440);

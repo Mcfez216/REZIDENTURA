@@ -107,7 +107,10 @@ public:
     // ---- starting, saving, loading
     void newCareer(uint64_t seed, const std::string& officer, int difficulty = 1, bool withTraining = false);
     /** A career begun anywhere: at the course (TH_MOSCOW) or at any posting, with a background, difficulty and ironman rule. */
-    struct CareerOpts { int start = TH_MOSCOW; int background = 0; int difficulty = 1; bool ironman = false; int scenario = 0; };
+    struct CareerOpts { int start = TH_MOSCOW; int background = 0; int difficulty = 1; bool ironman = false; int scenario = 0;
+                        int worldDay = 0, worldEnd = 0; };      // worldDay > 0: a career in a server's shared world, 1955-1991
+    static const int WORLD_TOUR = 3 * 365 + 60;   // a tour in the shared world: a little over three years
+    static int worldCity(int theatre, int day);    // Berlin is the Karlshorst of 1979 or of 1986 according to the date
     void newCareer(uint64_t seed, const std::string& officer, const CareerOpts& o);
     static int startRank(int theatre);
     const Officer* rezident() const;
@@ -361,6 +364,7 @@ private:
 
     // --- generators (sim_career.cpp)
     int pickNext(float score, std::string& why);
+    int pickNextWorld(float score, std::string& why);
     std::string personName(bool maleOnly, bool& female);
     Person makePerson(int sector, float dangleChance);
     void makeDangle(Person& p);

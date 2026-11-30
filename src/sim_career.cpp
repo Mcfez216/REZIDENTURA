@@ -21,7 +21,7 @@ bool Sim::load(const std::vector<uint8_t>& data) {
     a.writing = false; a.buf = data; a.pos = 4;
     GameState t;
     a & t;
-    if (!a.ok || a.ver < 8 || a.ver > 21 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
+    if (!a.ok || a.ver < 22 || a.ver > 22 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
     g = t;
     if (g.patronName.empty()) g.patronName = RU_LAST[(size_t)(g.seed % RU_LAST.size())];     // a save from before version 1.2
     if (a.ver < 9) g.planYear = dateOf(g.day).y;                                             // no plan until next January
@@ -206,6 +206,14 @@ void Sim::newCareer(uint64_t seed, const std::string& officerName_, const Career
     g.background = std::max(0, std::min(3, opt.background));
     g.ironman = opt.ironman;
     g.startTheatre = start;
+    if (opt.worldDay > 0) {                      // a career in a server's shared world: no course, no scenario, the world's date
+        g.world = true;
+        g.worldStartDay = opt.worldDay;
+        g.worldEnd = opt.worldEnd > opt.worldDay ? opt.worldEnd : dayOf(1991, 12, 25);
+        if (start == TH_MOSCOW) start = TH_LONDON;
+        start = worldCity(start, opt.worldDay);
+        g.startTheatre = start;
+    }
     switch (g.background) {
         case 1: g.you.tradecraft += 14; g.assessment -= 6; g.langs[0] -= 12; break;           // counter-intelligence
         case 2: g.langs[0] = 82; g.langs[1] = 55; g.assessment += 6; g.you.tradecraft -= 8; break;   // the Institute of Languages
@@ -264,11 +272,43 @@ int Sim::pickNext(float score, std::string& why) {
     return TH_BERLIN2;
 }
 
+int Sim::worldCity(int theatre, int day) {
+    if (theatre == TH_BERLIN1 || theatre == TH_BERLIN2) return day >= dayOf(1985, 1, 1) ? TH_BERLIN2 : TH_BERLIN1;
+    return std::max((int)TH_LONDON, std::min((int)TH_BERLIN2, theatre));
+}
+
+/** In the shared world any city can come next: a good tour moves you up, a known face keeps you out of some. */
+int Sim::pickNextWorld(float score, std::string& why) {
+    static const int CITY[] = {TH_LONDON, TH_VIENNA, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN};
+    int slot = T().slot, best = -1, bestV = -999;
+    bool known = g.blown > 0;
+    for (int c : CITY) {
+        int th = worldCity(c, g.day + 1);
+        if (th == g.theatre || (THEATRES[g.theatre].slot == THEATRES[th].slot && THEATRES[g.theatre].city == THEATRES[th].city)) continue;
+        int sl = THEATRES[th].slot;
+        int v = (score >= 50 ? sl * 10 : -std::abs(sl - slot) * 10) + r().n(12);
+        if (known && (th == TH_WASHINGTON || th == TH_BONN || th == TH_LONDON)) v -= 40;
+        if (sl > slot + 1) v -= 25;
+        if (v > bestV) { bestV = v; best = th; }
+    }
+    if (best < 0) best = TH_DELHI;
+    const Theatre& nx = THEATRES[best];
+    why = std::string(score >= 50 ? "Your tour has been noticed. " : score >= 30 ? "Your tour is judged adequate. " : "Centre is not pleased with your tour. ")
+        + (known && best != TH_WASHINGTON && best != TH_BONN ? "Your face is in the Western files, and some capitals will not accredit you. " : "")
+        + "The personnel directorate posts you to " + nx.city + ".";
+    return best;
+}
+
 void Sim::startPosting(int theatre, bool first) {
     g.theatre = theatre;
     const Theatre& t = T();
     g.postStart = dayOf(t.sy, t.sm, t.sd);
     g.postEnd = dayOf(t.ey, t.em, t.ed);
+    if (g.world) {                               // the shared world: the tour begins today, wherever today is
+        g.postStart = first ? g.worldStartDay : g.day + 1;
+        g.postEnd = std::min(g.postStart + WORLD_TOUR, g.worldEnd);
+        g.worldTours++;
+    }
     g.day = g.postStart;
     g.phase = PH_PLAY;
     rep = nullptr; subj = nullptr;
@@ -473,8 +513,8 @@ void Sim::endPosting(int how, const std::string& title, const std::string& text)
     rec.verdict = score >= 72 ? "Outstanding" : score >= 50 ? "Good" : score >= 30 ? "Satisfactory" : "Unsatisfactory";
     std::string notes;
     int before = g.rank;
-    if (score >= 50 && g.rank < std::min(3, t.slot + 1)) g.rank++;
-    else if (score >= 30 && g.rank < t.slot) g.rank++;
+    if (score >= 50 && g.rank < (g.world ? 3 : std::min(3, t.slot + 1))) g.rank++;
+    else if (score >= 30 && g.rank < (g.world ? 2 : t.slot)) g.rank++;
     if (t.slot == 3 && t.role == 3 && score >= 72 && g.rank == 3) g.rank = 4;
     if (g.rank > before) notes += std::string("Promoted to ") + RANK[g.rank] + ".\n";
     if (score >= 72) rec.award = "Order of the Red Banner";
@@ -496,7 +536,7 @@ void Sim::endPosting(int how, const std::string& title, const std::string& text)
     std::string eval = text + "\n\n------------------------------------------------------------\nCENTRE'S EVALUATION OF YOUR TOUR IN " + upper(t.city) + "\n\n"
                        + record + "\n  Verdict: " + rec.verdict + ".\n" + (notes.empty() ? "" : "  " + subst(notes, "\n", "\n  ")) + "\n"
                        "The files have been opened. What each of your agents really was is entered on the Career screen.\n";
-    bool last = t.slot >= 3;
+    bool last = g.world ? g.day >= g.worldEnd - 45 : t.slot >= 3;
     if (!last && g.png >= 3)
         finishCareer("TRANSFERRED TO THE RESERVE", eval + "\nThree governments have now expelled you by name. No country will accredit you and no cover will hold. You are transferred to the active reserve and given a post in a ministry's foreign-relations department, where you will read what other men bring home.");
     else if (!last && (g.recalls >= 2 || g.poorPostings >= 2))
@@ -515,12 +555,12 @@ void Sim::endPosting(int how, const std::string& title, const std::string& text)
             "your agents, those who were left, went on servicing their dead drops for a country that was no longer there.\n\n" + fate);
     } else {
         std::string why;
-        g.nextTheatre = pickNext(score, why);
+        g.nextTheatre = g.world ? pickNextWorld(score, why) : pickNext(score, why);
         const Theatre& nx = THEATRES[g.nextTheatre];
         g.phase = PH_INTERLUDE;
         g.interludeTitle = title;
-        g.interludeText = eval + "\n------------------------------------------------------------\n" + why + "\n\n" + nx.tour + "\n\n"
-                          "Next posting: " + nx.city + ", from " + fmtDay(dayOf(nx.sy, nx.sm, nx.sd)) + ", as " + nx.cover + "."
+        g.interludeText = eval + "\n------------------------------------------------------------\n" + why + "\n\n" + (g.world ? std::string() : std::string(nx.tour) + "\n\n")
+                          + "Next posting: " + nx.city + ", from " + fmtDay(g.world ? g.day + 1 : dayOf(nx.sy, nx.sm, nx.sd)) + ", as " + nx.cover + "."
                           + (g.blown > 0 && nx.blownHeat > 0 ? "\n\nYou are known to the Western services by name and photograph. Expect attention from your first day." : "")
                           + "\n\nBefore you leave, the personnel directorate allows you one course:";
         g.interludeOpts = {"Advanced operational course at the Red Banner Institute (tradecraft)",

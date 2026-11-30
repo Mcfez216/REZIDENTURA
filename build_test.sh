@@ -22,10 +22,10 @@ SIM=""; for f in $SIMSRC; do SIM="$SIM build/$f.o"; done
 $CXX -o build/bot $SIM build/bot.o
 echo built build/bot
 [ "$1" = "bot" ] && exit 0
-for f in art gfx skin ui ui_tabs ui_extra ui_launch ui_realtime ui_online net main_test; do obj src/$f.cpp build/$f.o; done
+for f in art gfx skin ui ui_tabs ui_extra ui_launch ui_realtime ui_online audio net main_test; do obj src/$f.cpp build/$f.o; done
 for f in imgui imgui_draw imgui_tables imgui_widgets; do
   { [ -f build/$f.o ] && [ ! third_party/imgui/$f.cpp -nt build/$f.o ] && [ ! third_party/imgui/imgui.h -nt build/$f.o ]; } || { echo "  compiling $f.cpp"; $CXX -std=c++17 -O2 -Ithird_party/imgui -c third_party/imgui/$f.cpp -o build/$f.o; }
 done
-$CXX -o build/uitest $SIM build/art.o build/gfx.o build/skin.o build/ui.o build/ui_tabs.o build/ui_extra.o build/ui_launch.o build/ui_realtime.o build/ui_online.o build/net.o build/main_test.o build/imgui.o build/imgui_draw.o build/imgui_tables.o build/imgui_widgets.o
+$CXX -o build/uitest $SIM build/art.o build/gfx.o build/skin.o build/ui.o build/ui_tabs.o build/ui_extra.o build/ui_launch.o build/ui_realtime.o build/ui_online.o build/audio.o build/net.o build/main_test.o build/imgui.o build/imgui_draw.o build/imgui_tables.o build/imgui_widgets.o
 $CXX -std=c++17 -O2 -Isrc -o build/servertest src/server/servertest.cpp build/net.o $SIM
 echo built build/uitest build/servertest

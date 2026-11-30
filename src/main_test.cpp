@@ -326,11 +326,16 @@ int main(int argc, char** argv) {
             frames(2);
             a.page = 4;
             setenv("REZ_SERVER", ("ws://127.0.0.1:" + std::to_string(port)).c_str(), 1);     // the built-in world, for a test, is elsewhere: as through the tunnel, a WebSocket
+            a.musicPath = "music/title.mp3";              // (no sound in the test build; the controls are drawn)
             a.on.credsRead = true;
             a.on.newMode = true;
             snprintf(a.on.userBuf, sizeof a.on.userBuf, "Sokolov");
             snprintf(a.on.emailBuf, sizeof a.on.emailBuf, "sokolov@example.org");
             shot("08-online-launcher");
+            check(onScreen("Pause music##mus"), "the title music can be paused from the title screen");
+            click("Pause music##mus");
+            check(!a.cfg.musicOn && onScreen("Play music##mus"), "and played again");
+            click("Play music##mus");
             for (int k = 0; k < 40 && !a.online(); k++) {
                 if (a.on.state == 0) a.onlineConnect(true);
                 frames(3);
@@ -346,6 +351,13 @@ int main(int argc, char** argv) {
                 check(a.on.pass.size() >= 15 && cl == "Sokolov\t" + a.on.pass && onScreen("OK##note"), "the server made his password; he is shown it once, and this computer remembers it");
             }
             shot("08-online-password");
+            if (onScreen("Save to a file##pass")) click("Save to a file##pass");
+            {
+                std::ifstream pf(a.saveDir + "/Rezidentura password - Sokolov.txt");
+                std::string all((std::istreambuf_iterator<char>(pf)), std::istreambuf_iterator<char>());
+                check(!a.on.pass.empty() && all.find(a.on.pass) != std::string::npos, "the password can be saved to a text file");
+            }
+            check(onScreen("Copy##pass"), "and copied");
             if (onScreen("OK##note")) click("OK##note");
             a.onlineSend({"SAY", "world", "Good evening from the rezidentura."});
             bool said = false;

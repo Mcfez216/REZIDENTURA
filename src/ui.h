@@ -28,6 +28,9 @@ struct Settings {
     bool runStopMeeting = true, runStopCable = false, runStopAlert = true;     // what stops "Run to the next event"
     int runMaxDays = 30;
     bool jumpAfterDay = true;                 // after End Day, turn to the report or the cables by itself
+    bool musicOn = true;                      // the title music
+    int musicVol = 60;                        // 0-100
+    bool musicInGame = false;                 // and on the desk, not only on the title screen
     bool tooltips = true;
     bool toasts = true;                       // after each day, short notices of what happened
     bool streetChoices = true;
@@ -49,6 +52,7 @@ struct App {
     bool viewportsOk = false;                 // the platform can put windows outside the main one
     std::string iniPath;                      // where window positions are kept
     std::string pdfPath;                      // the handbook as a PDF, if it is installed
+    std::string musicPath;                    // music\title.mp3 beside the program, if it is there
     std::function<void(const std::string&)> openFile;   // open a file with whatever the system uses for it
     void loadSettings();
     void saveSettings();
@@ -127,6 +131,9 @@ struct App {
         char emailBuf[128] = "";
         std::vector<std::vector<std::string>> hall;
     } on;
+    std::string passShow;                      // a password just made by the server: the note offers to copy it or save it
+    bool passPeek = false;                     // the launcher shows the remembered password
+    std::string savePasswordFile();            // writes it to a text file in the saves folder; returns the full path
     int onlineWorldDay() const;                // today's date in the world, from its clock
     void onlineCreds(bool write);              // the name and password remembered on this computer
     bool online() const { return on.state == 4; }

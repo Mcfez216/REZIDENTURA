@@ -42,6 +42,9 @@ void App::loadSettings() {
         else if (k == "runStopAlert") cfg.runStopAlert = b();
         else if (k == "runMaxDays") cfg.runMaxDays = std::max(2, std::min(90, atoi(v.c_str())));
         else if (k == "jumpAfterDay") cfg.jumpAfterDay = b();
+        else if (k == "musicOn") cfg.musicOn = b();
+        else if (k == "musicVol") cfg.musicVol = std::max(0, std::min(100, atoi(v.c_str())));
+        else if (k == "musicInGame") cfg.musicInGame = b();
         else if (k == "tooltips") cfg.tooltips = b();
         else if (k == "confirmEndDay") cfg.confirmEndDay = b();
         else if (k == "streetChoices") cfg.streetChoices = b();
@@ -60,7 +63,7 @@ void App::saveSettings() {
     for (int i = 0; i < N_TAB; i++) pop += popped[i] ? '1' : '0';
     f << "multiMonitor=" << cfg.multiMonitor << "\nrememberWindows=" << cfg.rememberWindows << "\nuiScale=" << cfg.uiScale << "\nfullscreen=" << cfg.fullscreen
       << "\nmonthlyBackups=" << cfg.monthlyBackups << "\nrunStopMeeting=" << cfg.runStopMeeting << "\nrunStopCable=" << cfg.runStopCable << "\nrunStopAlert=" << cfg.runStopAlert
-      << "\nrunMaxDays=" << cfg.runMaxDays << "\njumpAfterDay=" << cfg.jumpAfterDay << "\ntooltips=" << cfg.tooltips << "\nconfirmEndDay=" << cfg.confirmEndDay << "\nstreetChoices=" << cfg.streetChoices << "\nscenes=" << cfg.scenes << "\ntoasts=" << cfg.toasts << "\npopped=" << pop << "\n";
+      << "\nrunMaxDays=" << cfg.runMaxDays << "\njumpAfterDay=" << cfg.jumpAfterDay << "\nmusicOn=" << cfg.musicOn << "\nmusicVol=" << cfg.musicVol << "\nmusicInGame=" << cfg.musicInGame << "\ntooltips=" << cfg.tooltips << "\nconfirmEndDay=" << cfg.confirmEndDay << "\nstreetChoices=" << cfg.streetChoices << "\nscenes=" << cfg.scenes << "\ntoasts=" << cfg.toasts << "\npopped=" << pop << "\n";
 }
 
 /** Keep the autosaves of the last three months: autosave-1 is the newest. */
@@ -261,6 +264,13 @@ void App::settingsPopup(ImVec2 centre) {
     ImGui::SetNextItemWidth(260 * S);
     changed |= ImGui::SliderInt("and in any case after (days)", &cfg.runMaxDays, 2, 90);
     changed |= uiCheck("After End Day, turn to the cables or the report by itself", &cfg.jumpAfterDay);
+    if (!musicPath.empty()) {
+        changed |= uiCheck("Music on the title screen", &cfg.musicOn);
+        ImGui::SetNextItemWidth(260 * S);
+        changed |= ImGui::SliderInt("Music volume", &cfg.musicVol, 0, 100, "%d%%");
+        changed |= uiCheck("Keep the music playing at the desk", &cfg.musicInGame);
+        hint("Music: \"Soviet March\" by Shane Ivers - silvermansound.com (CC BY 4.0).");
+    }
     changed |= uiCheck("Ask before ending a day while something urgent is undone (see Checklist)", &cfg.confirmEndDay);
     changed |= uiCheck("Play my own long meetings and recruitment approaches as scenes (choose how to handle the man at the table)", &cfg.scenes);
     changed |= uiCheck("Decide in the street yourself when a meeting or a drop of yours meets surveillance (otherwise the abort policy decides)", &cfg.streetChoices);

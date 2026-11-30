@@ -1,6 +1,7 @@
 // ui.cpp - the frame, the title screen, the header and the folder tabs, popups, and the order form.
 // The desk screens themselves are in ui_tabs.cpp.
 #include "ui.h"
+#include "audio.h"
 #include <cstring>
 #include "imgui.h"
 #include "imgui_internal.h"
@@ -366,6 +367,7 @@ void App::resetSelection() {
 
 // ============================================================================ the frame
 void App::frame() {
+    audio::music(musicPath, cfg.musicOn && (!inGame || cfg.musicInGame), cfg.musicVol);
     onlinePoll();
     realtimeTick();
     const ImGuiViewport* vp = ImGui::GetMainViewport();
@@ -1450,7 +1452,22 @@ void App::popups() {
         ImGui::TextUnformatted(note.c_str());
         ImGui::PopTextWrapPos();
         ImGui::Dummy(ImVec2(1, 6 * S));
-        if (uiBtn("OK##note", ImVec2(100 * S, 0)) || note.empty()) { note.clear(); ImGui::CloseCurrentPopup(); }
+        if (!passShow.empty()) {                   // the password the server has just made: copy it, or keep it in a file
+            static char pb[64];
+            snprintf(pb, sizeof pb, "%s", passShow.c_str());
+            ImGui::SetNextItemWidth(220 * S);
+            ImGui::InputText("##newpass", pb, sizeof pb, ImGuiInputTextFlags_ReadOnly | ImGuiInputTextFlags_AutoSelectAll);
+            ImGui::SameLine();
+            static double copied = -99;
+            if (uiBtn(ImGui::GetTime() - copied < 2.5 ? "Copied##pass" : "Copy##pass")) { ImGui::SetClipboardText(passShow.c_str()); copied = ImGui::GetTime(); }
+            ImGui::SameLine();
+            if (uiBtn("Save to a file##pass")) {
+                std::string path = savePasswordFile();
+                note += path.empty() ? "\n\nThe file could not be written." : "\n\nSaved in:\n" + path;
+            }
+            ImGui::Dummy(ImVec2(1, 6 * S));
+        }
+        if (uiBtn("OK##note", ImVec2(100 * S, 0)) || note.empty()) { note.clear(); passShow.clear(); ImGui::CloseCurrentPopup(); }
         uiEndModal();
     }
 }

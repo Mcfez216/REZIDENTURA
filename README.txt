@@ -228,6 +228,10 @@ TO CHANGE THE GAME
   Saved games from earlier versions cannot be loaded in this one (the calendar now counts from
   1950, for the shared world of 1955-1991).
 
+  The title music (music\title.mp3) is "Soviet March" by Shane Ivers - https://www.silvermansound.com -
+  licensed under Creative Commons Attribution 4.0 (CC BY 4.0). "Pause music" and the volume slider are at the
+  foot of the title screen; Settings can keep it playing at the desk.
+
   third_party\imgui is Dear ImGui 1.91.5 (the "docking" branch) by Omar Cornut and contributors (MIT licence, see
   its LICENSE.txt).
 

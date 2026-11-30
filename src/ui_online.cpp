@@ -5,6 +5,7 @@
 #include "imgui.h"
 #include "world_config.h"
 #include <fstream>
+#include <filesystem>
 #include <cstdlib>
 #include <ctime>
 #include <cfloat>
@@ -53,6 +54,19 @@ void App::onlineCreds(bool write) {
             snprintf(on.passBuf, sizeof on.passBuf, "%s", p.c_str());
         }
     }
+}
+
+/** The password, in a text file the player can find: the saves folder, beside the game or in Saved Games. */
+std::string App::savePasswordFile() {
+    std::string name = on.user.empty() ? std::string("officer") : on.user;
+    std::string path = saveDir + "/Rezidentura password - " + name + ".txt";
+    std::ofstream f(path, std::ios::binary);
+    if (!f) return "";
+    f << "Rezidentura - " << WORLD_NAME << " (" << WORLD_HOST << ")\r\n\r\nName:      " << name << "\r\nPassword:  " << (passShow.empty() ? on.pass : passShow) << "\r\n";
+    f.close();
+    std::error_code ec;
+    std::string full = std::filesystem::absolute(path, ec).string();
+    return full.empty() ? path : full;
 }
 
 void App::onlineConnect(bool reg) {
@@ -170,7 +184,8 @@ void App::onlinePoll() {
                         on.pass = r2[8];
                         snprintf(on.passBuf, sizeof on.passBuf, "%s", on.pass.c_str());
                         on.newMode = false;
-                        note = "WELCOME, " + on.user + ".\n\nThe server has made your password:\n\n        " + on.pass + "\n\nWrite it down. " + (on.remember ? "This computer will remember it for you; on another computer you will need to type it." : "You will need it to sign in.")
+                        passShow = on.pass;
+                        note = "WELCOME, " + on.user + ".\n\nThe server has made your password (below). Copy it, or save it to a file, and keep it somewhere safe. " + (on.remember ? "This computer remembers it for you, so here you need only 'Sign in'; on another computer you will need to type it." : "You will need it to sign in.")
                                + "\n\nNobody chose it but the server, and it is used nowhere else: if the server were ever broken into, no password of yours from anywhere else would go with it.";
                     }
                     onlineCreds(true);

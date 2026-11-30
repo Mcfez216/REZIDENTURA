@@ -6,6 +6,7 @@
 #include "imgui_impl_dx11.h"
 #include "imgui_impl_win32.h"
 #include "ui.h"
+#include "audio.h"
 #include <d3d11.h>
 #include <filesystem>
 #include <fstream>
@@ -184,6 +185,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
     app.viewportsOk = true;
     app.openFile = [](const std::string& path) { ShellExecuteW(nullptr, L"open", wide(path).c_str(), nullptr, nullptr, SW_SHOWNORMAL); };
     if (GetFileAttributesW((dirW + L"\\Officer's Handbook.pdf").c_str()) != INVALID_FILE_ATTRIBUTES) app.pdfPath = dir + "\\Officer's Handbook.pdf";
+    if (GetFileAttributesW((dirW + L"\\music\\title.mp3").c_str()) != INVALID_FILE_ATTRIBUTES) app.musicPath = dir + "\\music\\title.mp3";
 
     // --- how big everything is drawn: the desk is laid out for 1600 x 1000 pixels and scaled to the screen
     MONITORINFO mi = {sizeof(mi)};
@@ -295,6 +297,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
     }
     if (app.inGame && app.sim.g.phase == PH_PLAY && !app.on.ciMode) app.autosave();
     app.saveSettings();
+    audio::shutdown();
     gfx::forgetTextures("");
 
     ImGui_ImplDX11_Shutdown();

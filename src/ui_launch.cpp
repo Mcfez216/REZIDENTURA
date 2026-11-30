@@ -252,7 +252,23 @@ void App::titleScreen() {
     // the footer
     std::string foot = "Version " REZ_VERSION "   \xC2\xB7   The people are invented. The places, the dates and the history are real.";
     dl->AddLine(ImVec2(L, rb.y - 34 * S), ImVec2(R, rb.y - 34 * S), rgb(K_BRASS, 0.12f), 1);
+    if (!musicPath.empty()) foot = "Version " REZ_VERSION "   \xC2\xB7   The people are invented; the history is real.";
+    dl->PushClipRect(ImVec2(L, rb.y - 34 * S), ImVec2(musicPath.empty() ? R : R - 220 * S, rb.y), true);
     dl->AddText(F.uiSmall, F.uiSmall->FontSize, ImVec2(L, rb.y - 26 * S), rgb(K_FAINT), foot.c_str());
+    dl->PopClipRect();
+    if (!musicPath.empty()) {                  // the music: pause it, or turn it down, without leaving the title screen
+        ImGui::SetCursorScreenPos(ImVec2(R - 210 * S, rb.y - 30 * S));
+        ImGui::PushFont(F.uiSmall);
+        bool changed = false;
+        if (uiBtn(cfg.musicOn ? "Pause music##mus" : "Play music##mus", ImVec2(90 * S, 0))) { cfg.musicOn = !cfg.musicOn; changed = true; }
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(110 * S);
+        ImGui::SliderInt("##musvol", &cfg.musicVol, 0, 100, "vol %d%%");
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Music: \"Soviet March\" by Shane Ivers - silvermansound.com (CC BY 4.0)");
+        if (ImGui::IsItemDeactivatedAfterEdit()) changed = true;
+        ImGui::PopFont();
+        if (changed) saveSettings();
+    }
     popInk();
 }
 
@@ -560,8 +576,14 @@ void App::launchOnline() {
     if (!on.newMode) {
         row("Password");
         ImGui::SetNextItemWidth(FW);
-        ImGui::InputText("##pass", on.passBuf, sizeof on.passBuf, ImGuiInputTextFlags_Password);
+        ImGui::InputText("##pass", on.passBuf, sizeof on.passBuf, passPeek ? 0 : ImGuiInputTextFlags_Password);
         uiRec("online:pass");
+        ImGui::SameLine();
+        ImGui::Checkbox("Show", &passPeek);
+        if (on.passBuf[0]) {
+            ImGui::SameLine();
+            if (uiBtn("Copy##lpass")) ImGui::SetClipboardText(on.passBuf);
+        }
         ImGui::SetCursorPosX(LW);
         ImGui::Checkbox("Remember me on this computer", &on.remember);
         ImGui::Dummy(ImVec2(1, 8 * S));

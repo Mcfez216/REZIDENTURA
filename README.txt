@@ -146,6 +146,14 @@ REFINEMENTS SINCE 1.6
     keep spotting them get better teams. Your own pattern is on the Surveillance screen.
   - "Watched" at the top of the desk: Line KR's weekly estimate of how closely you are followed.
   - Your officers lie low after seeing surveillance and move their agents off worn sites.
+  - WRITING IT UP: material goes to Centre with your report - how the source is described, your
+    rating of him (A-F) and of his information (1-6), the line you lead with, full report or short
+    note - typed as you choose. Centre weighs the material by it, and judges your judgement when
+    the material is graded: doubts that prove founded count for you, praise of a false source
+    against you.
+  - SOUND: teleprinter, telephone, stamp, typewriter, footsteps, car, static, the clock, pages and
+    clicks, all made by the game; drop a .wav of the same name in a "sounds" folder to replace one.
+    Title music with pause and volume. Saved games from the previous build load in this one.
   - SAVED GAMES: the calendar now counts from 1950, so that a career can begin in 1955. Saved
     games from earlier versions cannot be loaded in this one.
 

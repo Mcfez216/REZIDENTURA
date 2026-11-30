@@ -1281,7 +1281,13 @@ void App::tabMaterial() {
             popInk();
             ImGui::Dummy(ImVec2(w, 92 * S));
         }
+        if (x && sim.canWriteUp(*x)) {
+            if (uiPrimary("Write it up...")) { wRoll = x->id; wSrc = 1; wRel = 5; wCred = 5; wLead = x->sector; wFull = true; openWrite = true; }
+            ImGui::SameLine();
+        }
         if (uiBtn("Cable a summary of the selected item to Centre")) note = x ? sim.cableSummary(*x) : std::string("Select an item of material first.");
+        if (x && x->wSrc >= 0 && !x->wComment.empty()) { ImGui::PushTextWrapPos(0); ImGui::TextColored(rgb4(C_INK_FADED), "Centre on your report: %s", x->wComment.c_str()); ImGui::PopTextWrapPos(); }
+        else if (x && x->wSrc >= 0) ImGui::TextColored(rgb4(C_INK_FADED), "%s", ("Written up: source " + std::string(Sim::REL_LABEL[x->wRel]) + ", information " + Sim::CRED_LABEL[x->wCred] + ".").c_str());
     }
     docEnd();
     ImGui::SameLine(0, 16 * S);

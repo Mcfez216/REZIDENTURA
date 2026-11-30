@@ -98,6 +98,8 @@ Section "Rezidentura (required)" SecMain
   SetOutPath "$INSTDIR\music"
   File "..\music\title.mp3"
   File "..\music\CREDITS.txt"
+  SetOutPath "$INSTDIR\sounds"
+  File "..\sounds\README.txt"
   SetOutPath "$INSTDIR"
 
   WriteUninstaller "$INSTDIR\Uninstall.exe"
@@ -147,6 +149,8 @@ Section "Uninstall"
   Delete "$INSTDIR\music\title.mp3"
   Delete "$INSTDIR\music\CREDITS.txt"
   RMDir "$INSTDIR\music"
+  Delete "$INSTDIR\sounds\README.txt"
+  RMDir "$INSTDIR\sounds"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
 

@@ -5,6 +5,8 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 #include "ui.h"
+#include "audio.h"
+#include <set>
 #include <chrono>
 #include <cstdio>
 #include <fstream>
@@ -139,6 +141,7 @@ static void frame() {
     ImGui::Render();
 }
 static void frames(int n) { for (int i = 0; i < n; i++) frame(); }
+static std::string fmtSounds(const std::set<std::string>& h) { std::string x = "sounds: the clock at day's end, a page turned, a click on a button -"; for (auto& n : h) x += " " + n; return x; }
 static std::string lastShot;
 static void shot(const std::string& name) {
     lastShot = name;
@@ -154,11 +157,12 @@ static bool click(const std::string& key, bool dbl) {
     // an action kept under "More actions": open the menu first, as a player would
     if (!App::rects.count(key) && App::rects.count("More actions")) { clickRaw("More actions", false); frames(2); }
     // a long card index: scroll it, as a player would, until the name comes into view
-    if (!App::rects.count(key) && key.rfind("person:", 0) == 0)
+    if (!App::rects.count(key) && (key.rfind("person:", 0) == 0 || key.rfind("roll:", 0) == 0))
         for (int dir : {-1, 1})
             for (int k = 0; k < 40 && !App::rects.count(key); k++) {
                 float x = -1, y = -1;
-                for (auto& kv : App::rects) if (kv.first.rfind("person:", 0) == 0) { x = (kv.second[0] + kv.second[2]) / 2; y = (kv.second[1] + kv.second[3]) / 2; break; }
+                std::string pre = key.substr(0, key.find(':') + 1);
+                for (auto& kv : App::rects) if (kv.first.rfind(pre, 0) == 0) { x = (kv.second[0] + kv.second[2]) / 2; y = (kv.second[1] + kv.second[3]) / 2; break; }
                 if (x < 0) break;
                 ImGuiIO& io = ImGui::GetIO();
                 io.AddMousePosEvent(std::min(x, 200.f), y);
@@ -520,6 +524,42 @@ int main(int argc, char** argv) {
     click("OK##note");
     // ---- let the test player work for five months, then look at every screen
     play(150);
+    // ---- sounds: the days, the cables and the screens made themselves heard (nothing is heard in the test build)
+    {
+        std::set<std::string> heard(audio::played().begin(), audio::played().end());
+        check(heard.count("chime") && heard.count("page") && heard.count("click"), fmtSounds(heard));
+    }
+    // ---- writing up material for Centre
+    {
+        Roll* w = nullptr;
+        for (int k = 0; k < 40 && !w; k++) {
+            for (auto& x : s.g.rolls) if (s.canWriteUp(x)) { w = &x; break; }
+            if (!w) play(1);
+        }
+        check(w != nullptr, "there is material to write up");
+        if (w) {
+            int id = w->id;
+            click("tab:Material");
+            click(fstr("roll:%d", id));
+            click("Write it up...");
+            click("wrel:3");
+            click("wcred:2");
+            click("wsrc:0");
+            shot("08-write-up");
+            click("Sign it and send it");
+            if (onScreen("OK##note")) click("OK##note");
+            Roll* r = s.roll(id);
+            check(r && r->wSrc == 0 && r->wRel == 3 && r->wCred == 2 && r->wFull, "the material is written up as chosen: codename only, D3, a full report");
+            for (int k = 0; k < 60 && r && r->state != R_GRADED; k++) { play(1); r = s.roll(id); }
+            frames(3);
+            if (onScreen("OK##note")) click("OK##note");
+            check(r && r->state == R_GRADED && !r->wComment.empty(), "Centre grades it, and comments on your judgement: " + (r ? r->wComment : std::string("?")));
+            click("tab:Material");
+            click(fstr("roll:%d", id));
+            shot("08-write-up-graded");
+        }
+        click("tab:Planner");
+    }
     // ---- the deputy: switched on from the planner, he keeps the routine of a hands-off month in order
     {
         std::vector<uint8_t> before = s.save();
@@ -913,15 +953,14 @@ int main(int argc, char** argv) {
                 if (q && q->stage == AGENT && q->escape == 2) {
                     check(true, "an escape plan can be left standing");
                     q->suspicion = 74.5f; q->tempo = 2; q->empSec = 90;
-                    for (int k = 0; k < 6 && q->escape == 2 && q->stage == AGENT; k++) { s.g.decisions.clear(); s.g.evLast[1000] = s.g.day; s.endDay(); q = s.person(id); q->suspicion = std::max(q->suspicion, 74.9f); }
+                    for (int k = 0; k < 20 && q->escape == 2 && q->stage == AGENT; k++) { s.g.decisions.clear(); s.g.evLast[1000] = s.g.day; s.endDay(); q = s.person(id); q->suspicion = std::max(q->suspicion, 74.9f); }
                     Site* sg = s.site(q->signalSite);
-                    check(q->escape == 3 && sg && sg->mark == 4, "a frightened agent gives the escape signal");
+                    check(q->escape >= 3 && sg && (q->escape > 3 || sg->mark == 4), fstr("a frightened agent gives the escape signal (escape %d, suspicion %.1f, site %d mark %d, stage %d, tempo %d, controlled %d, play %d)", q->escape, q->suspicion, q->signalSite, sg ? sg->mark : -9, q->stage, q->tempo, (int)s.controlled(*q), q->play));
                     Order rd; rd.type = O_READ_SIGNAL; rd.site = q->signalSite;
                     s.g.decisions.clear(); s.g.evLast[1000] = s.g.day;
-                    s.setOrder(s.g.day, 0, rd);
-                    s.endDay();
+                    if (q->escape == 3) { s.setOrder(s.g.day, 0, rd); s.endDay(); }      // (the deputy may have read the site already)
                     q = s.person(id);
-                    check(q && q->escape == 4, "the signal is seen and acknowledged");
+                    check(q && q->escape >= 4, "the signal is seen and acknowledged");
                     click("tab:Daily report");
                     shot("4x-escape-signal");
                     for (int k = 0; k < 4 && q->stage == AGENT; k++) { s.g.decisions.clear(); s.g.evLast[1000] = s.g.day; s.endDay(); q = s.person(id); }

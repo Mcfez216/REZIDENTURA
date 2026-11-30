@@ -186,6 +186,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
     app.openFile = [](const std::string& path) { ShellExecuteW(nullptr, L"open", wide(path).c_str(), nullptr, nullptr, SW_SHOWNORMAL); };
     if (GetFileAttributesW((dirW + L"\\Officer's Handbook.pdf").c_str()) != INVALID_FILE_ATTRIBUTES) app.pdfPath = dir + "\\Officer's Handbook.pdf";
     if (GetFileAttributesW((dirW + L"\\music\\title.mp3").c_str()) != INVALID_FILE_ATTRIBUTES) app.musicPath = dir + "\\music\\title.mp3";
+    app.soundDir = dir + "\\sounds";
 
     // --- how big everything is drawn: the desk is laid out for 1600 x 1000 pixels and scaled to the screen
     MONITORINFO mi = {sizeof(mi)};

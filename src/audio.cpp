@@ -3,6 +3,7 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <mmsystem.h>
+#include <cstring>
 
 namespace audio {
 static bool opened = false, playing = false, failed = false;
@@ -36,9 +37,247 @@ void shutdown() {
     if (opened) { mci(L"close rezmusic"); opened = false; playing = false; openPath.clear(); }
 }
 }  // namespace audio
+
+// ============================================================================ sound effects, made in code
+#include <cmath>
+#include <cstdint>
+#include <map>
+#include <fstream>
+
+namespace audio {
+static const int RATE = 22050;
+static uint32_t nseed = 22222;
+static float noise() { nseed = nseed * 1664525u + 1013904223u; return ((nseed >> 9) & 0xFFFF) / 32768.f - 1.f; }
+static void addHit(std::vector<float>& b, double at, double len, float amp, float lp, float tone) {
+    // a short strike: filtered noise with an optional tone under it, falling off fast
+    int a = (int)(at * RATE), n = (int)(len * RATE);
+    float y = 0;
+    for (int i = 0; i < n && a + i < (int)b.size(); i++) {
+        float e = std::exp(-6.f * i / n);
+        y += lp * (noise() - y);
+        float t = tone > 0 ? std::sin(6.2831853f * tone * i / RATE) : 0;
+        b[a + i] += amp * e * (0.8f * y + 0.5f * t);
+    }
+}
+static void addTone(std::vector<float>& b, double at, double len, float f, float amp, float decay) {
+    int a = (int)(at * RATE), n = (int)(len * RATE);
+    for (int i = 0; i < n && a + i < (int)b.size(); i++) {
+        float t = (float)i / RATE;
+        b[a + i] += amp * std::exp(-decay * t) * (std::sin(6.2831853f * f * t) + 0.3f * std::sin(6.2831853f * f * 2.01f * t)) * std::min(1.f, t * 400);
+    }
+}
+static std::vector<float> make(const std::string& n) {
+    std::vector<float> b;
+    auto len = [&](double sec) { b.assign((size_t)(sec * RATE), 0.f); };
+    nseed = 1234567u + (uint32_t)n.size() * 7919u;
+    if (n == "click") { len(0.03); addHit(b, 0, 0.012, 0.35f, 0.5f, 1800); }
+    else if (n == "typewriter") {
+        len(1.9);
+        double t = 0.02;
+        for (int k = 0; k < 14; k++) { addHit(b, t, 0.035, 0.55f, 0.6f, 900 + 60 * (k % 3)); addHit(b, t + 0.012, 0.05, 0.25f, 0.08f, 0); t += 0.06 + (noise() + 1) * 0.035; }
+        addTone(b, t + 0.05, 0.6, 2100, 0.25f, 7);                  // the bell at the end of the line
+        for (int k = 0; k < 6; k++) addHit(b, t + 0.12 + k * 0.025, 0.02, 0.2f, 0.5f, 0);   // and the carriage coming back
+    } else if (n == "teleprinter") {
+        len(1.5);
+        for (int i = 0; i < (int)b.size(); i++) b[i] += 0.05f * std::sin(6.2831853f * 55 * i / RATE) * std::min(1.f, (b.size() - i) / 2000.f);
+        for (int k = 0; k < 17; k++) addHit(b, 0.05 + k * 0.075, 0.03, 0.4f, 0.7f, 600);
+    } else if (n == "stamp") { len(0.5); addHit(b, 0, 0.02, 0.8f, 0.9f, 0); addTone(b, 0.004, 0.4, 68, 0.9f, 14); addHit(b, 0.01, 0.15, 0.35f, 0.05f, 0); }
+    else if (n == "phone") {
+        len(1.25);
+        for (int r = 0; r < 2; r++)
+            for (int i = 0; i < (int)(0.4 * RATE); i++) {
+                float t = (float)i / RATE, gate = std::sin(6.2831853f * 20 * t) > 0 ? 1.f : 0.25f;
+                int at = (int)((r * 0.6) * RATE) + i;
+                if (at < (int)b.size()) b[at] += 0.3f * gate * (std::sin(6.2831853f * 400 * t) + std::sin(6.2831853f * 450 * t)) * std::min(1.f, (0.4f - t) * 60);
+            }
+    } else if (n == "footsteps") { len(1.9); for (int k = 0; k < 4; k++) { addHit(b, 0.05 + k * 0.45, 0.06, 0.7f, 0.12f, 90); addHit(b, 0.1 + k * 0.45, 0.05, 0.35f, 0.25f, 0); } }
+    else if (n == "car") {
+        len(1.8);
+        float y = 0;
+        for (int i = 0; i < (int)b.size(); i++) {
+            float t = (float)i / RATE, f = 38 + 20 * std::min(1.f, t / 1.2f), env = std::min(1.f, t * 3) * std::min(1.f, (1.8f - t) * 2.5f);
+            float saw = 2 * std::fmod(f * t, 1.f) - 1;
+            y += 0.05f * (noise() - y);
+            b[i] += env * (0.35f * saw + 0.4f * y);
+        }
+    } else if (n == "static") {
+        len(0.9);
+        float y = 0;
+        for (int i = 0; i < (int)b.size(); i++) {
+            y += 0.45f * (noise() - y);
+            float env = std::min(1.f, i / 600.f) * std::min(1.f, (b.size() - i) / 3000.f);
+            b[i] += env * 0.25f * y * (0.6f + 0.4f * std::sin(6.2831853f * 7 * i / RATE));
+            if ((nseed & 0x3FF) == 0) b[i] += 0.6f * noise();       // the crackle
+        }
+    } else if (n == "chime") { len(2.2); addTone(b, 0, 2.2, 659.3f, 0.35f, 2.2f); addTone(b, 0.55, 1.65, 523.3f, 0.35f, 2.2f); }
+    else if (n == "page") {
+        len(0.3);
+        float y = 0;
+        for (int i = 0; i < (int)b.size(); i++) { y += 0.3f * (noise() - y); float t = (float)i / b.size(); b[i] += 0.3f * y * std::sin(3.14159f * t) * (0.5f + 0.5f * std::sin(40 * t)); }
+    } else len(0.01);
+    return b;
+}
+
+static std::vector<std::string> playedNames;
+const std::vector<std::string>& played() { return playedNames; }
+}  // namespace audio
+
+namespace audio {
+struct Sample { WAVEFORMATEX fmt{}; std::vector<int16_t> pcm; };
+struct Voice { HWAVEOUT h = nullptr; WAVEHDR hdr{}; std::vector<int16_t> data; };
+static std::map<std::string, Sample> cache;
+static std::vector<Voice*> voices;
+
+static bool loadWav(const std::string& path, Sample& s) {
+    std::ifstream f(path, std::ios::binary);
+    if (!f) return false;
+    std::vector<char> d((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    if (d.size() < 44 || memcmp(d.data(), "RIFF", 4) || memcmp(d.data() + 8, "WAVE", 4)) return false;
+    size_t p = 12;
+    bool fmtOk = false;
+    while (p + 8 <= d.size()) {
+        uint32_t len = *(uint32_t*)(d.data() + p + 4);
+        if (!memcmp(d.data() + p, "fmt ", 4) && len >= 16) {
+            uint16_t tag = *(uint16_t*)(d.data() + p + 8), ch = *(uint16_t*)(d.data() + p + 10), bits = *(uint16_t*)(d.data() + p + 22);
+            uint32_t rate = *(uint32_t*)(d.data() + p + 12);
+            if (tag != 1 || bits != 16 || ch < 1 || ch > 2) return false;
+            s.fmt.wFormatTag = WAVE_FORMAT_PCM; s.fmt.nChannels = ch; s.fmt.nSamplesPerSec = rate; s.fmt.wBitsPerSample = 16;
+            s.fmt.nBlockAlign = (WORD)(ch * 2); s.fmt.nAvgBytesPerSec = rate * ch * 2;
+            fmtOk = true;
+        } else if (!memcmp(d.data() + p, "data", 4) && fmtOk) {
+            size_t n = std::min<size_t>(len, d.size() - p - 8) / 2;
+            s.pcm.assign((int16_t*)(d.data() + p + 8), (int16_t*)(d.data() + p + 8) + n);
+            return !s.pcm.empty();
+        }
+        p += 8 + len + (len & 1);
+    }
+    return false;
+}
+static void reap() {
+    for (size_t i = 0; i < voices.size();) {
+        Voice* v = voices[i];
+        if (v->hdr.dwFlags & WHDR_DONE) { waveOutUnprepareHeader(v->h, &v->hdr, sizeof v->hdr); waveOutClose(v->h); delete v; voices.erase(voices.begin() + (long)i); }
+        else i++;
+    }
+}
+void sfx(const std::string& dir, const std::string& name, int volume) {
+    reap();
+    if (voices.size() >= 8 || volume <= 0) return;
+    auto it = cache.find(name);
+    if (it == cache.end()) {
+        Sample s;
+        if (dir.empty() || !loadWav(dir + "\\" + name + ".wav", s)) {
+            std::vector<float> f = make(name);
+            s.fmt.wFormatTag = WAVE_FORMAT_PCM; s.fmt.nChannels = 1; s.fmt.nSamplesPerSec = RATE; s.fmt.wBitsPerSample = 16; s.fmt.nBlockAlign = 2; s.fmt.nAvgBytesPerSec = RATE * 2;
+            s.pcm.resize(f.size());
+            for (size_t i = 0; i < f.size(); i++) s.pcm[i] = (int16_t)std::max(-32767.f, std::min(32767.f, f[i] * 26000.f));
+        }
+        it = cache.emplace(name, s).first;
+    }
+    Voice* v = new Voice;
+    float g = std::max(0, std::min(100, volume)) / 100.f;
+    v->data.resize(it->second.pcm.size());
+    for (size_t i = 0; i < v->data.size(); i++) v->data[i] = (int16_t)(it->second.pcm[i] * g);
+    if (waveOutOpen(&v->h, WAVE_MAPPER, &it->second.fmt, 0, 0, CALLBACK_NULL) != MMSYSERR_NOERROR) { delete v; return; }
+    v->hdr.lpData = (LPSTR)v->data.data();
+    v->hdr.dwBufferLength = (DWORD)(v->data.size() * 2);
+    waveOutPrepareHeader(v->h, &v->hdr, sizeof v->hdr);
+    waveOutWrite(v->h, &v->hdr, sizeof v->hdr);
+    voices.push_back(v);
+}
+}  // namespace audio
 #else
+
+// ============================================================================ sound effects, made in code
+#include <cmath>
+#include <cstdint>
+#include <map>
+#include <fstream>
+
+namespace audio {
+static const int RATE = 22050;
+static uint32_t nseed = 22222;
+static float noise() { nseed = nseed * 1664525u + 1013904223u; return ((nseed >> 9) & 0xFFFF) / 32768.f - 1.f; }
+static void addHit(std::vector<float>& b, double at, double len, float amp, float lp, float tone) {
+    // a short strike: filtered noise with an optional tone under it, falling off fast
+    int a = (int)(at * RATE), n = (int)(len * RATE);
+    float y = 0;
+    for (int i = 0; i < n && a + i < (int)b.size(); i++) {
+        float e = std::exp(-6.f * i / n);
+        y += lp * (noise() - y);
+        float t = tone > 0 ? std::sin(6.2831853f * tone * i / RATE) : 0;
+        b[a + i] += amp * e * (0.8f * y + 0.5f * t);
+    }
+}
+static void addTone(std::vector<float>& b, double at, double len, float f, float amp, float decay) {
+    int a = (int)(at * RATE), n = (int)(len * RATE);
+    for (int i = 0; i < n && a + i < (int)b.size(); i++) {
+        float t = (float)i / RATE;
+        b[a + i] += amp * std::exp(-decay * t) * (std::sin(6.2831853f * f * t) + 0.3f * std::sin(6.2831853f * f * 2.01f * t)) * std::min(1.f, t * 400);
+    }
+}
+static std::vector<float> make(const std::string& n) {
+    std::vector<float> b;
+    auto len = [&](double sec) { b.assign((size_t)(sec * RATE), 0.f); };
+    nseed = 1234567u + (uint32_t)n.size() * 7919u;
+    if (n == "click") { len(0.03); addHit(b, 0, 0.012, 0.35f, 0.5f, 1800); }
+    else if (n == "typewriter") {
+        len(1.9);
+        double t = 0.02;
+        for (int k = 0; k < 14; k++) { addHit(b, t, 0.035, 0.55f, 0.6f, 900 + 60 * (k % 3)); addHit(b, t + 0.012, 0.05, 0.25f, 0.08f, 0); t += 0.06 + (noise() + 1) * 0.035; }
+        addTone(b, t + 0.05, 0.6, 2100, 0.25f, 7);                  // the bell at the end of the line
+        for (int k = 0; k < 6; k++) addHit(b, t + 0.12 + k * 0.025, 0.02, 0.2f, 0.5f, 0);   // and the carriage coming back
+    } else if (n == "teleprinter") {
+        len(1.5);
+        for (int i = 0; i < (int)b.size(); i++) b[i] += 0.05f * std::sin(6.2831853f * 55 * i / RATE) * std::min(1.f, (b.size() - i) / 2000.f);
+        for (int k = 0; k < 17; k++) addHit(b, 0.05 + k * 0.075, 0.03, 0.4f, 0.7f, 600);
+    } else if (n == "stamp") { len(0.5); addHit(b, 0, 0.02, 0.8f, 0.9f, 0); addTone(b, 0.004, 0.4, 68, 0.9f, 14); addHit(b, 0.01, 0.15, 0.35f, 0.05f, 0); }
+    else if (n == "phone") {
+        len(1.25);
+        for (int r = 0; r < 2; r++)
+            for (int i = 0; i < (int)(0.4 * RATE); i++) {
+                float t = (float)i / RATE, gate = std::sin(6.2831853f * 20 * t) > 0 ? 1.f : 0.25f;
+                int at = (int)((r * 0.6) * RATE) + i;
+                if (at < (int)b.size()) b[at] += 0.3f * gate * (std::sin(6.2831853f * 400 * t) + std::sin(6.2831853f * 450 * t)) * std::min(1.f, (0.4f - t) * 60);
+            }
+    } else if (n == "footsteps") { len(1.9); for (int k = 0; k < 4; k++) { addHit(b, 0.05 + k * 0.45, 0.06, 0.7f, 0.12f, 90); addHit(b, 0.1 + k * 0.45, 0.05, 0.35f, 0.25f, 0); } }
+    else if (n == "car") {
+        len(1.8);
+        float y = 0;
+        for (int i = 0; i < (int)b.size(); i++) {
+            float t = (float)i / RATE, f = 38 + 20 * std::min(1.f, t / 1.2f), env = std::min(1.f, t * 3) * std::min(1.f, (1.8f - t) * 2.5f);
+            float saw = 2 * std::fmod(f * t, 1.f) - 1;
+            y += 0.05f * (noise() - y);
+            b[i] += env * (0.35f * saw + 0.4f * y);
+        }
+    } else if (n == "static") {
+        len(0.9);
+        float y = 0;
+        for (int i = 0; i < (int)b.size(); i++) {
+            y += 0.45f * (noise() - y);
+            float env = std::min(1.f, i / 600.f) * std::min(1.f, (b.size() - i) / 3000.f);
+            b[i] += env * 0.25f * y * (0.6f + 0.4f * std::sin(6.2831853f * 7 * i / RATE));
+            if ((nseed & 0x3FF) == 0) b[i] += 0.6f * noise();       // the crackle
+        }
+    } else if (n == "chime") { len(2.2); addTone(b, 0, 2.2, 659.3f, 0.35f, 2.2f); addTone(b, 0.55, 1.65, 523.3f, 0.35f, 2.2f); }
+    else if (n == "page") {
+        len(0.3);
+        float y = 0;
+        for (int i = 0; i < (int)b.size(); i++) { y += 0.3f * (noise() - y); float t = (float)i / b.size(); b[i] += 0.3f * y * std::sin(3.14159f * t) * (0.5f + 0.5f * std::sin(40 * t)); }
+    } else len(0.01);
+    return b;
+}
+
+static std::vector<std::string> playedNames;
+const std::vector<std::string>& played() { return playedNames; }
+}  // namespace audio
 namespace audio {
 void music(const std::string&, bool, int) {}
 void shutdown() {}
+void sfx(const std::string&, const std::string& name, int volume) {
+    if (volume <= 0) return;
+    (void)make(name);                                        // made all the same, so that the tests run the code
+    playedNames.push_back(name);
+}
 }  // namespace audio
 #endif

@@ -616,6 +616,8 @@ void Sim::grade(Roll& x) {
         gradeLines.push_back(fstr("No. %d (", x.id) + src + "): read for what it shows of the adversary's intentions, and otherwise disregarded.");
         return;
     }
+    std::string judged;
+    judgeWriteUp(x, pts, judged);                 // how you wrote it up: its weight, and Centre's view of your judgement
     x.grade = gr + (note.empty() ? "" : " (queried)");
     if (p && p->verify == 2) verifyRoll(*p, x);
     x.state = R_GRADED; x.stateDay = g.day;
@@ -623,7 +625,7 @@ void Sim::grade(Roll& x) {
     g.standCentre = clampf(g.standCentre + pts / (80.f * (1 + 0.5f * T().role)), 0, 100);
     credit(x.sector, pts, x.reqId);
     if (x.sector == SECURITY && x.genuine && v >= 40) g.secBonusUntil = g.day + 120;
-    gradeLines.push_back(fstr("No. %d (", x.id) + src + (x.oral ? ", oral report" : x.tech ? ", tape" : ", film") + (x.cabled ? ", by cable summary" : "") + "): " + gr + "." + note + hint);
+    gradeLines.push_back(fstr("No. %d (", x.id) + src + (x.oral ? ", oral report" : x.tech ? ", tape" : ", film") + (x.cabled ? ", by cable summary" : "") + "): " + gr + "." + note + hint + judged);
 }
 
 // ============================================================================ DAWN

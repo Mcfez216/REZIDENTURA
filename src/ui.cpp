@@ -64,8 +64,36 @@ static bool skinButton(const char* label, ImVec2 sizeArg, int kind) {
     window->DrawList->PopClipRect();
     return pressed;
 }
-bool uiBtn(const char* label, ImVec2 size) { bool r = skinButton(label, size, skin::B_NORMAL); uiRec(label); return r; }
-bool uiPrimary(const char* label, ImVec2 size) { bool r = skinButton(label, size, skin::B_PRIMARY); uiRec(label); return r; }
+bool g_uiClicked = false;                     // a button was pressed this frame (for the click sound)
+bool uiBtn(const char* label, ImVec2 size) { bool r = skinButton(label, size, skin::B_NORMAL); uiRec(label); if (r) g_uiClicked = true; return r; }
+bool uiPrimary(const char* label, ImVec2 size) { bool r = skinButton(label, size, skin::B_PRIMARY); uiRec(label); if (r) g_uiClicked = true; return r; }
+
+void App::sfx(const char* name) { if (cfg.sfxOn) audio::sfx(soundDir, name, cfg.sfxVol); }
+/** Sounds for what has just happened, found by comparing this frame with the last. */
+void App::soundWatch() {
+    static int lastUnread = -1, lastDec = -1, lastDay = -1, lastTab = -1, lastGo = -1;
+    static double lastMoment = -1;
+    static const void* lastSim = nullptr;
+    if (g_uiClicked && cfg.sfxClicks) sfx("click");
+    g_uiClicked = false;
+    if (!inGame) { lastSim = nullptr; return; }
+    GameState& g = sim.g;
+    int unread = sim.unread(), dec = (int)g.decisions.size(), go = g.goX >= 0 ? g.goMode : -1;
+    if (lastSim == &g) {
+        if (unread > lastUnread) sfx("teleprinter");
+        if (dec > lastDec) {
+            bool watched = false;
+            for (auto& d : g.decisions) if (d.kind == DK_STREET && d.title.find("SURVEILLANCE") != std::string::npos) watched = true;
+            sfx(watched ? "static" : "phone");
+        }
+        if (g.day > lastDay && lastDay >= 0) sfx("chime");
+        if (tab != lastTab) sfx("page");
+        if (go >= 0 && go != lastGo) sfx(go == 0 ? "footsteps" : "car");
+    }
+    if (moment.t0 != lastMoment && moment.t0 > 0 && ImGui::GetTime() - moment.t0 < 0.3) sfx("stamp");
+    lastMoment = moment.t0;
+    lastSim = &g; lastUnread = unread; lastDec = dec; lastDay = g.day; lastTab = tab; lastGo = go;
+}
 
 bool isPaper(unsigned c) { return c != C_CARD && c != C_LEDGER; }
 
@@ -368,6 +396,7 @@ void App::resetSelection() {
 // ============================================================================ the frame
 void App::frame() {
     audio::music(musicPath, cfg.musicOn && (!inGame || cfg.musicInGame), cfg.musicVol);
+    soundWatch();
     onlinePoll();
     realtimeTick();
     const ImGuiViewport* vp = ImGui::GetMainViewport();
@@ -1254,6 +1283,63 @@ void App::popups() {
 
     // ---- radio / instruction to an agent
     // ---- renting a safe flat
+    // ---- writing up an item of material for Centre: the choices on the left, the report as it will go on the right
+    if (openWrite) { ImGui::OpenPopup("Report to Centre"); openWrite = false; }
+    ImGui::SetNextWindowPos(centre, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(std::min(1040 * S, ImGui::GetMainViewport()->WorkSize.x - 40 * S), std::min(640 * S, ImGui::GetMainViewport()->WorkSize.y - 40 * S)), ImGuiCond_Appearing);
+    if (uiModal("Report to Centre", nullptr, 0, "Writing it up")) {
+        Roll* x = sim.roll(wRoll);
+        if (!x || !sim.canWriteUp(*x)) { ImGui::CloseCurrentPopup(); }
+        else {
+            float colW = std::floor(ImGui::GetContentRegionAvail().x * 0.46f), h = ImGui::GetContentRegionAvail().y - 44 * S;
+            ImGui::BeginChild("##wleft", ImVec2(colW, h));
+            ImGui::PushTextWrapPos(0);
+            ImGui::PushFont(F.uiBold); ImGui::TextUnformatted("WHAT YOU KNOW OF THE SOURCE"); ImGui::PopFont();
+            ImGui::TextColored(rgb4(C_INK_FADED), "%s", sim.sourceNotes(*x).c_str());
+            ImGui::PopTextWrapPos();
+            ImGui::Dummy(ImVec2(1, 6 * S));
+            auto group = [&](const char* title, const char* help) { ImGui::PushFont(F.uiBold); ImGui::TextUnformatted(title); ImGui::PopFont(); if (help) { ImGui::SameLine(); ImGui::TextDisabled("(?)"); if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", help); } };
+            group("The source, in the report", "The more Centre can see of who he is, the more weight it gives his material - and the more harm if the report is read by the wrong man.");
+            ImGui::RadioButton("Codename only##ws0", &wSrc, 0); uiRec("wsrc:0"); ImGui::SameLine();
+            ImGui::RadioButton("His access##ws1", &wSrc, 1); uiRec("wsrc:1"); ImGui::SameLine();
+            ImGui::RadioButton("Name and post##ws2", &wSrc, 2); uiRec("wsrc:2");
+            group("Your rating of the source", "Centre will compare it with what his material proves to be. Doubts that prove founded are noted to your credit; praise of a false source, against you.");
+            for (int i = 0; i < 6; i++) { if (i % 3) ImGui::SameLine(); ImGui::RadioButton((std::string(Sim::REL_LABEL[i]) + "##wr" + std::to_string(i)).c_str(), &wRel, i); uiRec(fstr("wrel:%d", i)); }
+            group("Your rating of the information", "Does it agree with what is known? Centre will see.");
+            for (int i = 0; i < 6; i++) { if (i % 2) ImGui::SameLine(); ImGui::RadioButton((std::string(Sim::CRED_LABEL[i]) + "##wc" + std::to_string(i)).c_str(), &wCred, i); uiRec(fstr("wcred:%d", i)); }
+            group("Lead with", "A report that leads with the line its material is really about is read sooner and by the right desk.");
+            for (int i = 0; i < 4; i++) { if (i) ImGui::SameLine(); ImGui::RadioButton((std::string(SECTOR_SHORT[i]) + "##wl" + std::to_string(i)).c_str(), &wLead, i); }
+            group("Length", nullptr);
+            int full = wFull ? 1 : 0;
+            ImGui::RadioButton("A full report (1.5 hours: worth more)##wf1", &full, 1); uiRec("wfull:1"); ImGui::SameLine();
+            ImGui::RadioButton("A short covering note##wf0", &full, 0); uiRec("wfull:0");
+            wFull = full == 1;
+            ImGui::EndChild();
+            ImGui::SameLine(0, 14 * S);
+            // the report, on paper
+            ImVec2 pa = ImGui::GetCursorScreenPos(), pb = pa + ImVec2(ImGui::GetContentRegionAvail().x, h);
+            ImDrawList* dl = ImGui::GetWindowDrawList();
+            pushInk(false);                                          // dark ink: this is paper
+            sheet(dl, pa, pb, rgb(C_PAPER_OLD), S, true);
+            ImGui::SetCursorScreenPos(pa + ImVec2(18 * S, 14 * S));
+            ImGui::BeginChild("##wpaper", ImVec2(pb.x - pa.x - 30 * S, h - 24 * S), 0, ImGuiWindowFlags_NoBackground);
+            ImGui::PushFont(F.body);
+            ImGui::PushStyleColor(ImGuiCol_Text, rgb4(C_INK));
+            ImGui::PushTextWrapPos(0);
+            ImGui::TextUnformatted(sim.reportDraft(*x, wSrc, wRel, wCred, wLead, wFull).c_str());
+            ImGui::PopTextWrapPos();
+            ImGui::PopStyleColor();
+            ImGui::PopFont();
+            ImGui::EndChild();
+            popInk();
+            ImGui::SetCursorScreenPos(ImVec2(ImGui::GetWindowPos().x + ImGui::GetStyle().WindowPadding.x, pb.y + 8 * S));
+            if (uiPrimary("Sign it and send it", ImVec2(190 * S, 0))) { note = sim.writeUp(x->id, wSrc, wRel, wCred, wLead, wFull); sfx("typewriter"); ImGui::CloseCurrentPopup(); }
+            ImGui::SameLine();
+            if (uiBtn("Not now##write", ImVec2(130 * S, 0))) ImGui::CloseCurrentPopup();
+        }
+        uiEndModal();
+    }
+
     if (openFlat) { ImGui::OpenPopup("A safe flat"); openFlat = false; }
     ImGui::SetNextWindowPos(centre, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
     if (uiModal("A safe flat", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {

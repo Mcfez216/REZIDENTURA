@@ -369,7 +369,17 @@ struct Roll {
     bool oral = false, cabled = false;
     bool tech = false;                       // a tape from a listening device rather than film
     std::string grade;
-    template <class A> void io(A& a) { a & id & agentId & reqId & frames & state & stateDay & shotDay & sector & value & genuine & oral & cabled & tech & grade; }
+    // your write-up for Centre (version 23): -1 = not written up (it goes in the pouch with the usual covering note)
+    int wSrc = -1;                           // how the source is described: 0 codename only, 1 his access, 2 name and post
+    int wRel = -1;                           // your rating of the source: 0 A reliable .. 4 E unreliable, 5 F cannot be judged
+    int wCred = -1;                          // and of the information: 0 (1) confirmed .. 4 (5) improbable, 5 (6) cannot be judged
+    int wLead = -1;                          // the line you lead with (a Sector)
+    bool wFull = false;                      // a full report (true) or a short covering note
+    std::string wComment;                    // Centre's comment on your assessment, once graded
+    template <class A> void io(A& a) {
+        a & id & agentId & reqId & frames & state & stateDay & shotDay & sector & value & genuine & oral & cabled & tech & grade;
+        if (a.ver >= 23) a & wSrc & wRel & wCred & wLead & wFull & wComment;
+    }
 };
 
 struct Order {
@@ -539,7 +549,7 @@ struct PostRec {
 };
 
 struct GameState {
-    uint32_t version = 22;
+    uint32_t version = 23;
     std::string notes;                       // the player's notebook
     int background = 0;                      // where the officer came from (BACKGROUND_LABEL)
     int startTheatre = 0;                    // where the career was begun
@@ -717,7 +727,7 @@ struct GameState {
     template <class A> void io(A& a) {
         a & version;
         a.ver = version;
-        if (!a.writing) version = 22;          // a loaded game is saved again in the present version
+        if (!a.writing) version = 23;          // a loaded game is saved again in the present version
         a & difficulty & nextTheatre & wallDown & bugs & totExfil & tut & tutTries & tutMarks & tutMax & tutA & tutB
           & tutMeet & tutDrop & tutSignal & tutRoll & tutText & tutLog & courseReport & pool & watchers & replateDay & months & krEst
           & wx & wxNext & temp & tempNext & sunset & sunrise & forecast & game & gameNext & gameRounds & gameFound & gameDoubt & gameSuspect & gameName & gameLog

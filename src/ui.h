@@ -31,6 +31,9 @@ struct Settings {
     bool musicOn = true;                      // the title music
     int musicVol = 60;                        // 0-100
     bool musicInGame = false;                 // and on the desk, not only on the title screen
+    bool sfxOn = true;                        // sound effects
+    int sfxVol = 70;
+    bool sfxClicks = true;                    // a soft click on buttons
     bool tooltips = true;
     bool toasts = true;                       // after each day, short notices of what happened
     bool streetChoices = true;
@@ -53,6 +56,9 @@ struct App {
     std::string iniPath;                      // where window positions are kept
     std::string pdfPath;                      // the handbook as a PDF, if it is installed
     std::string musicPath;                    // music\title.mp3 beside the program, if it is there
+    std::string soundDir;                     // sounds\ beside the program: a <name>.wav there replaces a sound made in code
+    void sfx(const char* name);               // a sound effect, if they are on
+    void soundWatch();                        // every frame: sounds for what has just happened
     std::function<void(const std::string&)> openFile;   // open a file with whatever the system uses for it
     void loadSettings();
     void saveSettings();
@@ -174,6 +180,9 @@ private:
     int instrPerson = -1, instrTempo = -1, instrReq = -2;
     bool instrCallout = false;
     bool openFlat = false;
+    bool openWrite = false;                   // the write-up of an item of material for Centre
+    int wRoll = -1, wSrc = 1, wRel = 5, wCred = 5, wLead = -1;
+    bool wFull = true;
     int flatDistrict = -1;
     bool openKomp = false;
     int kompPerson = -1, kompKind = 0;

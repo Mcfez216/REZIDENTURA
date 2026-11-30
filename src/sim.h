@@ -162,6 +162,14 @@ public:
     std::string requestPads();
     std::string requestCS(int day);
     std::string cableSummary(Roll& x);
+    // ---- writing up material for Centre (sim_report.cpp)
+    static const char* const REL_LABEL[6];
+    static const char* const CRED_LABEL[6];
+    bool canWriteUp(const Roll& x) const;
+    std::string reportDraft(const Roll& x, int src, int rel, int cred, int lead, bool full) const;
+    std::string writeUp(int rollId, int src, int rel, int cred, int lead, bool full);
+    std::string sourceNotes(const Roll& x) const;    // what you know of the source, to judge him by
+    void judgeWriteUp(Roll& x, float& pts, std::string& line);
     std::string terminate(Person& p);
     std::string setHandler(Person& p, int officerId);
     std::string radioMsg(Person& p, int tempo, int reqId, bool callout);

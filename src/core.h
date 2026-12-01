@@ -496,7 +496,7 @@ struct Decision {
     template <class A> void io(A& a) { a & id & kind & ref & day & title & text & opts; }
 };
 enum { DK_APPROACH = 1, DK_RYAN, DK_ORPHANS, DK_POSTED, DK_GAME, DK_GAME_OFFER, DK_EVENT, DK_PLAN, DK_LEAVE, DK_WIFE, DK_WALKIN, DK_SUMMONS, DK_STREET,
-       DK_OP_OFFER, DK_OP_NAME, DK_SCENE, DK_PLAYER_PITCH, DK_WEST, DK_ESCAPE, DK_CONFRONT, DK_CENTRE };
+       DK_OP_OFFER, DK_OP_NAME, DK_SCENE, DK_PLAYER_PITCH, DK_WEST, DK_ESCAPE, DK_CONFRONT, DK_CENTRE, DK_FAMILY };
 
 /** An operation: a piece of work with a name, a goal, a deadline, stages you can see, and a reckoning at the end (sim_ops.cpp). */
 enum { OP_RECRUIT = 1, OP_LEAK, OP_RESCUE, OP_FLASH };
@@ -553,8 +553,16 @@ struct PostRec {
     template <class A> void io(A& a) { a & theatre & startDay & endDay & how & rankAtEnd & cause & exfil & spotted & recruited & agentsAtEnd & arrested & rolls & reqDone & aborts & value & score & verdict & award & agents; }
 };
 
+/** A child of the officer's (version 26). */
+struct Kid {
+    std::string name;
+    int born = 0, school = 0;                // school: 0 here with you, 1 at boarding school at home
+    bool girl = false;
+    template <class A> void io(A& a) { a & name & born & school & girl; }
+};
+
 struct GameState {
-    uint32_t version = 25;
+    uint32_t version = 26;
     std::string notes;                       // the player's notebook
     int background = 0;                      // where the officer came from (BACKGROUND_LABEL)
     int startTheatre = 0;                    // where the career was begun
@@ -659,6 +667,14 @@ struct GameState {
     int worldStartDay = 0, worldEnd = 0, worldTours = 0;
     int extPriority = -1, extPriorityUntil = -1;      // the line the head of your side has made this month's priority (version 24)
     int lastCentreVisit = -1, gloss = 0;              // the last summons to Moscow; rosy accounts given there (version 25)
+    // version 26: the family, the illegal, the friends
+    std::vector<Kid> kids;
+    int familyNext = -1, parentsHealth = 0, famFlags = 0, famKid = -1, wifeBack = -1;
+    bool wifeWorks = false;
+    bool illegal = false;                             // under a false identity, with no diplomatic passport
+    float legend = 0;                                 // how well the false identity holds (0-100)
+    std::string legendName, legendJob;
+    int agency = 0;                                   // 0 the KGB (and the GRU, online); 2 the friends' service (HVA)
     int deputyDay = -1;                      // the last day he planned      // what you decided in the street today, block by block (the day is replayed with it)
     float distMod[8] = {1, 1, 1, 1, 1, 1, 1, 1};   // HIDDEN - how hard the watchers are working each district, as the months go by
     int lastCarDay = -99;
@@ -734,7 +750,7 @@ struct GameState {
     template <class A> void io(A& a) {
         a & version;
         a.ver = version;
-        if (!a.writing) version = 25;          // a loaded game is saved again in the present version
+        if (!a.writing) version = 26;          // a loaded game is saved again in the present version
         a & difficulty & nextTheatre & wallDown & bugs & totExfil & tut & tutTries & tutMarks & tutMax & tutA & tutB
           & tutMeet & tutDrop & tutSignal & tutRoll & tutText & tutLog & courseReport & pool & watchers & replateDay & months & krEst
           & wx & wxNext & temp & tempNext & sunset & sunrise & forecast & game & gameNext & gameRounds & gameFound & gameDoubt & gameSuspect & gameName & gameLog
@@ -767,5 +783,6 @@ struct GameState {
         if (a.ver >= 22) a & world & worldStartDay & worldEnd & worldTours;
         if (a.ver >= 24) a & extPriority & extPriorityUntil;
         if (a.ver >= 25) a & lastCentreVisit & gloss;
+        if (a.ver >= 26) a & kids & familyNext & parentsHealth & famFlags & famKid & wifeBack & wifeWorks & illegal & legend & legendName & legendJob & agency;
     }
 };

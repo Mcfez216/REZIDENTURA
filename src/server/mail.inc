@@ -100,7 +100,7 @@ static std::string digestText() {
         s += "\nTHE HONOUR BOARD (this month)\n";
         for (size_t i = 0; i < best.size() && i < 5; i++) s += "  " + std::to_string(i + 1) + ". " + best[i]->name + fstr(" - %.0f", best[i]->monthValue) + "\n";
     }
-    s += fstr("\nTHE WAR SO FAR: KGB %.0f, GRU %.0f, security service %.0f.\n", eraScore[0], eraScore[1], eraScore[2]);
+    s += fstr("\nTHE WAR SO FAR: KGB %.0f, GRU %.0f, security service %.0f, Stasi %.0f.\n", eraScore[0], eraScore[1], eraScore[2], eraScore[3]);
     if (!motd.empty()) s += "\n" + motd + "\n";
     return s;
 }

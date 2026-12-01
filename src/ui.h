@@ -137,7 +137,8 @@ struct App {
         int era = 0, fromDay = 0, toDay = 0, home = TH_LONDON, cityIdx = 0;
         bool mailing = true, remember = true, forceNew = false, newMode = false, credsRead = false;
         bool forgot = false, resetting = false;          // "Forgotten your password?": a new one by e-mail
-        bool tlsMode = false, triedPlain = false;        // encrypted (wss://); and whether it has already fallen back to ws://
+        bool tlsMode = false, triedPlain = false;
+        bool illegal = false;                            // new careers in the world as an illegal        // encrypted (wss://); and whether it has already fallen back to ws://
         std::string forceUrl;
         char emailBuf[128] = "";
         std::vector<std::vector<std::string>> hall, notes, joints;
@@ -229,6 +230,8 @@ private:
     std::string newName = "Sokolov", newSeed;
     int newStart = 0, newBackground = 0, newScenario = 0;
     bool newRealtime = true;
+    int newAgency = 0;                        // 0 the KGB, 2 the friends (HVA)
+    bool newIllegal = false;                  // an illegal: no Embassy, no immunity
     bool newIronman = false;
     std::vector<std::string> loadInfo;
     std::vector<Record> archive;

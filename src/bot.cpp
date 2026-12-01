@@ -9,11 +9,11 @@
 
 int main(int argc, char** argv) {
     int n = argc > 1 ? atoi(argv[1]) : 20;
-    bool careful = true, immortal = false, course = false, world = false;
+    bool careful = true, immortal = false, course = false, world = false, illegal = false, hva = false;
     uint64_t first = 1;
     for (int i = 2; i < argc; i++) {
         std::string a = argv[i];
-        if (a == "reckless") careful = false; else if (a == "careful") careful = true; else if (a == "immortal") immortal = true; else if (a == "course") course = true; else if (a == "world") world = true; else first = (uint64_t)atoll(argv[i]);
+        if (a == "reckless") careful = false; else if (a == "careful") careful = true; else if (a == "immortal") immortal = true; else if (a == "course") course = true; else if (a == "world") world = true; else if (a == "illegal") illegal = true; else if (a == "hva") hva = true; else first = (uint64_t)atoll(argv[i]);
     }
     int reached[N_THEATRE] = {}, n91 = 0, saveFail = 0;
     double score[N_THEATRE] = {}, value[N_THEATRE] = {}, recruited[N_THEATRE] = {}, arrested[N_THEATRE] = {};
@@ -29,6 +29,11 @@ int main(int argc, char** argv) {
             o.start = CITY[seed % 6];
             o.worldDay = dayOf(1955 + (int)(seed * 7 % 30), 1 + (int)(seed % 12), 3);
             o.worldEnd = dayOf(1991, 12, 25);
+            s.newCareer(seed, "Testov", o);
+        } else if (illegal || hva) {
+            Sim::CareerOpts o;
+            o.start = hva ? (seed % 2 ? TH_BONN : TH_BERLIN1) : TH_LONDON;
+            o.illegal = illegal; o.agency = hva ? 2 : 0;
             s.newCareer(seed, "Testov", o);
         } else s.newCareer(seed, "Testov", 1, course);
         s.askInStreet = seed % 2 == 0;

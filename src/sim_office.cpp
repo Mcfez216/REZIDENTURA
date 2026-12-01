@@ -591,6 +591,8 @@ std::string Sim::privateText() {
         sb += "\nATTESTATIONS\n";
         for (auto& a : g.attest) sb += "  " + a + "\n";
     }
+    sb += "\n" + familyText();
+    if (g.illegal) sb += "\nYOUR LEGEND\n  You are " + g.legendName + ", " + g.legendJob + ". " + (g.legend >= 70 ? "The legend holds well." : g.legend >= 50 ? "The legend holds - for now." : g.legend >= 30 ? "The legend is wearing thin." : "The legend will not survive a close look.") + "\n";
     return sb;
 }
 

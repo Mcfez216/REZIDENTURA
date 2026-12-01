@@ -392,6 +392,19 @@ void App::launchNew() {
         ImGui::SetCursorPosX(LW);
         ImGui::BeginGroup(); hint(BACKGROUND_TEXT[newBackground]); ImGui::EndGroup();
     }
+    row("Service");
+    {
+        ImGui::RadioButton("The KGB (First Chief Directorate)", &newAgency, 0); uiRec("agency:kgb");
+        ImGui::SameLine();
+        ImGui::RadioButton("The friends: the Stasi's HVA", &newAgency, 2); uiRec("agency:hva");
+        ImGui::SetCursorPosX(LW);
+        ImGui::Checkbox("An illegal: a false name and a business, no Embassy, no colleagues, no diplomatic passport", &newIllegal); uiRec("illegal");
+        ImGui::SetCursorPosX(LW);
+        ImGui::BeginGroup(); ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + FW + 200 * S);
+        hint(std::string(newAgency == 2 ? "The GDR's foreign intelligence: the same trade in its own words, a native's German, and a head start in Bonn and Berlin. Its war ends in October 1990. " : "")
+             + (newIllegal ? "An illegal lives by his legend and talks to Centre by radio. Nobody watches him, until somebody does: then it is not expulsion but arrest - prison, and perhaps an exchange on a bridge." : ""));
+        ImGui::PopTextWrapPos(); ImGui::EndGroup();
+    }
     row("Time");
     {
         int rt = newRealtime ? 1 : 0;
@@ -436,6 +449,8 @@ void App::launchNew() {
         if (seed == 0) seed = (uint64_t)(ImGui::GetTime() * 1000003.0) % 1000000 + (uint64_t)ImGui::GetFrameCount() % 997 + 1;
         Sim::CareerOpts o;
         o.start = newStart; o.background = newBackground; o.difficulty = newDifficulty; o.ironman = newIronman; o.scenario = newScenario;
+        o.agency = newAgency; o.illegal = newIllegal;
+        if (o.agency == 2 && o.start != TH_MOSCOW && o.start != TH_BONN && o.start != TH_BERLIN1 && o.start != TH_BERLIN2 && !o.scenario) o.start = TH_BERLIN1;      // the friends work the Germanies
         sim.newCareer(seed, newName.empty() ? std::string("Sokolov") : newName, o);
         sim.g.wantRealtime = newRealtime;
         if (newRealtime && !sim.training()) sim.startRealtime(nowReal());
@@ -617,6 +632,9 @@ void App::launchOnline() {
         ImGui::RadioButton("GRU", &on.faction, 1); uiRec("GRU");
         ImGui::SameLine();
         ImGui::RadioButton("Security service", &on.faction, 2); uiRec("Security service");
+        ImGui::SameLine();
+        ImGui::RadioButton("The friends (Stasi)", &on.faction, 3); uiRec("Stasi");
+        if (on.faction != 2) { ImGui::SetCursorPosX(LW); ImGui::Checkbox("As an illegal: a false name, no Embassy, arrest if caught", &on.illegal); uiRec("online:illegal"); }
         row("Your city");
         static const char* const CITY[] = {"London", "Vienna", "New Delhi", "Washington", "Berlin", "Bonn"};
         for (int i = 0; i < 6; i++) {
@@ -627,6 +645,7 @@ void App::launchOnline() {
         }
         ImGui::SetCursorPosX(LW);
         hint(on.faction == 2 ? "The security service of the city you choose: a desk, three surveillance teams, and the Soviet officers of that city to watch."
+           : on.faction == 3 ? "The GDR's foreign intelligence: a native's German, a head start in Bonn and Berlin. Its war ends with its state, in October 1990."
                              : "Your first posting. Later postings follow from how your tours go. The first officer of each side heads it, and gives the posts.");
         ImGui::Dummy(ImVec2(1, 8 * S));
         ImGui::SetCursorPosX(LW);

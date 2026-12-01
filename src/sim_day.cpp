@@ -58,12 +58,12 @@ std::string Sim::handlerName(const Person& p) {
     return o ? o->title() : "?";
 }
 
-void Sim::say(const std::string& s) { if (rep) rep->push_back(gx(subj, s)); }
-void Sim::alert(const std::string& s) { if (rep) rep->push_back("  *** " + gx(subj, s)); attention = true; }
-void Sim::file(Person& p, const std::string& s) { p.file.push_back(pad(fmtShort(g.day), 11) + gx(&p, s)); }
+void Sim::say(const std::string& s) { if (rep) rep->push_back(agencyText(gx(subj, s))); }
+void Sim::alert(const std::string& s) { if (rep) rep->push_back("  *** " + agencyText(gx(subj, s))); attention = true; }
+void Sim::file(Person& p, const std::string& s) { p.file.push_back(pad(fmtShort(g.day), 11) + agencyText(gx(&p, s))); }
 void Sim::cable(const std::string& from, const std::string& subject, const std::string& body) {
     Cable c;
-    c.day = g.day; c.from = from; c.subject = subject; c.body = gx(subj, body);
+    c.day = g.day; c.from = agencyText(from); c.subject = agencyText(subject); c.body = agencyText(gx(subj, body));
     c.read = c.routine();
     g.cables.push_back(c);
     attention = true;
@@ -1312,6 +1312,7 @@ void Sim::pitch(const Order& o, Person& p, Site& s) {
     if (o.pitch == 3 && p.kompState == 3) say("    You put the material on the table between you, and let him look at it for as long as he liked.");
     if (p.service != SVC_NONE) score -= 8;               // he knows exactly what is being asked of him, and what it costs
     if (!p.jointWith.empty()) score += 5;      // a colleague worked on him too, and has his own view of the man
+    if (g.agency == 2 && (g.theatre == TH_BONN || g.theatre == TH_BERLIN1 || g.theatre == TH_BERLIN2)) score += 6;     // the friends' officer speaks as a German to a German
     float chance = clampf(score / 50.f * 100.f, 2, 92);
     bool yes = controlled(p) ? pct(92) : pct(chance);
     if (yes) {

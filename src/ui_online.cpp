@@ -151,6 +151,8 @@ void App::onlineEnterWorld(const std::vector<uint8_t>& save, int ver) {
         o.start = on.home;
         o.worldDay = onlineWorldDay();
         o.worldEnd = on.toDay;
+        o.agency = on.faction == 3 ? 2 : 0;
+        o.illegal = on.illegal;
         sim.newCareer((uint64_t)(now % 1000000) + 1, on.user, o);
         sim.g.wantRealtime = true;
         sim.startRealtime(now);
@@ -309,7 +311,7 @@ void App::onlinePoll() {
 }
 
 // ============================================================================ the Online screen
-static const char* const FAC[] = {"KGB", "GRU", "Security", "Friends"};
+static const char* const FAC[] = {"KGB", "GRU", "Security", "Stasi"};
 
 void App::tabOnline() {
     ImVec2 avail = ImGui::GetContentRegionAvail();
@@ -379,7 +381,7 @@ void App::tabOnline() {
             if (uiBtn("Appoint") && !on.post.empty()) { onlineSend({"APPOINT", (*selp)[0], on.post}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; on.lastWho = -99; }); on.post.clear(); }
         } else text(fstr("You: %s, %s", FAC[std::max(0, std::min(3, on.faction))], on.title.c_str()) + (on.corp.empty() ? "" : ", " + on.corp) + ".  Select an officer to write to him.", rgb(C_INK_FADED));
         // a colleague you suspect: report him to Directorate K
-        if (!on.ciMode && selp && selp->size() > 1 && atoi((*selp)[1].c_str()) == on.faction && (*selp)[0] != on.user && on.faction < 2) {
+        if (!on.ciMode && selp && selp->size() > 1 && atoi((*selp)[1].c_str()) == on.faction && (*selp)[0] != on.user && on.faction != 2) {
             ImGui::SameLine();
             if (uiBtn("Report him to Directorate K")) {
                 std::string who = (*selp)[0];
@@ -388,7 +390,7 @@ void App::tabOnline() {
             }
         }
         // favours between colleagues: they work whether he is here or not
-        if (!on.ciMode && selp && selp->size() > 1 && atoi((*selp)[1].c_str()) == on.faction && (*selp)[0] != on.user && on.faction < 2) {
+        if (!on.ciMode && selp && selp->size() > 1 && atoi((*selp)[1].c_str()) == on.faction && (*selp)[0] != on.user && on.faction != 2) {
             std::string col = (*selp)[0];
             static const char* const BL[] = {"morning", "afternoon", "evening"};
             std::vector<Opt> days, blocks;
@@ -424,7 +426,7 @@ void App::tabOnline() {
                 }
             }
         }
-        if (!on.ciMode && on.faction < 2) {
+        if (!on.ciMode && on.faction != 2) {
             if (uiCheck("Cover colleagues who ask - also while I am away", &on.helpOn)) onlineSend({"SETHELP", on.helpOn ? "1" : "0"});
         }
         if (!on.ciMode && sim.g.turned) text("You also work for the other side. Your handler writes to you on the private channel. Nothing you do must change.", rgb(C_RED));
@@ -544,7 +546,7 @@ void App::tabOnline() {
                 ImGui::PushFont(F.uiBold); text("PROPOSE ONE", rgb(C_INK)); ImGui::PopFont();
                 std::vector<Opt> ps, cs;
                 for (auto& p : sim.g.persons) if (p.live() && p.stage != AGENT && p.jointWith.empty() && p.handler == 0) ps.push_back({p.full() + ", " + p.job, p.id});
-                for (auto& w : on.who) if (w.size() > 5 && w[0] != on.user && atoi(w[1].c_str()) == on.faction && on.faction < 2 && Sim::worldCity(atoi(w[5].c_str()), sim.g.day) == Sim::worldCity(sim.g.theatre, sim.g.day))
+                for (auto& w : on.who) if (w.size() > 5 && w[0] != on.user && atoi(w[1].c_str()) == on.faction && on.faction != 2 && Sim::worldCity(atoi(w[5].c_str()), sim.g.day) == Sim::worldCity(sim.g.theatre, sim.g.day))
                     cs.push_back({w[0] + (w.size() > 13 && w[13] == "1" ? "  (played by the server)" : ""), (int)cs.size()});
                 if (ps.empty() || cs.empty()) text(ps.empty() ? "You have no contact to propose." : "There is no colleague of your side in your city.", rgb(C_INK_FADED));
                 else {
@@ -599,7 +601,7 @@ void App::tabOnline() {
                     ImGui::Dummy(ImVec2(1, 8 * S));
                     for (auto& b3 : on.board) if (b3.size() >= 4 && b3[0] == "PRIO")
                         text(std::string("THE MONTH'S PRIORITY: ") + SECTOR_SHORT[std::max(0, std::min(3, atoi(b3[1].c_str())))] + " material counts for a fifth more, until " + fmtDay(atoi(b3[2].c_str())) + " (set by " + b3[3] + ").", rgb(C_RED));
-                    if (on.title == "Head" && on.faction < 2) {
+                    if (on.title == "Head" && on.faction != 2) {
                         text("As head of the side, set the month's priority line:", rgb(C_INK_FADED));
                         for (int k = 0; k < 4; k++) {
                             if (k) ImGui::SameLine();

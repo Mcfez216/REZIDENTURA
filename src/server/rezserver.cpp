@@ -38,8 +38,8 @@
 namespace fs = std::filesystem;
 static const char* PROTO = "2";
 enum { F_KGB, F_GRU, F_SEC, F_FRIENDS, N_FACTION };
-static const char* FACTION[N_FACTION] = {"KGB rezidentura", "GRU (the neighbours)", "Security service", "The friends"};
-static const bool FACTION_OPEN[N_FACTION] = {true, true, true, false};    // the friends are not open yet
+static const char* FACTION[N_FACTION] = {"KGB rezidentura", "GRU (the neighbours)", "Security service", "The friends (Stasi HVA)"};
+static const bool FACTION_OPEN[N_FACTION] = {true, true, true, true};
 
 struct Account {
     std::string name, title, corp, salt, hash;
@@ -495,7 +495,7 @@ static void report(const std::string& ci, const std::string& text) {
     d.reports.push_back({net::unixNow(), clean(text, 500)});
     while (d.reports.size() > 300) d.reports.pop_front();
 }
-static bool isOfficer(const Account& a) { return a.faction == F_KGB || a.faction == F_GRU; }
+static bool isOfficer(const Account& a) { return a.faction == F_KGB || a.faction == F_GRU || a.faction == F_FRIENDS; }
 static std::string dayName(int day) { return fmtDay(day); }
 
 /** Events waiting for a career the server is holding: applied before it is played on. */
@@ -669,7 +669,7 @@ static void deliverLegacy(Account& a) {
 static void tendPlans() {
     int month = worldDay() / 30;
     for (int f = 0; f < N_FACTION; f++) {
-        if (f == F_SEC || f == F_FRIENDS) continue;
+        if (f == F_SEC) continue;
         Plan& p = plans[f];
         if (p.month == month) continue;
         int members = 0;
@@ -1145,7 +1145,7 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
         int f = me->faction;
         v.push_back(net::joinSub({"PLAN", fstr("%.0f", plans[f].progress), fstr("%.0f", plans[f].target), std::to_string((plans[f].month + 1) * 30)}));
         if (prio[f].sector >= 0 && prio[f].until >= worldDay()) v.push_back(net::joinSub({"PRIO", std::to_string(prio[f].sector), std::to_string(prio[f].until), prio[f].by}));
-        for (int k = 0; k < N_FACTION; k++) if (k != F_FRIENDS) v.push_back(net::joinSub({"SIDE", FACTION[k], fstr("%.0f", plans[k].progress), fstr("%.0f", eraScore[k])}));
+        for (int k = 0; k < N_FACTION; k++) v.push_back(net::joinSub({"SIDE", FACTION[k], fstr("%.0f", plans[k].progress), fstr("%.0f", eraScore[k])}));
         std::vector<const Account*> mine;
         for (auto& kv : accounts) if (kv.second.faction == f && isOfficer(kv.second)) mine.push_back(&kv.second);
         std::sort(mine.begin(), mine.end(), [](const Account* x, const Account* y) { return x->monthValue > y->monthValue; });
@@ -1292,10 +1292,10 @@ static uint64_t botRs = 0;
 static int brnd(int n) { if (!botRs) botRs = (uint64_t)net::unixNow() * 0x9E3779B97F4A7C15ull | 1; botRs ^= botRs << 13; botRs ^= botRs >> 7; botRs ^= botRs << 17; return n <= 0 ? 0 : (int)(botRs % (uint64_t)n); }
 
 /** A new career in the world: today's date, the city chosen, on the world's clock. */
-static std::vector<uint8_t> worldCareer(const std::string& name, int city, uint64_t seed) {
+static std::vector<uint8_t> worldCareer(const std::string& name, int city, uint64_t seed, int agency = 0) {
     Sim s;
     Sim::CareerOpts o;
-    o.start = city; o.worldDay = worldDay(); o.worldEnd = worldToDay();
+    o.start = city; o.worldDay = worldDay(); o.worldEnd = worldToDay(); o.agency = agency;
     s.newCareer(seed, name, o);
     s.g.wantRealtime = true;
     s.startRealtime(net::unixNow());
@@ -1342,8 +1342,10 @@ static void tendBots() {
     int wd = worldDay();
     // enough of them, in every city
     for (int c : CITIES)
-        for (int f : {F_KGB, F_GRU, F_SEC}) {
-            int want = f == F_SEC ? 1 : botsPerSide, have = 0;
+        for (int f : {F_KGB, F_GRU, F_SEC, F_FRIENDS}) {
+            bool german = c == TH_BERLIN1 || c == TH_BONN || c == TH_VIENNA;
+            if (f == F_FRIENDS && (!german || wd >= dayOf(1990, 10, 3))) continue;      // the friends work the Germanies and Vienna, while their state lasts
+            int want = f == F_SEC ? 1 : f == F_FRIENDS ? 1 : botsPerSide, have = 0;
             for (auto& kv : accounts) if (kv.second.ai && kv.second.faction == f && sameCity(kv.second.home, c)) have++;
             for (; have < want; have++) {
                 Account a;
@@ -1367,7 +1369,8 @@ static void tendBots() {
             bool need = a.saveVer == 0;
             if (!need && a.lastPhase == PH_OVER) need = true;
             if (need) {
-                writeSave(a.name, worldCareer(a.name, a.home, (uint64_t)now * 31 + (uint64_t)brnd(1 << 20)));
+                if (a.faction == F_FRIENDS && wd >= dayOf(1990, 10, 3)) continue;
+                writeSave(a.name, worldCareer(a.name, a.home, (uint64_t)now * 31 + (uint64_t)brnd(1 << 20), a.faction == F_FRIENDS ? 2 : 0));
                 a.saveVer++; a.theatre = Sim::worldCity(a.home, wd); a.day = wd; a.lastPhase = PH_PLAY; a.rank = RANK[0];
                 a.lastAdvance = 0;
                 dirtyAcc = true;
@@ -1501,9 +1504,9 @@ static void tendBots() {
 /** December 1991: the result goes into the hall of fame, this war's files into data/eras, and the world begins again in 1955. */
 static void endEra() {
     int64_t now = net::unixNow();
-    static const char* SHORT[] = {"KGB", "GRU", "Security service", "Friends"};
+    static const char* SHORT[] = {"KGB", "GRU", "Security service", "Stasi"};
     int win = 0;
-    for (int f = 1; f < 3; f++) if (eraScore[f] > eraScore[win]) win = f;
+    for (int f = 1; f < 4; f++) if (eraScore[f] > eraScore[win]) win = f;
     std::vector<const Account*> best;
     for (auto& kv : accounts) if (isOfficer(kv.second) && kv.second.careerValue > 0) best.push_back(&kv.second);
     std::sort(best.begin(), best.end(), [](const Account* x, const Account* y) { return x->careerValue > y->careerValue; });
@@ -1513,11 +1516,11 @@ static void endEra() {
     int ciPts = 0;
     for (auto& kv : desks) { int pts = kv.second.expelled * 25 + kv.second.arrested * 10 + kv.second.turned * 30; Account* a = acc(kv.first); if (a && pts > ciPts) { ciPts = pts; ciBest = a->name; } }
     std::vector<std::string> line = {std::to_string(era), std::to_string(worldStart), std::to_string(now), SHORT[win],
-                                     fstr("KGB %.0f, GRU %.0f, Security service %.0f", eraScore[0], eraScore[1], eraScore[2]), top, ciBest};
+                                     fstr("KGB %.0f, GRU %.0f, Security service %.0f, Stasi %.0f", eraScore[0], eraScore[1], eraScore[2], eraScore[3]), top, ciBest};
     hall.push_back(line);
     { std::ofstream f(fs::path(dataDir) / "halloffame.tsv", std::ios::app); f << net::join(line) << "\n"; }
     post("server", "world", "25 December 1991. The red flag over the Kremlin has been lowered, and the Cold War is over. The war in this world was won by the " + std::string(SHORT[win])
-         + fstr(" (KGB %.0f, GRU %.0f, Security service %.0f).", eraScore[0], eraScore[1], eraScore[2]) + (top.empty() ? "" : " Remembered: " + top + ".")
+         + fstr(" (KGB %.0f, GRU %.0f, Security service %.0f, Stasi %.0f).", eraScore[0], eraScore[1], eraScore[2], eraScore[3]) + (top.empty() ? "" : " Remembered: " + top + ".")
          + " It is January 1955 again; every officer begins a new career.");
     logf(fstr("the war of era %d is over: %s won", era, SHORT[win]));
     // this war's files go to the archive

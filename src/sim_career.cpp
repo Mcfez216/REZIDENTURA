@@ -21,7 +21,7 @@ bool Sim::load(const std::vector<uint8_t>& data) {
     a.writing = false; a.buf = data; a.pos = 4;
     GameState t;
     a & t;
-    if (!a.ok || a.ver < 22 || a.ver > 25 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
+    if (!a.ok || a.ver < 22 || a.ver > 26 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
     g = t;
     if (g.patronName.empty()) g.patronName = RU_LAST[(size_t)(g.seed % RU_LAST.size())];     // a save from before version 1.2
     if (a.ver < 9) g.planYear = dateOf(g.day).y;                                             // no plan until next January
@@ -210,6 +210,7 @@ void Sim::newCareer(uint64_t seed, const std::string& officerName_, const Career
         g.world = true;
         g.worldStartDay = opt.worldDay;
         g.worldEnd = opt.worldEnd > opt.worldDay ? opt.worldEnd : dayOf(1991, 12, 25);
+        if (opt.agency == 2) g.worldEnd = std::min(g.worldEnd, dayOf(1990, 10, 3));      // the friends' state ends first
         if (start == TH_MOSCOW) start = TH_LONDON;
         start = worldCity(start, opt.worldDay);
         g.startTheatre = start;
@@ -228,7 +229,12 @@ void Sim::newCareer(uint64_t seed, const std::string& officerName_, const Career
         int l = THEATRES[start].lang;
         g.langs[l] = std::max(g.langs[l], 55.f + 6 * slot);
     }
+    g.illegal = opt.illegal && !scen;
+    g.agency = opt.agency == 2 ? 2 : 0;
+    if (g.agency == 2) { g.langs[1] = std::max(g.langs[1], 92.f); }      // a German among Germans
     startPosting(start, true);
+    afterPosting();
+    familySetup();
     if (g.background == 3) g.standCentre = clampf(g.standCentre + 8, 0, 100);
     if (scen) scenarioSetup(scen);
 }
@@ -486,6 +492,19 @@ std::string Sim::summary() {
 
 void Sim::endPosting(int how, const std::string& title, const std::string& text) {
     if (g.scenario) { scenarioFinish(false, title + "\n\n" + text); return; }
+    if (g.illegal && (how == END_PNG || how == END_EXPELLED)) {
+        // an illegal is not expelled: if his legend still holds they let him go, and Centre brings him out that night; if not, he is arrested
+        if (g.legend >= 50) {
+            g.legend = 0;
+            g.illegal = false;
+            endPosting(END_EXPELLED, "BROUGHT OUT", "They held you for a night and let you go: your papers stood up, just. Centre did not wait to see whether they would stand up twice. "
+                       "You were out of the country by the emergency route before morning, and your legend - the name, the business, the life - is dead.\n\n" + text);
+            g.illegal = true;
+            return;
+        }
+        illegalCaught(text);
+        return;
+    }
     const Theatre& t = T();
     if (!t.training && how == END_TOUR) attestation(true);
     g.planLevel = -1;
@@ -552,6 +571,14 @@ void Sim::endPosting(int how, const std::string& title, const std::string& text)
         std::string fate = g.rank >= 4 ? "You kept your general's stars through the reorganisation. When the First Chief Directorate became a service of its own in December, you were given a department of it. The files you spent twenty years filling moved with you, three floors up."
             : (g.rank == 3 && avg >= 45) ? "You were kept on. In the new service the colonels who had run agents were worth more than the generals who had run meetings, and for a few years nobody had time to ask what any of it had been for."
             : "In the reductions of 1992 you were retired with the pension of your rank and a certificate. A bank in the Arbat took you on to look after what it called its security. The work was familiar.";
+        if (g.agency == 2) {                      // the friends' service did not see 1991: the GDR went first
+            finishCareer("BERLIN, OCTOBER 1990",
+                eval + "\n------------------------------------------------------------\nBERLIN, 1989-1990\n\n"
+                "On the night of the 9th of November 1989 the crossing points opened and the city walked through them. In January the crowd came into the Normannenstrasse itself, and the shredders could not keep up. "
+                "The Main Directorate was given the spring to wind itself up, and used it to destroy what it could of its own files; the card index of its agents in the West went east, and came back, years later, with an American label.\n\n"
+                "On the 3rd of October 1990 the state you served joined the one you had worked against. Your rank, your pension and your past became questions for a West German court. "
+                + std::string(g.rank >= 3 ? "Some of the men you had run went to prison, and the prosecutors asked you to help them. You did not." : "You found work with an insurance company, and learned not to say what you had done before."));
+        } else
         finishCareer("MOSCOW, AUGUST 1991",
             eval + "\n------------------------------------------------------------\nMOSCOW, AUGUST 1991\n\n"            + std::string(how == END_TOUR ? "You came home in July." : "You had been home for some time, at a desk.") + " On the morning of the 19th of August there were tanks on the Garden Ring, and the Chairman of the Committee was a member of the State Committee for the State of Emergency. "
             "By the 22nd he was under arrest, and a crane was lifting the statue from its plinth in the square under the windows where you had reported for duty as a lieutenant.\n\n"
@@ -603,6 +630,7 @@ void Sim::chooseInterlude(int option) {
     if (g.langs[nx.lang] < 35) g.langs[nx.lang] = 35;      // nobody is posted without the working minimum
     g.nextTheatre = -1;
     startPosting(next, fromCourse);
+    afterPosting();
 }
 
 // ============================================================================ decisions
@@ -666,6 +694,7 @@ void Sim::decide(int decisionId, int option) {
             break;
         case DK_CONFRONT: confrontDecide(d, option); break;
         case DK_CENTRE: centreDecide(option); break;
+        case DK_FAMILY: familyDecide(d.ref, option); break;
         case DK_WALKIN: walkInDecide(d.ref, option); break;
         case DK_SUMMONS: summonsDecide(option); break;
         case DK_PLAN: planDecide(option); break;

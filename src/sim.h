@@ -108,7 +108,9 @@ public:
     void newCareer(uint64_t seed, const std::string& officer, int difficulty = 1, bool withTraining = false);
     /** A career begun anywhere: at the course (TH_MOSCOW) or at any posting, with a background, difficulty and ironman rule. */
     struct CareerOpts { int start = TH_MOSCOW; int background = 0; int difficulty = 1; bool ironman = false; int scenario = 0;
-                        int worldDay = 0, worldEnd = 0; };      // worldDay > 0: a career in a server's shared world, 1955-1991
+                        int worldDay = 0, worldEnd = 0;
+                        bool illegal = false;           // under a false identity: no Embassy, no colleagues, no immunity
+                        int agency = 0; };              // 2: an officer of the friends' service (the HVA of the GDR)      // worldDay > 0: a career in a server's shared world, 1955-1991
     static const int WORLD_TOUR = 3 * 365 + 60;   // a tour in the shared world: a little over three years
     static int worldCity(int theatre, int day);    // Berlin is the Karlshorst of 1979 or of 1986 according to the date
     void newCareer(uint64_t seed, const std::string& officer, const CareerOpts& o);
@@ -171,6 +173,16 @@ public:
     bool spendOwnFunds(int amount, const std::string& what);
     std::vector<std::string> newspaper() const;      // the week's paper: masthead, date, headline, its story, then other stories (sim_centre.cpp)
     void centreDawn();
+    // the family, the illegal, the friends (sim_family.cpp)
+    std::string agencyText(const std::string& s) const;
+    void familySetup();
+    void familyDawn();
+    void familyDecide(int ref, int option);
+    std::string familyText() const;
+    int kidAge(const Kid& k) const;
+    void illegalSetup();
+    void afterPosting();                     // what an illegal's or a friend's new posting needs on top of the usual
+    void illegalCaught(const std::string& text);
     void centreDecide(int option);        // money out of your safe for something outside the game (a corporation)
     std::string sourceNotes(const Roll& x) const;    // what you know of the source, to judge him by
     void judgeWriteUp(Roll& x, float& pts, std::string& line);

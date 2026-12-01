@@ -565,7 +565,9 @@ void Sim::defection(Officer& o) {
 
 void Sim::addDecision(int kind, int ref, const std::string& title, const std::string& text, std::vector<std::string> opts) {
     Decision d;
-    d.id = g.nextId++; d.kind = kind; d.ref = ref; d.day = g.day; d.title = title; d.text = text; d.opts = opts;
+    d.id = g.nextId++; d.kind = kind; d.ref = ref; d.day = g.day; d.title = agencyText(title); d.text = agencyText(text);
+    for (auto& o : opts) o = agencyText(o);
+    d.opts = opts;
     g.decisions.push_back(d);
     attention = true;
 }
@@ -728,6 +730,8 @@ void Sim::dawn() {
     events();
     westDawn();
     centreDawn();
+    familyDawn();
+    if (g.wifeBack >= 0 && g.day >= g.wifeBack) { g.wifeBack = -1; g.wifeHere = true; }
     if (g.phase != PH_PLAY) return;
     if (g.game == 2) gameRound();
     if (g.rank < std::min(3, T().slot + 1) && g.standCentre >= 72 && g.day - g.postStart > 365) {

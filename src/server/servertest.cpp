@@ -83,7 +83,11 @@ int main(int argc, char** argv) {
     check(reg(b, "Volkov", 1), "a GRU officer registers");
     Cli c;
     check(c.open(port) && reg(c, "Sharp", 2), "a security service officer registers, with a desk in London");
-    check(!reg(c, "Fischer", 3), "the friends are not open yet");
+    {   // the friends (the Stasi's HVA) are open
+        Cli fr;
+        check(fr.open(port) && reg(fr, "Fischer", 3, TH_BONN), "an officer of the friends (Stasi) joins, in Bonn");
+        fr.close();
+    }
     std::this_thread::sleep_for(std::chrono::milliseconds(1300));     // (the server writes its files once a second)
     {
         std::ifstream mf(data / "mailing.tsv");
@@ -589,7 +593,7 @@ int main(int argc, char** argv) {
         std::string botName;
         for (size_t i = 2; i < wx.size(); i++) { auto r = net::splitSub(wx[i]); if (r.size() > 13 && r[13] == "1") { bots++; cities.insert(atoi(r[5].c_str()) == TH_BERLIN2 ? TH_BERLIN1 : atoi(r[5].c_str())); if (r[1] == "0" && botName.empty()) botName = r[0]; } }
         botCities = (int)cities.size();
-        check(bots == 18 && botCities == 6, fstr("server officers in every city (%d officers, %d cities)", bots, botCities));
+        check(bots == 21 && botCities == 6, fstr("server officers in every city, and the friends in Berlin, Bonn and Vienna (%d officers, %d cities)", bots, botCities));
         std::ifstream af(d2 / "accounts.tsv");
         std::string al((std::istreambuf_iterator<char>(af)), std::istreambuf_iterator<char>());
         for (auto& e : fs::directory_iterator(d2 / "saves")) if (e.path().extension() == ".rez") botCareers++;

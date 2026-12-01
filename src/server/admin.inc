@@ -268,7 +268,7 @@ static void handleHttp(Client& cl) {
     }
     // ---- pages
     auto when2 = [&](const Account& a) { return a.conn >= 0 ? std::string("<b style='color:#7fd08a'>online</b>") : ago(a.lastSeen); };
-    static const char* SIDE[] = {"KGB", "GRU", "Security", "Friends"};
+    static const char* SIDE[] = {"KGB", "GRU", "Security", "Stasi"};
     auto city = [](int th) { return th >= 0 && th < N_THEATRE ? std::string(THEATRES[th].city) : std::string("-"); };
     auto status = [&](const Account& a) { std::string s; if (a.banned) s += "<span class=tag>BANNED</span>"; if (a.muteUntil > now) s += "<span class=tag>MUTED</span>"; if (a.ai) s += "<span class='tag' style='background:#5a4a20'>server</span>"; return s; };
     if (path == "/admin" || path == "/admin/") {

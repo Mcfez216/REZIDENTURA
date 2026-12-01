@@ -465,6 +465,47 @@ int main(int argc, char** argv) {
             pv.close();
         }
         check(http("GET", "/admin/stats", "", tok).find("Players") != std::string::npos, "the statistics page");
+        {   // e-mail: a pretend mail server on this machine catches what the server sends
+            int sp = p3 + 50;
+            fs::path box = d3 / "caught.txt";
+            std::string py = "import socket\ns=socket.socket();s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1);s.bind(('127.0.0.1'," + std::to_string(sp) + "));s.listen(5)\n"
+                "while True:\n c,_=s.accept();f=c.makefile('rwb');w=lambda x:(f.write(x.encode()+b'\\r\\n'),f.flush())\n w('220 hi')\n data=False\n"
+                " while True:\n  l=f.readline()\n  if not l: break\n  if data:\n   open('" + box.string() + "','ab').write(l)\n   if l.strip()==b'.': data=False;w('250 ok')\n   continue\n"
+                "  u=l.upper()\n  if u.startswith(b'DATA'): data=True;w('354 go')\n  elif u.startswith(b'QUIT'): w('221 bye');break\n  elif u.startswith(b'EHLO'): w('250 hi')\n  else: w('250 ok')\n c.close()\n";
+            { std::ofstream pf(d3 / "fakesmtp.py"); pf << py; }
+            if (system(("python3 " + (d3 / "fakesmtp.py").string() + " > /dev/null 2>&1 &").c_str()) != 0) {}
+            std::this_thread::sleep_for(std::chrono::milliseconds(400));
+            http("POST", "/admin/act", "csrf=" + csrf + "&act=mailcfg&url=smtp%3A%2F%2F127.0.0.1%3A" + std::to_string(sp) + "&user=&password=&from=world%40example.org&fromName=Test&back=%2Fadmin%2Femail", tok);
+            check(http("GET", "/admin/email", "", tok).find("127.0.0.1") != std::string::npos, "mail is set up on the admin pages");
+            auto caught = [&](const std::string& what) {
+                for (int k = 0; k < 60; k++) { std::ifstream bf(box); std::string all((std::istreambuf_iterator<char>(bf)), std::istreambuf_iterator<char>()); if (all.find(what) != std::string::npos) return all; std::this_thread::sleep_for(std::chrono::milliseconds(100)); }
+                return std::string();
+            };
+            Cli rq;
+            auto bad = rq.open(p3) ? rq.call({"RESETPW", "Victim", "wrong@example.org"}) : std::vector<std::string>{};
+            check(bad.size() > 2 && bad[0] == "OK", "a new password is asked for with the wrong address: the same polite answer");
+            auto good = rq.call({"RESETPW", "Victim", "victim@example.org"});
+            std::string mail = caught("is now:");
+            check(good.size() > 2 && good[0] == "OK" && !mail.empty(), "with the right address, a new password goes to it by e-mail");
+            check(mail.find("wrong@example.org") == std::string::npos, "and nothing went to the wrong one");
+            size_t at = mail.find("is now:");
+            std::string np;
+            if (at != std::string::npos) { at = mail.find_first_not_of(" \r\n", at + 7); np = mail.substr(at, 17); }
+            Cli lg2;
+            check(lg2.open(p3) && lg2.call({"LOGIN", "Victim", np})[0] == "OK", "and he signs in with it (" + np + ")");
+            lg2.close(); rq.close();
+            http("POST", "/admin/act", "csrf=" + csrf + "&act=digest&back=%2Fadmin%2Femail", tok);
+            std::string dg = caught("the week in the world");
+            check(!dg.empty() && dg.find("/unsubscribe?e=") != std::string::npos, "the weekly digest goes out, with an unsubscribe link");
+            size_t u = dg.find("/unsubscribe?e=victim@example.org");
+            if (u != std::string::npos) {
+                std::string link = dg.substr(u, dg.find_first_of("\r\n", u) - u);
+                std::string page = http("GET", link, "", "", "Cf-Ray: 1\r\n");
+                check(page.find("will not hear") != std::string::npos, "the link works, through the tunnel too");
+                check(http("GET", "/admin/mail", "", tok).find("victim@example.org") == std::string::npos, "and the address is off the list");
+            } else check(false, "the digest carries the victim's own link");
+            if (system("pkill -f fakesmtp.py") != 0) {}
+        }
         check(http("GET", "/admin/backups", "", tok).find("MB") != std::string::npos && fs::exists(d3 / "backups"), "a backup was made when the server started");
         // banned: he is put out, and cannot sign in
         http("POST", "/admin/act", "csrf=" + csrf + "&act=ban&name=Rowdy&reason=spam&back=%2Fadmin", tok);

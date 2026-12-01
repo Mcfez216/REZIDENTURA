@@ -86,6 +86,9 @@ void App::onlineConnect(bool reg) {
     if (reg) {
         std::string e = on.emailBuf;
         if (e.find('@') == std::string::npos || e.find('.') == std::string::npos || e.size() < 5) { on.status = "Give an e-mail address."; return; }
+    } else if (on.resetting) {
+        std::string e = on.emailBuf;
+        if (e.find('@') == std::string::npos) { on.status = "Give the e-mail address you joined with."; on.resetting = false; return; }
     } else if (on.pass.size() < 4) { on.status = "Type the password the server gave you."; return; }
     if (on.c.s != net::BAD) net::closeSock(on.c.s);
     on.c = net::Conn();
@@ -172,6 +175,15 @@ void App::onlinePoll() {
                 on.world = r[2]; on.era = atoi(r[3].c_str()); on.worldStart = atoll(r[4].c_str()); on.motd = r[5];
                 on.fromDay = atoi(r[8].c_str()); on.toDay = atoi(r[9].c_str());
                 on.state = 3;
+                if (on.resetting) {                   // not signing in: asking for a new password by e-mail
+                    on.resetting = false;
+                    onlineSend({"RESETPW", on.user, on.emailBuf}, [this](const std::vector<std::string>& r) {
+                        std::string m = r.size() > 2 ? r[2] : std::string("No answer.");
+                        onlineDrop(m);
+                        on.status = m;
+                    });
+                    return;
+                }
                 static const int CITY[] = {TH_LONDON, TH_VIENNA, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN};
                 std::vector<std::string> req = on.reg ? std::vector<std::string>{"REGISTER", on.user, on.emailBuf, on.mailing ? "1" : "0", std::to_string(on.faction), std::to_string(CITY[std::max(0, std::min(5, on.cityIdx))])}
                                                       : std::vector<std::string>{"LOGIN", on.user, on.pass};

@@ -134,6 +134,7 @@ struct App {
         // the one world (world_config.h): which war, its calendar, and signing up
         int era = 0, fromDay = 0, toDay = 0, home = TH_LONDON, cityIdx = 0;
         bool mailing = true, remember = true, forceNew = false, newMode = false, credsRead = false;
+        bool forgot = false, resetting = false;          // "Forgotten your password?": a new one by e-mail
         char emailBuf[128] = "";
         std::vector<std::vector<std::string>> hall, notes, joints;
         std::string noteInput;

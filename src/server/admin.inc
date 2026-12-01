@@ -108,7 +108,7 @@ static std::string page(const std::string& title, const std::string& body, const
     if (!token.empty())
         h += "<nav><b>" + esc(worldName) + " admin</b><a href='/admin'>Dashboard</a><a href='/admin/players'>Players</a><a href='/admin/mail'>Mailing list</a><a href='/admin/chat'>Chat</a>"
              "<a href='/admin/reports'>Reports" + [] { int n = 0; for (auto& r : reports) if (!r.done) n++; return n ? std::string("<span class=tag>") + std::to_string(n) + "</span>" : std::string(); }() + "</a>"
-             "<a href='/admin/bans'>Bans</a><a href='/admin/stats'>Statistics</a><a href='/admin/backups'>Backups</a><a href='/admin/log'>Log</a><a href='/admin/hall'>Hall of fame</a>"
+             "<a href='/admin/bans'>Bans</a><a href='/admin/email'>Email</a><a href='/admin/stats'>Statistics</a><a href='/admin/backups'>Backups</a><a href='/admin/log'>Log</a><a href='/admin/hall'>Hall of fame</a>"
              "<form class=inl method=post action='/admin/logout' style='margin-left:auto'><input type=hidden name=csrf value='" + csrfOf(token) + "'><button class=plain>Sign out</button></form></nav>";
     h += "<main>";
     if (!flash.empty()) h += "<div class=flash>" + flash + "</div>";
@@ -156,6 +156,11 @@ static void handleHttp(Client& cl) {
     std::string path = c.httpPath, query;
     if (size_t q = path.find('?'); q != std::string::npos) { query = path.substr(q + 1); path = path.substr(0, q); }
     auto Q = parseForm(query);
+    if (path == "/unsubscribe") {         // public: the link at the foot of every digest
+        std::string r = unsubscribe(Q["e"], Q["t"]);
+        c.respond("200 OK", "text/html; charset=utf-8", "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><title>" + esc(worldName) + "</title><body style='font:16px system-ui;background:#1d1a16;color:#e9e0cb;padding:40px'><h2>" + esc(worldName) + "</h2><p>" + esc(r) + "</p></body>");
+        return;
+    }
     if (path.rfind("/admin", 0) != 0) { c.respond("200 OK", "text/plain; charset=utf-8", "Rezidentura world server. Players connect from the game.\n"); return; }
     auto html = [&](const std::string& s, const std::string& extra = "") { c.respond("200 OK", "text/html; charset=utf-8", s, extra); };
     auto redirect = [&](const std::string& to, const std::string& extra = "") { c.respond("303 See Other", "text/plain", "", "Location: " + to + "\r\n" + extra); };
@@ -239,6 +244,20 @@ static void handleHttp(Client& cl) {
                 msg = act == "reptake" ? "The message is taken down." : act == "repmute" ? esc(r.from) + " is muted for a day." : "Marked as dealt with.";
             }
             saveReports();
+        } else if (act == "mailcfg") {
+            mailCfg.url = clean(F["url"], 200); mailCfg.user = clean(F["user"], 200); if (!F["password"].empty()) mailCfg.pass = clean(F["password"], 200);
+            mailCfg.from = clean(F["from"], 200); mailCfg.fromName = clean(F["fromName"], 100);
+            bool wk = F["weekly"] == "1";
+            if (wk && !mailCfg.weekly) lastDigest = now;              // the first one goes a week from now (or with 'Send now')
+            mailCfg.weekly = wk;
+            saveMail();
+            msg = "Mail settings saved.";
+        } else if (act == "mailtest") {
+            std::string to = clean(F["to"], 120);
+            msg = sendMail({to}, worldName + ": a test", "If you can read this, " + worldName + " can send e-mail.\n", false) ? "A test message is on its way to " + esc(to) + ". If it does not arrive, look at the log at the foot of the Email page." : "Fill in the server and the sender first.";
+        } else if (act == "digest") {
+            int n = sendDigest();
+            msg = n ? "The digest is going to " + std::to_string(n) + " address(es)." : "Nothing sent: the list is empty, or mail is not set up.";
         } else if (act == "backup") msg = "Backup made: backups/" + esc(backupNow()) + ".";
         else msg = "Nothing was done.";
         if (a || act == "delete") dirtyAcc = true;
@@ -342,6 +361,27 @@ static void handleHttp(Client& cl) {
         b += "</table><h3>Muted</h3><table><tr><th>Officer</th><th>Until</th></tr>";
         for (auto& kv : accounts) if (kv.second.muteUntil > now) b += "<tr><td><a href='/admin/player?n=" + urlEnc(kv.second.name) + "'>" + esc(kv.second.name) + "</a></td><td>" + (kv.second.muteUntil > now + 10LL * 365 * 86400 ? std::string("further notice") : when(kv.second.muteUntil)) + "</td></tr>";
         html(page("Bans", b + "</table>", token, flash));
+    } else if (path == "/admin/email") {
+        std::string b = "<div class=card><b>Outgoing mail</b> - the account the server sends from. Most providers work: for Gmail, turn on two-step verification and make an "
+                        "<i>app password</i>, then use <code>smtps://smtp.gmail.com:465</code>, your address as the user, and the app password. Outlook: <code>smtp://smtp-mail.outlook.com:587</code>.<br><br>"
+                        + actForm(token, "mailcfg",
+                            "<table style='width:auto'><tr><td>Server</td><td><input name=url size=40 value='" + esc(mailCfg.url) + "' placeholder='smtps://smtp.gmail.com:465'></td></tr>"
+                            "<tr><td>User</td><td><input name=user size=40 value='" + esc(mailCfg.user) + "'></td></tr>"
+                            "<tr><td>Password</td><td><input name=password type=password size=40 placeholder='" + (mailCfg.pass.empty() ? std::string("(none)") : std::string("(kept - type to change)")) + "'></td></tr>"
+                            "<tr><td>From (address)</td><td><input name=from size=40 value='" + esc(mailCfg.from) + "'></td></tr>"
+                            "<tr><td>From (name)</td><td><input name=fromName size=40 value='" + esc(mailCfg.fromName.empty() ? worldName : mailCfg.fromName) + "'></td></tr>"
+                            "<tr><td></td><td><label><input type=checkbox name=weekly value=1" + (mailCfg.weekly ? " checked" : "") + "> send the weekly digest by itself, every seven days</label></td></tr></table>",
+                            "Save", "/admin/email") + "</div>";
+        b += "<div class=card><b>Send a test</b> " + actForm(token, "mailtest", "<input name=to size=36 placeholder='your own address'>", "Send", "/admin/email", true) + "</div>";
+        b += "<div class=card><b>The weekly digest</b> - last sent " + (lastDigest ? when(lastDigest) : std::string("never")) + ". Each copy carries its own unsubscribe link. "
+             + actForm(token, "digest", "", "Send it now to the mailing list", "/admin/email", false, "Send the digest to everybody on the mailing list now?") + "<pre style='white-space:pre-wrap;background:#14120f;padding:10px'>" + esc(digestText()) + "</pre></div>";
+        b += "<div class=card><b>Forgotten passwords</b>: with mail set up, a player can ask for a new password from the game's sign-in page. It is sent only to the address he joined with "
+             "(the server keeps a fingerprint of it, not the address). Officers who joined before this cannot use it: give them one from their page here.</div>";
+        std::ifstream lf(fs::path(dataDir) / "outbox" / "mail.log");
+        std::string lg((std::istreambuf_iterator<char>(lf)), std::istreambuf_iterator<char>());
+        if (lg.size() > 3000) lg = lg.substr(lg.size() - 3000);
+        b += "<div class=card><b>Errors from the mail server</b> (empty is good)<pre style='white-space:pre-wrap'>" + esc(lg) + "</pre></div>";
+        html(page("Email", b, token, flash));
     } else if (path == "/admin/reports") {
         std::string b = "<p class=dim>Messages players have reported (right-click a line on the Online screen). Newest first.</p><table><tr><th>When</th><th>Reported by</th><th>Said by</th><th>Channel</th><th>Text</th><th>Reason</th><th></th></tr>";
         for (auto it = reports.rbegin(); it != reports.rend(); ++it) {

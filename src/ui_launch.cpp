@@ -589,6 +589,18 @@ void App::launchOnline() {
         ImGui::Dummy(ImVec2(1, 8 * S));
         ImGui::SetCursorPosX(LW);
         if (uiPrimary("Sign in", ImVec2(160 * S, 34 * S))) onlineConnect(false);
+        ImGui::SameLine();
+        if (uiBtn(on.forgot ? "Never mind##forgot" : "Forgotten your password?##forgot")) on.forgot = !on.forgot;
+        if (on.forgot) {
+            row("Your e-mail");
+            ImGui::SetNextItemWidth(FW);
+            ImGui::InputText("##remail", on.emailBuf, sizeof on.emailBuf);
+            uiRec("online:remail");
+            ImGui::SetCursorPosX(LW);
+            if (uiBtn("Send me a new password", ImVec2(220 * S, 0))) { on.resetting = true; onlineConnect(false); }
+            ImGui::SetCursorPosX(LW);
+            hint("The address you joined with. If it matches, a new password goes to it; the old one stops working.");
+        }
     } else {
         row("E-mail");
         ImGui::SetNextItemWidth(FW);

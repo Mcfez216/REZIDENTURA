@@ -32,6 +32,7 @@
 #include <windows.h>
 #else
 #include <csignal>
+#include <sys/stat.h>
 #endif
 
 namespace fs = std::filesystem;
@@ -60,6 +61,7 @@ struct Account {
     float lastValue = 0, monthValue = 0, careerValue = 0;
     std::set<int> arrestedSeen;
     // the open world
+    std::string mailHash;                    // a fingerprint of his e-mail address (not the address): to send him a new password if he asks
     bool ai = false;                         // an officer played by the server
     // moderation (the admin pages)
     bool banned = false;
@@ -206,7 +208,7 @@ static void saveAccounts() {
                         a.helpOn ? "1" : "0", std::to_string(a.lastRec), std::to_string(a.lastRank), std::to_string(a.lastOps), std::to_string(a.lastTheatre), std::to_string(a.lastPhase),
                         fstr("%.1f", a.lastValue), fstr("%.1f", a.monthValue), fstr("%.1f", a.careerValue), std::to_string(a.helpDay),
                         [&] { std::string x; for (int id : a.arrestedSeen) x += (x.empty() ? "" : ",") + std::to_string(id); return x; }(),
-                        a.ai ? "1" : "0", std::to_string(a.home), a.banned ? "1" : "0", a.banReason, std::to_string(a.muteUntil), a.lastIp}) + "\n";
+                        a.ai ? "1" : "0", std::to_string(a.home), a.banned ? "1" : "0", a.banReason, std::to_string(a.muteUntil), a.lastIp, a.mailHash}) + "\n";
     }
     writeAtomic(fs::path(dataDir) / "accounts.tsv", s);
     dirtyAcc = false;
@@ -398,6 +400,7 @@ static void loadPhase3() {
 }
 
 static void loadAdminFiles();
+static void loadMail();
 static void loadAll() {
     fs::create_directories(fs::path(dataDir) / "saves");
     for (auto& r : readTsv(fs::path(dataDir) / "accounts.tsv")) {
@@ -421,6 +424,7 @@ static void loadAll() {
         if (r.size() >= 34) for (auto& x : net::splitSub(r[33], ',')) a.arrestedSeen.insert(atoi(x.c_str()));
         if (r.size() >= 36) { a.ai = r[34] == "1"; a.home = atoi(r[35].c_str()); }
         if (r.size() >= 40) { a.banned = r[36] == "1"; a.banReason = r[37]; a.muteUntil = atoll(r[38].c_str()); a.lastIp = r[39]; }
+        if (r.size() >= 41) a.mailHash = r[40];
         accounts[lower(a.name)] = a;
     }
     for (auto& r : readTsv(fs::path(dataDir) / "corps.tsv")) {
@@ -452,6 +456,7 @@ static void loadAll() {
     loadAdminFiles();
     loadReportsStats();
     loadNotesJoints();
+    loadMail();
 }
 
 // ============================================================================ the world
@@ -753,6 +758,8 @@ static void advanceOffline(bool force) {
     }
 }
 
+#include "mail.inc"
+
 // ============================================================================ requests
 static std::map<int, Client> clients;
 
@@ -769,6 +776,28 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
         return;
     }
     if (cmd == "PING") { ok({std::to_string(now)}); return; }
+    if (cmd == "RESETPW") {
+        // a forgotten password: if the address he gives is the one he joined with, a new password goes to it
+        Account* a = acc(arg(1));
+        std::string email = clean(arg(2), 120);
+        static std::map<std::string, std::vector<int64_t>> asked;
+        auto& v = asked[lower(arg(1)) + "|" + cl.ip()];
+        v.erase(std::remove_if(v.begin(), v.end(), [&](int64_t t) { return now - t > 3600; }), v.end());
+        if (v.size() >= 3) { err("Too many requests. Try again in an hour."); return; }
+        v.push_back(now);
+        if (!mailReady()) { err("This world cannot send e-mail. Ask the administrator for a new password."); return; }
+        if (a && !a->ai && !a->banned && !a->mailHash.empty() && a->mailHash == net::sha256hex("mail|" + a->salt + "|" + lower(email))) {
+            std::string p = makePassword();
+            std::string oldSalt = a->salt;
+            a->salt = net::randomHex(16); a->hash = passHash(a->salt, p);
+            a->mailHash = net::sha256hex("mail|" + a->salt + "|" + lower(email));
+            dirtyAcc = true;
+            sendMail({email}, worldName + ": your new password", "The password for " + a->name + " in " + worldName + " is now:\n\n    " + p + "\n\nThe old one no longer works. If you did not ask for this, your officer is safe: only this address received the new password.\n", false);
+            logf("new password sent for " + a->name);
+        }
+        ok({"If that is the address the officer joined with, a new password is on its way to it."});      // the same answer either way
+        return;
+    }
     if (cmd == "HALL") { std::vector<std::string> v; for (auto& h : hall) v.push_back(net::joinSub(h)); ok(v); return; }
     if (cmd == "REGISTER" || cmd == "LOGIN") {
         // REGISTER name email mailing faction city -> the server makes the password and says it once
@@ -790,6 +819,7 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
             pass = makePassword();
             Account n;
             n.name = name; n.faction = fac; n.salt = net::randomHex(16); n.hash = passHash(n.salt, pass); n.created = now; n.home = city;
+            n.mailHash = net::sha256hex("mail|" + n.salt + "|" + lower(email));      // enough to recognise his address if he gives it again; not the address
             if (fac == F_SEC) n.theatre = city;
             n.title = factionHeadCount(fac) == 0 ? "Head" : "Officer";
             accounts[lower(name)] = n;
@@ -1636,6 +1666,7 @@ int main(int argc, char** argv) {
             lastWorld = now;
             if (worldDay() > worldToDay() || (testEraSecs > 0 && now - worldStart >= testEraSecs)) endEra();
             if (now - lastBackup >= 86400) backupNow();                     // the data folder, copied once a day
+            if (mailCfg.weekly && mailReady() && now - lastDigest >= 7 * 86400) sendDigest();     // the week in the world, to the mailing list
             {   // the day's figures: the most signed in at once
                 int on = 0;
                 for (auto& kv : accounts) if (kv.second.conn >= 0) on++;

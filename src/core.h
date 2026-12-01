@@ -287,7 +287,9 @@ struct Person {
     // --- verification by Centre: 0 none, 1 asked, 2 control questions put to him, 3 done
     int verify = 0, verifyLeft = 0;
     int giftYear = -1;
-    std::string worldKey;                    // a target the whole world's officers know of (version 19)                       // the year whose birthday has been marked (or missed) - version 13
+    std::string worldKey;                    // a target the whole world's officers know of (version 19)
+    std::string jointWith;                   // a colleague (another player) working this man with you (version 24)
+    int jointId = 0;                       // the year whose birthday has been marked (or missed) - version 13
     std::string verifyResult;
     // --- his own life
     int sickUntil = -1;                      // off work, photographing nothing
@@ -326,6 +328,7 @@ struct Person {
         if (a.ver >= 11) a & note;
         if (a.ver >= 13) a & giftYear;
         if (a.ver >= 19) a & worldKey;
+        if (a.ver >= 24) a & jointWith & jointId;
     }
 };
 
@@ -549,7 +552,7 @@ struct PostRec {
 };
 
 struct GameState {
-    uint32_t version = 23;
+    uint32_t version = 24;
     std::string notes;                       // the player's notebook
     int background = 0;                      // where the officer came from (BACKGROUND_LABEL)
     int startTheatre = 0;                    // where the career was begun
@@ -652,6 +655,7 @@ struct GameState {
     // version 22: the shared world of a server, 1955-1991 - postings begin on the world's date, in any city
     bool world = false;
     int worldStartDay = 0, worldEnd = 0, worldTours = 0;
+    int extPriority = -1, extPriorityUntil = -1;      // the line the head of your side has made this month's priority (version 24)
     int deputyDay = -1;                      // the last day he planned      // what you decided in the street today, block by block (the day is replayed with it)
     float distMod[8] = {1, 1, 1, 1, 1, 1, 1, 1};   // HIDDEN - how hard the watchers are working each district, as the months go by
     int lastCarDay = -99;
@@ -727,7 +731,7 @@ struct GameState {
     template <class A> void io(A& a) {
         a & version;
         a.ver = version;
-        if (!a.writing) version = 23;          // a loaded game is saved again in the present version
+        if (!a.writing) version = 24;          // a loaded game is saved again in the present version
         a & difficulty & nextTheatre & wallDown & bugs & totExfil & tut & tutTries & tutMarks & tutMax & tutA & tutB
           & tutMeet & tutDrop & tutSignal & tutRoll & tutText & tutLog & courseReport & pool & watchers & replateDay & months & krEst
           & wx & wxNext & temp & tempNext & sunset & sunrise & forecast & game & gameNext & gameRounds & gameFound & gameDoubt & gameSuspect & gameName & gameLog
@@ -758,5 +762,6 @@ struct GameState {
                            & escapeStage & escapeTries & escapeMod & mhHint;
         if (a.ver >= 21) a & extHelp;
         if (a.ver >= 22) a & world & worldStartDay & worldEnd & worldTours;
+        if (a.ver >= 24) a & extPriority & extPriorityUntil;
     }
 };

@@ -420,6 +420,28 @@ void App::tabOnline() {
             if (selp && (*selp)[0] != on.user && uiBtn(("Invite " + (*selp)[0]).c_str()))
                 onlineSend({"CORP", "INVITE", (*selp)[0]}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; });
             if (selp) ImGui::SameLine();
+            // the treasury: money from your safe in, and (the owner) out to a member
+            for (auto& c : on.corps) if (c.size() > 5 && c[0] == on.corp && !c[5].empty()) {
+                text("Treasury: " + c[5] + " roubles.", rgb(C_INK));
+                if (!on.ciMode && inGame) {
+                    ImGui::SetNextItemWidth(90 * S);
+                    ImGui::InputInt("##dep", &on.depositAmt, 10, 100);
+                    on.depositAmt = std::max(1, std::min(100000, on.depositAmt));
+                    ImGui::SameLine();
+                    if (uiBtn(fstr("Put %d %s in", on.depositAmt, sim.T().currency).c_str())) {
+                        if (!sim.spendOwnFunds(on.depositAmt, "To the treasury of " + on.corp)) note = "Your safe does not hold that much.";
+                        else { onlineSend({"CORP", "DEPOSIT", std::to_string(on.depositAmt)}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; on.lastWho = -99; }); on.lastUp = -999; }
+                    }
+                }
+                if (c[1] == on.user && selp && (*selp)[0] != on.user) {
+                    ImGui::SetNextItemWidth(90 * S);
+                    ImGui::InputInt("##pay", &on.payAmt, 10, 100);
+                    on.payAmt = std::max(1, on.payAmt);
+                    ImGui::SameLine();
+                    if (uiBtn(fstr("Pay %s %d roubles", (*selp)[0].c_str(), on.payAmt).c_str()))
+                        onlineSend({"CORP", "PAY", (*selp)[0], std::to_string(on.payAmt)}, [this](const std::vector<std::string>& r) { note = r.size() > 2 && r[0] == "ERR" ? r[2] : std::string("Paid."); on.lastWho = -99; });
+                }
+            }
             if (uiBtn("Leave the corporation")) onlineSend({"CORP", "LEAVE"}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; on.lastWho = -99; });
         }
     }
@@ -430,8 +452,84 @@ void App::tabOnline() {
     ImGui::BeginGroup();
     float rw = ImGui::GetContentRegionAvail().x;
     if (docPanel("onlMsgs", ImVec2(rw, avail.y), C_TELETYPE, 14, "Channels", on.motd.empty() ? nullptr : on.motd.c_str())) {
-        static const char* const VIEW[] = {"Channels", "The gazette", "Honour board"};
-        for (int i = 0; i < 3; i++) { if (i) ImGui::SameLine(); ImGui::RadioButton(VIEW[i], &on.view, i); uiRec(std::string("view:") + VIEW[i]); }
+        static const char* const VIEW[] = {"Channels", "The gazette", "Honour board", "Noticeboard", "Joint operations"};
+        for (int i = 0; i < 5; i++) { if (i) ImGui::SameLine(); ImGui::RadioButton(VIEW[i], &on.view, i); uiRec(std::string("view:") + VIEW[i]); }
+        if (on.view == 3) {               // the station noticeboard: notes for whoever is posted here next
+            if (ImGui::GetTime() - on.lastNotes > 10) {
+                on.lastNotes = ImGui::GetTime();
+                onlineSend({"NOTES"}, [this](const std::vector<std::string>& r) { on.notes.clear(); for (size_t i = 2; i < r.size(); i++) on.notes.push_back(net::splitSub(r[i])); });
+            }
+            text("Notes pinned up at your station by officers of your side - for whoever comes next. They stay up from one war to the next.", rgb(C_INK_FADED));
+            ImGui::BeginChild("##notes", ImVec2(0, ImGui::GetContentRegionAvail().y - 44 * S), 0);
+            for (auto& n : on.notes) {
+                if (n.size() < 4) continue;
+                time_t tt = (time_t)atoll(n[1].c_str());
+                char hm[24];
+                strftime(hm, sizeof hm, "%d %b %Y", localtime(&tt));
+                ImGui::PushFont(F.uiBold); text(n[2] + "  -  " + hm, rgb(C_INK)); ImGui::PopFont();
+                text(n[3], rgb(C_INK));
+                if (n[2] == on.user || on.title == "Head") {
+                    ImGui::PushID(n[0].c_str());
+                    if (uiBtn("Take it down")) onlineSend({"NOTE_DEL", n[0]}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; on.lastNotes = -99; });
+                    ImGui::PopID();
+                }
+                ImGui::Dummy(ImVec2(1, 6 * S));
+            }
+            if (on.notes.empty()) text("The board is empty.", rgb(C_INK_FADED));
+            ImGui::EndChild();
+            uiText("##note", on.noteInput, ImVec2(rw - 200 * S, 0), false, "a note for the board");
+            ImGui::SameLine();
+            if (uiBtn("Pin it up") && !on.noteInput.empty()) { onlineSend({"NOTE", on.noteInput}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; on.lastNotes = -99; }); on.noteInput.clear(); }
+            docEnd();
+            ImGui::EndGroup();
+            return;
+        }
+        if (on.view == 4) {               // joint operations: a contact worked by two officers
+            if (ImGui::GetTime() - on.lastNotes > 10) {
+                on.lastNotes = ImGui::GetTime();
+                onlineSend({"JOINTS"}, [this](const std::vector<std::string>& r) { on.joints.clear(); for (size_t i = 2; i < r.size(); i++) on.joints.push_back(net::splitSub(r[i])); });
+            }
+            text("Work one of your contacts with a colleague of your side in your city. He is behind you at every meeting with the man (it counts as a countersurveillance team), his view of the man goes into the approach, and if the man is recruited the credit is shared.", rgb(C_INK_FADED));
+            static const char* const STATE[] = {"offered", "running", "WON", "lost", "declined"};
+            for (auto& j : on.joints) {
+                if (j.size() < 6) continue;
+                int st = std::max(0, std::min(4, atoi(j[4].c_str())));
+                bool mineLead = j[1] == on.user;
+                text(j[3] + "  -  " + (mineLead ? "with " + j[2] : "for " + j[1]) + "  -  " + STATE[st], rgb(st == 2 ? 0x2F6B3A : st >= 3 ? C_INK_FADED : C_INK));
+                if (st == 0 && !mineLead) {
+                    ImGui::PushID(j[0].c_str());
+                    if (uiPrimary("Come in with him")) onlineSend({"JOINT_ACCEPT", j[0]}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; on.lastNotes = -99; });
+                    ImGui::SameLine();
+                    if (uiBtn("Decline")) onlineSend({"JOINT_DECLINE", j[0]}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; on.lastNotes = -99; });
+                    ImGui::PopID();
+                }
+            }
+            if (on.joints.empty()) text("You are in no joint operation.", rgb(C_INK_FADED));
+            if (!on.ciMode && inGame) {
+                ImGui::Dummy(ImVec2(1, 8 * S));
+                ImGui::PushFont(F.uiBold); text("PROPOSE ONE", rgb(C_INK)); ImGui::PopFont();
+                std::vector<Opt> ps, cs;
+                for (auto& p : sim.g.persons) if (p.live() && p.stage != AGENT && p.jointWith.empty() && p.handler == 0) ps.push_back({p.full() + ", " + p.job, p.id});
+                for (auto& w : on.who) if (w.size() > 5 && w[0] != on.user && atoi(w[1].c_str()) == on.faction && on.faction < 2 && Sim::worldCity(atoi(w[5].c_str()), sim.g.day) == Sim::worldCity(sim.g.theatre, sim.g.day))
+                    cs.push_back({w[0] + (w.size() > 13 && w[13] == "1" ? "  (played by the server)" : ""), (int)cs.size()});
+                if (ps.empty() || cs.empty()) text(ps.empty() ? "You have no contact to propose." : "There is no colleague of your side in your city.", rgb(C_INK_FADED));
+                else {
+                    if (on.jointPerson < 0 || !sim.person(on.jointPerson)) on.jointPerson = ps[0].value;
+                    if (on.jointCol < 0 || on.jointCol >= (int)cs.size()) on.jointCol = 0;
+                    uiCombo("##jp", on.jointPerson, ps, 360 * S);
+                    uiCombo("##jc", on.jointCol, cs, 360 * S);
+                    if (uiPrimary("Ask him to come in with you")) {
+                        std::string col = cs[(size_t)on.jointCol].label;
+                        if (size_t sp = col.find("  ("); sp != std::string::npos) col = col.substr(0, sp);
+                        Person* jp = sim.person(on.jointPerson);
+                        if (jp) onlineSend({"JOINT_OFFER", col, std::to_string(jp->id), jp->name + ", " + jp->job}, [this](const std::vector<std::string>& r) { note = r.size() > 2 && r[0] == "ERR" ? r[2] : std::string("Asked. You will hear."); on.lastNotes = -99; });
+                    }
+                }
+            }
+            docEnd();
+            ImGui::EndGroup();
+            return;
+        }
         if (on.view == 1) {               // the newspapers, and your side's bulletin
             ImGui::BeginChild("##gaz", ImVec2(0, 0), 0);
             ImGui::PushFont(F.small);
@@ -465,6 +563,17 @@ void App::tabOnline() {
                     ImGui::Dummy(ImVec2(1, 16 * S));
                     text("Every officer's graded material counts towards it. Fulfilled, the whole side is thanked; not, the whole side hears of it.", rgb(C_INK_FADED));
                     ImGui::Dummy(ImVec2(1, 8 * S));
+                    for (auto& b3 : on.board) if (b3.size() >= 4 && b3[0] == "PRIO")
+                        text(std::string("THE MONTH'S PRIORITY: ") + SECTOR_SHORT[std::max(0, std::min(3, atoi(b3[1].c_str())))] + " material counts for a fifth more, until " + fmtDay(atoi(b3[2].c_str())) + " (set by " + b3[3] + ").", rgb(C_RED));
+                    if (on.title == "Head" && on.faction < 2) {
+                        text("As head of the side, set the month's priority line:", rgb(C_INK_FADED));
+                        for (int k = 0; k < 4; k++) {
+                            if (k) ImGui::SameLine();
+                            ImGui::PushID(k);
+                            if (uiBtn(SECTOR_SHORT[k])) onlineSend({"PRIORITY", std::to_string(k)}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; on.lastGaz = -99; });
+                            ImGui::PopID();
+                        }
+                    }
                     ImGui::PushFont(F.uiBold); text("THIS MONTH, BY OFFICER", rgb(C_INK)); ImGui::PopFont();
                 } else if (b2[0] == "OFF" && b2.size() >= 6) {
                     text(b2[1] + "  -  " + b2[2] + fstr(":  %s this month,  %s in all", b2[3].c_str(), b2[4].c_str()) + (b2[5] == "1" ? "  (gone)" : ""), rgb(b2[1] == on.user ? C_RED : C_INK));

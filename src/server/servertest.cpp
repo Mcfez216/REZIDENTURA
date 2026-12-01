@@ -348,6 +348,58 @@ int main(int argc, char** argv) {
     check(gzs.find("Ivanov's tour in London is over") != std::string::npos, "the faction's bulletin says so");
     auto bd = pe.call({"BOARD"});
     check(bd.size() > 3 && bd[2].rfind("PLAN", 0) == 0, "the honour board and the month's plan are kept");
+    // ---- the noticeboard, the side's priority, a corporation's treasury, a joint operation
+    {
+        check(iv.call({"NOTE", "The bench in Holland Park is burned. Use the church."})[0] == "OK", "a note is pinned up on the station noticeboard");
+        auto nb = pe.call({"NOTES"});
+        check(nb.size() > 2 && nb[2].find("Holland Park") != std::string::npos, "and a colleague of the side in the city reads it");
+        check(b.call({"NOTES"}).size() == 2, "the other side does not");
+        check(iv.call({"PRIORITY", "1"})[0] == "ERR", "only the head of a side sets its priority");
+        Cli hd;
+        check(hd.open(port) && hd.call({"LOGIN", "Sokolov", pw["Sokolov"]})[0] == "OK" && hd.call({"PRIORITY", "1"})[0] == "OK", "the head of the side makes the military line the month's priority");
+        applyEvents(pe, pes);
+        check(pes.g.extPriority == 1 && pes.g.extPriorityUntil > pes.g.day, "and every career of the side has it");
+        hd.close();
+        // a corporation's treasury
+        Sim jvs = freshCareer("Ivanov", 41);
+        int jv = ivv;
+        check(upload(iv, jvs, jv), "Ivanov begins a new tour");
+        ivv = jv;
+        check(iv.call({"CORP", "CREATE", "Thursday Club", "Bridge and whist"})[0] == "OK" && iv.call({"CORP", "INVITE", "Petrov"})[0] == "OK" && pe.call({"CORP", "JOIN", "Thursday Club"})[0] == "OK", "a corporation of two");
+        int f0 = jvs.g.funds;
+        check(jvs.spendOwnFunds(100, "To the treasury") && jvs.g.funds == f0 - 100, "money comes out of a safe");
+        auto dp = iv.call({"CORP", "DEPOSIT", "100"});
+        check(dp.size() > 2 && dp[0] == "OK" && atof(dp[2].c_str()) > 50, "and goes into the treasury (" + (dp.size() > 2 ? dp[2] : std::string("?")) + " roubles)");
+        check(pe.call({"CORP", "PAY", "Ivanov", "10"})[0] == "ERR", "only the owner pays out");
+        auto pay = iv.call({"CORP", "PAY", "Petrov", "40"});
+        check(pay.size() > 2 && pay[0] == "OK", "the owner pays a member");
+        int pf0 = pes.g.funds;
+        applyEvents(pe, pes);
+        check(pes.g.funds > pf0, fstr("and it arrives in his safe (%d)", pes.g.funds - pf0));
+        // a joint operation
+        Person* tgt = nullptr;
+        for (auto& p : jvs.g.persons) if (p.live() && p.stage != AGENT) { tgt = &p; break; }
+        if (tgt) {
+            int pid = tgt->id;
+            auto jo = iv.call({"JOINT_OFFER", "Petrov", std::to_string(pid), tgt->name});
+            check(jo.size() > 2 && jo[0] == "OK", "Ivanov asks Petrov to work " + tgt->name + " with him");
+            auto js = pe.call({"JOINTS"});
+            check(js.size() > 2 && js[2].find(tgt->name) != std::string::npos, "Petrov sees the offer");
+            check(pe.call({"JOINT_ACCEPT", jo[2]})[0] == "OK", "and comes in");
+            applyEvents(iv, jvs);
+            Person* jp = jvs.person(pid);
+            check(jp && jp->jointWith == "Petrov", "Ivanov's career knows Petrov is in it with him");
+            jp->stage = AGENT; jp->codename = "TEST";
+            upload(iv, jvs, jv);
+            bool ended = false, stood = false;
+            for (int k = 0; k < 20 && !(ended && stood); k++) {
+                auto ev = pe.call({"EVENTS", "0"});
+                for (size_t i = 2; i < ev.size(); i++) { if (ev[i].find("JOINTEND") != std::string::npos && ev[i].find("success") != std::string::npos) ended = true; if (ev[i].find("joint recruitment") != std::string::npos) stood = true; }
+                std::this_thread::sleep_for(std::chrono::milliseconds(200));
+            }
+            check(ended && stood, "he is recruited: the operation is won, and both are credited");
+        }
+    }
     iv.close(); pe.close();
     a2.close(); c.close(); k.close();
     b.close();

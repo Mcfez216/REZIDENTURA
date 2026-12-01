@@ -135,7 +135,10 @@ struct App {
         int era = 0, fromDay = 0, toDay = 0, home = TH_LONDON, cityIdx = 0;
         bool mailing = true, remember = true, forceNew = false, newMode = false, credsRead = false;
         char emailBuf[128] = "";
-        std::vector<std::vector<std::string>> hall;
+        std::vector<std::vector<std::string>> hall, notes, joints;
+        std::string noteInput;
+        int depositAmt = 50, payAmt = 20, jointPerson = -1, jointCol = -1;
+        double lastNotes = -99;
     } on;
     std::string passShow;                      // a password just made by the server: the note offers to copy it or save it
     bool passPeek = false;                     // the launcher shows the remembered password

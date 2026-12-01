@@ -67,6 +67,7 @@ struct Account {
     int64_t muteUntil = 0;                   // he may not speak on the channels until then
     int home = TH_LONDON;                    // the city he chose: a new career's first posting, a security officer's desk
     int64_t aiNextSay = 0;
+    int prioSent = -1, aiNextJoint = 0;      // (not kept: the priority last passed to his career; when a server officer next asks for help)
 };
 struct Gaz { int64_t time = 0; int faction = -1; std::string text; };     // faction -1: in the newspapers
 struct Legacy { int faction = 0, theatre = 0; std::string from, data; };
@@ -84,7 +85,7 @@ struct CiDesk {
     std::deque<std::pair<int64_t, std::string>> reports;
     int expelled = 0, arrested = 0, turned = 0;
 };
-struct Corp { std::string name, owner, desc; int64_t created = 0; std::set<std::string> members, invites; };
+struct Corp { std::string name, owner, desc; int64_t created = 0; std::set<std::string> members, invites; double funds = 0; };     // funds: the treasury, in roubles
 struct Msg { int64_t id = 0, time = 0; std::string from, channel, text; };
 struct Client { int id = 0; net::Conn c; std::string peer, user; int64_t opened = 0, lastIn = 0;
                 std::string ip() const { return c.realIp.empty() ? peer : c.realIp; } };     // through Cloudflare, the address Cloudflare saw
@@ -97,6 +98,14 @@ static std::map<std::string, std::string> bannedIps;    // address -> reason
 static std::set<int64_t> deletedMsgs;                   // channel messages taken down by an administrator
 static std::deque<std::string> logRing;                 // the last lines of the log, for the admin pages
 static bool adminRemote = false;
+struct Note { int id = 0, faction = 0, theatre = 0; int64_t time = 0; std::string by, text; };
+static std::vector<Note> notes;                         // the station noticeboard: kept from one war to the next
+static int nextNote = 1;
+struct Joint { int id = 0, personId = -1, state = 0; int64_t created = 0; std::string a, b, personName; };   // state: 0 offered, 1 running, 2 won, 3 lost, 4 declined
+static std::vector<Joint> joints;
+static int nextJoint = 1;
+struct Priority { int sector = -1, until = -1; std::string by; };
+static Priority prio[4];                                // each side's priority line for the month, set by its head
 struct Report { int id = 0; int64_t time = 0, msgId = 0; std::string by, from, channel, text, reason; bool done = false; };
 static std::vector<Report> reports;                     // messages players have reported to the administrator
 static int nextReport = 1;
@@ -207,7 +216,7 @@ static void saveCorps() {
     for (auto& kv : corps) {
         const Corp& c = kv.second;
         s += net::join({c.name, c.owner, c.desc, std::to_string(c.created), net::joinSub(std::vector<std::string>(c.members.begin(), c.members.end()), ','),
-                        net::joinSub(std::vector<std::string>(c.invites.begin(), c.invites.end()), ',')}) + "\n";
+                        net::joinSub(std::vector<std::string>(c.invites.begin(), c.invites.end()), ','), fstr("%.2f", c.funds)}) + "\n";
     }
     writeAtomic(fs::path(dataDir) / "corps.tsv", s);
     dirtyCorp = false;
@@ -215,6 +224,25 @@ static void saveCorps() {
 static void appendMsg(const Msg& m) {
     std::ofstream f(fs::path(dataDir) / "messages.tsv", std::ios::app);
     f << net::join({std::to_string(m.id), std::to_string(m.time), m.from, m.channel, m.text}) << "\n";
+}
+static void saveNotesJoints() {
+    std::string s = "# notes: id time faction theatre by text\n";
+    for (auto& n : notes) s += net::join({"N", std::to_string(n.id), std::to_string(n.time), std::to_string(n.faction), std::to_string(n.theatre), n.by, n.text}) + "\n";
+    writeAtomic(fs::path(dataDir) / "notes.tsv", s);
+    std::string j = "# joint operations: id state created a b personId personName; priorities: faction sector until by\n";
+    for (auto& x : joints) j += net::join({"J", std::to_string(x.id), std::to_string(x.state), std::to_string(x.created), x.a, x.b, std::to_string(x.personId), x.personName}) + "\n";
+    for (int f = 0; f < 4; f++) j += net::join({"P", std::to_string(f), std::to_string(prio[f].sector), std::to_string(prio[f].until), prio[f].by}) + "\n";
+    writeAtomic(fs::path(dataDir) / "joints.tsv", j);
+}
+static void loadNotesJoints() {
+    for (auto& r : readTsv(fs::path(dataDir) / "notes.tsv")) if (r.size() >= 7 && r[0] == "N") {
+        Note n; n.id = atoi(r[1].c_str()); n.time = atoll(r[2].c_str()); n.faction = atoi(r[3].c_str()); n.theatre = atoi(r[4].c_str()); n.by = r[5]; n.text = r[6];
+        notes.push_back(n); nextNote = std::max(nextNote, n.id + 1);
+    }
+    for (auto& r : readTsv(fs::path(dataDir) / "joints.tsv")) {
+        if (r.size() >= 8 && r[0] == "J") { Joint x; x.id = atoi(r[1].c_str()); x.state = atoi(r[2].c_str()); x.created = atoll(r[3].c_str()); x.a = r[4]; x.b = r[5]; x.personId = atoi(r[6].c_str()); x.personName = r[7]; joints.push_back(x); nextJoint = std::max(nextJoint, x.id + 1); }
+        else if (r.size() >= 5 && r[0] == "P") { int f = atoi(r[1].c_str()) & 3; prio[f].sector = atoi(r[2].c_str()); prio[f].until = atoi(r[3].c_str()); prio[f].by = r[4]; }
+    }
 }
 static void saveReports() {
     std::string s = "# id time msgId by from channel text reason done\n";
@@ -401,6 +429,7 @@ static void loadAll() {
         c.name = r[0]; c.owner = r[1]; c.desc = r[2]; c.created = atoll(r[3].c_str());
         for (auto& m : net::splitSub(r[4], ',')) c.members.insert(m);
         for (auto& m : net::splitSub(r[5], ',')) c.invites.insert(m);
+        if (r.size() >= 7) c.funds = atof(r[6].c_str());
         corps[lower(c.name)] = c;
     }
     for (auto& r : readTsv(fs::path(dataDir) / "messages.tsv")) {
@@ -422,6 +451,7 @@ static void loadAll() {
     hall = readTsv(fs::path(dataDir) / "halloffame.tsv");
     loadAdminFiles();
     loadReportsStats();
+    loadNotesJoints();
 }
 
 // ============================================================================ the world
@@ -555,6 +585,32 @@ static void harvest(Account& a, Sim& s) {
             Account* ci = acc(kv.first);
             if (ci) report(ci->name, p.name + " (" + p.job + ") has been arrested and charged. He was " + a.name + "'s agent.");
         }
+    }
+    // ---- joint operations he leads: won when the man is recruited, lost if he is lost
+    for (auto& j : joints) {
+        if (j.state != 1 || lower(j.a) != lower(a.name)) continue;
+        const Person* jp = nullptr;
+        for (auto& p : s.g.persons) if (p.id == j.personId && p.jointId == j.id) jp = &p;
+        bool won = jp && jp->stage == AGENT, lost = !jp || !jp->live();
+        if (!won && !lost) continue;
+        j.state = won ? 2 : 3;
+        std::string txt = won ? j.personName + " has been recruited. The joint operation is a success; the credit is shared between " + j.a + " and " + j.b + "."
+                              : "The joint operation against " + j.personName + " is over: he is lost to us.";
+        pushEvent(j.a, {"JOINTEND", std::to_string(j.id), txt});
+        pushEvent(j.b, {"JOINTEND", std::to_string(j.id), txt});
+        if (won) {
+            pushEvent(j.a, {"STANDING", "5", "Centre notes the joint recruitment of " + j.personName + "."});
+            pushEvent(j.b, {"STANDING", "5", "Centre notes your part in the joint recruitment of " + j.personName + "."});
+            if (Account* b = acc(j.b)) { b->monthValue += 15; b->careerValue += 15; plans[b->faction].progress += 15; eraScore[b->faction] += 15; dirtySoc = true; }
+            gaz(a.faction, j.a + " and " + j.b + " have recruited a man together.");
+        }
+        saveNotesJoints();
+    }
+    // the side's priority, for a career that has not had it
+    if (isOfficer(a) && prio[a.faction].sector >= 0 && prio[a.faction].until >= worldDay() && a.prioSent != prio[a.faction].until
+        && (s.g.extPriority != prio[a.faction].sector || s.g.extPriorityUntil != prio[a.faction].until)) {
+        pushEvent(a.name, {"PRIORITY", std::to_string(prio[a.faction].sector), std::to_string(prio[a.faction].until), prio[a.faction].by});
+        a.prioSent = prio[a.faction].until;
     }
     // ---- the social side: what his faction's bulletin and the newspapers say, the plan, and the station safe
     if (isOfficer(a)) {
@@ -811,6 +867,79 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
         post(me->name, ch, text);
         stats[today()].date = today(); stats[today()].said++;
         ok({std::to_string(nextMsgId - 1)});
+    } else if (cmd == "NOTES") {
+        // the station noticeboard of his side in his city: what officers before him left for whoever came next
+        std::vector<std::string> v;
+        int n = 0;
+        for (auto it = notes.rbegin(); it != notes.rend() && n < 60; ++it)
+            if (it->faction == me->faction && sameCity(it->theatre, me->theatre)) { v.push_back(net::joinSub({std::to_string(it->id), std::to_string(it->time), it->by, it->text})); n++; }
+        ok(v);
+    } else if (cmd == "NOTE") {
+        std::string t = clean(arg(1), 500);
+        if (t.size() < 3) { err("Write something."); return; }
+        if (me->theatre < 0) { err("You are not posted anywhere yet."); return; }
+        if (me->muteUntil > now) { err("You are muted."); return; }
+        int recent = 0;
+        for (auto& x : notes) if (lower(x.by) == lower(me->name) && now - x.time < 3600) recent++;
+        if (recent >= 3) { err("Three notes an hour is enough."); return; }
+        Note x; x.id = nextNote++; x.time = now; x.faction = me->faction; x.theatre = cityKey(me->theatre); x.by = me->name; x.text = t;
+        notes.push_back(x);
+        while (notes.size() > 3000) notes.erase(notes.begin());
+        saveNotesJoints();
+        ok({std::to_string(x.id)});
+    } else if (cmd == "NOTE_DEL") {
+        int id = atoi(arg(1).c_str());
+        for (size_t i = 0; i < notes.size(); i++) if (notes[i].id == id) {
+            if (lower(notes[i].by) != lower(me->name) && !(me->title == "Head" && notes[i].faction == me->faction)) { err("Only its writer, or the head of the side, takes a note down."); return; }
+            notes.erase(notes.begin() + (long)i); saveNotesJoints(); ok({}); return;
+        }
+        err("No such note.");
+    } else if (cmd == "PRIORITY") {
+        // the head of a side sets the month's priority line: material in it counts for a fifth more, for everybody on the side
+        int sec = atoi(arg(1).c_str());
+        if (me->title != "Head" || !isOfficer(*me)) { err("Only the head of your side sets its priority."); return; }
+        if (sec < 0 || sec > 3) { err("Choose a line."); return; }
+        Priority& p = prio[me->faction];
+        p.sector = sec; p.until = worldDay() + 30; p.by = me->name;
+        for (auto& kv : accounts) if (kv.second.faction == me->faction && isOfficer(kv.second) && kv.second.saveVer > 0)
+            pushEvent(kv.second.name, {"PRIORITY", std::to_string(sec), std::to_string(p.until), me->name});
+        static const char* const LINE[] = {"political", "military", "scientific and technical", "security"};
+        post("server", "faction:" + std::to_string(me->faction), me->name + " makes the " + LINE[sec] + " line the side's priority until " + fmtDay(p.until) + ".");
+        saveNotesJoints();
+        ok({});
+    } else if (cmd == "JOINT_OFFER") {
+        // a joint operation against one of his contacts, offered to a colleague of his side in his city
+        Account* t = acc(arg(1));
+        int pid = atoi(arg(2).c_str());
+        std::string pname = clean(arg(3), 80);
+        if (!isOfficer(*me) || !t || t == me || t->faction != me->faction || !isOfficer(*t) || t->saveVer == 0) { err("Only a colleague of your own side, with a career, can join you."); return; }
+        if (!sameCity(t->theatre, me->theatre)) { err("He is not in your city."); return; }
+        for (auto& j : joints) if ((j.state == 0 || j.state == 1) && lower(j.a) == lower(me->name) && j.personId == pid) { err("There is already a joint operation against him."); return; }
+        Joint j; j.id = nextJoint++; j.a = me->name; j.b = t->name; j.personId = pid; j.personName = pname; j.created = now;
+        joints.push_back(j);
+        saveNotesJoints();
+        post("server", "to:" + t->name, me->name + " asks you to work " + pname + " with him, as a joint operation. Accept or decline on the Online screen (Joint operations).");
+        ok({std::to_string(j.id)});
+    } else if (cmd == "JOINTS") {
+        std::vector<std::string> v;
+        for (auto& j : joints) if (lower(j.a) == lower(me->name) || lower(j.b) == lower(me->name))
+            v.push_back(net::joinSub({std::to_string(j.id), j.a, j.b, j.personName, std::to_string(j.state), std::to_string(j.created)}));
+        ok(v);
+    } else if (cmd == "JOINT_ACCEPT" || cmd == "JOINT_DECLINE") {
+        int id = atoi(arg(1).c_str());
+        for (auto& j : joints) if (j.id == id && lower(j.b) == lower(me->name) && j.state == 0) {
+            if (cmd == "JOINT_DECLINE") { j.state = 4; post("server", "to:" + j.a, me->name + " declines the joint operation against " + j.personName + "."); }
+            else {
+                j.state = 1;
+                pushEvent(j.a, {"JOINT", std::to_string(j.id), std::to_string(j.personId), j.b});
+                pushEvent(j.b, {"JOINTB", std::to_string(j.id), j.a, j.personName});
+                gaz(me->faction, j.a + " and " + j.b + " are working a man together.");
+            }
+            saveNotesJoints();
+            ok({});
+            return;
+        }
+        err("No such offer.");
     } else if (cmd == "REPORT") {
         // a player reports a message to the administrator: it goes on the admin pages' Reports list
         int64_t id = atoll(arg(1).c_str());
@@ -850,7 +979,7 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
         std::vector<std::string> v;
         for (auto& kv : corps) {
             const Corp& c = kv.second;
-            v.push_back(net::joinSub({c.name, c.owner, c.desc, net::joinSub(std::vector<std::string>(c.members.begin(), c.members.end()), ','), c.invites.count(me->name) ? "1" : "0"}));
+            v.push_back(net::joinSub({c.name, c.owner, c.desc, net::joinSub(std::vector<std::string>(c.members.begin(), c.members.end()), ','), c.invites.count(me->name) ? "1" : "0", c.members.count(me->name) ? fstr("%.0f", c.funds) : std::string()}));
         }
         ok(v);
     } else if (cmd == "CORP") {
@@ -899,7 +1028,34 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
             if (c.owner == t->name) { if (c.members.empty()) corps.erase(it); else c.owner = *c.members.begin(); }
             dirtyAcc = dirtyCorp = true;
             ok({});
-        } else err("CREATE, INVITE, JOIN, LEAVE or KICK.");
+        } else if (sub == "DEPOSIT") {
+            // money from his safe into the corporation's treasury (his game has already taken it out), in roubles
+            auto it = corps.find(lower(me->corp));
+            int amount = atoi(arg(2).c_str());
+            if (it == corps.end()) { err("You belong to no corporation."); return; }
+            if (amount <= 0 || amount > 100000) { err("How much?"); return; }
+            int th = me->theatre >= 0 && me->theatre < N_THEATRE ? me->theatre : TH_LONDON;
+            double rub = amount / std::max(0.01f, THEATRES[th].price);
+            it->second.funds += rub;
+            dirtyCorp = true;
+            post("server", "corp:" + it->second.name, me->name + fstr(" puts %.0f roubles into the treasury (it holds %.0f).", rub, it->second.funds));
+            ok({fstr("%.0f", it->second.funds)});
+        } else if (sub == "PAY") {
+            // the owner pays a member out of the treasury: it arrives in his safe in the local currency
+            auto it = corps.find(lower(me->corp));
+            Account* t = acc(arg(2));
+            double rub = atof(arg(3).c_str());
+            if (it == corps.end() || it->second.owner != me->name) { err("Only the owner pays out of the treasury."); return; }
+            if (!t || !it->second.members.count(t->name)) { err("He is not a member."); return; }
+            if (rub <= 0 || rub > it->second.funds) { err("The treasury does not hold that much."); return; }
+            if (t->saveVer == 0 || !isOfficer(*t)) { err("He has no career to pay into."); return; }
+            int th = t->theatre >= 0 && t->theatre < N_THEATRE ? t->theatre : TH_LONDON;
+            it->second.funds -= rub;
+            dirtyCorp = true;
+            pushEvent(t->name, {"MONEY", std::to_string((int)std::lround(rub * THEATRES[th].price)), "From the treasury of " + it->second.name + "."});
+            post("server", "corp:" + it->second.name, me->name + fstr(" pays %.0f roubles to ", rub) + t->name + fstr(" (the treasury holds %.0f).", it->second.funds));
+            ok({fstr("%.0f", it->second.funds)});
+        } else err("CREATE, INVITE, JOIN, LEAVE, KICK, DEPOSIT or PAY.");
     } else if (cmd == "EVENTS") {
         // what other players have done to this career, for the game to apply
         int64_t since = atoll(arg(1).c_str());
@@ -957,6 +1113,7 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
         std::vector<std::string> v;
         int f = me->faction;
         v.push_back(net::joinSub({"PLAN", fstr("%.0f", plans[f].progress), fstr("%.0f", plans[f].target), std::to_string((plans[f].month + 1) * 30)}));
+        if (prio[f].sector >= 0 && prio[f].until >= worldDay()) v.push_back(net::joinSub({"PRIO", std::to_string(prio[f].sector), std::to_string(prio[f].until), prio[f].by}));
         for (int k = 0; k < N_FACTION; k++) if (k != F_FRIENDS) v.push_back(net::joinSub({"SIDE", FACTION[k], fstr("%.0f", plans[k].progress), fstr("%.0f", eraScore[k])}));
         std::vector<const Account*> mine;
         for (auto& kv : accounts) if (kv.second.faction == f && isOfficer(kv.second)) mine.push_back(&kv.second);
@@ -1206,6 +1363,39 @@ static void tendBots() {
         }
     }
     if (now - lastWalk >= 60) lastWalk = now;
+    // joint operations: a server officer takes up a colleague's offer at once; and now and then asks a colleague to join him
+    for (auto& j : joints) if (j.state == 0) if (Account* b = acc(j.b)) if (b->ai && now - j.created > 20) {
+        j.state = 1;
+        pushEvent(j.a, {"JOINT", std::to_string(j.id), std::to_string(j.personId), j.b});
+        post(b->name, "to:" + j.a, "Agreed. I will be behind you at every meeting with him.");
+        gaz(b->faction, j.a + " and " + j.b + " are working a man together.");
+        saveNotesJoints();
+    }
+    for (auto& kv : accounts) {
+        Account& a = kv.second;
+        if (!a.ai || !isOfficer(a) || a.saveVer == 0 || now < a.aiNextJoint) continue;
+        a.aiNextJoint = now + 8 * 3600 + brnd(16 * 3600);
+        if (a.aiNextJoint - now > 0 && brnd(3)) continue;          // not every time
+        Account* partner = nullptr;
+        for (auto& kx : accounts) {
+            Account& h = kx.second;
+            if (h.ai || h.faction != a.faction || !isOfficer(h) || h.saveVer == 0 || h.banned || !sameCity(h.theatre, a.theatre) || now - h.lastSeen > 7 * 86400) continue;
+            bool busy = false;
+            for (auto& j : joints) if ((j.state == 0 || j.state == 1) && (lower(j.b) == lower(h.name) || lower(j.a) == lower(h.name))) busy = true;
+            if (!busy) { partner = &h; break; }
+        }
+        if (!partner) continue;
+        std::vector<uint8_t> d;
+        Sim s;
+        if (!readSave(a.name, d) || !s.load(d)) continue;
+        const Person* cand = nullptr;
+        for (auto& p : s.g.persons) if (p.live() && p.stage != AGENT && p.jointWith.empty() && p.meetings >= 1) { cand = &p; break; }
+        if (!cand) continue;
+        Joint j; j.id = nextJoint++; j.a = a.name; j.b = partner->name; j.personId = cand->id; j.personName = cand->name + ", " + cand->job; j.created = now;
+        joints.push_back(j);
+        saveNotesJoints();
+        post(a.name, "to:" + partner->name, "I have a man I am working on: " + j.personName + ". I could use another pair of eyes on him. Will you come in with me? (Joint operations, on the Online screen.)");
+    }
     // a cable to one of them gets an answer of sorts
     std::vector<std::pair<std::string, std::string>> answers;
     for (auto& m : msgs) {
@@ -1303,6 +1493,9 @@ static void endEra() {
     fs::path arch = fs::path(dataDir) / "eras" / ("era-" + std::to_string(era));
     std::error_code ec;
     fs::create_directories(arch, ec);
+    joints.clear();
+    for (auto& p : prio) p = Priority();
+    saveNotesJoints();                                   // (the noticeboard stays: notes outlive wars)
     for (const char* n : {"saves", "ci", "events.tsv", "targets.tsv", "social.tsv"}) { fs::path from = fs::path(dataDir) / n; if (fs::exists(from, ec)) fs::rename(from, arch / n, ec); }
     fs::create_directories(fs::path(dataDir) / "saves", ec);
     events.clear(); targets.clear(); pitches.clear(); desks.clear(); dirtyDesks.clear(); gazette.clear(); safe.clear();

@@ -15,6 +15,12 @@ const char* const Sim::CRED_LABEL[6] = {"1 - confirmed by other sources", "2 - p
 static const char* const LEAD_TEXT[] = {"the political position", "military matters", "scientific and technical matters", "the adversary's security services"};
 static std::string up(std::string s) { for (auto& c : s) c = (char)toupper((unsigned char)c); return s; }
 
+bool Sim::spendOwnFunds(int amount, const std::string& what) {
+    if (amount <= 0 || g.funds < amount || g.phase != PH_PLAY) return false;
+    money(-amount, what);
+    return true;
+}
+
 bool Sim::canWriteUp(const Roll& x) const {
     return x.wSrc < 0 && (x.state == R_YOU || x.state == R_LAB || x.state == R_READY);
 }

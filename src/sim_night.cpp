@@ -617,7 +617,8 @@ void Sim::grade(Roll& x) {
         return;
     }
     std::string judged;
-    judgeWriteUp(x, pts, judged);                 // how you wrote it up: its weight, and Centre's view of your judgement
+    judgeWriteUp(x, pts, judged);
+    if (g.extPriority == x.sector && g.day <= g.extPriorityUntil) { pts *= 1.2f; judged += " (This month's priority line for your side.)"; }                 // how you wrote it up: its weight, and Centre's view of your judgement
     x.grade = gr + (note.empty() ? "" : " (queried)");
     if (p && p->verify == 2) verifyRoll(*p, x);
     x.state = R_GRADED; x.stateDay = g.day;

@@ -614,6 +614,7 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     Site* route = me() && longSdr ? site(sdrRoute[b - 1]) : nullptr;
     std::string helper;
     bool cs = csToday(o) || (me() && extHelped(b, &helper));     // a team of the station's, or a colleague (another player) covering you
+    if (!cs && me() && o.person >= 0) if (Person* jp = person(o.person)) if (!jp->jointWith.empty()) { cs = true; helper = jp->jointWith; }   // the joint operation's partner is behind you
     float fat = fatigueNow();
     float fatPen = fat > 70 ? 15 : (fat > 50 ? 6 : 0);
     float det = (longSdr ? 66 : 36) + (A->tradecraft - 50) * 0.5f + A->street * 0.25f - q * 0.3f - fatPen
@@ -1310,6 +1311,7 @@ void Sim::pitch(const Order& o, Person& p, Site& s) {
     if (o.pitch == 3) score = 0.75f * motive + 0.15f * p.commitment - 30 - p.tru[A_NERVE] * 0.15f + (p.kompState == 3 ? p.komp * 0.5f : 0);
     if (o.pitch == 3 && p.kompState == 3) say("    You put the material on the table between you, and let him look at it for as long as he liked.");
     if (p.service != SVC_NONE) score -= 8;               // he knows exactly what is being asked of him, and what it costs
+    if (!p.jointWith.empty()) score += 5;      // a colleague worked on him too, and has his own view of the man
     float chance = clampf(score / 50.f * 100.f, 2, 92);
     bool yes = controlled(p) ? pct(92) : pct(chance);
     if (yes) {

@@ -286,6 +286,14 @@ THE CENTRE VISIT. Every eighteen months or so of a tour you are called home for 
 
 THE NEWSPAPER. "Newspaper" on the Daily report: the city's paper for the week - the history of the week at its head, what the adversary has let the papers print of your own business (an agent charged, a colleague gone home at short notice), and the weather.
 
+THE FAMILY. You have a wife with you and, perhaps, children (Private life shows them, with their ages, and your parents' health). Every few months something comes up: a child's schooling (the Embassy school, or boarding school at home - which the department likes, because a family at home is a kind of guarantee), an illness (the local hospital and its questions, or your wife flies home with the child), a teenager seen with Western records, a wife who wants work at the Embassy or has made a friend whose husband is worth knowing (or is bait), a parent's stroke and compassionate leave, an anniversary forgotten. Each moves the home, your standing and your purse.
+
+ILLEGALS. "An illegal" on the New career page (and on the online sign-up): you live under a false name with a business to run - your legend, shown on Private life - with no Embassy, no colleagues and no diplomatic passport; Centre talks to you by radio and dead drop. The other side's interest in you starts low. The legend wears under their attention and holds while you keep the business going (cover duties). If they catch you while it still holds, you are let go and Centre brings you out the same night - the legend is dead, the career goes on. If it no longer holds, you are not expelled but arrested: prison, and perhaps, years later, an exchange on a bridge.
+
+THE FRIENDS. "The friends: the Stasi's HVA" on the New career page, or "The friends (Stasi)" online: an officer of the GDR's foreign intelligence. Cables and reports use the service's own words (the Zentrale, the Residentur, the Ministry); you speak German as a German, which helps every approach in Bonn and Berlin, and the West German security service has less reason to look at you. The friends work the two Germanies (and, online, Vienna), and their war ends with their state, in October 1990.
+
+LANGUAGE. Settings -> Language -> Русский puts the interface - the menus, buttons, tabs, panel titles and the top bar - into Russian. The game's own prose (cables, reports, files) stays in English.
+
 CABLE SUMMARY. Developed material waiting for the pouch can be summarised by cipher (150 groups, 1.5 hours): graded within the week, at a discount. Worth it when a requirement is about to lapse.
 
 THE CIPHER CHANNEL. A case officer is allotted 300 groups a day; a senior officer 400, a head of line 500, a Rezident 600. Trace 60, broadcast request 60, funds request 80, summary 150, report to Directorate K 180, recruitment proposal 200. Cables go strictly in the order drafted, and one that does not fit today's remainder holds up everything behind it.

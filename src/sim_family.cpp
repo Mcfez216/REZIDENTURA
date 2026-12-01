@@ -196,7 +196,7 @@ void Sim::afterPosting() {
         g.you.heat = g.you.peakHeat = clampf(g.you.heat * 0.8f, 0, 80);      // one German among sixty million: the BfV has no reason to look
     if (g.illegal) {
         bool f = false;
-        g.legendName = personName(false, f);
+        g.legendName = personName(true, f);                     // a man's name, for a man's papers
         g.legendJob = LEGEND_JOB[r().n(8)];
         illegalSetup();
     }

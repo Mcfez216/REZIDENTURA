@@ -42,8 +42,10 @@ std::string startText(int th) {
 }
 
 /** A row of a menu: an icon in a brass ring, a title in capitals and a line under it, the whole row clickable. */
-bool menuRow(const char* id, const char* title, const char* sub, float w, float S, bool enabled = true, int ic = -1) {
+bool menuRow(const char* id, const char* titleIn, const char* subIn, float w, float S, bool enabled = true, int ic = -1) {
     using namespace skin;
+    const char* title = tr(titleIn);
+    const char* sub = subIn ? tr(subIn) : nullptr;
     ImVec2 p = ImGui::GetCursorScreenPos();
     float h = (sub && *sub ? 52 : 42) * S;
     ImGui::BeginDisabled(!enabled);
@@ -342,7 +344,7 @@ static bool backLink(float S) {
 static void pageTitle(const char* t) {
     using namespace skin;
     ImVec2 p = ImGui::GetCursorScreenPos();
-    std::string u = upper(t);
+    std::string u = upper(tr(t));
     tracked(ImGui::GetWindowDrawList(), F.uiTitle, F.uiTitle->FontSize, p + ImVec2(2 * scale, 0), rgb(K_BRASS_HI), u.c_str(), 1.5f * scale);
     ImGui::Dummy(ImVec2(1, F.uiTitle->FontSize + 6 * scale));
 }
@@ -356,7 +358,7 @@ void App::launchNew() {
         ImGui::Dummy(ImVec2(1, 4 * S));
         ImGui::AlignTextToFramePadding();
         ImGui::PushFont(F.label);
-        ImGui::TextColored(rgb4(skin::K_BRASS), "%s", label);
+        ImGui::TextColored(rgb4(skin::K_BRASS), "%s", tr(label));
         ImGui::PopFont();
         ImGui::SameLine(LW);
     };
@@ -394,9 +396,9 @@ void App::launchNew() {
     }
     row("Service");
     {
-        ImGui::RadioButton("The KGB (First Chief Directorate)", &newAgency, 0); uiRec("agency:kgb");
+        ImGui::RadioButton(tr("The KGB (First Chief Directorate)"), &newAgency, 0); uiRec("agency:kgb");
         ImGui::SameLine();
-        ImGui::RadioButton("The friends: the Stasi's HVA", &newAgency, 2); uiRec("agency:hva");
+        ImGui::RadioButton(tr("The friends: the Stasi's HVA"), &newAgency, 2); uiRec("agency:hva");
         ImGui::SetCursorPosX(LW);
         ImGui::Checkbox("An illegal: a false name and a business, no Embassy, no colleagues, no diplomatic passport", &newIllegal); uiRec("illegal");
         ImGui::SetCursorPosX(LW);
@@ -408,9 +410,9 @@ void App::launchNew() {
     row("Time");
     {
         int rt = newRealtime ? 1 : 0;
-        ImGui::RadioButton("Real time", &rt, 1); uiRec("Real time");
+        ImGui::RadioButton(tr("Real time"), &rt, 1); uiRec("Real time");
         ImGui::SameLine();
-        ImGui::RadioButton("Turn by turn", &rt, 0); uiRec("Turn by turn");
+        ImGui::RadioButton(tr("Turn by turn"), &rt, 0); uiRec("Turn by turn");
         newRealtime = rt == 1;
         ImGui::SetCursorPosX(LW);
         ImGui::BeginGroup(); ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + FW);
@@ -571,7 +573,7 @@ void App::launchOnline() {
         ImGui::Dummy(ImVec2(1, 4 * S));
         ImGui::AlignTextToFramePadding();
         ImGui::PushFont(F.label);
-        ImGui::TextColored(rgb4(skin::K_BRASS), "%s", label);
+        ImGui::TextColored(rgb4(skin::K_BRASS), "%s", tr(label));
         ImGui::PopFont();
         ImGui::SameLine(LW);
     };
@@ -579,10 +581,10 @@ void App::launchOnline() {
     ImGui::BeginDisabled(busy);
     ImGui::SetCursorPosX(LW);
     int mode = on.newMode ? 1 : 0;
-    if (ImGui::RadioButton("I have an officer", &mode, 0)) on.newMode = false;
+    if (ImGui::RadioButton(tr("I have an officer"), &mode, 0)) on.newMode = false;
     uiRec("online:signin");
     ImGui::SameLine();
-    if (ImGui::RadioButton("New officer", &mode, 1)) on.newMode = true;
+    if (ImGui::RadioButton(tr("New officer"), &mode, 1)) on.newMode = true;
     uiRec("online:new");
     row("Name");
     ImGui::SetNextItemWidth(FW);
@@ -600,7 +602,7 @@ void App::launchOnline() {
             if (uiBtn("Copy##lpass")) ImGui::SetClipboardText(on.passBuf);
         }
         ImGui::SetCursorPosX(LW);
-        ImGui::Checkbox("Remember me on this computer", &on.remember);
+        ImGui::Checkbox(tr("Remember me on this computer"), &on.remember);
         ImGui::Dummy(ImVec2(1, 8 * S));
         ImGui::SetCursorPosX(LW);
         if (uiPrimary("Sign in", ImVec2(160 * S, 34 * S))) onlineConnect(false);
@@ -622,25 +624,25 @@ void App::launchOnline() {
         ImGui::InputText("##email", on.emailBuf, sizeof on.emailBuf);
         uiRec("online:email");
         ImGui::SetCursorPosX(LW);
-        ImGui::Checkbox("Send me news of the world (the mailing list)", &on.mailing);
+        ImGui::Checkbox(tr("Send me news of the world (the mailing list)"), &on.mailing);
         uiRec("online:mailing");
         ImGui::SetCursorPosX(LW);
         hint("Your address is kept on the mailing list and nowhere else - not with your officer, not with your name. Untick the box and it is not kept at all.");
         row("Your side");
-        ImGui::RadioButton("KGB rezidentura", &on.faction, 0); uiRec("KGB rezidentura");
+        ImGui::RadioButton(tr("KGB rezidentura"), &on.faction, 0); uiRec("KGB rezidentura");
         ImGui::SameLine();
-        ImGui::RadioButton("GRU", &on.faction, 1); uiRec("GRU");
+        ImGui::RadioButton(tr("GRU"), &on.faction, 1); uiRec("GRU");
         ImGui::SameLine();
-        ImGui::RadioButton("Security service", &on.faction, 2); uiRec("Security service");
+        ImGui::RadioButton(tr("Security service"), &on.faction, 2); uiRec("Security service");
         ImGui::SameLine();
-        ImGui::RadioButton("The friends (Stasi)", &on.faction, 3); uiRec("Stasi");
+        ImGui::RadioButton(tr("The friends (Stasi)"), &on.faction, 3); uiRec("Stasi");
         if (on.faction != 2) { ImGui::SetCursorPosX(LW); ImGui::Checkbox("As an illegal: a false name, no Embassy, arrest if caught", &on.illegal); uiRec("online:illegal"); }
         row("Your city");
         static const char* const CITY[] = {"London", "Vienna", "New Delhi", "Washington", "Berlin", "Bonn"};
         for (int i = 0; i < 6; i++) {
             if (i == 3) ImGui::SetCursorPosX(LW);
             else if (i) ImGui::SameLine(LW + (i % 3) * 120 * S);
-            ImGui::RadioButton(CITY[i], &on.cityIdx, i);
+            ImGui::RadioButton(tr(CITY[i]), &on.cityIdx, i);
             uiRec(std::string("city:") + CITY[i]);
         }
         ImGui::SetCursorPosX(LW);

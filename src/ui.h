@@ -36,6 +36,7 @@ struct Settings {
     bool sfxClicks = true;                    // a soft click on buttons
     bool ambOn = true;                        // the city, quietly, under everything at the desk
     int ambVol = 30;
+    int lang = 0;                             // the interface: 0 English, 1 Russian
     bool tooltips = true;
     bool toasts = true;                       // after each day, short notices of what happened
     bool streetChoices = true;

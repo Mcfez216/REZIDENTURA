@@ -837,6 +837,10 @@ int main(int argc, char** argv) {
             check(q && q->verify == 1, "verification can be asked of Centre");
             break;
         }
+        // (anything waiting - a family matter, say - is answered first, as a player would)
+        for (int k = 0; k < 6 && !s.g.decisions.empty(); k++) s.decide(s.g.decisions[0].id, s.defaultOption(s.g.decisions[0]));
+        frames(2);
+        if (onScreen("OK##note")) click("OK##note");
         // a safe flat, through the screens
         if (posting == 1) {
             click("tab:Material");
@@ -849,6 +853,9 @@ int main(int argc, char** argv) {
             for (auto& x : s.g.pending) if (x.kind == P_FLAT) pend = true;
             check(pend, "a safe flat is being rented");
             for (int k = 0; k < 40 && s.g.phase == PH_PLAY; k++) { bool has = false; for (auto& x : s.g.sites) if (x.flat) has = true; if (has) break; play(1); }
+            for (int k = 0; k < 6 && !s.g.decisions.empty(); k++) s.decide(s.g.decisions[0].id, s.defaultOption(s.g.decisions[0]));      // (what dawn brought)
+            frames(2);
+            if (onScreen("OK##note")) click("OK##note");
             bool has = false;
             for (auto& x : s.g.sites) if (x.flat) { has = true; click("tab:Sites"); click("site:" + x.name); shot("4x-flat-card"); break; }
             check(has, "the flat is ready within some weeks");
@@ -1110,6 +1117,45 @@ int main(int argc, char** argv) {
     shot("53-title-after");
     click("Load a saved game");
     shot("51-load");
+    // ---- an illegal of the friends' service, with his family; and the whole of it in Russian
+    {
+        click("\xE2\x80\xB9 Back");
+        frames(2);
+        click("New career");
+        click("agency:hva");
+        click("illegal");                          // (off by default)
+        shot("54-new-career-hva-illegal");
+        Sim::CareerOpts o;
+        o.start = TH_BERLIN1; o.agency = 2; o.illegal = true;
+        s.newCareer(4242, "Schmidt", o);
+        a.inGame = true;
+        s.g.realtime = false;
+        check(s.g.agency == 2 && s.g.illegal && s.g.officers.empty() && !s.g.legendName.empty(), "an illegal of the friends: a legend (" + s.g.legendName + ", " + s.g.legendJob + "), and no station");
+        bool zentrale = false;
+        for (auto& c : s.g.cables) if (c.body.find("Zentrale") != std::string::npos || c.from.find("Zentrale") != std::string::npos || c.body.find("ZENTRALE") != std::string::npos) zentrale = true;
+        check(zentrale, "the friends' cables speak of the Zentrale, not Centre");
+        click("tab:Private life");
+        shot("55-private-life-family-legend");
+        check(s.privateText().find("THE FAMILY") != std::string::npos && s.privateText().find("YOUR LEGEND") != std::string::npos, "Private life shows the family and the legend");
+        // a family decision, through the screens
+        s.g.familyNext = s.g.day; s.g.parentsHealth = 30; s.g.famFlags = 0;
+        for (int k = 0; k < 50 && s.g.decisions.empty(); k++) { s.g.familyNext = s.g.day; s.familyDawn(); }
+        bool fam = !s.g.decisions.empty() && s.g.decisions[0].kind == DK_FAMILY;
+        check(fam, "a family matter comes up: " + (fam ? s.g.decisions[0].title : std::string("none")));
+        frames(3);
+        shot("56-family-decision");
+        if (fam) { click("decision:0"); if (onScreen("OK##note")) click("OK##note"); }
+        check(s.g.decisions.empty(), "and is decided");
+        // in Russian
+        a.cfg.lang = 1; g_lang = 1;
+        click("tab:Planner");
+        shot("57-russian-desk");
+        check(onScreen("tab:Planner") && std::string(tr("Planner")) == "План работы", "the interface in Russian");
+        a.inGame = false;
+        frames(2);
+        shot("58-russian-title");
+        a.cfg.lang = 0; g_lang = 0;
+    }
     printf("%d texture(s) alive at the end; %.1f s in all\n", gfx::textureCount(), std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
     printf("%d failure(s)\n", fails);
     return fails ? 1 : 0;

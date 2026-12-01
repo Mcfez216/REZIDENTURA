@@ -27,12 +27,14 @@ void uiRec(const std::string& key) {
     App::rects[key] = {a.x, a.y, b.x, b.y};
 }
 /** A button drawn in the game's style: a dark plate with a brass edge, or (primary) a red one. */
-static bool skinButton(const char* label, ImVec2 sizeArg, int kind) {
+static bool skinButton(const char* labelIn, ImVec2 sizeArg, int kind) {
     ImGuiWindow* window = ImGui::GetCurrentWindow();
     if (window->SkipItems) return false;
     ImGuiContext& g = *GImGui;
     const ImGuiStyle& style = g.Style;
-    const ImGuiID id = window->GetID(label);
+    const ImGuiID id = window->GetID(labelIn);                 // the ID is the English label, whatever is shown
+    std::string shownLabel = tr(std::string(labelIn));
+    const char* label = shownLabel.c_str();
     float fh = ImGui::GetFrameHeight();
     ImFont* f = F.btn ? F.btn : ImGui::GetFont();
     // a trailing ▾ ("opens a list") is drawn as a small brass triangle, not as a glyph the font may lack
@@ -184,7 +186,11 @@ bool uiText(const char* id, std::string& s, ImVec2 size, bool multiline, const c
     uiRec(id);
     return r;
 }
-bool uiCheck(const char* label, bool* v) { bool r = ImGui::Checkbox(label, v); uiRec(label); return r; }
+bool uiCheck(const char* label, bool* v) {
+    bool r = g_lang ? ImGui::Checkbox((tr(std::string(label)) + "###" + label).c_str(), v) : ImGui::Checkbox(label, v);
+    uiRec(label);
+    return r;
+}
 
 bool uiCombo(const char* label, int& value, const std::vector<Opt>& opts, float width) {
     const char* preview = "";
@@ -659,7 +665,7 @@ void App::header(ImVec2 a, ImVec2 b) {
         float al = ImGui::GetStyle().Alpha;
         button(dl, p, p + size, S, hov, held, kind, al);
         ImFont* f = F.bar;
-        std::string L = upper(label);
+        std::string L = upper(tr(label));
         float tw = trackedWidth(f, f->FontSize, L.c_str(), 1.2f * S);
         float total = tw + 26 * S;
         ImVec2 tp(std::floor(p.x + (size.x - total) / 2), std::floor(p.y + (size.y - f->FontSize) / 2 - 1 * S + (held ? 1 : 0)));
@@ -788,7 +794,7 @@ void App::header(ImVec2 a, ImVec2 b) {
         else if (g.fatigue > 70) { tag = "Over-tired"; col = 0x8E2A1C; }
         else if (g.paperwork > 8) { tag = "Reports in arrears"; col = 0x8A5418; }
         if (tag) {
-            std::string T = upper(tag);
+            std::string T = upper(tr(tag));
             float tw = trackedWidth(F.uiCaps, F.uiCaps->FontSize, T.c_str(), 1 * S);
             ImVec2 p(fEnd - tw - 22 * S, midY - 11 * S), q(fEnd, midY + 11 * S);
             if (p.x > fx + 200 * S) {
@@ -802,7 +808,7 @@ void App::header(ImVec2 a, ImVec2 b) {
     dl->AddLine(ImVec2(fx - 15 * S, a.y + 12 * S), ImVec2(fx - 15 * S, b.y - 15 * S), rgb(K_BRASS_LO, 0.8f), 1);
     for (auto& f : figs) {
         float vw = F.figure->CalcTextSizeA(F.figure->FontSize, FLT_MAX, 0, f.value.c_str()).x;
-        float lw = F.uiCaps->CalcTextSizeA(F.uiCaps->FontSize, FLT_MAX, 0, upper(f.label).c_str()).x + 4 * S;
+        float lw = F.uiCaps->CalcTextSizeA(F.uiCaps->FontSize, FLT_MAX, 0, upper(tr(f.label)).c_str()).x + 4 * S;
         float w = 34 * S + std::max(vw, lw);
         if (fx + w > fEnd) break;
         ImU32 vc = f.warn == 2 ? rgb(K_BAD) : f.warn == 1 ? rgb(K_WARN) : rgb(K_TEXT);
@@ -811,7 +817,7 @@ void App::header(ImVec2 a, ImVec2 b) {
         dl->AddCircle(ic, 14 * S, rgb(f.warn ? (f.warn == 2 ? 0xB0402E : 0xA0782E) : K_BRASS_LO), 24, 1.2f * S);
         icon(dl, f.ic, ic, 17 * S, f.warn ? vc : rgb(K_BRASS));
         float x2 = fx + 33 * S;
-        tracked(dl, F.uiCaps, F.uiCaps->FontSize, ImVec2(x2, midY - F.uiCaps->FontSize - 3 * S), rgb(K_FAINT), upper(f.label).c_str(), 0.6f * S);
+        tracked(dl, F.uiCaps, F.uiCaps->FontSize, ImVec2(x2, midY - F.uiCaps->FontSize - 3 * S), rgb(K_FAINT), upper(tr(f.label)).c_str(), 0.6f * S);
         dl->AddText(F.figure, F.figure->FontSize, ImVec2(x2, midY - 3 * S), vc, f.value.c_str());
         if (f.bar >= 0) gauge(dl, ImVec2(x2 + vw + 6 * S, midY + 6 * S), ImVec2(x2 + vw + 36 * S, midY + 11 * S), f.bar, vc, S);
         ImGui::SetCursorScreenPos(ImVec2(fx, a.y + 6 * S));
@@ -838,7 +844,7 @@ void App::nav(ImVec2 a, ImVec2 b) {
     for (auto& t : sim.todo()) if (t.level == 2) urgent++;
     for (int i = 0; i < N_TAB; i++) {
         if (GROUP[i]) {
-            std::string G = upper(GROUP[i]);
+            std::string G = upper(tr(GROUP[i]));
             float gy = y + gh - F.uiCaps->FontSize - 5 * S;
             float gw = trackedWidth(F.uiCaps, F.uiCaps->FontSize, G.c_str(), 1.4f * S);
             tracked(dl, F.uiCaps, F.uiCaps->FontSize, ImVec2(a.x + 18 * S, gy), rgb(K_BRASS, 0.75f), G.c_str(), 1.4f * S);
@@ -870,7 +876,7 @@ void App::nav(ImVec2 a, ImVec2 b) {
         } else if (hov) dl->AddRectFilled(ta, tb, rgb(0xFFE8C0, 0.06f));
         ImU32 ink = sel ? rgb(0xFFF1D8) : popped[i] ? rgb(K_FAINT) : rgb(hov ? K_TEXT : 0xC9BEA6);
         icon(dl, ICON[i], ImVec2(ta.x + 22 * S, (ta.y + tb.y) / 2), 19 * S, sel ? rgb(K_BRASS_HI) : popped[i] ? rgb(K_FAINT) : rgb(hov ? K_BRASS_HI : K_BRASS));
-        dl->AddText(F.label, F.label->FontSize, ImVec2(ta.x + 42 * S, std::floor((ta.y + tb.y - F.label->FontSize) / 2 - 1 * S)), ink, EN[i]);
+        dl->AddText(F.label, F.label->FontSize, ImVec2(ta.x + 42 * S, std::floor((ta.y + tb.y - F.label->FontSize) / 2 - 1 * S)), ink, tr(EN[i]));
         int badge = i == T_CENTRE ? sim.unread() : i == T_NOTES ? urgent : 0;
         float rx = tb.x - 8 * S;
         if (hov || popped[i]) {

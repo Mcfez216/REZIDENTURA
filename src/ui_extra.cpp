@@ -49,6 +49,7 @@ void App::loadSettings() {
         else if (k == "sfxVol") cfg.sfxVol = std::max(0, std::min(100, atoi(v.c_str())));
         else if (k == "sfxClicks") cfg.sfxClicks = b();
         else if (k == "ambOn") cfg.ambOn = b();
+        else if (k == "lang") { cfg.lang = atoi(v.c_str()) == 1 ? 1 : 0; g_lang = cfg.lang; }
         else if (k == "ambVol") cfg.ambVol = std::max(0, std::min(100, atoi(v.c_str())));
         else if (k == "tooltips") cfg.tooltips = b();
         else if (k == "confirmEndDay") cfg.confirmEndDay = b();
@@ -68,7 +69,7 @@ void App::saveSettings() {
     for (int i = 0; i < N_TAB; i++) pop += popped[i] ? '1' : '0';
     f << "multiMonitor=" << cfg.multiMonitor << "\nrememberWindows=" << cfg.rememberWindows << "\nuiScale=" << cfg.uiScale << "\nfullscreen=" << cfg.fullscreen
       << "\nmonthlyBackups=" << cfg.monthlyBackups << "\nrunStopMeeting=" << cfg.runStopMeeting << "\nrunStopCable=" << cfg.runStopCable << "\nrunStopAlert=" << cfg.runStopAlert
-      << "\nrunMaxDays=" << cfg.runMaxDays << "\njumpAfterDay=" << cfg.jumpAfterDay << "\nmusicOn=" << cfg.musicOn << "\nmusicVol=" << cfg.musicVol << "\nmusicInGame=" << cfg.musicInGame << "\nsfxOn=" << cfg.sfxOn << "\nsfxVol=" << cfg.sfxVol << "\nsfxClicks=" << cfg.sfxClicks << "\nambOn=" << cfg.ambOn << "\nambVol=" << cfg.ambVol << "\ntooltips=" << cfg.tooltips << "\nconfirmEndDay=" << cfg.confirmEndDay << "\nstreetChoices=" << cfg.streetChoices << "\nscenes=" << cfg.scenes << "\ntoasts=" << cfg.toasts << "\npopped=" << pop << "\n";
+      << "\nrunMaxDays=" << cfg.runMaxDays << "\njumpAfterDay=" << cfg.jumpAfterDay << "\nmusicOn=" << cfg.musicOn << "\nmusicVol=" << cfg.musicVol << "\nmusicInGame=" << cfg.musicInGame << "\nsfxOn=" << cfg.sfxOn << "\nsfxVol=" << cfg.sfxVol << "\nsfxClicks=" << cfg.sfxClicks << "\nlang=" << cfg.lang << "\nambOn=" << cfg.ambOn << "\nambVol=" << cfg.ambVol << "\ntooltips=" << cfg.tooltips << "\nconfirmEndDay=" << cfg.confirmEndDay << "\nstreetChoices=" << cfg.streetChoices << "\nscenes=" << cfg.scenes << "\ntoasts=" << cfg.toasts << "\npopped=" << pop << "\n";
 }
 
 /** Keep the autosaves of the last three months: autosave-1 is the newest. */
@@ -269,6 +270,16 @@ void App::settingsPopup(ImVec2 centre) {
     ImGui::SetNextItemWidth(260 * S);
     changed |= ImGui::SliderInt("and in any case after (days)", &cfg.runMaxDays, 2, 90);
     changed |= uiCheck("After End Day, turn to the cables or the report by itself", &cfg.jumpAfterDay);
+    {   // the interface's language (the game's own prose stays in English)
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(tr("Language"));
+        ImGui::SameLine();
+        if (ImGui::RadioButton("English##lang", &cfg.lang, 0)) { g_lang = 0; changed = true; }
+        ImGui::SameLine();
+        if (ImGui::RadioButton("Русский##lang", &cfg.lang, 1)) { g_lang = 1; changed = true; }
+        uiRec("lang:ru");
+        hint(cfg.lang == 1 ? "Меню, кнопки и заголовки - по-русски. Телеграммы, сводки и дела остаются по-английски." : "The menus, buttons and titles in Russian. Cables, reports and files stay in English.");
+    }
     changed |= uiCheck("Sound effects", &cfg.sfxOn);
     ImGui::SetNextItemWidth(260 * S);
     changed |= ImGui::SliderInt("Sound volume", &cfg.sfxVol, 0, 100, "%d%%");

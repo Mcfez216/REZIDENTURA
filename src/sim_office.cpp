@@ -561,11 +561,11 @@ std::string Sim::privateText() {
     }
     std::string sb = sec + "AT HOME\n";
     if (g.wifeHere) {
-        sb += "  Your wife and children are with you at the post.\n";
+        sb += g.kids.empty() ? "  Your wife is with you at the post.\n" : "  Your wife and children are with you at the post.\n";
         sb += "  How things are at home: " + word(g.home, W_HOME, 5) + ".\n";
         Site* s = site(g.wifeSignal);
         sb += std::string("  Her shopping takes her past: ") + (s ? shortSite(s) + (s->markSeenDay >= 0 ? " (last passed " + fmtShort(s->markSeenDay) + ")" : "") : std::string("nowhere in particular")) + ".\n";
-    } else sb += "  Your wife and children are in Moscow. You live alone in the compound.\n";
+    } else sb += std::string(g.kids.empty() ? "  Your wife is at home." : "  Your wife and children are at home.") + " You live alone in the compound.\n";
     sb += "\nLEAVE\n";
     if (onLeave(g.day)) sb += "  You are on leave in the Union until " + fmtDay(g.leaveTo) + ".\n";
     else if (g.leaveFrom > g.day) sb += "  Booked: " + fmtDay(g.leaveFrom) + " to " + fmtDay(g.leaveTo) + ".\n";

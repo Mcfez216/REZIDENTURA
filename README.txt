@@ -161,6 +161,11 @@ REFINEMENTS SINCE 1.6
     to the administrator (right-click it); a forgotten password by e-mail; encrypted connections.
   - THE CENTRE VISIT, THE NEWSPAPER, THE CITY IN THE BACKGROUND, and a choice of how documents are
     photographed at a safe flat. Saves from the previous build load in this one.
+  - FAMILIES: children, schools, illnesses, a wife's work and friendships, parents at home - each a
+    decision. ILLEGALS: a career under a false name with no Embassy and no immunity - caught,
+    you are arrested, not expelled (and perhaps exchanged on a bridge). THE FRIENDS: play the
+    Stasi's HVA, offline or online (a fourth side, its war ending in October 1990). RUSSIAN:
+    the interface in Russian (Settings -> Language).
   - SAVED GAMES: the calendar now counts from 1950, so that a career can begin in 1955. Saved
     games from earlier versions cannot be loaded in this one.
 

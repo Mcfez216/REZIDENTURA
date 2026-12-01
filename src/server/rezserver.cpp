@@ -96,7 +96,14 @@ static float eraScore[4] = {0, 0, 0, 0};
 static std::map<std::string, std::string> bannedIps;    // address -> reason
 static std::set<int64_t> deletedMsgs;                   // channel messages taken down by an administrator
 static std::deque<std::string> logRing;                 // the last lines of the log, for the admin pages
-static bool adminRemote = false;                        // --admin-remote: the admin pages answer through the tunnel too                 // each side's account of the whole war: material, and the security service's catches
+static bool adminRemote = false;
+struct Report { int id = 0; int64_t time = 0, msgId = 0; std::string by, from, channel, text, reason; bool done = false; };
+static std::vector<Report> reports;                     // messages players have reported to the administrator
+static int nextReport = 1;
+struct DayStat { std::string date; std::set<std::string> seen; int joined = 0, said = 0, peak = 0; };
+static std::map<std::string, DayStat> stats;            // by real date: who signed in, who joined, lines said, the most on at once
+static int64_t lastBackup = 0;
+static std::string today() { time_t t = (time_t)net::unixNow(); char b[16]; strftime(b, sizeof b, "%Y-%m-%d", localtime(&t)); return b; }                        // --admin-remote: the admin pages answer through the tunnel too                 // each side's account of the whole war: material, and the security service's catches
 static std::vector<std::vector<std::string>> hall;       // the hall of fame: one line for every war fought in this world
 static const int CITIES[] = {TH_LONDON, TH_VIENNA, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN};
 static int cityKey(int th) { return th == TH_BERLIN2 ? TH_BERLIN1 : th; }    // Karlshorst is one city, whichever decade
@@ -208,6 +215,53 @@ static void saveCorps() {
 static void appendMsg(const Msg& m) {
     std::ofstream f(fs::path(dataDir) / "messages.tsv", std::ios::app);
     f << net::join({std::to_string(m.id), std::to_string(m.time), m.from, m.channel, m.text}) << "\n";
+}
+static void saveReports() {
+    std::string s = "# id time msgId by from channel text reason done\n";
+    for (auto& r : reports) s += net::join({std::to_string(r.id), std::to_string(r.time), std::to_string(r.msgId), r.by, r.from, r.channel, r.text, r.reason, r.done ? "1" : "0"}) + "\n";
+    writeAtomic(fs::path(dataDir) / "reports.tsv", s);
+}
+static void saveStats() {
+    std::string s = "# date seen(names) joined said peak\n";
+    for (auto& kv : stats) { std::string names; for (auto& n : kv.second.seen) names += (names.empty() ? "" : ",") + n; s += net::join({kv.first, names, std::to_string(kv.second.joined), std::to_string(kv.second.said), std::to_string(kv.second.peak)}) + "\n"; }
+    writeAtomic(fs::path(dataDir) / "stats.tsv", s);
+}
+static void loadReportsStats() {
+    for (auto& r : readTsv(fs::path(dataDir) / "reports.tsv")) {
+        if (r.size() < 9) continue;
+        Report x; x.id = atoi(r[0].c_str()); x.time = atoll(r[1].c_str()); x.msgId = atoll(r[2].c_str()); x.by = r[3]; x.from = r[4]; x.channel = r[5]; x.text = r[6]; x.reason = r[7]; x.done = r[8] == "1";
+        reports.push_back(x); nextReport = std::max(nextReport, x.id + 1);
+    }
+    for (auto& r : readTsv(fs::path(dataDir) / "stats.tsv")) {
+        if (r.size() < 5) continue;
+        DayStat d; d.date = r[0];
+        for (auto& n : net::splitSub(r[1], ',')) if (!n.empty()) d.seen.insert(n);
+        d.joined = atoi(r[2].c_str()); d.said = atoi(r[3].c_str()); d.peak = atoi(r[4].c_str());
+        stats[d.date] = d;
+    }
+    auto b = readTsv(fs::path(dataDir) / "backups" / "last.tsv");
+    if (!b.empty() && !b[0].empty()) lastBackup = atoll(b[0][0].c_str());
+}
+/** A copy of the whole data folder (but its backups) in data/backups/<date time>; the newest 14 are kept. */
+static std::string backupNow() {
+    fs::path root = fs::path(dataDir) / "backups";
+    std::error_code ec;
+    fs::create_directories(root, ec);
+    time_t t = (time_t)net::unixNow(); char b[32]; strftime(b, sizeof b, "%Y-%m-%d_%H%M", localtime(&t));
+    fs::path to = root / b;
+    fs::create_directories(to, ec);
+    for (auto& e : fs::directory_iterator(dataDir, ec)) {
+        if (e.path().filename() == "backups") continue;
+        fs::copy(e.path(), to / e.path().filename(), fs::copy_options::recursive | fs::copy_options::overwrite_existing, ec);
+    }
+    std::vector<fs::path> all;
+    for (auto& e : fs::directory_iterator(root, ec)) if (e.is_directory()) all.push_back(e.path());
+    std::sort(all.begin(), all.end());
+    while (all.size() > 14) { fs::remove_all(all.front(), ec); all.erase(all.begin()); }
+    lastBackup = net::unixNow();
+    writeAtomic(root / "last.tsv", std::to_string(lastBackup) + "\n");
+    logf(std::string("backup made: backups/") + b);
+    return b;
 }
 static fs::path savePath(const std::string& name) { return fs::path(dataDir) / "saves" / (lower(name) + ".rez"); }
 static bool readSave(const std::string& name, std::vector<uint8_t>& out) {
@@ -367,6 +421,7 @@ static void loadAll() {
     }
     hall = readTsv(fs::path(dataDir) / "halloffame.tsv");
     loadAdminFiles();
+    loadReportsStats();
 }
 
 // ============================================================================ the world
@@ -695,6 +750,8 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
         }
         if (a->banned) { err("This officer is banned from the world" + (a->banReason.empty() ? std::string(".") : ": " + a->banReason)); return; }
         a->lastIp = cl.ip(); dirtyAcc = true;
+        stats[today()].date = today(); stats[today()].seen.insert(lower(a->name));
+        if (cmd == "REGISTER") stats[today()].joined++;
         // one session per account: a new login takes over
         if (a->conn >= 0 && a->conn != cl.id) { auto it = clients.find(a->conn); if (it != clients.end()) { it->second.c.send({"BYE", "Logged in from somewhere else."}); it->second.user.clear(); } }
         a->conn = cl.id; a->lastSeen = now;
@@ -752,7 +809,20 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
         else if (ch.rfind("to:", 0) == 0) { Account* t = acc(ch.substr(3)); if (!t) { err("Nobody of that name."); return; } ch = "to:" + t->name; }
         else if (ch != "world") { err("Unknown channel."); return; }
         post(me->name, ch, text);
+        stats[today()].date = today(); stats[today()].said++;
         ok({std::to_string(nextMsgId - 1)});
+    } else if (cmd == "REPORT") {
+        // a player reports a message to the administrator: it goes on the admin pages' Reports list
+        int64_t id = atoll(arg(1).c_str());
+        const Msg* m = nullptr;
+        for (auto& x : msgs) if (x.id == id) m = &x;
+        if (!m || !canSee(*me, *m)) { err("No such message."); return; }
+        for (auto& r : reports) if (r.msgId == id && lower(r.by) == lower(me->name)) { err("You have reported it already."); return; }
+        Report r; r.id = nextReport++; r.time = now; r.msgId = id; r.by = me->name; r.from = m->from; r.channel = m->channel; r.text = m->text; r.reason = clean(arg(2), 200);
+        reports.push_back(r);
+        saveReports();
+        logf("report: " + me->name + " reports a message by " + m->from + " (" + r.reason + ")");
+        ok({});
     } else if (cmd == "MSGS") {
         int64_t since = atoll(arg(1).c_str());
         std::vector<std::string> v = {std::to_string(nextMsgId - 1)};
@@ -1372,6 +1442,17 @@ int main(int argc, char** argv) {
         if (now - lastWorld >= 10) {                      // the world's targets, and putting them in careers
             lastWorld = now;
             if (worldDay() > worldToDay() || (testEraSecs > 0 && now - worldStart >= testEraSecs)) endEra();
+            if (now - lastBackup >= 86400) backupNow();                     // the data folder, copied once a day
+            {   // the day's figures: the most signed in at once
+                int on = 0;
+                for (auto& kv : accounts) if (kv.second.conn >= 0) on++;
+                DayStat& d = stats[today()];
+                d.date = today();
+                if (on > d.peak) d.peak = on;
+                static int64_t lastStatSave = 0;
+                if (now - lastStatSave > 300) { saveStats(); lastStatSave = now; }
+                while (stats.size() > 400) stats.erase(stats.begin());
+            }
             tendBots();
             tendTargets();
             for (auto& kv : accounts) { deliverTargets(kv.second); deliverLegacy(kv.second); }

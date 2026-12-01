@@ -507,6 +507,16 @@ void App::tabOnline() {
             std::string tag = kind == 1 ? "" : kind == 2 ? "[faction] " : kind == 3 ? "[" + ch.substr(5) + "] " : (m[2] == on.user ? "[to " + ch.substr(3) + "] " : "[private] ");
             ImU32 col = m[2] == "server" ? rgb(C_INK_FADED) : kind == 4 ? rgb(C_RED) : kind == 2 ? rgb(C_PENCIL_BLUE) : kind == 3 ? rgb(C_VIOLET) : rgb(C_INK);
             text(std::string(hm) + "  " + tag + m[2] + ": " + m[4], col);
+            if (m[2] != on.user && m[2] != "server") {      // right-click a line to report it to the administrator
+                ImGui::PushID(m[0].c_str());
+                if (ImGui::BeginPopupContextItem("rep", ImGuiPopupFlags_MouseButtonRight)) {
+                    ImGui::TextDisabled("Report this message to the administrator:");
+                    for (const char* why : {"Abuse or harassment", "Spam or advertising", "Cheating", "Something else"})
+                        if (ImGui::MenuItem(why)) onlineSend({"REPORT", m[0], why}, [this](const std::vector<std::string>& r) { note = r.size() > 2 && r[0] == "ERR" ? r[2] : std::string("Reported. The administrator will look at it."); });
+                    ImGui::EndPopup();
+                }
+                ImGui::PopID();
+            }
         }
         if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY() - 20) ImGui::SetScrollHereY(1.0f);
         ImGui::PopFont();

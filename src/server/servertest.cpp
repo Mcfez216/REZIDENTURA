@@ -398,7 +398,22 @@ int main(int argc, char** argv) {
         auto sy = pl.call({"SAY", "world", "Buy cheap gold!"});
         check(sy.size() > 2 && sy[0] == "ERR" && sy[2].find("muted") != std::string::npos, "a muted player cannot speak on the channels");
         http("POST", "/admin/act", "csrf=" + csrf + "&act=unmute&name=Rowdy&back=%2Fadmin", tok);
-        check(pl.call({"SAY", "world", "Sorry."})[0] == "OK", "and speaks again when unmuted");
+        auto said = pl.call({"SAY", "world", "Sorry."});
+        check(said[0] == "OK", "and speaks again when unmuted");
+        {   // another player reports the line; it is on the admin pages' list
+            Cli pv;
+            std::map<std::string, std::string> keep2 = pw;
+            check(pv.open(p3) && reg(pv, "Victim", 1), "another player joins");
+            pw = keep2;
+            auto rp = pv.call({"REPORT", said.size() > 2 ? said[2] : "0", "Abuse or harassment"});
+            check(rp.size() > 1 && rp[0] == "OK", "and reports the line to the administrator");
+            check(pv.call({"REPORT", said.size() > 2 ? said[2] : "0", "Spam"})[0] == "ERR", "once");
+            std::string rpg = http("GET", "/admin/reports", "", tok);
+            check(rpg.find("Sorry.") != std::string::npos && rpg.find("Abuse or harassment") != std::string::npos, "the report is on the admin pages");
+            pv.close();
+        }
+        check(http("GET", "/admin/stats", "", tok).find("Players") != std::string::npos, "the statistics page");
+        check(http("GET", "/admin/backups", "", tok).find("MB") != std::string::npos && fs::exists(d3 / "backups"), "a backup was made when the server started");
         // banned: he is put out, and cannot sign in
         http("POST", "/admin/act", "csrf=" + csrf + "&act=ban&name=Rowdy&reason=spam&back=%2Fadmin", tok);
         bool bye = false;

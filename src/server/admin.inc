@@ -107,7 +107,8 @@ static std::string page(const std::string& title, const std::string& body, const
         ".num{font-size:26px;color:#e0b65a}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}form.inl{display:inline}</style></head><body>";
     if (!token.empty())
         h += "<nav><b>" + esc(worldName) + " admin</b><a href='/admin'>Dashboard</a><a href='/admin/players'>Players</a><a href='/admin/mail'>Mailing list</a><a href='/admin/chat'>Chat</a>"
-             "<a href='/admin/bans'>Bans</a><a href='/admin/log'>Log</a><a href='/admin/hall'>Hall of fame</a>"
+             "<a href='/admin/reports'>Reports" + [] { int n = 0; for (auto& r : reports) if (!r.done) n++; return n ? std::string("<span class=tag>") + std::to_string(n) + "</span>" : std::string(); }() + "</a>"
+             "<a href='/admin/bans'>Bans</a><a href='/admin/stats'>Statistics</a><a href='/admin/backups'>Backups</a><a href='/admin/log'>Log</a><a href='/admin/hall'>Hall of fame</a>"
              "<form class=inl method=post action='/admin/logout' style='margin-left:auto'><input type=hidden name=csrf value='" + csrfOf(token) + "'><button class=plain>Sign out</button></form></nav>";
     h += "<main>";
     if (!flash.empty()) h += "<div class=flash>" + flash + "</div>";
@@ -230,6 +231,15 @@ static void handleHttp(Client& cl) {
         else if (act == "ipunban") { bannedIps.erase(F["ip"]); saveAdminFiles(); msg = esc(F["ip"]) + " is no longer barred."; }
         else if (act == "maildel") { auto rows = mailRows(); std::string e = lower(F["email"]); rows.erase(std::remove_if(rows.begin(), rows.end(), [&](const std::vector<std::string>& r) { return r.size() > 1 && lower(r[1]) == e; }), rows.end()); writeMail(rows); msg = esc(F["email"]) + " is removed from the list."; }
         else if (act == "mailclear" && F["sure"] == "1") { writeMail({}); msg = "The mailing list is empty."; }
+        else if (act == "repdone" || act == "reptake" || act == "repmute") {
+            for (auto& r : reports) if (r.id == atoi(F["id"].c_str())) {
+                r.done = true;
+                if (act == "reptake") { deletedMsgs.insert(r.msgId); saveAdminFiles(); }
+                if (act == "repmute") if (Account* m = acc(r.from)) { m->muteUntil = now + 24 * 3600; post("server", "to:" + m->name, "You have been muted on the channels for a day."); }
+                msg = act == "reptake" ? "The message is taken down." : act == "repmute" ? esc(r.from) + " is muted for a day." : "Marked as dealt with.";
+            }
+            saveReports();
+        } else if (act == "backup") msg = "Backup made: backups/" + esc(backupNow()) + ".";
         else msg = "Nothing was done.";
         if (a || act == "delete") dirtyAcc = true;
         logf("admin: " + act + (a ? " " + a->name : std::string()) + " from " + ip);
@@ -332,6 +342,49 @@ static void handleHttp(Client& cl) {
         b += "</table><h3>Muted</h3><table><tr><th>Officer</th><th>Until</th></tr>";
         for (auto& kv : accounts) if (kv.second.muteUntil > now) b += "<tr><td><a href='/admin/player?n=" + urlEnc(kv.second.name) + "'>" + esc(kv.second.name) + "</a></td><td>" + (kv.second.muteUntil > now + 10LL * 365 * 86400 ? std::string("further notice") : when(kv.second.muteUntil)) + "</td></tr>";
         html(page("Bans", b + "</table>", token, flash));
+    } else if (path == "/admin/reports") {
+        std::string b = "<p class=dim>Messages players have reported (right-click a line on the Online screen). Newest first.</p><table><tr><th>When</th><th>Reported by</th><th>Said by</th><th>Channel</th><th>Text</th><th>Reason</th><th></th></tr>";
+        for (auto it = reports.rbegin(); it != reports.rend(); ++it) {
+            const Report& r = *it;
+            std::string id = "<input type=hidden name=id value='" + std::to_string(r.id) + "'>";
+            b += "<tr" + std::string(r.done ? " class=dim" : "") + "><td>" + when(r.time) + "</td><td>" + esc(r.by) + "</td><td><a href='/admin/player?n=" + urlEnc(r.from) + "'>" + esc(r.from) + "</a></td><td>" + esc(r.channel.rfind("to:", 0) == 0 ? "private" : r.channel)
+               + "</td><td>" + esc(r.text) + "</td><td>" + esc(r.reason) + "</td><td>" + (r.done ? std::string("dealt with") : actForm(token, "reptake", id, "Take it down", "/admin/reports") + " " + actForm(token, "repmute", id, "Mute him a day", "/admin/reports") + " " + actForm(token, "repdone", id, "Dismiss", "/admin/reports", true)) + "</td></tr>";
+        }
+        html(page("Reports", b + "</table>" + (reports.empty() ? "<p class=dim>Nothing has been reported.</p>" : ""), token, flash));
+    } else if (path == "/admin/stats") {
+        int maxSeen = 1;
+        for (auto& kv : stats) maxSeen = std::max(maxSeen, (int)kv.second.seen.size());
+        std::string b = "<p class=dim>Real days, newest first. Players: officers who signed in that day (not counting those played by the server).</p><table><tr><th>Day</th><th>Players</th><th></th><th>New</th><th>Most at once</th><th>Lines said</th></tr>";
+        int n = 0;
+        for (auto it = stats.rbegin(); it != stats.rend() && n < 90; ++it, ++n) {
+            const DayStat& d = it->second;
+            int w = (int)(300.0 * d.seen.size() / maxSeen);
+            b += "<tr><td>" + esc(d.date) + "</td><td>" + std::to_string(d.seen.size()) + "</td><td><div style='background:#a8231b;height:10px;width:" + std::to_string(w) + "px'></div></td><td>" + std::to_string(d.joined) + "</td><td>" + std::to_string(d.peak) + "</td><td>" + std::to_string(d.said) + "</td></tr>";
+        }
+        // who keeps coming back: of those who joined in a week, how many were seen a week later
+        int joined = 0, back = 0;
+        for (auto& kv : accounts) if (!kv.second.ai && kv.second.created < now - 7 * 86400) { joined++; if (kv.second.lastSeen > kv.second.created + 7 * 86400) back++; }
+        b += "</table><div class=card>Of " + std::to_string(joined) + " player(s) who joined more than a week ago, " + std::to_string(back) + " came back after their first week" + (joined ? fstr(" (%d%%)", 100 * back / joined) : std::string()) + ".</div>";
+        int sides[4] = {0, 0, 0, 0}, cities[N_THEATRE] = {};
+        for (auto& kv : accounts) if (!kv.second.ai) { sides[kv.second.faction & 3]++; if (kv.second.home >= 0 && kv.second.home < N_THEATRE) cities[kv.second.home]++; }
+        b += "<div class=card><b>Sides:</b> KGB " + std::to_string(sides[0]) + ", GRU " + std::to_string(sides[1]) + ", security service " + std::to_string(sides[2]) + ". <b>First cities:</b>";
+        for (int c2 : CITIES) b += " " + esc(THEATRES[c2].city) + " " + std::to_string(cities[c2]) + ";";
+        html(page("Statistics", b + "</div>", token, flash));
+    } else if (path == "/admin/backups") {
+        std::string b = "<div class=card>A copy of the whole data folder is made once a day, in <code>" + esc((fs::path(dataDir) / "backups").string()) + "</code>; the newest 14 are kept. Last: " + (lastBackup ? when(lastBackup) : std::string("never")) + ". "
+                        + actForm(token, "backup", "", "Back up now", "/admin/backups") + "</div><table><tr><th>Backup</th><th>Size</th></tr>";
+        std::error_code ec;
+        std::vector<fs::path> all;
+        for (auto& e : fs::directory_iterator(fs::path(dataDir) / "backups", ec)) if (e.is_directory()) all.push_back(e.path());
+        std::sort(all.rbegin(), all.rend());
+        for (auto& pth : all) {
+            uintmax_t sz = 0;
+            for (auto& f : fs::recursive_directory_iterator(pth, ec)) if (f.is_regular_file()) sz += f.file_size();
+            b += "<tr><td>" + esc(pth.filename().string()) + "</td><td>" + fstr("%.1f MB", sz / 1048576.0) + "</td></tr>";
+        }
+        b += "</table><div class=card><b>To restore one:</b> stop the server (<code>sudo systemctl stop rezserver</code>), copy the backup's contents over the data folder "
+             "(<code>sudo cp -a /opt/rezidentura/data/backups/NAME/. /opt/rezidentura/data/</code>), and start it again (<code>sudo systemctl start rezserver</code>).</div>";
+        html(page("Backups", b, token, flash));
     } else if (path == "/admin/log") {
         std::string b = "<pre style='white-space:pre-wrap'>";
         for (auto it = logRing.rbegin(); it != logRing.rend(); ++it) b += esc(*it) + "\n";

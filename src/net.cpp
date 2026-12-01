@@ -351,6 +351,7 @@ void Conn::decode() {
         std::string ip = header(head, "Cf-Connecting-Ip");
         if (ip.empty()) { ip = header(head, "X-Forwarded-For"); if (size_t c = ip.find(','); c != std::string::npos) ip = ip.substr(0, c); }
         if (!ip.empty()) realIp = ip;
+        secure = lowerStr(header(head, "X-Forwarded-Proto")) == "https" || header(head, "Cf-Visitor").find("https") != std::string::npos;
         std::string k = header(head, "Sec-WebSocket-Key");
         if (k.empty() || lowerStr(header(head, "Upgrade")) != "websocket") {
             // a web request: the whole of it (a form's body too), for the program to answer with respond()
@@ -410,13 +411,27 @@ void Conn::decode() {
     }
 }
 
+bool Conn::startTls(const std::string& host) {
+    tls = tlsClient(host);
+    if (!tls) { why = "this build of the game cannot make secure connections"; return false; }
+    if (tls->failed) { why = tls->err; return false; }
+    return true;
+}
+void Conn::take(const char* data, size_t n) {
+    if (mode == 0) in.append(data, n); else { raw.append(data, n); decode(); }
+}
 bool Conn::pump() {
     if (dead || s == BAD) return false;
     char buf[65536];
     for (int k = 0; k < 64; k++) {
         int n = (int)recv((decltype(socket(0, 0, 0)))s, buf, sizeof buf, 0);
         if (n > 0) {
-            if (mode == 0) in.append(buf, (size_t)n); else { raw.append(buf, (size_t)n); decode(); if (dead) return false; }
+            if (tls) {                                     // through the encryption first
+                tls->feed(buf, (size_t)n);
+                if (tls->failed) { why = tls->err; dead = true; return false; }
+                if (!tls->plain.empty()) { std::string p; p.swap(tls->plain); take(p.data(), p.size()); }
+            } else take(buf, (size_t)n);
+            if (dead) return false;
             if (in.size() > (64u << 20) || raw.size() > (80u << 20)) { dead = true; return false; }
             continue;
         }
@@ -424,9 +439,15 @@ bool Conn::pump() {
         if (!wouldBlock(lastErr())) { dead = true; return false; }
         break;
     }
-    while (!out.empty()) {
-        int n = (int)::send((decltype(socket(0, 0, 0)))s, out.data(), (int)std::min<size_t>(out.size(), 1 << 20), 0);
-        if (n > 0) { out.erase(0, (size_t)n); continue; }
+    std::string* wire = &out;
+    if (tls) {                                             // what goes out is encrypted, once the handshake is done
+        if (tls->ready() && !out.empty()) { tls->encrypt(out); out.clear(); }
+        if (tls->failed) { why = tls->err; dead = true; return false; }
+        wire = &tls->wire;
+    }
+    while (!wire->empty()) {
+        int n = (int)::send((decltype(socket(0, 0, 0)))s, wire->data(), (int)std::min<size_t>(wire->size(), 1 << 20), 0);
+        if (n > 0) { wire->erase(0, (size_t)n); continue; }
         if (n < 0 && !wouldBlock(lastErr())) { dead = true; return false; }
         break;
     }

@@ -20,6 +20,18 @@ void App::onlineSend(const std::vector<std::string>& req, std::function<void(con
 }
 
 void App::onlineDrop(const std::string& why) {
+    if (on.tlsMode && on.state <= 2 && !on.triedPlain) {     // the encrypted connection could not be made: try the plain one, once
+        net::closeSock(on.c.s);
+        on.c = net::Conn();
+        on.state = 0;
+        on.waiting.clear();
+        on.triedPlain = true;
+        on.forceUrl = "ws://" + on.host + fstr(":%d", on.port == 443 ? 80 : on.port);
+        bool keepReset = on.resetting;
+        onlineConnect(on.reg);
+        on.resetting = keepReset || on.resetting;
+        return;
+    }
     net::closeSock(on.c.s);
     on.c = net::Conn();
     bool was = on.state == 4;
@@ -71,15 +83,19 @@ std::string App::savePasswordFile() {
 
 void App::onlineConnect(bool reg) {
     // the one world: the address is built in; REZ_SERVER=host:port points a test game elsewhere
-    std::string hp = std::string(WORLD_WEBSOCKET ? "ws://" : "") + WORLD_HOST + fstr(":%d", WORLD_PORT);
+    std::string hp = WORLD_WEBSOCKET && WORLD_TLS ? std::string("wss://") + WORLD_HOST + ":443" : std::string(WORLD_WEBSOCKET ? "ws://" : "") + WORLD_HOST + fstr(":%d", WORLD_PORT);
     if (const char* e = getenv("REZ_SERVER")) if (*e) hp = e;
-    bool ws = hp.rfind("ws://", 0) == 0;
-    if (ws) hp = hp.substr(5);
+    if (!on.forceUrl.empty()) { hp = on.forceUrl; on.forceUrl.clear(); }
+    else on.triedPlain = false;
+    bool tls = hp.rfind("wss://", 0) == 0;
+    bool ws = tls || hp.rfind("ws://", 0) == 0;
+    if (tls) hp = hp.substr(6); else if (ws) hp = hp.substr(5);
+    on.tlsMode = tls;
     std::string path = "/";
     if (size_t sl = hp.find('/'); sl != std::string::npos) { path = hp.substr(sl); hp = hp.substr(0, sl); }
     size_t colon = hp.rfind(':');
     on.host = colon == std::string::npos ? hp : hp.substr(0, colon);
-    on.port = colon == std::string::npos ? (ws ? 80 : 7468) : atoi(hp.c_str() + colon + 1);
+    on.port = colon == std::string::npos ? (tls ? 443 : ws ? 80 : 7468) : atoi(hp.c_str() + colon + 1);
     if (on.host.empty()) on.host = "localhost";
     on.user = on.userBuf; on.pass = on.passBuf; on.reg = reg;
     if (!net::validName(on.user)) { on.status = "A name is 3 to 16 letters, digits, - or _."; return; }
@@ -96,7 +112,13 @@ void App::onlineConnect(bool reg) {
     std::string e;
     on.c.s = net::connectTo(on.host, on.port, e);
     if (on.c.s == net::BAD) { on.state = 0; on.status = e; return; }
-    if (ws) on.c.startWs(on.port == 80 ? on.host : on.host + fstr(":%d", on.port), path);     // through the tunnel
+    if (tls && !on.c.startTls(on.host)) {               // no secure connection to be had: the plain one
+        net::closeSock(on.c.s); on.c = net::Conn();
+        on.forceUrl = "ws://" + on.host + fstr(":%d", on.port == 443 ? 80 : on.port); on.triedPlain = true;
+        onlineConnect(reg);
+        return;
+    }
+    if (ws) on.c.startWs((on.port == 80 && !tls) || (on.port == 443 && tls) ? on.host : on.host + fstr(":%d", on.port), path);     // through the tunnel
     on.state = 1; on.t0 = nowSec();
     on.status = "Connecting to " + on.host + "...";
 }

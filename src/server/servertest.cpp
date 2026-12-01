@@ -186,6 +186,48 @@ int main(int argc, char** argv) {
         check(got.find("200 OK") != std::string::npos && got.find("Rezidentura world server") != std::string::npos, "a plain web request gets a page saying what this is");
         net::closeSock(h.s);
     }
+    // ---- encrypted, as through Cloudflare on port 443: a TLS proxy of our own in front of the server (needs python3 and openssl)
+    if (system("which openssl > /dev/null 2>&1 && which python3 > /dev/null 2>&1") == 0) {
+        fs::path td = data / "tls";
+        fs::create_directories(td);
+        std::string q = "cd '" + td.string() + "' && openssl req -x509 -newkey rsa:2048 -nodes -keyout ca.key -out ca.pem -days 2 -subj /CN=TestCA > /dev/null 2>&1"
+                        " && openssl req -newkey rsa:2048 -nodes -keyout srv.key -out srv.csr -subj /CN=localhost > /dev/null 2>&1"
+                        " && printf 'subjectAltName=DNS:localhost' > ext.txt"
+                        " && openssl x509 -req -in srv.csr -CA ca.pem -CAkey ca.key -CAcreateserial -out srv.pem -days 2 -extfile ext.txt > /dev/null 2>&1";
+        bool certs = system(q.c_str()) == 0;
+        int tp = port + 3;
+        std::string py = "import socket,ssl,threading\nctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);ctx.load_cert_chain('" + (td / "srv.pem").string() + "','" + (td / "srv.key").string() + "')\n"
+            "s=socket.socket();s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1);s.bind(('127.0.0.1'," + std::to_string(tp) + "));s.listen(8)\n"
+            "def pipe(a,b):\n try:\n  while True:\n   d=a.recv(65536)\n   if not d: break\n   b.sendall(d)\n except Exception: pass\n try: b.close()\n except Exception: pass\n"
+            "while True:\n c,_=s.accept()\n try: t=ctx.wrap_socket(c,server_side=True)\n except Exception: c.close(); continue\n u=socket.create_connection(('127.0.0.1'," + std::to_string(port) + "))\n"
+            " threading.Thread(target=pipe,args=(t,u),daemon=True).start();threading.Thread(target=pipe,args=(u,t),daemon=True).start()\n";
+        { std::ofstream pf(td / "tlsproxy.py"); pf << py; }
+        if (certs && system(("python3 '" + (td / "tlsproxy.py").string() + "' > /dev/null 2>&1 &").c_str()) == 0) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(600));
+            setenv("REZ_TLS_CA", (td / "ca.pem").string().c_str(), 1);
+            auto openTls = [&](Cli& cl, const std::string& name) {
+                std::string e;
+                cl.c = net::Conn();
+                cl.c.s = net::connectTo("127.0.0.1", tp, e);
+                std::vector<net::Sock> w; net::wait({}, {cl.c.s}, 2000, &w);
+                if (w.empty() || !cl.c.startTls(name)) return false;
+                cl.c.startWs(name, "/");
+                return true;
+            };
+            Cli t1;
+            bool up = openTls(t1, "localhost");
+            auto th = up ? t1.call({"HELLO", "test"}) : std::vector<std::string>{};
+            check(th.size() > 4 && th[2] == "Testworld" && t1.c.isWs() && t1.c.tls && t1.c.tls->ready(), "the game reaches the world encrypted (wss://), its certificate checked");
+            check(reg(t1, "Cipher", 0), "and signs up through it");
+            t1.close();
+            Cli t2;
+            bool up2 = openTls(t2, "not-the-right-name.org");
+            auto bad = up2 ? t2.call({"PING"}) : std::vector<std::string>{};
+            check(bad.empty() && t2.c.why.find("certificate") != std::string::npos, "a certificate for another name is refused (" + t2.c.why + ")");
+            t2.close();
+            if (system("pkill -f tlsproxy.py") != 0) {}
+        } else check(false, "the test's TLS proxy started");
+    }
     // ---- phase 3: the security service, double agents, contested targets
     // Sokolov is back, playing his career in his game; a colleague of his joins the rezidentura
     Cli a2;

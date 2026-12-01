@@ -283,8 +283,9 @@ static void handleHttp(Client& cl) {
         b += "</div><div class=card>War " + std::to_string(era) + " - " + esc(fmtDay(wd)) + fstr(" - %.1f%% of the way to December 1991. ", pct) + "Began " + when(worldStart) + ".</div>";
         b += "<div class=card><b>Announce to the world</b> (on the world channel, from 'server')<br>" + actForm(token, "say", "<input name=text size=70 maxlength=600>", "Announce", "/admin") + "</div>";
         b += "<div class=card><b>The line of news</b> (shown on every Online screen)<br>" + actForm(token, "motd", "<input name=text size=70 maxlength=300 value='" + esc(motd) + "'>", "Set", "/admin") + "</div>";
-        b += "<h3>Signed in now</h3><table><tr><th>Officer</th><th>Side</th><th>City</th><th>Address</th></tr>";
-        for (auto& kv : accounts) if (kv.second.conn >= 0) b += "<tr><td><a href='/admin/player?n=" + urlEnc(kv.second.name) + "'>" + esc(kv.second.name) + "</a></td><td>" + SIDE[kv.second.faction & 3] + "</td><td>" + esc(city(kv.second.theatre)) + "</td><td>" + esc(kv.second.lastIp) + "</td></tr>";
+        b += "<h3>Signed in now</h3><table><tr><th>Officer</th><th>Side</th><th>City</th><th>Address</th><th>Connection</th></tr>";
+        for (auto& kv : accounts) if (kv.second.conn >= 0) b += "<tr><td><a href='/admin/player?n=" + urlEnc(kv.second.name) + "'>" + esc(kv.second.name) + "</a></td><td>" + SIDE[kv.second.faction & 3] + "</td><td>" + esc(city(kv.second.theatre)) + "</td><td>" + esc(kv.second.lastIp) + "</td><td>"
+                                                               + (kv.second.lastSecure ? std::string("<span style='color:#7fd08a'>encrypted</span>") : std::string("<span class=dim>plain</span>")) + "</td></tr>";
         b += "</table>";
         html(page("Dashboard", b, token, flash));
     } else if (path == "/admin/players") {

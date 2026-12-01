@@ -7,6 +7,8 @@
 #include <functional>
 #include <string>
 #include <vector>
+#include <memory>
+#include "tls.h"
 
 namespace net {
 
@@ -61,9 +63,13 @@ struct Conn {
     // a web request (mode 8): the server answers it with respond()
     std::string httpMethod, httpPath, httpHead, httpBody, realIp;
     bool viaProxy = false;                                           // it came through a proxy (Cloudflare): the headers said so
+    bool secure = false;                                             // and the proxy says the player's side of it was encrypted (https/wss)
     std::string httpHeader(const std::string& name) const;
     void respond(const std::string& status, const std::string& type, const std::string& body, const std::string& extra = "");
     std::string raw, held, key;
+    std::shared_ptr<Tls> tls;                                        // an encrypted connection (wss://), if any
+    bool startTls(const std::string& host);                          // client side: before anything is sent
+    void take(const char* data, size_t n);                           // what came in, decrypted if need be
 private:
     void frame(int opcode, const std::string& payload);
     void decode();

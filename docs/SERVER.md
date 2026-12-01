@@ -46,10 +46,12 @@ tells for itself whether a connection is a WebSocket or plain TCP, so nothing ch
        service: http://localhost:7468
      - service: http_status:404
    ```
-2. **Let plain http through for that hostname.** The game connects with `ws://` on port 80. If
-   *SSL/TLS -> Edge Certificates -> Always Use HTTPS* is on for the domain, Cloudflare answers the game
-   with a redirect and it cannot connect: turn it off (or, if you want it on for a website on the same
-   domain, use a rule that leaves `play.rezidentura.online` out).
+2. **Encryption.** The game connects with `wss://` on port 443 - encrypted from the player's PC to
+   Cloudflare, with Cloudflare's certificate checked by Windows - and only if that cannot be had does
+   it fall back to plain `ws://` on port 80. The admin pages' dashboard shows, for each player signed
+   in, whether his connection is *encrypted* or *plain*. Once every player shows *encrypted* you can
+   turn **SSL/TLS -> Edge Certificates -> Always Use HTTPS** on (it would stop the plain fallback, which
+   by then nobody needs). Until then leave it off.
 3. **Check it** with a browser: `http://play.rezidentura.online` should show the line *Rezidentura
    world server. Players connect from the game.* If it redirects to https, step 2 is not done; if it
    shows a Cloudflare error page, the tunnel cannot reach the server (is `rezserver` running, on port
@@ -58,9 +60,8 @@ tells for itself whether a connection is a WebSocket or plain TCP, so nothing ch
 The server can then stay closed to the internet: no port needs to be open on its firewall (the
 install script opens 7468 in `ufw` for local players; `sudo ufw delete allow 7468/tcp` closes it).
 
-Between the player and Cloudflare the connection is plain `ws://`, not encrypted. The passwords are
-made by the server and used nowhere else, so the worst a listener on the player's network could do
-is sign in as that officer; encrypted `wss://` would need TLS built into the game, and can come later.
+Between the player and Cloudflare the connection is encrypted (`wss://`, Windows' own TLS); between
+Cloudflare and your server it runs inside the tunnel.
 
 ### Plain TCP (port forwarding)
 

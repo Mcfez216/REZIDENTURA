@@ -69,7 +69,8 @@ struct Account {
     int64_t muteUntil = 0;                   // he may not speak on the channels until then
     int home = TH_LONDON;                    // the city he chose: a new career's first posting, a security officer's desk
     int64_t aiNextSay = 0;
-    int prioSent = -1, aiNextJoint = 0;      // (not kept: the priority last passed to his career; when a server officer next asks for help)
+    int prioSent = -1, aiNextJoint = 0;
+    bool lastSecure = false;                 // (not kept) his connection was encrypted to Cloudflare      // (not kept: the priority last passed to his career; when a server officer next asks for help)
 };
 struct Gaz { int64_t time = 0; int faction = -1; std::string text; };     // faction -1: in the newspapers
 struct Legacy { int faction = 0, theatre = 0; std::string from, data; };
@@ -835,7 +836,7 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
             if (a->ai) { err("That officer is played by the server."); return; }
         }
         if (a->banned) { err("This officer is banned from the world" + (a->banReason.empty() ? std::string(".") : ": " + a->banReason)); return; }
-        a->lastIp = cl.ip(); dirtyAcc = true;
+        a->lastIp = cl.ip(); a->lastSecure = cl.c.secure; dirtyAcc = true;
         stats[today()].date = today(); stats[today()].seen.insert(lower(a->name));
         if (cmd == "REGISTER") stats[today()].joined++;
         // one session per account: a new login takes over

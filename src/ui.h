@@ -135,6 +135,8 @@ struct App {
         int era = 0, fromDay = 0, toDay = 0, home = TH_LONDON, cityIdx = 0;
         bool mailing = true, remember = true, forceNew = false, newMode = false, credsRead = false;
         bool forgot = false, resetting = false;          // "Forgotten your password?": a new one by e-mail
+        bool tlsMode = false, triedPlain = false;        // encrypted (wss://); and whether it has already fallen back to ws://
+        std::string forceUrl;
         char emailBuf[128] = "";
         std::vector<std::vector<std::string>> hall, notes, joints;
         std::string noteInput;

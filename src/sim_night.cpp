@@ -727,6 +727,7 @@ void Sim::dawn() {
     }
     events();
     westDawn();
+    centreDawn();
     if (g.phase != PH_PLAY) return;
     if (g.game == 2) gameRound();
     if (g.rank < std::min(3, T().slot + 1) && g.standCentre >= 72 && g.day - g.postStart > 365) {

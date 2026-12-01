@@ -49,6 +49,7 @@ int Sim::defaultOption(const Decision& d) const {
     if (d.kind == DK_WEST) return d.ref == 2 ? 2 : d.ref == 3 ? 3 : d.ref == 4 ? 1 : 0;   // keep lunching; refuse an offer; pass nothing; sit on it
     if (d.kind == DK_ESCAPE) return 0;
     if (d.kind == DK_CONFRONT) return 1;
+    if (d.kind == DK_CENTRE) return 0;                // frankly
     if (d.kind == DK_OP_NAME) return n - 1;
     return 0;
 }

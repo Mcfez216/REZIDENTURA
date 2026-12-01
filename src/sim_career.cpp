@@ -21,7 +21,7 @@ bool Sim::load(const std::vector<uint8_t>& data) {
     a.writing = false; a.buf = data; a.pos = 4;
     GameState t;
     a & t;
-    if (!a.ok || a.ver < 22 || a.ver > 24 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
+    if (!a.ok || a.ver < 22 || a.ver > 25 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
     g = t;
     if (g.patronName.empty()) g.patronName = RU_LAST[(size_t)(g.seed % RU_LAST.size())];     // a save from before version 1.2
     if (a.ver < 9) g.planYear = dateOf(g.day).y;                                             // no plan until next January
@@ -506,12 +506,16 @@ void Sim::endPosting(int how, const std::string& title, const std::string& text)
                   - g.totArrested * 5 / (1 + 0.5f * t.role) + std::min(g.totExfil, 3) * 2.f + std::min(g.opsWon, 4) * 3.f - std::min(g.opsLost, 3) * 1.f + (g.standCentre - 50) * 0.25f;   // a man brought out is a man not lost
     if (!t.training) score += clampf((g.patron - 30) * 0.1f, -3, 6);          // somebody at Centre reads the file kindly, or does not
     if (how == END_PNG) score -= 20;
+    bool glossed = g.gloss > 0 && score < 45;                 // a rosy account in Moscow, and a record that does not bear it out
+    if (glossed) score -= 4.f * std::min(g.gloss, 3);
+    g.gloss = 0; g.lastCentreVisit = -1;
     if (how == END_RECALLED) score -= 35;
     if (g.ryanPolicy == 0) score += 4;
     score = clampf(score, 0, 100);
     rec.score = score;
     rec.verdict = score >= 72 ? "Outstanding" : score >= 50 ? "Good" : score >= 30 ? "Satisfactory" : "Unsatisfactory";
     std::string notes;
+    if (glossed) notes += "The department compared your account of the station in Moscow with the record, and noted the difference.\n";
     int before = g.rank;
     if (score >= 50 && g.rank < (g.world ? 3 : std::min(3, t.slot + 1))) g.rank++;
     else if (score >= 30 && g.rank < (g.world ? 2 : t.slot)) g.rank++;
@@ -661,6 +665,7 @@ void Sim::decide(int decisionId, int option) {
             else escapeDecide(d, option);
             break;
         case DK_CONFRONT: confrontDecide(d, option); break;
+        case DK_CENTRE: centreDecide(option); break;
         case DK_WALKIN: walkInDecide(d.ref, option); break;
         case DK_SUMMONS: summonsDecide(option); break;
         case DK_PLAN: planDecide(option); break;

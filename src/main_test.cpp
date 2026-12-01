@@ -560,6 +560,30 @@ int main(int argc, char** argv) {
         }
         click("tab:Planner");
     }
+    // ---- the week's newspaper, the city in the background, and a summons to Moscow
+    {
+        click("tab:Daily report");
+        click("Newspaper");
+        check(onScreen("Fold it up##paper"), "the week's newspaper opens");
+        shot("08-newspaper");
+        click("Fold it up##paper");
+        frames(3);
+        check(audio::ambiencePlaying().rfind("amb_", 0) == 0, "the city plays in the background: " + audio::ambiencePlaying());
+        s.g.decisions.clear();
+        s.g.lastCentreVisit = s.g.day - 600;
+        for (int k = 0; k < 400 && s.g.decisions.empty(); k++) s.centreDawn();
+        bool summoned = !s.g.decisions.empty() && s.g.decisions[0].kind == DK_CENTRE;
+        check(summoned, "Centre summons the officer home for consultations");
+        frames(4);
+        shot("08-centre-visit");
+        if (summoned) {
+            int pat = (int)s.g.patron;
+            for (int k = 0; k < 4 && !s.g.decisions.empty(); k++) { frames(2); if (onScreen("decision:2")) click("decision:2"); }
+            check(s.g.decisions.empty() && s.g.patron > pat, "and a week of dinners does his patron's circle good");
+            if (onScreen("OK##note")) click("OK##note");
+        }
+        click("tab:Planner");
+    }
     // ---- the deputy: switched on from the planner, he keeps the routine of a hands-off month in order
     {
         std::vector<uint8_t> before = s.save();

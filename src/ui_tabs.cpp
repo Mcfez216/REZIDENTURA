@@ -1649,7 +1649,9 @@ void App::tabReport() {
     {
         ImVec2 keep = ImGui::GetCursorScreenPos();
         float bw = 96 * S, bh = 24 * S;
-        ImGui::SetCursorScreenPos(ImVec2(p0.x + w - 2 * bw - 6 * S - 14 * S, p0.y + std::floor((skin::titleBarH(S) - bh) / 2) + 1));
+        ImGui::SetCursorScreenPos(ImVec2(p0.x + w - 3 * bw - 12 * S - 14 * S, p0.y + std::floor((skin::titleBarH(S) - bh) / 2) + 1));
+        if (uiBtn("Newspaper", ImVec2(bw, bh))) { openPaper = true; sfx("page"); }
+        ImGui::SameLine(0, 6 * S);
         if (uiBtn("\xE2\x80\xB9 Earlier", ImVec2(bw, bh))) { auto i2 = g.reports.find(reportDay); if (i2 != g.reports.end() && i2 != g.reports.begin()) reportDay = std::prev(i2)->first; }
         ImGui::SameLine(0, 6 * S);
         if (uiBtn("Later \xE2\x80\xBA", ImVec2(bw, bh))) { auto i2 = g.reports.find(reportDay); if (i2 != g.reports.end() && std::next(i2) != g.reports.end()) reportDay = std::next(i2)->first; }

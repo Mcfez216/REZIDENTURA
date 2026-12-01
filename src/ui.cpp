@@ -76,6 +76,12 @@ void App::soundWatch() {
     static const void* lastSim = nullptr;
     if (g_uiClicked && cfg.sfxClicks) sfx("click");
     g_uiClicked = false;
+    {   // the city, under everything at the desk
+        static const char* const CITY[] = {"moscow", "london", "vienna", "delhi", "washington", "berlin", "bonn", "berlin"};
+        bool amb = inGame && cfg.ambOn && sim.g.phase == PH_PLAY && !on.ciMode;
+        std::string key = amb ? std::string("amb_") + CITY[std::max(0, std::min(N_THEATRE - 1, sim.g.theatre))] + (sim.g.wx == WX_RAIN || sim.g.wx == WX_SNOW ? "_rain" : "") : std::string();
+        audio::ambience(soundDir, key, amb, cfg.ambVol);
+    }
     if (!inGame) { lastSim = nullptr; return; }
     GameState& g = sim.g;
     int unread = sim.unread(), dec = (int)g.decisions.size(), go = g.goX >= 0 ? g.goMode : -1;
@@ -1150,8 +1156,13 @@ void App::orderEditor() {
             }
             Site* at = sim.site(o.site);
             if (at && at->flat) {
-                uiCheck(gx(p, "He brings the documents themselves, and you photograph them here (2 cassettes; long meeting)").c_str(), &o.docs);
-                if (o.docs) o.longMeet = true;
+                uiCheck(gx(p, "He brings the documents themselves, and you photograph them here (long meeting)").c_str(), &o.docs);
+                if (o.docs) {
+                    o.longMeet = true;
+                    std::vector<Opt> dm = {{"Every page, carefully (2 cassettes; the file is out longest)", 0}, {"The key pages only (1 cassette; worth less, missed less)", 1}, {"Notes in your own hand (no film; worth half, hardly missed)", 2}};
+                    label("The documents");
+                    uiCombo("##docMode", o.docMode, dm, W);
+                }
             } else o.docs = false;
             if ((g.bugs > 0 && p && p->bug == 0) || o.bug) uiCheck(gx(p, fstr("Give him a listening device to place in his office (you hold %d; long meeting)", g.bugs)).c_str(), &o.bug);
             if ((p && p->exfil == 2) || o.exfil) { if (uiCheck(gx(p, "HAND OVER THE TRAVEL DOCUMENTS: he leaves the country tonight").c_str(), &o.exfil) && o.exfil) o.standing = false; }
@@ -1283,6 +1294,69 @@ void App::popups() {
 
     // ---- radio / instruction to an agent
     // ---- renting a safe flat
+    // ---- the week's newspaper
+    if (openPaper) { ImGui::OpenPopup("The newspaper"); openPaper = false; }
+    ImGui::SetNextWindowPos(centre, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(std::min(900 * S, ImGui::GetMainViewport()->WorkSize.x - 40 * S), std::min(680 * S, ImGui::GetMainViewport()->WorkSize.y - 40 * S)), ImGuiCond_Appearing);
+    if (uiModal("The newspaper", nullptr, 0, "The week's newspaper")) {
+        auto np = sim.newspaper();
+        ImVec2 pa = ImGui::GetCursorScreenPos(), sz = ImGui::GetContentRegionAvail() - ImVec2(0, 40 * S);
+        ImVec2 pb = pa + sz;
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        pushInk(false);
+        sheet(dl, pa, pb, rgb(0xEDE6D3), S, true);
+        float x0 = pa.x + 24 * S, x1 = pb.x - 24 * S, y = pa.y + 18 * S, W2 = x1 - x0;
+        auto centred = [&](ImFont* f, float size, const std::string& t, ImU32 col) {
+            ImVec2 ts = f->CalcTextSizeA(size, FLT_MAX, 0, t.c_str());
+            dl->AddText(f, size, ImVec2(x0 + (W2 - ts.x) / 2, y), col, t.c_str());
+            y += ts.y;
+        };
+        if (np.size() >= 4) {
+            centred(F.bold, 34 * S, np[0], rgb(0x111111));
+            y += 10 * S;
+            dl->AddLine(ImVec2(x0, y), ImVec2(x1, y), rgb(0x111111), 2 * S); y += 4 * S;
+            centred(F.small, F.small->FontSize, np[1] + "   -   Price one shilling" , rgb(0x333333));
+            y += 4 * S;
+            dl->AddLine(ImVec2(x0, y), ImVec2(x1, y), rgb(0x111111), 1 * S); y += 14 * S;
+            // the headline across the page, its story in two columns under it
+            std::string head = np[2];
+            for (auto& ch : head) ch = (char)toupper((unsigned char)ch);
+            ImVec2 hs = F.bold->CalcTextSizeA(26 * S, FLT_MAX, W2, head.c_str());
+            dl->AddText(F.bold, 26 * S, ImVec2(x0, y), rgb(0x111111), head.c_str(), nullptr, W2);
+            y += hs.y + 10 * S;
+            float colW = (W2 - 20 * S) / 2;
+            const std::string& body = np[3];
+            size_t half = body.size() / 2, cut = body.find(' ', half);
+            if (cut == std::string::npos) cut = body.size();
+            std::string c1 = body.substr(0, cut), c2 = cut < body.size() ? body.substr(cut + 1) : std::string();
+            ImVec2 s1 = F.body->CalcTextSizeA(F.body->FontSize, FLT_MAX, colW, c1.c_str());
+            ImVec2 s2 = F.body->CalcTextSizeA(F.body->FontSize, FLT_MAX, colW, c2.c_str());
+            dl->AddText(F.body, F.body->FontSize, ImVec2(x0, y), rgb(0x222222), c1.c_str(), nullptr, colW);
+            dl->AddText(F.body, F.body->FontSize, ImVec2(x0 + colW + 20 * S, y), rgb(0x222222), c2.c_str(), nullptr, colW);
+            dl->AddLine(ImVec2(x0 + colW + 10 * S, y), ImVec2(x0 + colW + 10 * S, y + std::max(s1.y, s2.y)), rgb(0x777777), 1);
+            y += std::max(s1.y, s2.y) + 14 * S;
+            // the other stories, side by side
+            int n = (int)np.size() - 4;
+            if (n > 0) {
+                dl->AddLine(ImVec2(x0, y), ImVec2(x1, y), rgb(0x111111), 1 * S); y += 10 * S;
+                float sw = (W2 - 20 * S * (n - 1)) / n;
+                for (int i = 0; i < n; i++) {
+                    const std::string& st = np[4 + (size_t)i];
+                    size_t nl = st.find('\n');
+                    std::string h = st.substr(0, nl), b = nl == std::string::npos ? std::string() : st.substr(nl + 1);
+                    float sx = x0 + i * (sw + 20 * S), sy = y;
+                    ImVec2 hh = F.bold->CalcTextSizeA(F.bold->FontSize, FLT_MAX, sw, h.c_str());
+                    dl->AddText(F.bold, F.bold->FontSize, ImVec2(sx, sy), rgb(0x111111), h.c_str(), nullptr, sw);
+                    dl->AddText(F.small, F.small->FontSize, ImVec2(sx, sy + hh.y + 4 * S), rgb(0x333333), b.c_str(), nullptr, sw);
+                }
+            }
+        }
+        popInk();
+        ImGui::Dummy(sz);
+        if (uiBtn("Fold it up##paper", ImVec2(130 * S, 0))) ImGui::CloseCurrentPopup();
+        uiEndModal();
+    }
+
     // ---- writing up an item of material for Centre: the choices on the left, the report as it will go on the right
     if (openWrite) { ImGui::OpenPopup("Report to Centre"); openWrite = false; }
     ImGui::SetNextWindowPos(centre, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));

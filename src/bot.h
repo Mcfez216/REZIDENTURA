@@ -94,6 +94,7 @@ struct Bot {
             case DK_WEST: return d.ref == 1 ? 0 : d.ref == 2 ? (int)(g.seed % 2) : d.ref == 4 ? (int)(g.seed % 3 == 0) : (g.westMeets % 4 == 3 || !g.escapeReady ? 3 : (int)(g.westMeets % 3));
             case DK_ESCAPE: return d.ref == 3 ? (int)(g.seed % 2) : 0;
             case DK_CONFRONT: return (int)(g.seed % 3);
+            case DK_CENTRE: return (int)(g.day % 4);
             case DK_OP_NAME: {                    // the officer a marked card caught, if any; otherwise nobody
                 int i = 0;
                 for (auto& x : g.officers) {

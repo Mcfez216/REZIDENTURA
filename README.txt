@@ -154,6 +154,13 @@ REFINEMENTS SINCE 1.6
   - SOUND: teleprinter, telephone, stamp, typewriter, footsteps, car, static, the clock, pages and
     clicks, all made by the game; drop a .wav of the same name in a "sounds" folder to replace one.
     Title music with pause and volume. Saved games from the previous build load in this one.
+  - ONLINE, MORE TOGETHER: the station noticeboard (notes for whoever is posted there next, kept
+    from one war to the next); the head of a side sets the month's priority line; corporation
+    treasuries; joint operations - work a contact with a colleague, who covers every meeting and
+    shares the credit (officers played by the server ask you to join theirs); report a message
+    to the administrator (right-click it); a forgotten password by e-mail; encrypted connections.
+  - THE CENTRE VISIT, THE NEWSPAPER, THE CITY IN THE BACKGROUND, and a choice of how documents are
+    photographed at a safe flat. Saves from the previous build load in this one.
   - SAVED GAMES: the calendar now counts from 1950, so that a career can begin in 1955. Saved
     games from earlier versions cannot be loaded in this one.
 

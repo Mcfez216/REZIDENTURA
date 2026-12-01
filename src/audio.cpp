@@ -114,6 +114,30 @@ static std::vector<float> make(const std::string& n) {
         len(0.3);
         float y = 0;
         for (int i = 0; i < (int)b.size(); i++) { y += 0.3f * (noise() - y); float t = (float)i / b.size(); b[i] += 0.3f * y * std::sin(3.14159f * t) * (0.5f + 0.5f * std::sin(40 * t)); }
+    } else if (n.rfind("amb_", 0) == 0) {
+        // twenty seconds of a city, made to loop: traffic far off, and what belongs to the place
+        len(20.0);
+        bool rain = n.find("_rain") != std::string::npos;
+        float y = 0, y2 = 0;
+        for (int i = 0; i < (int)b.size(); i++) {
+            y += 0.004f * (noise() - y);                     // the low roar of traffic, a long way off
+            y2 += 0.25f * (noise() - y2);
+            float t = (float)i / RATE;
+            float swell = 0.7f + 0.3f * std::sin(6.2831853f * t / 10.f);     // exactly two cycles in twenty seconds: it loops cleanly
+            b[i] += 2.2f * y * swell + (rain ? 0.07f * y2 * (0.8f + 0.2f * std::sin(6.2831853f * t / 5.f)) : 0.f);
+        }
+        auto horn = [&](double at, float f1, float f2) { addTone(b, at, 0.25, f1, 0.05f, 6); addTone(b, at + 0.27, 0.3, f2, 0.05f, 6); };
+        if (n.find("delhi") != std::string::npos) {           // horns, and the birds in the trees
+            horn(2.3, 440, 392); horn(7.1, 494, 494); horn(13.6, 392, 440);
+            for (double t0 : {1.0, 4.4, 9.8, 15.2, 17.9}) for (int k = 0; k < 3; k++) addTone(b, t0 + k * 0.28, 0.22, 1650 + 220 * k, 0.03f, 10);
+        } else if (n.find("vienna") != std::string::npos || n.find("berlin") != std::string::npos || n.find("moscow") != std::string::npos) {   // a tram's bell
+            for (double t0 : {3.2, 12.5}) { addTone(b, t0, 0.8, 1320, 0.05f, 5); addTone(b, t0 + 0.18, 0.8, 1320, 0.04f, 5); }
+            horn(8.4, 330, 330);
+        } else if (n.find("washington") != std::string::npos) { horn(4.0, 415, 330); horn(14.5, 392, 392); addTone(b, 10.0, 2.5, 740, 0.012f, 1.2f); }   // and a siren, far off
+        else { horn(5.5, 392, 330); for (double t0 : {9.0, 9.9}) addTone(b, t0, 1.6, 523, 0.025f, 2.5f); }      // London: a church clock somewhere
+        // the start and the end meet without a click
+        for (int i = 0; i < 2000; i++) { float k = i / 2000.f; b[i] = b[i] * k + b[b.size() - 2000 + i] * (1 - k); }
+        b.resize(b.size() - 2000);
     } else len(0.01);
     return b;
 }
@@ -159,6 +183,40 @@ static void reap() {
         if (v->hdr.dwFlags & WHDR_DONE) { waveOutUnprepareHeader(v->h, &v->hdr, sizeof v->hdr); waveOutClose(v->h); delete v; voices.erase(voices.begin() + (long)i); }
         else i++;
     }
+}
+static Voice* amb = nullptr;
+static std::string ambName;
+static int ambVol = -1;
+const std::string& ambiencePlaying() { return ambName; }
+void ambience(const std::string& dir, const std::string& name, bool play, int volume) {
+    if (!play || name.empty() || volume <= 0) {
+        if (amb) { waveOutReset(amb->h); waveOutUnprepareHeader(amb->h, &amb->hdr, sizeof amb->hdr); waveOutClose(amb->h); delete amb; amb = nullptr; ambName.clear(); }
+        return;
+    }
+    if (amb && ambName == name) {
+        if (volume != ambVol) { DWORD v = (DWORD)(0xFFFF * std::max(0, std::min(100, volume)) / 100); waveOutSetVolume(amb->h, v | (v << 16)); ambVol = volume; }
+        return;
+    }
+    ambience(dir, "", false, 0);
+    Sample s;
+    if (dir.empty() || !loadWav(dir + "\\" + name + ".wav", s)) {
+        std::vector<float> f = make(name);
+        s.fmt.wFormatTag = WAVE_FORMAT_PCM; s.fmt.nChannels = 1; s.fmt.nSamplesPerSec = RATE; s.fmt.wBitsPerSample = 16; s.fmt.nBlockAlign = 2; s.fmt.nAvgBytesPerSec = RATE * 2;
+        s.pcm.resize(f.size());
+        for (size_t i = 0; i < f.size(); i++) s.pcm[i] = (int16_t)std::max(-32767.f, std::min(32767.f, f[i] * 26000.f));
+    }
+    Voice* v = new Voice;
+    v->data = s.pcm;
+    if (waveOutOpen(&v->h, WAVE_MAPPER, &s.fmt, 0, 0, CALLBACK_NULL) != MMSYSERR_NOERROR) { delete v; return; }
+    v->hdr.lpData = (LPSTR)v->data.data();
+    v->hdr.dwBufferLength = (DWORD)(v->data.size() * 2);
+    v->hdr.dwFlags = WHDR_BEGINLOOP | WHDR_ENDLOOP;
+    v->hdr.dwLoops = 0xFFFFFFFF;                             // round and round, until it is stopped
+    waveOutPrepareHeader(v->h, &v->hdr, sizeof v->hdr);
+    DWORD vol = (DWORD)(0xFFFF * std::max(0, std::min(100, volume)) / 100);
+    waveOutSetVolume(v->h, vol | (vol << 16));
+    waveOutWrite(v->h, &v->hdr, sizeof v->hdr);
+    amb = v; ambName = name; ambVol = volume;
 }
 void sfx(const std::string& dir, const std::string& name, int volume) {
     reap();
@@ -274,6 +332,12 @@ const std::vector<std::string>& played() { return playedNames; }
 namespace audio {
 void music(const std::string&, bool, int) {}
 void shutdown() {}
+static std::string ambName;
+const std::string& ambiencePlaying() { return ambName; }
+void ambience(const std::string&, const std::string& name, bool play, int volume) {
+    if (!play || name.empty() || volume <= 0) { ambName.clear(); return; }
+    if (name != ambName) { (void)make(name); ambName = name; }       // made all the same, so that the tests run the code
+}
 void sfx(const std::string&, const std::string& name, int volume) {
     if (volume <= 0) return;
     (void)make(name);                                        // made all the same, so that the tests run the code

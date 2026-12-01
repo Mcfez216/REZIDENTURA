@@ -166,8 +166,16 @@ them, but think twice. Five wrong passwords from one address shut it out for ten
 | Mailing list | every address and when it signed up; **download as CSV** (for Mailchimp, Buttondown, a spreadsheet or the BCC line); remove one; empty the list |
 | Chat | the world, faction and corporation channels; **take a message down** (and restore it). Private cables between players are not shown |
 | Bans | bar an address by hand, lift a bar; the banned and the muted |
+| Reports | messages players have reported (right-click a line on the Online screen): take it down, mute the writer for a day, or dismiss |
+| Email | the account the server sends mail from (Gmail with an app password, Outlook, any SMTP); a test message; the **weekly digest** (preview, send now, or every seven days by itself; each copy has its own unsubscribe link); forgotten passwords by e-mail |
+| Statistics | players a day, new players, the most signed in at once, lines said; how many come back after their first week; sides and cities |
+| Backups | the daily copies of the data folder (the newest 14 are kept, in `data/backups`); back up now; how to restore one |
 | Log | the server's last 400 lines |
 | Hall of fame | every war fought in this world |
+
+**Mail** goes out through `curl` (installed on Ubuntu; part of Windows 10 and later). The account is
+kept in `data/smtp.conf` (readable only by the server's user): make an *app password* for it rather
+than using your main password.
 
 A banned officer cannot sign in, and his career stops while he is banned. A barred address can
 neither sign in nor join. Bans, barred addresses, taken-down messages and the line of news are kept

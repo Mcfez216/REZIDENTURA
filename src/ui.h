@@ -34,6 +34,8 @@ struct Settings {
     bool sfxOn = true;                        // sound effects
     int sfxVol = 70;
     bool sfxClicks = true;                    // a soft click on buttons
+    bool ambOn = true;                        // the city, quietly, under everything at the desk
+    int ambVol = 30;
     bool tooltips = true;
     bool toasts = true;                       // after each day, short notices of what happened
     bool streetChoices = true;
@@ -186,7 +188,8 @@ private:
     int instrPerson = -1, instrTempo = -1, instrReq = -2;
     bool instrCallout = false;
     bool openFlat = false;
-    bool openWrite = false;                   // the write-up of an item of material for Centre
+    bool openWrite = false;
+    bool openPaper = false;                   // the week's newspaper                   // the write-up of an item of material for Centre
     int wRoll = -1, wSrc = 1, wRel = 5, wCred = 5, wLead = -1;
     bool wFull = true;
     int flatDistrict = -1;

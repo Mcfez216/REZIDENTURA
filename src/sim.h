@@ -168,7 +168,10 @@ public:
     bool canWriteUp(const Roll& x) const;
     std::string reportDraft(const Roll& x, int src, int rel, int cred, int lead, bool full) const;
     std::string writeUp(int rollId, int src, int rel, int cred, int lead, bool full);
-    bool spendOwnFunds(int amount, const std::string& what);        // money out of your safe for something outside the game (a corporation)
+    bool spendOwnFunds(int amount, const std::string& what);
+    std::vector<std::string> newspaper() const;      // the week's paper: masthead, date, headline, its story, then other stories (sim_centre.cpp)
+    void centreDawn();
+    void centreDecide(int option);        // money out of your safe for something outside the game (a corporation)
     std::string sourceNotes(const Roll& x) const;    // what you know of the source, to judge him by
     void judgeWriteUp(Roll& x, float& pts, std::string& line);
     std::string terminate(Person& p);

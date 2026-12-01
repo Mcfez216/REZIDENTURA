@@ -403,6 +403,7 @@ struct Order {
     int travel = 0;                          // how you get there: see TRAVEL
     bool docs = false;                       // at a safe flat: he brings the documents themselves, and you photograph them
     int trainWhat = 0;                       // what the instruction is in: see SKILL_LABEL
+    int docMode = 0;                         // documents at a safe flat: 0 every page, carefully; 1 the key pages; 2 notes by hand (version 25)
     bool present = false;                    // a present for his birthday (version 13)
     bool standing = false;                   // rehearse the escape plan and leave it standing (he stays in place)
     // communications plan changes (-1 / -2 = leave alone)
@@ -419,6 +420,7 @@ struct Order {
           & setMeetSites & meetSites & appointment & officer & lineN & brush & exfil & bug & travel & docs & trainWhat;
         if (a.ver >= 10) a & standing;
         if (a.ver >= 13) a & present;
+        if (a.ver >= 25) a & docMode;
     }
 };
 typedef std::array<Order, 3> DayPlan;
@@ -494,7 +496,7 @@ struct Decision {
     template <class A> void io(A& a) { a & id & kind & ref & day & title & text & opts; }
 };
 enum { DK_APPROACH = 1, DK_RYAN, DK_ORPHANS, DK_POSTED, DK_GAME, DK_GAME_OFFER, DK_EVENT, DK_PLAN, DK_LEAVE, DK_WIFE, DK_WALKIN, DK_SUMMONS, DK_STREET,
-       DK_OP_OFFER, DK_OP_NAME, DK_SCENE, DK_PLAYER_PITCH, DK_WEST, DK_ESCAPE, DK_CONFRONT };
+       DK_OP_OFFER, DK_OP_NAME, DK_SCENE, DK_PLAYER_PITCH, DK_WEST, DK_ESCAPE, DK_CONFRONT, DK_CENTRE };
 
 /** An operation: a piece of work with a name, a goal, a deadline, stages you can see, and a reckoning at the end (sim_ops.cpp). */
 enum { OP_RECRUIT = 1, OP_LEAK, OP_RESCUE, OP_FLASH };
@@ -552,7 +554,7 @@ struct PostRec {
 };
 
 struct GameState {
-    uint32_t version = 24;
+    uint32_t version = 25;
     std::string notes;                       // the player's notebook
     int background = 0;                      // where the officer came from (BACKGROUND_LABEL)
     int startTheatre = 0;                    // where the career was begun
@@ -656,6 +658,7 @@ struct GameState {
     bool world = false;
     int worldStartDay = 0, worldEnd = 0, worldTours = 0;
     int extPriority = -1, extPriorityUntil = -1;      // the line the head of your side has made this month's priority (version 24)
+    int lastCentreVisit = -1, gloss = 0;              // the last summons to Moscow; rosy accounts given there (version 25)
     int deputyDay = -1;                      // the last day he planned      // what you decided in the street today, block by block (the day is replayed with it)
     float distMod[8] = {1, 1, 1, 1, 1, 1, 1, 1};   // HIDDEN - how hard the watchers are working each district, as the months go by
     int lastCarDay = -99;
@@ -731,7 +734,7 @@ struct GameState {
     template <class A> void io(A& a) {
         a & version;
         a.ver = version;
-        if (!a.writing) version = 24;          // a loaded game is saved again in the present version
+        if (!a.writing) version = 25;          // a loaded game is saved again in the present version
         a & difficulty & nextTheatre & wallDown & bugs & totExfil & tut & tutTries & tutMarks & tutMax & tutA & tutB
           & tutMeet & tutDrop & tutSignal & tutRoll & tutText & tutLog & courseReport & pool & watchers & replateDay & months & krEst
           & wx & wxNext & temp & tempNext & sunset & sunrise & forecast & game & gameNext & gameRounds & gameFound & gameDoubt & gameSuspect & gameName & gameLog
@@ -763,5 +766,6 @@ struct GameState {
         if (a.ver >= 21) a & extHelp;
         if (a.ver >= 22) a & world & worldStartDay & worldEnd & worldTours;
         if (a.ver >= 24) a & extPriority & extPriorityUntil;
+        if (a.ver >= 25) a & lastCentreVisit & gloss;
     }
 };

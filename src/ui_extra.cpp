@@ -48,6 +48,8 @@ void App::loadSettings() {
         else if (k == "sfxOn") cfg.sfxOn = b();
         else if (k == "sfxVol") cfg.sfxVol = std::max(0, std::min(100, atoi(v.c_str())));
         else if (k == "sfxClicks") cfg.sfxClicks = b();
+        else if (k == "ambOn") cfg.ambOn = b();
+        else if (k == "ambVol") cfg.ambVol = std::max(0, std::min(100, atoi(v.c_str())));
         else if (k == "tooltips") cfg.tooltips = b();
         else if (k == "confirmEndDay") cfg.confirmEndDay = b();
         else if (k == "streetChoices") cfg.streetChoices = b();
@@ -66,7 +68,7 @@ void App::saveSettings() {
     for (int i = 0; i < N_TAB; i++) pop += popped[i] ? '1' : '0';
     f << "multiMonitor=" << cfg.multiMonitor << "\nrememberWindows=" << cfg.rememberWindows << "\nuiScale=" << cfg.uiScale << "\nfullscreen=" << cfg.fullscreen
       << "\nmonthlyBackups=" << cfg.monthlyBackups << "\nrunStopMeeting=" << cfg.runStopMeeting << "\nrunStopCable=" << cfg.runStopCable << "\nrunStopAlert=" << cfg.runStopAlert
-      << "\nrunMaxDays=" << cfg.runMaxDays << "\njumpAfterDay=" << cfg.jumpAfterDay << "\nmusicOn=" << cfg.musicOn << "\nmusicVol=" << cfg.musicVol << "\nmusicInGame=" << cfg.musicInGame << "\nsfxOn=" << cfg.sfxOn << "\nsfxVol=" << cfg.sfxVol << "\nsfxClicks=" << cfg.sfxClicks << "\ntooltips=" << cfg.tooltips << "\nconfirmEndDay=" << cfg.confirmEndDay << "\nstreetChoices=" << cfg.streetChoices << "\nscenes=" << cfg.scenes << "\ntoasts=" << cfg.toasts << "\npopped=" << pop << "\n";
+      << "\nrunMaxDays=" << cfg.runMaxDays << "\njumpAfterDay=" << cfg.jumpAfterDay << "\nmusicOn=" << cfg.musicOn << "\nmusicVol=" << cfg.musicVol << "\nmusicInGame=" << cfg.musicInGame << "\nsfxOn=" << cfg.sfxOn << "\nsfxVol=" << cfg.sfxVol << "\nsfxClicks=" << cfg.sfxClicks << "\nambOn=" << cfg.ambOn << "\nambVol=" << cfg.ambVol << "\ntooltips=" << cfg.tooltips << "\nconfirmEndDay=" << cfg.confirmEndDay << "\nstreetChoices=" << cfg.streetChoices << "\nscenes=" << cfg.scenes << "\ntoasts=" << cfg.toasts << "\npopped=" << pop << "\n";
 }
 
 /** Keep the autosaves of the last three months: autosave-1 is the newest. */
@@ -271,6 +273,9 @@ void App::settingsPopup(ImVec2 centre) {
     ImGui::SetNextItemWidth(260 * S);
     changed |= ImGui::SliderInt("Sound volume", &cfg.sfxVol, 0, 100, "%d%%");
     changed |= uiCheck("A click on buttons", &cfg.sfxClicks);
+    changed |= uiCheck("The city in the background (traffic, rain, its own sounds)", &cfg.ambOn);
+    ImGui::SetNextItemWidth(260 * S);
+    changed |= ImGui::SliderInt("Background volume", &cfg.ambVol, 0, 100, "%d%%");
     hint("Teleprinter for a cable, telephone for a decision, the stamp, the typewriter for your reports, footsteps or the car on the map, static when you are watched, the clock at the end of a day. "
          "A file named after one of them (typewriter.wav, phone.wav ...) in the 'sounds' folder beside the game replaces it.");
     if (!musicPath.empty()) {

@@ -229,23 +229,29 @@ void Sim::flatMeeting(Site& s, Person& p, bool observed, bool longMeet) {
 
 /** At a flat, an agent can bring out the documents themselves, and you photograph them properly. */
 void Sim::docSession(const Order& o, Person& p, Site& s) {
-    (void)o;
     if (!s.flat) return;
     float access = controlled(p) ? p.app[A_ACCESS] : p.tru[A_ACCESS];
     if (access < 15) { say("    He had nothing worth bringing out of his office."); return; }
-    if (g.film < 2) { say("    You had too little film in the safe to photograph what he brought."); return; }
-    g.film -= 2;
+    int mode = std::max(0, std::min(2, o.docMode));
+    int film = mode == 0 ? 2 : mode == 1 ? 1 : 0;
+    if (g.film < film) { say("    You had too little film in the safe to photograph what he brought."); return; }
+    g.film -= film;
     Roll& x = newRoll(p);
-    x.frames = FRAMES * 2;
-    x.value = x.genuine ? clampf(access * rnd(0.85f, 1.2f), 5, 100) : rnd(30, 62);
-    if (p.fabricator && !controlled(p)) { x.genuine = false; x.value = rnd(25, 50); }
+    x.frames = mode == 0 ? FRAMES * 2 : mode == 1 ? FRAMES : 0;
+    x.oral = mode == 2;                                  // notes in your own hand are an account, not documents
+    float vm = mode == 0 ? 1.f : mode == 1 ? 0.8f : 0.5f;
+    x.value = x.genuine ? clampf(access * rnd(0.85f, 1.2f) * vm, 5, 100) : rnd(30, 62) * vm;
+    if (p.fabricator && !controlled(p)) { x.genuine = false; x.value = rnd(25, 50) * vm; }
     x.state = R_YOU;
-    paper(2);
-    say(fstr("    He brought the files themselves out of his office for the evening. You photographed them on the kitchen table, two full cassettes (item No. %d), and he took them back before morning.", x.id));
+    paper(mode == 2 ? 2.5f : 2);
+    say(mode == 0 ? fstr("    He brought the files themselves out of his office for the evening. You photographed every page on the kitchen table, two full cassettes (item No. %d), and he took them back before morning.", x.id)
+      : mode == 1 ? fstr("    He brought the files out for the evening. You photographed the pages that mattered, one cassette (item No. %d), and he had them back in his office before the cleaners came.", x.id)
+                  : fstr("    He brought the files out for an hour. You read them and took notes in your own hand (item No. %d): no film, nothing on the table, and he had them back before the building closed.", x.id));
     if (!controlled(p)) {
-        p.suspicion += 2 + p.empSec / 12.f;
-        p.stress = clampf(p.stress + 5, 0, 100);
-        if (p.empSec > 50 && pct(p.empSec / 8.f)) {
+        float risk = mode == 0 ? 1.f : mode == 1 ? 0.55f : 0.25f;     // the longer the file is out of the registry, the likelier it is missed
+        p.suspicion += (2 + p.empSec / 12.f) * risk;
+        p.stress = clampf(p.stress + 5 * risk, 0, 100);
+        if (p.empSec > 50 && pct(p.empSec / 8.f * risk)) {
             p.suspicion += 20;
             p.warn.push_back("says the registry asked where a file had been overnight. He told them he took it home to finish a report.");
         }

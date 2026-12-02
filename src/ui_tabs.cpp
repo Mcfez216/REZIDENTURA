@@ -317,7 +317,7 @@ void App::tabPlanner() {
         if (fl.btn("Edit order...")) beginEdit(day, b);
         if (fl.btn("Clear order (routine)")) {
             if (sim.isSet(day, b) && sim.order(day, b).appointment) note = "This is an agreed meeting. The agent will be there whether you are or not. If you must miss it, leave it and accept the consequences - or abort on the day.";
-            else sim.clearOrder(day, b);
+            else { rememberForUndo(day, b); sim.clearOrder(day, b); }
         }
         if (fl.btn("Copy")) {
             Order o = sim.order(day, b);
@@ -1559,6 +1559,16 @@ void App::tabCentre() {
     float rw = ImGui::GetContentRegionAvail().x;
     float cabH = std::floor(avail.y * 0.34f);
     if (docPanel("cabDoc", ImVec2(rw, cabH), C_CARD, 12, "Cables", nullptr)) {
+        uiText("##cabfind", cableFind, ImVec2(std::min(360 * S, ImGui::GetContentRegionAvail().x), 0), false, "search the cables: a name, a codename, a word...");
+        uiRec("cable:find");
+        std::string want;
+        for (char ch : cableFind) want += (char)tolower((unsigned char)ch);
+        auto hit = [&](const Cable& c) {
+            if (want.empty()) return true;
+            std::string hay = c.from + " " + c.subject + " " + c.body;
+            for (auto& ch : hay) ch = (char)tolower((unsigned char)ch);
+            return hay.find(want) != std::string::npos;
+        };
         ImGui::PushFont(F.ui);
         if (ImGui::BeginTable("cables", 3, TBL, ImVec2(0, ImGui::GetContentRegionAvail().y - lineH() * 1.15f))) {
             ImGui::TableSetupScrollFreeze(0, 1);
@@ -1567,7 +1577,7 @@ void App::tabCentre() {
             ImGui::TableSetupColumn("Subject", 0, 5);
             uiHeaders();
             std::vector<int> rows;
-            for (int i = (int)g.cables.size() - 1; i >= 0; i--) if (showRoutine || !g.cables[i].routine() || i == selCable) rows.push_back(i);
+            for (int i = (int)g.cables.size() - 1; i >= 0; i--) if ((showRoutine || !want.empty() || !g.cables[i].routine() || i == selCable) && hit(g.cables[i])) rows.push_back(i);
             ImGuiListClipper cl;
             cl.Begin((int)rows.size());
             while (cl.Step())
@@ -1593,6 +1603,7 @@ void App::tabCentre() {
             ImGui::EndTable();
         }
         ImGui::PopFont();
+        if (!want.empty()) { int n = 0; for (auto& c : g.cables) if (hit(c)) n++; ImGui::TextDisabled("%s", fstr("%d cable(s) match", n).c_str()); ImGui::SameLine(0, 16 * S); }
         if (uiBtn("Mark all as read")) for (auto& c : g.cables) c.read = true;
         ImGui::SameLine(0, 16 * S);
         uiCheck("Show routine traffic", &showRoutine);

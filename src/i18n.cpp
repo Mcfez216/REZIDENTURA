@@ -97,6 +97,7 @@ static const std::unordered_map<std::string, const char*>& dict() {
         {"Invite him to the operation", "Пригласить в операцию"}, {"Close the newspaper", "Закрыть газету"}, {"Occupied", "Занят"}, {"Lying low", "Затишье"},
         {"Guide me through the course, step by step", "Пошаговые подсказки на курсах"}, {"Show the tour of the desk again", "Показать обзор стола ещё раз"},
         {"Next", "Далее"}, {"Skip the tour", "Пропустить обзор"}, {"Finish the tour", "Завершить обзор"},
+        {"Keyboard shortcuts", "Клавиши"}, {"Keyboard shortcuts  (F3)", "Клавиши  (F3)"},
         // decisions and notes
         {"A decision", "Решение"}, {"Note", "Записка"}, {"Writing it up", "Отчёт в Центр"}, {"The week's newspaper", "Газета недели"}, {"Save to a file", "Сохранить в файл"},
     };

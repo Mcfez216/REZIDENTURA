@@ -173,6 +173,7 @@ public:
     bool spendOwnFunds(int amount, const std::string& what);
     std::vector<std::string> newspaper() const;      // the week's paper: masthead, date, headline, its story, then other stories (sim_centre.cpp)
     void centreDawn();
+    void weekReview();
     // the family, the illegal, the friends (sim_family.cpp)
     std::string agencyText(const std::string& s) const;
     void familySetup();

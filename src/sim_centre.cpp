@@ -107,3 +107,26 @@ std::vector<std::string> Sim::newspaper() const {
     v.push_back(std::string("WEATHER\n") + (g.forecast.empty() ? std::string("Changeable.") : g.forecast));
     return v;
 }
+
+/** Every Monday: a short account of the week just gone, so that nothing slips past unnoticed. */
+void Sim::weekReview() {
+    if (training() || g.scenario || g.phase != PH_PLAY || g.day - g.postStart < 7) return;
+    int from = g.day - 7;
+    int met = 0, newPeople = 0, graded = 0, spent = 0, watched = 0;
+    for (auto& p : g.persons) { if (p.lastContact >= from && p.lastContact < g.day) met++; if (p.firstDay >= from && p.firstDay < g.day) newPeople++; }
+    for (auto& r : g.rolls) if (r.state == R_GRADED && r.stateDay >= from) graded++;
+    for (auto& l : g.ledger) if (l.day >= from && l.amt < 0) spent -= l.amt;
+    for (auto it = g.reports.lower_bound(from); it != g.reports.end() && it->first < g.day; ++it)
+        for (auto& l : it->second) if (l.find("SURVEILLANCE") != std::string::npos || l.find("POSSIBLE surveillance") != std::string::npos) { watched++; break; }
+    int due = 0;
+    for (auto& p : g.persons) if (p.stage == AGENT && p.nextMeet >= g.day && p.nextMeet < g.day + 7 && p.handler == 0) due++;
+    std::string s = fstr("Contacts and agents met: %d.   New names: %d.   Items of material graded: %d.\n", met, newPeople, graded)
+                  + fstr("Spent from the safe: %d %s (%d left).\n", spent, T().currency, g.funds)
+                  + (watched ? fstr("Surveillance was seen on %d day(s).\n", watched) : std::string("No surveillance was seen.\n"))
+                  + fstr("Reports outstanding: %.0f hours.   Fatigue: %d.\n", std::ceil(g.paperwork), (int)std::lround(g.fatigue))
+                  + (due ? fstr("\nThis week: %d agreed meeting(s) of your own. They are in the Planner, in red.", due) : std::string("\nThis week: no agreed meetings of your own."));
+    Cable c;
+    c.day = g.day; c.from = "Your notebook"; c.subject = "The week in review"; c.body = s; c.read = false;
+    g.cables.push_back(c);
+}
+

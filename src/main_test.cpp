@@ -510,6 +510,30 @@ int main(int argc, char** argv) {
     shot("05-centre");
     const char* tabs[] = {"Planner", "Checklist", "Contacts", "City map", "Sites", "Case board", "Material", "Centre", "Daily report", "Station", "Surveillance", "Accounts", "Results", "Private life", "Career", "Handbook"};
     for (auto t : tabs) check(click(std::string("tab:") + t), std::string("tab opens: ") + t);
+    // ---- the calendar's weekdays, the shortcuts card, the cable search, undo in the Planner, the week in review
+    {
+        check(dateOf(dayOf(1968, 6, 3)).dow == 0 && dateOf(dayOf(1991, 12, 25)).dow == 2, "3 June 1968 was a Monday, 25 December 1991 a Wednesday");
+        a.openKeys = true;
+        frames(3);
+        check(onScreen("Close##keys"), "F3 shows the keyboard shortcuts");
+        shot("05-keys");
+        click("Close##keys");
+        click("tab:Centre");
+        a.cableFind = "requirement";
+        frames(3);
+        shot("05-cable-search");
+        a.cableFind.clear();
+        int day0 = s.g.day + 3;
+        bool was = s.isSet(day0, 1);
+        a.rememberForUndo(day0, 1);
+        Order o; o.type = O_OFFICE; s.setOrder(day0, 1, o);
+        a.undoPlan();
+        if (onScreen("OK##note")) click("OK##note");
+        check(s.isSet(day0, 1) == was, "Ctrl+Z puts back the Planner as it was");
+        bool review = false;
+        for (int k = 0; k < 9 && !review; k++) { play(1); for (auto& c : s.g.cables) if (c.subject == "The week in review") review = true; }
+        check(review, "every Monday, the week in review");
+    }
     // ---- the tour of the desk, for a career begun without the course
     {
         a.cfg.tourDone = false; a.tourStep = 0;

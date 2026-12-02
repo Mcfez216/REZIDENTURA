@@ -489,7 +489,16 @@ void App::tabOnline() {
     float rw = ImGui::GetContentRegionAvail().x;
     if (docPanel("onlMsgs", ImVec2(rw, avail.y), C_TELETYPE, 14, "Channels", on.motd.empty() ? nullptr : on.motd.c_str())) {
         static const char* const VIEW[] = {"Channels", "The gazette", "Honour board", "Noticeboard", "Joint operations"};
-        for (int i = 0; i < 5; i++) { if (i) ImGui::SameLine(); ImGui::RadioButton(VIEW[i], &on.view, i); uiRec(std::string("view:") + VIEW[i]); }
+        // a strip of tabs: the view shown is the red one
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(4 * S, 6 * S));
+        for (int i = 0; i < 5; i++) {
+            if (i) ImGui::SameLine();
+            std::string lab = std::string(VIEW[i]) + "##view";
+            if (on.view == i ? uiPrimary(lab.c_str()) : uiBtn(lab.c_str())) on.view = i;
+            uiRec(std::string("view:") + VIEW[i]);
+        }
+        ImGui::PopStyleVar();
+        ImGui::Dummy(ImVec2(1, 2 * S));
         if (on.view == 3) {               // the station noticeboard: notes for whoever is posted here next
             if (ImGui::GetTime() - on.lastNotes > 10) {
                 on.lastNotes = ImGui::GetTime();
@@ -637,7 +646,14 @@ void App::tabOnline() {
             return;
         }
         static const char* const CH[] = {"Everything", "World", "Faction", "Corporation", "Private"};
-        for (int i = 0; i < 5; i++) { if (i) ImGui::SameLine(); ImGui::RadioButton(CH[i], &on.chan, i); uiRec(std::string("chan:") + CH[i]); }
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(4 * S, 6 * S));
+        for (int i = 0; i < 5; i++) {
+            if (i) ImGui::SameLine();
+            std::string lab = std::string(CH[i]) + "##chan";
+            if (on.chan == i ? uiPrimary(lab.c_str()) : uiBtn(lab.c_str())) on.chan = i;
+            uiRec(std::string("chan:") + CH[i]);
+        }
+        ImGui::PopStyleVar();
         float inH = 40 * S;
         ImGui::BeginChild("##msgs", ImVec2(0, ImGui::GetContentRegionAvail().y - inH), 0);
         ImGui::PushFont(F.small);

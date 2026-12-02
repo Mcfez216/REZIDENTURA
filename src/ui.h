@@ -103,6 +103,12 @@ struct App {
     int tourStep = 0, tourLen = 0;
     bool orderShown = false;                  // the order form was on the screen in the last frame
     Order& orderBeingEdited() { return ed; }  // (for the tests)
+    bool openKeys = false;                    // the card of keyboard shortcuts (F3)
+    std::string cableFind;                    // the search box over the cables
+    struct Undo { int day = -1, block = 0; bool wasSet = false; Order before; };
+    std::vector<Undo> undo;                   // the Planner's last changes, for Ctrl+Z
+    void rememberForUndo(int day, int block);
+    void undoPlan();
 
     void showMoment(const char* ru, const char* en, unsigned ink);
     int page = 0;                             // 0 home, 1 a new career, 2 load, 3 service records, 4 play online
@@ -202,7 +208,7 @@ private:
     bool instrCallout = false;
     bool openFlat = false;
     bool openWrite = false;
-    bool openPaper = false;                   // the week's newspaper                   // the write-up of an item of material for Centre
+    bool openPaper = false;                   // the week's newspaper
     int wRoll = -1, wSrc = 1, wRel = 5, wCred = 5, wLead = -1;
     bool wFull = true;
     int flatDistrict = -1;

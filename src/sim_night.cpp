@@ -730,6 +730,7 @@ void Sim::dawn() {
     events();
     westDawn();
     centreDawn();
+    if (dateOf(g.day).dow == 0) weekReview();
     familyDawn();
     if (g.wifeBack >= 0 && g.day >= g.wifeBack) { g.wifeBack = -1; g.wifeHere = true; }
     if (g.phase != PH_PLAY) return;

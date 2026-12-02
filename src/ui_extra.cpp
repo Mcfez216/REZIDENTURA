@@ -177,9 +177,30 @@ void App::poppedWindows() {
 }
 
 // ============================================================================ keys
+/** Ctrl+Z in the Planner: the order given or cleared last is put back as it was (not a block that has already begun). */
+void App::rememberForUndo(int day, int block) {
+    Undo u;
+    u.day = day; u.block = block; u.wasSet = sim.isSet(day, block);
+    if (u.wasSet) u.before = sim.order(day, block);
+    undo.push_back(u);
+    if (undo.size() > 30) undo.erase(undo.begin());
+}
+void App::undoPlan() {
+    while (!undo.empty()) {
+        Undo u = undo.back();
+        undo.pop_back();
+        if (u.day < sim.g.day || blockLocked(u.day, u.block)) continue;        // too late to change that one
+        if (u.wasSet) sim.setOrder(u.day, u.block, u.before); else sim.clearOrder(u.day, u.block);
+        note = "Undone: " + fmtDay(u.day) + fstr(", %s.", u.block == 0 ? "morning" : u.block == 1 ? "afternoon" : "evening");
+        return;
+    }
+    note = "Nothing to undo in the Planner.";
+}
+
 void App::shortcuts() {
     ImGuiIO& io = ImGui::GetIO();
     if (ImGui::IsKeyPressed(ImGuiKey_F10, false)) openSettings = true;
+    if (ImGui::IsKeyPressed(ImGuiKey_F3, false)) openKeys = true;
     if (io.WantTextInput || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel)) return;
     if (sim.g.phase != PH_PLAY) return;
     bool enter = ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false);
@@ -202,6 +223,7 @@ void App::shortcuts() {
             confirmAction = [this]() { if (!loadFrom(saveDir + "/quicksave.rez")) note = "The quick save could not be read."; };
         }
     }
+    if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Z, false)) { undoPlan(); return; }
     if (ImGui::IsKeyPressed(ImGuiKey_F1, false)) wantTab = T_MANUAL;
     if (ImGui::IsKeyPressed(ImGuiKey_F2, false)) wantTab = T_NOTES;
     if (!io.KeyCtrl && !io.KeyAlt && !io.KeyShift) {
@@ -282,6 +304,7 @@ void App::settingsPopup(ImVec2 centre) {
         uiRec("lang:ru");
         hint(cfg.lang == 1 ? "Меню, кнопки и заголовки - по-русски. Телеграммы, сводки и дела остаются по-английски." : "The menus, buttons and titles in Russian. Cables, reports and files stay in English.");
     }
+    if (uiBtn("Keyboard shortcuts  (F3)")) openKeys = true;
     changed |= uiCheck("Guide me through the course, step by step", &cfg.coach);
     if (uiBtn("Show the tour of the desk again")) { cfg.tourDone = false; tourStep = 0; changed = true; }
     changed |= uiCheck("Sound effects", &cfg.sfxOn);

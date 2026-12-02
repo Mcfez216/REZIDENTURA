@@ -1272,6 +1272,7 @@ void App::orderEditor() {
         if (!o.setMeetSites) out.meetSites.clear();
         std::string err = blockLocked(edDay, edBlock) ? std::string("That block began while the form was open. What is done is done.") : sim.validate(out, edDay, edBlock);
         if (err.empty()) {
+            rememberForUndo(edDay, edBlock);
             sim.setOrder(edDay, edBlock, out);
             if (edRepeat > 0 && !o.appointment) {       // the same order on later days, wherever the block is free and the order is allowed
                 static const int STEP[] = {0, 1, 2, 3, 7, 7}, COUNT[] = {0, 6, 7, 10, 4, 8};
@@ -1310,6 +1311,28 @@ void App::popups() {
 
     // ---- radio / instruction to an agent
     // ---- renting a safe flat
+    // ---- the keyboard shortcuts
+    if (openKeys) { ImGui::OpenPopup("Keyboard shortcuts"); openKeys = false; }
+    ImGui::SetNextWindowPos(centre, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    if (uiModal("Keyboard shortcuts", nullptr, ImGuiWindowFlags_AlwaysAutoResize, "Keyboard shortcuts")) {
+        static const char* const K[][2] = {
+            {"F1", "The Officer's Handbook"}, {"F2", "The Checklist"}, {"F3", "This card"}, {"1 ... 9, 0", "The first ten screens, in the order of the list on the left"},
+            {"Ctrl + Enter", "End day (turn-by-turn careers)"}, {"Ctrl + Shift + Enter", "Skip ahead to the next event"}, {"Double-click a block", "Open its order form (Planner)"},
+            {"Ctrl + Z", "Undo the last order given or cleared in the Planner"}, {"F5", "Quick save"}, {"F9", "Return to the quick save"}, {"Ctrl + S", "Save under a name"}, {"F10", "Settings"}, {"F11", "Full screen on or off"},
+            {"Right-click a tab", "Lift that screen off the desk into a window of its own"}, {"Right-click a chat line", "Report it to the administrator (online)"}, {"Esc", "Close a form or a window"}};
+        if (ImGui::BeginTable("keys", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit)) {
+            for (auto& k : K) {
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn(); ImGui::PushFont(F.uiBold); ImGui::TextUnformatted(k[0]); ImGui::PopFont();
+                ImGui::TableNextColumn(); ImGui::TextUnformatted(k[1]);
+            }
+            ImGui::EndTable();
+        }
+        ImGui::Dummy(ImVec2(1, 6 * S));
+        if (uiBtn("Close##keys", ImVec2(110 * S, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) ImGui::CloseCurrentPopup();
+        uiEndModal();
+    }
+
     // ---- the week's newspaper
     if (openPaper) { ImGui::OpenPopup("The newspaper"); openPaper = false; }
     ImGui::SetNextWindowPos(centre, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));

@@ -107,7 +107,7 @@ inline Date dateOf(int day) {
     r.d = (int)(doy - (153 * mp + 2) / 5 + 1);
     r.m = (int)(mp < 10 ? mp + 3 : mp - 9);
     r.y = (int)yoe + era * 400 + (r.m <= 2);
-    r.dow = (((day % 7) + 7) % 7);          // day 0 is a Monday
+    r.dow = ((((day + 6) % 7) + 7) % 7);    // day 0 (1 January 1950) was a Sunday
     return r;
 }
 inline bool weekend(int day) { return dateOf(day).dow >= 5; }

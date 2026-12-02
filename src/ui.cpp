@@ -157,7 +157,7 @@ void uiSection(const char* title) {
     ImGui::Dummy(ImVec2(w, F.uiCaps->FontSize + 3 * S));
 }
 
-void uiHeaders() {
+void uiHeaders(const std::vector<const char*>& tips) {
     ImGuiTable* t = ImGui::GetCurrentTable();
     if (!t) return;
     ImGui::PushFont(F.uiCaps);
@@ -168,6 +168,11 @@ void uiHeaders() {
         std::string name = skin::upper(ImGui::TableGetColumnName(c));
         ImGui::PushID(c);
         ImGui::TableHeader(name.c_str());
+        if (c < (int)tips.size() && tips[c] && *tips[c] && ImGui::IsItemHovered()) {
+            ImGui::PopFont(); ImGui::PopStyleColor();
+            ImGui::SetTooltip("%s", tips[c]);
+            ImGui::PushFont(F.uiCaps); ImGui::PushStyleColor(ImGuiCol_Text, darkInk() ? rgb4(skin::K_BRASS) : rgb4(0x5E4A2A));
+        }
         ImGui::PopID();
     }
     ImGui::PopStyleColor();
@@ -784,19 +789,27 @@ void App::header(ImVec2 a, ImVec2 b) {
     std::vector<Fig> figs = {
         {"Funds", funds, g.funds < 40 ? 1 : 0, -1, "Operational funds in the station safe. They pay agents, lunches, rent and requisitions.\nBelow 40 they are running low: ask Centre for supplementary funds on the Material screen.", IC_FUNDS},
         {"Fatigue", fstr("%d", (int)std::lround(fat)), fat > 70 ? 2 : fat > 50 ? 1 : 0, fat / 100, "0 to 100. Operational acts and long days raise it; rest, quiet evenings and a settled home lower it.\nAbove 50 you begin to miss surveillance; above 70 mistakes are likely; at 92 you fall ill and lose the day.", IC_FATIGUE},
-        {"Cover", word(g.cover, COVER, 5), g.cover < 40 ? 2 : g.cover < 55 ? 1 : 0, -1, "How credible your cover job is, from blown to solid.\nEach block of Cover duties restores it; about five a week keep it steady. Neglect it and the Embassy complains and the watchers take more interest.", IC_COVER},
+        {"Cover", word(g.cover, COVER, 5), g.cover < 40 ? 2 : g.cover < 55 ? 1 : 0, -1, "Your diplomatic cover: how convincing you are in your official Embassy job, from blown to solid.\n(Not the same as a site's 'natural cover', which is about a place.)\nEach block of Cover duties restores it; about five a week keep it steady. Neglect it and the Embassy complains and the watchers take more interest.", IC_COVER},
         {"Reports", fstr("%.0f h", std::ceil(g.paperwork)), g.paperwork > 8 ? 2 : g.paperwork > 5 ? 1 : 0, -1, "Hours of written reports outstanding. A block of paperwork clears about four and a half hours.\nAbove 8 hours they are in arrears, and every week in arrears counts against you with your chief.", IC_PEN},
-        {t.role == 3 ? "Department" : "Rezident", word(g.standRez, W_STAND, 5), g.standRez < 25 ? 2 : g.standRez < 38 ? 1 : 0, -1, "How your immediate chief rates your work, reviewed on the 1st of each month.\nIf it collapses you are recalled.", IC_CHIEF},
+        {t.role == 3 ? "Department" : "Rezident", word(g.standRez, W_STAND, 5), g.standRez < 25 ? 2 : g.standRez < 38 ? 1 : 0, -1, "How your immediate chief rates your work, reviewed on the 1st of each month.\nBelow 'poor' you get a formal warning; at the very bottom you are recalled to Moscow and the posting ends.\nThe Checklist (F2) shows how this month's review is going.", IC_CHIEF},
         {"Centre", word(g.standCentre, W_STAND, 5), g.standCentre < 25 ? 2 : g.standCentre < 38 ? 1 : 0, -1, "How Moscow rates you: graded material, requirements met and the quality of your reporting.\nIt decides promotions and your next posting.", IC_KREMLIN},
         {"Surveillance", g.krEst < 0 ? "not yet assessed" : g.krEst < 22 ? "light" : g.krEst < 45 ? "occasional" : g.krEst < 68 ? "regular" : "close", g.krEst >= 68 ? 2 : g.krEst >= 45 ? 1 : 0, clampf(g.krEst / 100.f, 0.02f, 1.f),
-         "How closely the other side is watching you, by Line KR's assessment each Monday. It is an estimate and may be wrong.\nPredictable habits and carelessness raise it; quiet weeks let it fall.", IC_SURV},
+         "How closely the other side is watching you, by Line KR's assessment each Monday. It is an estimate and may be wrong.\nPredictable habits and carelessness raise it; quiet weeks let it fall.\nAt 'regular' or 'close', operational acts are risky: being caught in the act means expulsion.", IC_SURV},
     };
     if (g.illegal) figs.erase(std::remove_if(figs.begin(), figs.end(), [](const Fig& f) { return std::string(f.label) == "Rezident" || std::string(f.label) == "Department"; }), figs.end());     // an illegal has no chief at a station
     float fx = nx + nameW + 30 * S, fEnd = da.x - 14 * S;
     // a status tag first, when today has one thing that matters most
     {
         const char* tag = nullptr; unsigned col = 0;
+        std::string dead, deadTip;                       // the nearest deadline, two days off or less
+        for (auto& x : sim.stakes())
+            if (x.days >= 0 && x.days <= 2 && x.level >= 1) {
+                dead = std::string(x.days == 0 ? "Today: " : x.days == 1 ? "1 day: " : "2 days: ") + (x.what.rfind("Emergency", 0) == 0 ? "emergency meeting" : x.what.rfind("Operation", 0) == 0 ? "operation" : x.what.rfind("Requirement", 0) == 0 ? "requirement" : "deadline");
+                deadTip = x.what + "\n" + x.detail + "\n\nClick for the full list (Checklist).";
+                break;
+            }
         if (!g.decisions.empty()) { tag = "Decision waiting"; col = 0x8E2A1C; }
+        else if (!dead.empty()) { tag = dead.c_str(); col = 0x8E2A1C; }
         else if (g.day <= g.standDownUntil) { tag = "Lying low"; col = 0x8E2A1C; }
         else if (sim.onLeave(g.day)) { tag = "On leave"; col = 0x40366E; }
         else if (g.day <= g.busyUntil) { tag = "Occupied"; col = 0x40366E; }
@@ -810,6 +823,14 @@ void App::header(ImVec2 a, ImVec2 b) {
                 dl->AddRectFilled(p, q, rgb(col));
                 dl->AddRect(p, q, rgb(K_BRASS, 0.8f), 0, 0, 1);
                 tracked(dl, F.uiCaps, F.uiCaps->FontSize, ImVec2(p.x + 11 * S, midY - F.uiCaps->FontSize * 0.58f), rgb(0xFFF1DA), T.c_str(), 1 * S);
+                if (tag == dead.c_str()) {
+                    float pulse = 0.5f + 0.5f * std::sin((float)ImGui::GetTime() * 5.f);
+                    dl->AddRect(p - ImVec2(2 * S, 2 * S), q + ImVec2(2 * S, 2 * S), rgb(0xFF5A3C, pulse), 0, 0, 2 * S);
+                    if (ImGui::IsMouseHoveringRect(p, q)) {
+                        ImGui::SetTooltip("%s", deadTip.c_str());
+                        if (ImGui::IsMouseClicked(0)) wantTab = T_NOTES;
+                    }
+                }
                 fEnd = p.x - 14 * S;
             }
         }

@@ -78,6 +78,10 @@ public:
     int catchUp(int64_t unixNow, bool present, bool street, bool scenes, int& autos, int maxDays = 400);   // 0 look about, 1 search for a site (arg: type), 2 case a site (arg: id), 3 a cafe
     // ---- operations (sim_ops.cpp)
     Operation* activeOp();
+    /** Everything at stake now: deadlines, dangers, the coming review - the most urgent first. */
+    struct Stake { std::string what, detail; int days = -1; int level = 0; std::string screen; };
+    std::vector<Stake> stakes();
+    void crashDawn();                                   // emergency meetings: an agent's call for help, with a deadline
     std::vector<std::pair<std::string, bool>> opStages(const Operation& o);   // each stage, and whether it is done
     std::string nameTraitor();                              // opens the decision that ends a leak hunt
     /** The deputy: on each morning he is on, he puts the routine in order (sim_deputy.cpp). Safe to call more than once a day. */
@@ -263,6 +267,7 @@ private:
     void confrontDecide(const Decision& d, int option);
     bool freeAct = false;                                   // an act on the spot, outside the day's orders
     void opsDawn();
+    void reviewScore(float& score, float& par);
     void scenarioSetup(int k);
     void scenarioFinish(bool forced, const std::string& why);
     void opOffer(int kind);

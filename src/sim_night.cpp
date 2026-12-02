@@ -701,6 +701,7 @@ void Sim::dawn() {
     if (g.phase != PH_PLAY) return;
     requirements();
     opsDawn();
+    crashDawn();
     if (g.phase != PH_PLAY) return;
     if (pct(T().walkIn) && g.day - g.postStart > 20) walkIn();
     if (g.day - g.postStart > 60 && pct(0.10f)) krTip();
@@ -742,6 +743,16 @@ void Sim::dawn() {
     g.standRez = clampf(g.standRez, 0, 100); g.standCentre = clampf(g.standCentre, 0, 100);
     // --- the morning brief
     std::string sb = "MORNING BRIEF - " + fmtDay(g.day) + "\n\n";
+    {
+        std::vector<Stake> st = stakes();
+        std::string at;
+        int n = 0;
+        for (auto& x : st) if (x.level >= 1 && n < 4) {
+            at += "  " + std::string(x.days < 0 ? "" : x.days == 0 ? "[TODAY] " : x.days == 1 ? "[1 DAY] " : fstr("[%d DAYS] ", x.days)) + x.what + "\n";
+            n++;
+        }
+        if (!at.empty()) sb += "AT STAKE (full list on the Checklist, F2):\n" + at + "\n";
+    }
     sb += std::string("ZENIT (intercept of the ") + T().watchers + " radio net):\n";
     if (pct(5)) { sb += "  No summary today - receiver fault.\n"; g.zenit[g.day] = "no summary"; }
     else {
@@ -1069,12 +1080,8 @@ void Sim::monthly() {
     if (!onLeave(g.day)) g.paperwork += 3 + T().role;
     const Officer* rz = rezident();
     int tp = rz && T().role < 3 ? rz->temper : 0;
-    float par = 26 * (1 + 0.3f * T().role) * (tp == 1 ? 1.15f : tp == 2 ? 0.85f : 1.f);
-    int away = 0;
-    for (int dd = g.day - 30; dd < g.day; dd++) if (onLeave(dd)) away++;
-    par *= 1 - std::min(30, away) / 30.f;                    // a month on leave is not held against you
-    float score = g.mSpotted * 3 + std::min(g.mMeetings, 8 + 4 * T().role) * 1.5f + g.mRolls * 2 + std::min(g.mValue / 12.f, 15.f * (1 + 0.5f * T().role))
-                  - (g.overdueDays > 0 ? (tp == 4 ? 16 : tp == 3 ? 0 : 8) : 0) - (g.cover < 40 ? (tp == 4 ? 16 : 8) : 0);
+    float score = 0, par = 0;
+    reviewScore(score, par);
     float delta = clampf((score - par) / 3.f, -3, 5);
     if (tp == 1) delta *= 1.5f;                              // a careerist: loud praise, long memory
     if (tp == 3) delta *= 0.6f;                              // an old hand: little moves him
@@ -1115,6 +1122,18 @@ void Sim::monthly() {
     krVehicles();
     cityChanges();
     g.mSpotted = g.mMeetings = g.mAborts = g.mRolls = 0; g.mValue = 0;
+}
+
+/** The figures the monthly review is made from: what you have done this month, and what the post expects. */
+void Sim::reviewScore(float& score, float& par) {
+    const Officer* rz = rezident();
+    int tp = rz && T().role < 3 ? rz->temper : 0;
+    par = 26 * (1 + 0.3f * T().role) * (tp == 1 ? 1.15f : tp == 2 ? 0.85f : 1.f);
+    int away = 0;
+    for (int dd = g.day - 30; dd < g.day; dd++) if (onLeave(dd)) away++;
+    par *= 1 - std::min(30, away) / 30.f;                    // a month on leave is not held against you
+    score = g.mSpotted * 3 + std::min(g.mMeetings, 8 + 4 * T().role) * 1.5f + g.mRolls * 2 + std::min(g.mValue / 12.f, 15.f * (1 + 0.5f * T().role))
+            - (g.overdueDays > 0 ? (tp == 4 ? 16 : tp == 3 ? 0 : 8) : 0) - (g.cover < 40 ? (tp == 4 ? 16 : 8) : 0);
 }
 
 void Sim::requirements() {

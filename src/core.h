@@ -499,7 +499,7 @@ enum { DK_APPROACH = 1, DK_RYAN, DK_ORPHANS, DK_POSTED, DK_GAME, DK_GAME_OFFER, 
        DK_OP_OFFER, DK_OP_NAME, DK_SCENE, DK_PLAYER_PITCH, DK_WEST, DK_ESCAPE, DK_CONFRONT, DK_CENTRE, DK_FAMILY };
 
 /** An operation: a piece of work with a name, a goal, a deadline, stages you can see, and a reckoning at the end (sim_ops.cpp). */
-enum { OP_RECRUIT = 1, OP_LEAK, OP_RESCUE, OP_FLASH };
+enum { OP_RECRUIT = 1, OP_LEAK, OP_RESCUE, OP_FLASH, OP_CRASH };
 enum { OPS_OFFERED, OPS_ACTIVE, OPS_WON, OPS_LOST, OPS_DECLINED };
 struct Operation {
     int id = 0, kind = 0, ref = -1, ref2 = -1, state = OPS_OFFERED, start = 0, due = 0, ended = -1, stage = 0;

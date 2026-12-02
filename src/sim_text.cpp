@@ -361,6 +361,17 @@ std::string Sim::siteReport(const Site& s) {
     if (s.exposure > 55) sb += "OVER-USED: a regular would notice a stranger's habits here.\n";
     else if (s.exposure > 30) sb += "Used often enough to leave a pattern.\n";
     sb += "Known to other officers: " + (s.witting.empty() ? std::string("none") : wittingText(s.witting)) + "\n";
+    if (s.type == ST_ROUTE)
+        sb += "\nWHAT THIS MEANS\n  Quality: how well the route shows up anyone following you (better routes catch more surveillance).\n"
+              "  Known 1/3 to 3/3: how often you have walked it; each walk makes your estimate more accurate.\n";
+    else
+        sb += "\nWHAT THESE MEAN\n"
+              "  Natural cover: how ordinary it looks for you to be here. High cover (a busy cafe, a park, a station) means you and anything\n"
+              "    hidden here attract little notice; low cover means a package left here is more likely to be found by a passer-by.\n"
+              "  View of the approaches: how well you can see people arriving or waiting. A good view makes it easier to spot surveillance\n"
+              "    before you act.\n"
+              "  Both run very low - low - moderate - high - very high. Moderate or better is usable; high is good.\n"
+              "  Cased 0/3 to 3/3: how many times you have examined the site. Your estimates are rough after one visit and close after three.\n";
     if (eastSide(s.district)) sb += "On our side of the frontier: the adversary cannot watch here.\n";
     if (s.flat) sb += fstr("A SAFE FLAT, rented through a cut-out for %d %s a month. Meetings are indoors and can be long; documents can be photographed properly. "
                            "Neighbours notice comings and goings.\n", s.rent, T().currency);

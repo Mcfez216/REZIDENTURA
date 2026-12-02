@@ -396,6 +396,53 @@ void App::tabNotes() {
     float leftW = std::floor(avail.x * 0.56f);
     static const int TO_TAB[] = {T_PLAN, T_PEOPLE, T_SITES, T_MAT, T_CENTRE, T_STATION, T_ACC, T_HOME};
     if (docPanel("todoDoc", ImVec2(leftW, avail.y), C_CARD, 18, "Checklist", fmtDay(g.day).c_str())) {
+        // ---- what is at stake: every deadline and danger, most urgent first
+        std::vector<Sim::Stake> st = sim.stakes();
+        if (!st.empty()) {
+            ImGui::PushFont(F.uiCaps);
+            ImGui::PushStyleColor(ImGuiCol_Text, rgb4(C_RED));
+            ImGui::TextUnformatted("AT STAKE");
+            ImGui::PopStyleColor();
+            ImGui::PopFont();
+            uiRec("stakes");
+            int k = 0;
+            for (auto& x : st) {
+                ImGui::PushID(1000 + k++);
+                ImU32 col = x.level == 2 ? rgb(C_RED) : x.level == 1 ? rgb(0xA0601A) : rgb(C_INK);
+                float w = ImGui::GetContentRegionAvail().x;
+                std::string chip = x.days < 0 ? std::string() : x.days == 0 ? std::string("TODAY") : x.days == 1 ? std::string("1 DAY") : fstr("%d DAYS", x.days);
+                ImGui::PushFont(F.uiBold);
+                ImVec2 cs = chip.empty() ? ImVec2(0, 0) : ImGui::CalcTextSize(chip.c_str());
+                float textW = w - (chip.empty() ? 0 : cs.x + 22 * S) - 22 * S;
+                ImVec2 h1 = ImGui::CalcTextSize(x.what.c_str(), nullptr, false, textW);
+                ImGui::PopFont();
+                ImGui::PushFont(F.ui);
+                ImVec2 h2 = ImGui::CalcTextSize(x.detail.c_str(), nullptr, false, textW);
+                ImGui::PopFont();
+                ImVec2 p0 = ImGui::GetCursorScreenPos();
+                float h = h1.y + h2.y + 8 * S;
+                if (ImGui::Selectable("##stake", false, 0, ImVec2(0, h))) {
+                    static const std::pair<const char*, int> SCR[] = {{"Planner", T_PLAN}, {"Station", T_STATION}, {"Centre", T_CENTRE}, {"Checklist", T_NOTES}, {"Surveillance", T_SURV}, {"Results", T_STATS}};
+                    for (auto& m : SCR) if (x.screen == m.first) wantTab = m.second;
+                }
+                if (ImGui::IsItemHovered() && cfg.tooltips && !x.screen.empty()) ImGui::SetTooltip("Go to %s", x.screen.c_str());
+                ImDrawList* dl = ImGui::GetWindowDrawList();
+                float pulse = x.level == 2 ? 0.55f + 0.45f * std::sin((float)ImGui::GetTime() * 4.f) : 1.f;
+                dl->AddRectFilled(p0 + ImVec2(2 * S, 2 * S), p0 + ImVec2(6 * S, h - 2 * S), (col & 0x00FFFFFF) | ((ImU32)(255 * pulse) << 24));
+                dl->AddText(F.uiBold, F.uiBold->FontSize, p0 + ImVec2(14 * S, 1 * S), col, x.what.c_str(), nullptr, textW);
+                dl->AddText(F.ui, F.ui->FontSize, p0 + ImVec2(14 * S, h1.y + 3 * S), rgb(C_INK), x.detail.c_str(), nullptr, textW);
+                if (!chip.empty()) {
+                    ImVec2 c0 = p0 + ImVec2(w - cs.x - 16 * S, 1 * S);
+                    dl->AddRectFilled(c0, c0 + cs + ImVec2(12 * S, 4 * S), x.days <= 2 ? (rgb(C_RED) & 0x00FFFFFF) | ((ImU32)(255 * pulse) << 24) : rgb(C_INK_FADED), 3 * S);
+                    dl->AddText(F.uiBold, F.uiBold->FontSize, c0 + ImVec2(6 * S, 2 * S), rgb(0xF7F2DF), chip.c_str());
+                }
+                ImGui::PopID();
+            }
+            ImGui::Dummy(ImVec2(1, 6 * S));
+            ImVec2 a0 = ImGui::GetCursorScreenPos();
+            ImGui::GetWindowDrawList()->AddLine(a0, a0 + ImVec2(ImGui::GetContentRegionAvail().x, 0), rgb(C_INK_FADED), 1);
+            ImGui::Dummy(ImVec2(1, 4 * S));
+        }
         std::vector<Sim::Todo> v = sim.todo();
         if (v.empty()) uiTyped("Nothing presses. Which is when a careful officer cases a site, or walks a route, or goes home.", rgb(C_INK_FADED), F.body);
         int last = 3, n = 0;

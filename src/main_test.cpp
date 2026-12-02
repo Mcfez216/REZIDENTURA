@@ -701,6 +701,41 @@ int main(int argc, char** argv) {
         }
         s.load(before);
     }
+    // ---- an emergency meeting: an agent's signal, a deadline, and a consequence either way
+    {
+        std::vector<uint8_t> before = s.save();
+        while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 0);
+        s.g.ops.erase(std::remove_if(s.g.ops.begin(), s.g.ops.end(), [](const Operation& o) { return o.kind == OP_CRASH; }), s.g.ops.end());
+        for (auto& p : s.g.persons) if (p.stage == AGENT && p.handler == 0 && p.nextMeet >= 0 && p.nextMeet <= s.g.day + 2) p.nextMeet = s.g.day + 9;
+        Operation* em = nullptr;
+        for (int k = 0; k < 400 && !em; k++) {
+            s.crashDawn();
+            for (auto& o : s.g.ops) if (o.kind == OP_CRASH && o.state == OPS_ACTIVE) em = &o;
+        }
+        check(em != nullptr, "an agent can put up his emergency signal");
+        if (em) {
+            int pid = em->ref, d0 = s.g.day;
+            Order o = s.order(d0 + 1, 2);
+            check(o.appointment && o.person == pid, "the emergency meeting is already in the Planner for tomorrow evening");
+            bool listed = false;
+            for (auto& x : s.stakes()) if (x.what.rfind("Emergency meeting", 0) == 0 && x.level == 2) listed = true;
+            check(listed, "it heads the list of what is at stake");
+            click("tab:Checklist");
+            frames(3);
+            check(onScreen("stakes"), "the Checklist shows what is at stake");
+            shot("09-at-stake");
+            // missed: clear the meeting, and let the deadline pass
+            s.setOrder(d0 + 1, 2, Order());
+            for (int k = 0; k < 3; k++) { while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 0); s.endDay(); }
+            int st = -1;
+            for (auto& x : s.g.ops) if (x.kind == OP_CRASH && x.ref == pid) st = x.state;
+            check(st == OPS_LOST, "a missed emergency meeting is a failure, with consequences");
+        }
+        bool review = false;
+        for (auto& x : s.stakes()) if (x.what.rfind("Monthly review", 0) == 0) review = true;
+        check(review || s.g.phase != PH_PLAY, "the coming monthly review is forecast");
+        s.load(before);
+    }
     // ---- a meeting played as a scene: the evening stops at the table, and you choose how to handle him
     {
         std::vector<uint8_t> before = s.save();

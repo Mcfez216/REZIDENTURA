@@ -827,12 +827,14 @@ What you do on the spot goes into that day's report under IN THE CITY. The day's
 
 SCENARIOS. On the New career page, "Play" offers a full career - or a scenario: one posting, one operation already running, a few months, and a score out of 100 at the end, with the files opened. The man from the Admiralty (London, 1968: a recruitment against the clock); Somebody in the station (Vienna, 1973: there is a traitor - find him); Get him out (Washington, 1979: an agent the FBI is closing on); Flash (Berlin, 1979: one document, quickly). The score counts the operation first, then material, agents kept and recruited, less agents lost; being thrown out of the country ends it at once. A scenario is played in an hour or two and does not go into the service records.
 
-OPERATIONS. Every three to five months Centre (or the Rezident) offers an operation: a name, one goal, a deadline, and a reckoning. You may take it on or decline it (declining is noted, a little). While one is running it is pinned above the morning brief on the Planner with its stages - ticked off in red pencil from what your own files show - and the days left; the checklist carries the next stage. There are four kinds:
+OPERATIONS. About two weeks into a posting, and then every six to ten weeks, Centre (or the Rezident) offers an operation: a name, one goal, a deadline, and a reckoning. You may take it on or decline it (declining is noted, a little). While one is running it is pinned above the morning brief on the Planner with its stages - ticked off in red pencil from what your own files show - and the days left; the checklist carries the next stage. There are four kinds:
   RECRUIT ....... a man with real access is leaving the city: recruit him before he goes. Relations, a clean trace and Centre's sanction, then the approach.
   FIND THE LEAK . the other side knows too much. Run a marked-card control operation, read the Case board, and before the day press "Name the traitor" and give one name - or say the leak is not in the station. A traitor named is arrested and you are commended; an innocent man named is cleared, and knows who named him.
   RESCUE ........ one of your agents is close to arrest. Ask for his travel documents, bring him to a meeting (a call-out signal or a broadcast if his next one is too far off), and send him on his way before they take him.
   FLASH ......... Moscow wants one thing from your line, quickly. Task an agent against it, and get the material to the pouch in time to be graded before the date.
-A success is stamped across the desk and brings Centre's thanks, standing and a bonus; a failure is stamped too, and costs a little. Both go into the evaluation of your tour.
+A success is stamped across the desk and brings a bonus and a large rise in the opinion of Centre and your chief; a failure is stamped too, and brings a large fall in both. Both go into the evaluation of your tour. Every offer says exactly how to succeed and what success and failure will bring.
+EMERGENCY MEETINGS. Now and then one of your own agents puts up his emergency signal: he must see you TOMORROW EVENING at his usual meeting site. The meeting is put into your Planner for you (marked MEET*); put a detection route in the afternoon before it. Why he needs you, you learn at the meeting: urgent documents that lose their value if they wait, a belief that he is being watched, or a crisis at home. Go, and your chief's and Centre's opinion of you rise. Miss it, and both fall - and depending on the reason, the documents are worth little, he may be arrested, or he may break off contact for good.
+AT STAKE. The top of the Checklist (F2), and the first lines of the morning brief, list everything that is at stake right now, most urgent first, each with the days left: an emergency meeting, the operation under way, Centre's requirements, the coming monthly review (with the points you have so far and how many more you need - a new contact is worth 3, film sent to Centre 2, a meeting held 1.5), your chief's opinion if it is near the point of a warning or recall, close surveillance (being caught in the act means expulsion), reports in arrears, thin cover, exhaustion and the end of the tour. Click a line to go to the screen that deals with it. A deadline two days off or less also appears as a pulsing red tag at the top of the desk.
 THE DEPUTY. The button "Deputy" under the planner (on, in a new career) hands the routine to your deputy. Each morning, in blocks you have left to routine and never over an order you gave, he: puts film, cameras, containers and - when the safe is nearly empty - a request for funds on order; fills in the agenda of an agreed meeting nobody has looked at (the usual agenda, below); books a detection route in the block before every meeting or drop of the coming week; gives a block to reports when they pile up, and an afternoon off when you are tired; and walks past your agents' signal sites when they are due to be read. What he did is in the morning brief and at the head of the daily report. The decisions - whom to meet, whom to pitch, what to risk - stay yours.
 THE PLANNER'S INKS. Orders you have given are written in ink; routine is left faint. Street work - meetings, drops, signals, casing and scouting - is in red pencil, detection routes in blue, agreed meetings in red ink. A meeting or a drop with no detection route in the block before it (and no countersurveillance team) is marked "!". Hold the pointer over any order for what it does.
 THE USUAL AGENDA. The first time you open an agreed meeting, the form is filled in as an experienced officer would fill it: pay what he is owed, bring his film up to two cassettes, a camera if he has none, instruction in whatever he is weakest at, and a present if his birthday is near. Change anything you like; "Fill in the usual agenda" puts it back.
@@ -884,3 +886,44 @@ ENDINGS. A career can end seven ways: three in August 1991, depending on the ran
 
 The records are kept in service-records.txt beside your saved games. Deleting it starts them afresh.
 
+
+============================================================
+44. GLOSSARY
+============================================================
+
+Agent ................ Someone who works for you in secret - usually by photographing documents where he works.
+Contact .............. Someone you know who does not (yet) work for you.
+Codename ............. The cover name used for an agent in cables, so that his real name never appears.
+Block ................ A third of a day: Morning, Afternoon or Evening. One order per block.
+Operational act ...... Anything that would expose an agent if it were watched: a meeting, a dead drop, a signal.
+Site ................. A place you use for this work: meeting site, dead drop, signal site, or detection route.
+Meeting site ......... Where you meet an agent face to face.
+Dead drop ............ A hiding place where one side leaves film or money and the other collects it, so the two never meet.
+Signal site .......... A place where a chalk mark or a pin says "the drop is loaded" or "danger".
+Safe flat ............ A rented flat for long indoor meetings.
+Casing ............... Examining a site carefully to judge it. Up to three casings improve your estimate.
+Natural cover ........ (A site.) How ordinary it looks for you to be there. High: you, and anything hidden there, attract little notice.
+View ................. (A site.) How well you can see people arriving or waiting there, so that you spot surveillance first.
+Cover ................ (You, top bar.) How convincing you are in your official diplomatic job. Kept up by Cover duties.
+Surveillance ......... The other side's watchers following you.
+Detection route (SDR)  A long walk planned so that anyone following you has to show himself. It protects the block straight after it.
+Abort / break off .... Not going to the site because you saw surveillance. Costs a day; being watched can cost the agent.
+Fatigue .............. 0 to 100. Above 50 you miss surveillance; at 92 you fall ill.
+Paperwork / Reports .. Hours of written reports you owe. Over 8 hours is "in arrears" and counts against you.
+Material ............. What an agent provides: film, a spoken report, or a tape.
+Pouch ................ The weekly diplomatic bag (Thursday) that carries material to Moscow.
+Grade ................ Centre's mark for material, three to five weeks after it was taken.
+Centre ............... Headquarters in Moscow.
+Rezident ............. The head of the station - your immediate chief.
+Rezidentura .......... The intelligence station inside the Embassy.
+Line KR .............. The station's counter-intelligence officer. Each Monday he estimates how closely you are watched.
+Requirement .......... A task from Centre with a deadline: material on a subject, a measure to carry out. Missing it costs standing.
+Operation ............ A larger task with a name, stages, a deadline, a bonus if it succeeds and a penalty if it fails.
+Provocation / dangle . Someone working for the other side who pretends to work for you.
+Turned (doubled) ..... An agent who has been caught by the other side and now works for them while still meeting you.
+Persona non grata .... Expelled by the host government. The posting ends at once.
+Recall ............... Sent home by your own side for poor work. The posting ends at once.
+Estimate ............. What your files say about a person or a place. It can be wrong; it improves with more meetings or casings.
+Word scale ........... very low 0-19, low 20-39, moderate 40-59, high 60-79, very high 80-100.
+Standing scale ....... very poor, poor, fair, good, excellent - the same five steps.
+At stake ............. The list at the top of the Checklist (F2) and the morning brief: every deadline and danger, with days left.

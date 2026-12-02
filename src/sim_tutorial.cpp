@@ -32,12 +32,24 @@ void Sim::tutorialSetup() {
         g.officers.push_back(o);
     }
     cable("Instructor", "Course orders",
-          "Trainee " + g.officer + ",\n\nFor the next three weeks you will work in the city as if it were a foreign capital. You are a 'Third Secretary'; "
-          "the School is your 'Embassy'; lectures are your 'cover duties'. The training brigade of the Seventh Directorate will follow you when it chooses, "
-          "and will not tell you when. The people you meet are retired officers playing their parts, and they have played them many times.\n\n"
-          "Each morning I set one exercise. It is on the card pinned to your desk, and in the morning brief on the Planner. Give your orders for the day, "
-          "press End day, and read the Daily report. My assessment is written under it, including the actual values behind your estimates. "
-          "These are shown on the course only; on a posting you work from estimates.\n\n"
+          "Trainee " + g.officer + ",\n\n"
+          "WHAT THIS COURSE IS\n"
+          "Nine short exercises over three weeks, in Moscow, treated as if it were a foreign city. The School plays your Embassy. "
+          "A training team may follow you, as the real watchers will abroad. The people you meet are instructors playing parts.\n\n"
+          "HOW EVERY DAY WORKS\n"
+          "  1. Read today's exercise card (Planner, right-hand side; also pinned under the list of screens on the left).\n"
+          "  2. Give your orders in the Planner: double-click a block (Morning, Afternoon or Evening), choose the activity, press OK.\n"
+          "     The control to use next is outlined in flashing red, with an instruction beside it.\n"
+          "  3. Press END DAY (top right). The day is played out.\n"
+          "  4. Read the Daily report. My assessment is at the bottom of it. If you did not complete the exercise, it is set again.\n\n"
+          "THE FIGURES ALONG THE TOP (hover over any of them for an explanation)\n"
+          "  Funds: money for operations.   Fatigue: 0-100, how tired you are; keep it under 50.\n"
+          "  Cover: how convincing you are as a diplomat. It drops if you neglect your official job (cover duties); low cover draws the watchers.\n"
+          "  Reports: hours of paperwork you owe. Over 8 counts against you.\n"
+          "  Rezident / Centre: what your chief and Moscow think of you. If your chief's opinion falls too low you are sent home.\n"
+          "  Surveillance: how closely you are estimated to be watched.\n\n"
+          "On the course my reports also show the actual values behind your estimates, so you can learn how far to trust them. "
+          "On a real posting you will see only the estimates.\n\n"
           "To skip the course, use the button on the card.\n\n" + up(g.officers[0].title()));
     attention = false;
     tutorialIssue();
@@ -49,8 +61,9 @@ static std::string blockHint() {
            "  2. Double-click a block, choose the Activity, complete the fields and press OK.\n  3. Press End day (top right).\n"
            "The on-screen guide outlines each control in turn.";
 }
-static std::string card(const std::string& objective, const std::string& orders, const std::string& why) {
-    return "OBJECTIVE\n  " + objective + "\n\nTODAY'S ORDERS\n" + orders + (why.empty() ? std::string() : "\n\nWHY IT MATTERS\n  " + why);
+static std::string card(const std::string& objective, const std::string& orders, const std::string& why, const std::string& terms = "") {
+    return "OBJECTIVE\n  " + objective + "\n\nTODAY'S ORDERS\n" + orders + (why.empty() ? std::string() : "\n\nWHY IT MATTERS\n  " + why)
+           + (terms.empty() ? std::string() : "\n\nKEY TERMS\n" + terms);
 }
 
 /** Set today's exercise: the card on the desk, and a cable. */
@@ -62,28 +75,49 @@ void Sim::tutorialIssue() {
         case L_SCOUT:
             s = card("Find a place where you could meet an agent.",
                      "  Afternoon:  Scout district for a new site or route.  District: " + std::string(t.district[4]) + ".  Looking for: Meeting site.",
-                     "Operations need meeting sites, dead drops and signal sites. You find them by scouting districts.") + "\n\n" + blockHint();
+                     "Operations need meeting sites, dead drops and signal sites. You find them by scouting districts.",
+                     "  Site: a place you use for spy work. There are four kinds - meeting site, dead drop, signal site and detection route.\n"
+                     "  Meeting site: where you meet an agent face to face.\n"
+                     "  District: an area of the city. Each one suits some kinds of site better than others (click it on the City map).\n"
+                     "  Block: a third of a day - Morning, Afternoon or Evening. You give one order per block.") + "\n\n" + blockHint();
             break;
         case L_CASE:
             s = card("Examine yesterday's meeting site properly.",
                      "  Afternoon:  Case a site or walk a route - the meeting site you found yesterday.",
-                     "Afterwards, open the Sites screen. 'Natural cover' and 'View' are estimates, shown as words. Each casing makes them more accurate.");
+                     "Your first look at a site gives only a rough idea of whether it is any good. Casing it again tells you more.",
+                     "  Casing: examining a site again, carefully, to judge it better. Up to three casings are useful.\n"
+                     "  Natural cover: how ordinary it looks for you to be there. High cover (a busy cafe, a park, a station) means you attract\n"
+                     "    little notice; low cover means a package hidden there is more likely to be found by someone else.\n"
+                     "  View (of the approaches): how well you can see people arriving or waiting there, so you spot surveillance before you act.\n"
+                     "  Both are shown as words: very low, low, moderate, high, very high. Moderate or better is usable; high is good.\n"
+                     "  To see them: open the Sites screen and click the site. Hover over a column heading for a reminder.");
             break;
         case L_SITES:
             s = card("Complete an agent's set of places: somewhere to leave things, and somewhere to signal that they have been left.",
                      "  Morning:    Scout " + std::string(t.district[6]) + " for a Dead drop.\n  Afternoon:  Scout " + std::string(t.district[1]) + " for a Signal site.",
-                     "Two operational acts in one day are tiring. Watch Fatigue in the top bar: above 50 you start to miss things in the street.");
+                     "Two operational acts in one day are tiring. Watch Fatigue in the top bar: above 50 you start to miss things in the street.",
+                     "  Dead drop: a hiding place (a loose brick, a hollow tree) where an agent leaves film or you leave money, so you never meet.\n"
+                     "  Signal site: a place where a chalk mark or a drawing pin tells the other person 'the drop is loaded' or 'danger'.\n"
+                     "  Fatigue (0 to 100, top bar): how tired you are. Every act adds to it; Rest and each night take it off. Keep it under 50.");
             break;
         case L_ROUTE:
             s = card("Check for surveillance before an operational act. You may be followed today.",
                      "  Afternoon:  Surveillance detection route (improvise).\n  Evening:    Case a site or walk a route - your dead drop.",
-                     "A detection route protects only the block immediately after it. On the evening order leave 'If surveillance is seen' at its default: you break off if you are certain, and continue if you are not.");
+                     "A detection route protects only the block immediately after it. On the evening order leave 'If surveillance is seen' at its default: you break off if you are certain, and continue if you are not.",
+                     "  Surveillance: the other side's watchers - teams on foot and in cars - following you to see where you go and whom you meet.\n"
+                     "  Surveillance detection route (SDR): a long walk through the city, planned so that anyone following you has to show himself.\n"
+                     "  Operational act: anything that would expose an agent if watched - a meeting, emptying a drop, reading a signal.\n"
+                     "  Break off (abort): if you see surveillance, you do not go to the site. It costs a day; being watched costs the agent.");
             break;
         case L_CONTACT: {
             Person* a = person(g.tutA);
             s = card("Have a first, open meeting with a new contact: " + (a ? a->name : std::string("a contact")) + " (on the Contacts screen; you 'met' at a reception).",
                      "  Afternoon:  Overt social meeting with him. Lunch costs four roubles of your allowance.",
-                     "Afterwards read his file. The bars under ASSESSMENT show your estimate of each quality, with its margin of error.");
+                     "Afterwards read his file. The bars under ASSESSMENT show your estimate of each quality, with its margin of error.",
+                     "  Contact: someone you know but who is not working for you. An agent is someone who is.\n"
+                     "  Overt social meeting: an ordinary lunch or drink in the open, which any diplomat might have.\n"
+                     "  Assessment: your estimate of his qualities (access to secrets, motive, reliability ...), each on a scale of 0 to 100.\n"
+                     "    The pale band around each bar is how unsure you are; it narrows each time you meet him.");
             s = gx(a, s);
             break;
         }
@@ -94,7 +128,11 @@ void Sim::tutorialIssue() {
                      "  2. Planner, TOMORROW EVENING (in red, marked MEET*, at " + (meet ? meet->name : std::string("your meeting site")) + "): set Money to what he is owed and tick 'Give instruction'.\n"
                      "  3. Tomorrow afternoon: Surveillance detection route.\n"
                      "  4. This afternoon: Rezidentura: paperwork.",
-                     "Meetings take place only on the agreed evening, so film, money and the route must be arranged in advance.");
+                     "Meetings take place only on the agreed evening, so film, money and the route must be arranged in advance.",
+                     "  Codename: the cover name used for an agent in cables, so his real name never appears.\n"
+                     "  Minox: a small camera for photographing documents. Each film is one cassette; without film he produces nothing.\n"
+                     "  MEET*: a block in red marked MEET* is a meeting already agreed with the agent. Double-click it to set what you bring.\n"
+                     "  Paperwork (Reports, top bar): hours of reports you owe. Over 8 hours counts against you; a block of paperwork clears it.");
             s = gx(b, s);
             break;
         }
@@ -102,7 +140,10 @@ void Sim::tutorialIssue() {
             Person* b = person(g.tutB);
             s = card("Meet " + (b ? b->codename : std::string("your agent")) + " tonight.",
                      "  Afternoon:  Surveillance detection route (if it is not already in the Planner).\n  Evening:    the meeting (already in the Planner, marked MEET*).",
-                     "After End day, read the meeting report: what he said, what he brought and his manner.");
+                     "After End day, read the meeting report: what he said, what he brought and his manner.",
+                     "  Material: what an agent hands over - film, a spoken report or a tape. It goes through the lab, then the diplomatic pouch to Moscow.\n"
+                     "  Pouch: the sealed diplomatic bag that leaves once a week (Thursday). Material misses it if it is not ready.\n"
+                     "  Grade: Centre's mark for the material, from 'of no value' to 'of great value', three to five weeks later.");
             break;
         }
         case L_DROP: {
@@ -111,7 +152,9 @@ void Sim::tutorialIssue() {
             s = card((b ? b->codename : std::string("Your agent")) + " filled the dead drop last night and put up his mark. Collect what he left.",
                      "  Morning:    Read signal site - " + (sg ? sg->name : std::string("your signal site")) + ".\n  Afternoon:  Surveillance detection route.\n"
                      "  Evening:    Unload dead drop - " + (d ? d->name : std::string("your dead drop")) + ".",
-                     "The mark tells you there is something to collect before you go near the drop. A danger mark tells you to stay away.");
+                     "The mark tells you there is something to collect before you go near the drop. A danger mark tells you to stay away.",
+                     "  Read signal site: walk past the signal site and see what mark is there, without stopping.\n"
+                     "  Unload dead drop: collect what was left in the drop.");
             break;
         }
         case L_EXAM: {
@@ -120,7 +163,10 @@ void Sim::tutorialIssue() {
                      " - was told to play a man controlled by the adversary. The other played it straight. Identify the controlled one.",
                      "  1. Read both files on Contacts again, slowly: the log lines beginning 'Note:', the manner each showed, how each behaved.\n"
                      "  2. Select the one you believe is controlled, open More actions and choose 'Terminate contact'. Leave the other alone.\n  3. End day.",
-                     "A controlled agent is designed to look like a good source. The signs are small: check the file notes and his behaviour at meetings.");
+                     "A controlled agent is designed to look like a good source. The signs are small: check the file notes and his behaviour at meetings.",
+                     "  Controlled (provocation, 'dangle'): someone who is really working for the other side and pretends to work for you.\n"
+                     "  Warning signs: he is calm when he should be nervous, never in difficulty, always available, or his material is too good.\n"
+                     "  Terminate contact: you stop seeing him for good.");
             break;
         }
         default: break;
@@ -146,8 +192,15 @@ void Sim::tutorialNight() {
     std::string d;                 // the debrief
     bool pass = false;
     int lesson = g.tut;
-    auto words = [&](const Site& s) { return "cover '" + word(s.estCover, W_LEVEL, 5) + "', view of the approaches '" + word(s.estSight, W_LEVEL, 5) + "'"; };
-    auto truth = [&](const Site& s) { return fstr("cover %d out of 100, view %d out of 100", (int)std::lround(s.cover), (int)std::lround(s.sight)); };
+    auto words = [&](const Site& s) { return "natural cover '" + word(s.estCover, W_LEVEL, 5) + "', view of the approaches '" + word(s.estSight, W_LEVEL, 5) + "'"; };
+    auto truth = [&](const Site& s) {
+        return fstr("natural cover %d out of 100 (", (int)std::lround(s.cover)) + word(s.cover, W_LEVEL, 5) + fstr("), view %d out of 100 (", (int)std::lround(s.sight))
+               + word(s.sight, W_LEVEL, 5) + ")";
+    };
+    const std::string scale = "\n\nHOW TO READ THIS\n  Natural cover: how ordinary it looks for you to be there - the higher, the less you and anything hidden there are noticed.\n"
+                              "  View: how well you can see anyone arriving or waiting - the higher, the easier it is to spot surveillance.\n"
+                              "  The words stand for numbers: very low 0-19, low 20-39, moderate 40-59, high 60-79, very high 80-100.\n"
+                              "  Moderate or better is usable; high is good. In play you see only the words, never the numbers.";
     switch (g.tut) {
         case L_SCOUT: {
             Site* found = nullptr;
@@ -155,7 +208,7 @@ void Sim::tutorialNight() {
             if (found) {
                 pass = true; g.tutMeet = found->id;
                 d = "You found " + found->name + ". Your estimate: " + words(*found) + ".\n\nActual values (shown on the course only): " + truth(*found)
-                    + ". A single visit gives a rough estimate.";
+                    + ". A single visit gives a rough estimate, so the two can differ by a whole step or more." + scale;
             } else d = "You did not bring back a meeting site. Planner: double-click this afternoon; Activity 'Scout district for a new site or route'; Looking for 'Meeting site'; OK; then END DAY.";
             break;
         }
@@ -164,7 +217,7 @@ void Sim::tutorialNight() {
             if (s && s->casing >= 2) {
                 pass = true;
                 d = "A second visit to " + s->name + ". Your estimate is now: " + words(*s) + ". Actual values: " + truth(*s)
-                    + ".\n\nEach casing reduces the error, up to three visits. A well-cased site also makes it easier to spot surveillance waiting there.";
+                    + ".\n\nEach casing reduces the error, up to three visits. A well-cased site also makes it easier to spot surveillance waiting there." + scale;
             } else d = "The place has not been cased. Planner: this afternoon, 'Case a site or walk a route', and choose it from the list.";
             break;
         }
@@ -212,7 +265,10 @@ void Sim::tutorialNight() {
                                                     (int)std::lround(a->app[i]), (int)std::lround(a->tru[i]));
                     shown++;
                 }
-                d += "\nIn play you see only the estimate. It moves towards what he presents, which may differ from the actual value if he is hiding something. This matters for the final exercise.";
+                d += "\nHOW TO READ THIS\n  Each quality is on a scale of 0 to 100 (50 is average).\n"
+                     "  estimate: what your file says - the only figure you see in play, shown as a bar. The +/- is how far off it may be.\n"
+                     "  presented: what he lets you see. Your estimate moves towards this with every meeting.\n"
+                     "  actual: the real value. It differs from 'presented' only if he is hiding something - which matters in the final exercise.";
             } else d = "The lunch did not take place. Planner: this afternoon, 'Overt social meeting', and choose him.";
             break;
         }

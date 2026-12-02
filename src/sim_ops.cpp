@@ -13,7 +13,7 @@ static uint32_t hsh32(uint32_t a, uint32_t b) { uint32_t h = a * 2654435761u ^ (
 static std::string upperStr(std::string s) { for (auto& c : s) c = (char)toupper((unsigned char)c); return s; }
 static const char* const OPNAME[] = {"VYUGA", "ZARYA", "METEL", "GROM", "IRTYSH", "ALMAZ", "TUMAN", "PURGA", "KOSTYOR", "SAPSAN", "BEREG", "ORION", "VOLNA", "KREMEN", "SHTORM", "YANTAR"};
 
-Operation* Sim::activeOp() { for (auto& o : g.ops) if (o.state == OPS_ACTIVE) return &o; return nullptr; }
+Operation* Sim::activeOp() { for (auto& o : g.ops) if (o.state == OPS_ACTIVE && o.kind != OP_CRASH) return &o; return nullptr; }
 
 static int controlOps(const GameState& g) {
     int n = 0;
@@ -87,7 +87,9 @@ void Sim::opOffer(int kind) {
             o.title = "Recruit " + best->name;
             o.brief = gx(best, best->name + ", " + best->job + ", " + best->employer + ", is to be posted out of " + T().city + " on " + fmtDay(o.due)
                       + ". What he sees now, nobody we have sees. Centre wants him recruited before he goes.");
-            o.stakes = "Succeed, and Centre's thanks go on your file with a bonus to operational funds. Fail, and that is noted too. A refusal reported to his security officer will not help either.";
+            o.stakes = "HOW: develop him (relations at least friendly), get a clean trace and Centre's sanction, then pitch him (Contacts, More actions).\n"
+                       "IF YOU SUCCEED: a bonus to operational funds; Centre's and your chief's opinion of you rise sharply.\n"
+                       "IF YOU FAIL: both fall, and the failure is counted against your tour. A pitch he refuses and reports also raises the watchers' interest in you.";
             break;
         }
         case OP_LEAK: {
@@ -98,7 +100,9 @@ void Sim::opOffer(int kind) {
             o.title = "Find the leak";
             o.brief = "The adversary has known too much of late: sites burned that should have been clean, and a man of ours taken who should not have been. Directorate K's analysts think the leak may be in this station - or want to be sure it is not. "
                       "You are to find out, and name the man to " + from + " by " + fmtDay(o.due) + ".";
-            o.stakes = "Name the traitor, and he is removed and you are commended. Accuse an innocent comrade, and everybody will know it. Say there is nobody when there is somebody, and the leak goes on. The marked card (a control operation) and the Case board are your instruments.";
+            o.stakes = "HOW: test officers with control operations (a site only one officer knows about - if it burns, he is the leak) and study the Case board. Then name him (Planner: 'Name the traitor').\n"
+                       "IF YOU NAME THE RIGHT MAN (or rightly say there is none): Centre's opinion of you rises sharply.\n"
+                       "IF YOU ACCUSE AN INNOCENT OFFICER: the station turns against you. IF YOU MISS A REAL TRAITOR: the leak continues and your sites and agents keep being lost.";
             break;
         }
         case OP_RESCUE: {
@@ -108,8 +112,10 @@ void Sim::opOffer(int kind) {
             o.ref = a->id;
             o.due = g.day + 50;
             o.title = "Bring " + a->codename + " out";
-            o.brief = gx(a, a->codename + "'s last reports frighten " + from + ": his office is being looked at, and so, very likely, is he. If they take him, he talks, and everything he knows dies with his freedom. Get him out of " + std::string(T().country) + " by " + fmtDay(o.due) + ".");
-            o.stakes = gx(a, "The documents take a week or two; his next meeting may be further off than that - a call-out signal or a broadcast brings him sooner. Bring him out, and the service will remember that you did not abandon a man. Lose him, and you will answer for it - and every agent who hears of it will wonder about himself.");
+            o.brief = gx(a, a->codename + "'s recent reports suggest his office is under investigation and he is probably being watched. If he is arrested he will be interrogated, and everything he knows about you and the station is at risk. Get him out of " + std::string(T().country) + " by " + fmtDay(o.due) + ".");
+            o.stakes = gx(a, "HOW: Contacts, More actions, 'Request exfiltration'. The documents take one to two weeks; hand them over at a meeting (tick 'travel documents'). A call-out signal brings him to a meeting sooner.\n"
+                       "IF YOU SUCCEED: a bonus; Centre's and your chief's opinion of you rise sharply.\n"
+                       "IF HE IS ARRESTED: you lose the agent, both opinions fall, and the arrest is counted against your tour.");
             break;
         }
         case OP_FLASH: {
@@ -127,7 +133,9 @@ void Sim::opOffer(int kind) {
             o.due = q.due;
             o.title = std::string("Flash: ") + WHAT[a->sector];
             o.brief = std::string("Moscow wants ") + WHAT[a->sector] + ", by " + fmtDay(o.due) + ". It is wanted for a meeting of the leadership. Your line is the one that can get it.";
-            o.stakes = "Deliver, and it is read at the very top. Fail, and the requirement lapses with your name on it. The pouch closes on Thursdays and takes a week and more to be graded: plan backwards from the date.";
+            o.stakes = "HOW: meet the agent, collect his film and send it in the Thursday pouch. Grading takes a week or more, so plan backwards from the deadline.\n"
+                       "IF YOU SUCCEED: a bonus; Centre's and your chief's opinion of you rise sharply.\n"
+                       "IF YOU FAIL: the requirement lapses and both opinions fall.";
             break;
         }
         default: return;
@@ -179,14 +187,16 @@ void Sim::opsDawn() {
     // a man of yours in danger does not wait for the calendar
     bool offered = g.scenario != 0;           // in a scenario there is one operation, and it is already running
     for (auto& o : g.ops) if (o.state == OPS_OFFERED) offered = true;
-    if (offered || !g.decisions.empty() || g.day - g.postStart < 30) return;
+    if (offered || !g.decisions.empty() || g.day - g.postStart < 14) return;
     for (auto& p : g.persons)
         if (inDanger(*this, p) && p.exfil == 0 && p.escape == 0) {
             bool before = false;
             for (auto& o : g.ops) if (o.kind == OP_RESCUE && o.ref == p.id) before = true;
             if (!before) { opOffer(OP_RESCUE); return; }
         }
-    if (g.day - g.lastOpDay < 90 + (int)(hsh32((uint32_t)g.seed, (uint32_t)g.lastOpDay) % 60)) return;
+    bool first = true;
+    for (auto& o : g.ops) if (o.kind != OP_CRASH) first = false;
+    if (!first && g.day - g.lastOpDay < 40 + (int)(hsh32((uint32_t)g.seed, (uint32_t)g.lastOpDay) % 30)) return;
     bool leakDone = false, mole = false, agent = false;
     for (auto& o : g.ops) if (o.kind == OP_LEAK) leakDone = true;
     for (auto& x : g.officers) if (!x.gone && x.mole && x.moleDay <= g.day) mole = true;
@@ -212,9 +222,9 @@ void Sim::opEnd(Operation& o, bool won, const std::string& why) {
               + "It has been entered on your file.\n\n" + upperStr(from));
     } else {
         g.opsLost++;
-        g.standCentre = clampf(g.standCentre - 3, 0, 100);
-        g.standRez = clampf(g.standRez - 2, 0, 100);
-        cable(from, "Operation " + o.name + " - FAILED", why + "\n\nOperation " + o.name + " (" + o.title + ") is closed as a failure. The reasons will be examined.\n\n" + upperStr(from));
+        g.standCentre = clampf(g.standCentre - 8, 0, 100);
+        g.standRez = clampf(g.standRez - 6, 0, 100);
+        cable(from, "Operation " + o.name + " - FAILED", why + "\n\nOperation " + o.name + " (" + o.title + ") is closed as a failure. It is entered on your file, and the opinion of Centre and of your chief has fallen.\n\n" + upperStr(from));
     }
     subj = keep;
     attention = true;
@@ -355,4 +365,149 @@ void Sim::scenarioFinish(bool forced, const std::string& why) {
     g.overText = sb;
     g.archived = true;                        // a scenario is not a career: it does not go into the service records
     attention = true;
+}
+
+// ============================================================================ EMERGENCY MEETINGS
+// Now and then an agent puts up his emergency mark: he must see you tomorrow evening. Why, you learn at the meeting.
+//   ref2 0  he has something urgent and valuable, which loses its worth if it waits
+//   ref2 1  he believes he is being watched, and needs to be told what to do
+//   ref2 2  a crisis at home or with money: he wants out unless he is helped now
+void Sim::crashDawn() {
+    if (training() || g.phase != PH_PLAY || g.scenario) return;
+    for (auto& o : g.ops) {
+        if (o.kind != OP_CRASH || o.state != OPS_ACTIVE) continue;
+        Person* p = person(o.ref);
+        if (!p || p->stage != AGENT) { o.state = OPS_LOST; o.ended = g.day; continue; }
+        bool met = p->lastContact > o.start;
+        if (!met && g.day <= o.due) continue;
+        o.ended = g.day;
+        Person* keep = subj; subj = nullptr;
+        if (met) {
+            o.state = OPS_WON;
+            g.standRez = clampf(g.standRez + 3, 0, 100);
+            g.standCentre = clampf(g.standCentre + (o.ref2 == 0 ? 6 : 3), 0, 100);
+            p->commitment = clampf(p->commitment + 10, 0, 100);
+            std::string why = o.ref2 == 0 ? "He brought documents he had copied at short notice. Centre has been told to expect them in the next pouch."
+                            : o.ref2 == 1 ? "He believed he was being followed. You told him to stop all work and lie low for a month; his next meeting is moved accordingly."
+                                          : "His family had found out about the money, and he was ready to give it all up. You calmed him down and he will carry on.";
+            if (o.ref2 == 1) { p->nextMeet = g.day + 30; schedule(*p); file(*p, "EMERGENCY MEETING: told to suspend work and lie low for a month."); }
+            else file(*p, "EMERGENCY MEETING held." + std::string(o.ref2 == 0 ? " Brought urgent material." : " Personal crisis resolved."));
+            cable("Rezidentura duty officer", "Emergency meeting with " + p->codename + " - held", gx(p, why) + "\n\nResult: your chief's and Centre's opinion of you have risen.");
+        } else {
+            o.state = OPS_LOST;
+            g.standRez = clampf(g.standRez - 4, 0, 100);
+            g.standCentre = clampf(g.standCentre - 4, 0, 100);
+            p->commitment = clampf(p->commitment - 20, 0, 100);
+            p->rapport = clampf(p->rapport - 12, 0, 100);
+            std::string what;
+            if (o.ref2 == 0) {
+                for (int id : p->held) if (Roll* x = roll(id)) x->value *= 0.35f;
+                what = "The documents he wanted to give you are now out of date and of little value. He feels let down.";
+            } else if (o.ref2 == 1) {
+                if (pct(40)) { what = "Nobody told him what to do. He carried on as normal - and he was arrested."; arrest(*p, "after an emergency signal went unanswered"); }
+                else what = "Nobody told him what to do. He has stopped work on his own and is badly shaken.";
+            } else {
+                if (pct(50)) { p->stage = BROKEN; p->nextMeet = -1; clearAppointments(*p); what = "He waited, and nobody came. He has written to say he wants nothing more to do with you. Contact is broken."; }
+                else what = "He waited, and nobody came. He is still with you, but his commitment has fallen sharply.";
+            }
+            file(*p, "EMERGENCY MEETING MISSED. " + what);
+            alert("*** EMERGENCY MEETING MISSED - " + p->codename + ": " + what);
+            cable("Rezidentura duty officer", "Emergency meeting with " + p->codename + " - missed", gx(p, what) + "\n\nResult: your chief's and Centre's opinion of you have fallen.");
+        }
+        subj = keep;
+        attention = true;
+    }
+    // a new one?
+    for (auto& o : g.ops) if (o.kind == OP_CRASH && (o.state == OPS_ACTIVE || g.day - o.start < 28)) return;
+    if (g.day - g.postStart < 12 || !pct(4)) return;
+    std::vector<Person*> cand;
+    for (auto& p : g.persons)
+        if (p.stage == AGENT && p.handler == 0 && agreedSite(p) && (p.nextMeet < 0 || p.nextMeet > g.day + 2)) cand.push_back(&p);
+    if (cand.empty()) return;
+    Person& p = *cand[r().n((int)cand.size())];
+    Operation o;
+    o.id = g.nextId++; o.kind = OP_CRASH; o.ref = p.id; o.ref2 = r().n(3); o.state = OPS_ACTIVE; o.start = g.day; o.due = g.day + 1;
+    o.name = "EMERGENCY"; o.title = "Emergency meeting with " + p.codename;
+    p.nextMeet = g.day + 1;
+    schedule(p);
+    Site* s = agreedSite(p);
+    o.brief = p.codename + " has put up his emergency signal. He will be waiting at " + (s ? s->name : std::string("his meeting site")) + " TOMORROW EVENING (" + fmtShort(g.day + 1) + ").";
+    o.stakes = "The meeting is already in your Planner (marked MEET*). Put a Surveillance detection route in the afternoon before it.\n"
+               "IF YOU GO: your chief's and Centre's opinion of you rise, and whatever is wrong is dealt with.\n"
+               "IF YOU MISS IT: both opinions fall, and he may be lost - arrested, or gone for good.";
+    if (o.ref2 == 0) {
+        Roll& x = newRoll(p);
+        x.frames = FRAMES; x.value = clampf(p.tru[A_ACCESS] * 0.9f + 25, 30, 100); x.state = R_AGENT;
+        p.held.push_back(x.id);
+    }
+    g.ops.push_back(o);
+    alert("*** EMERGENCY SIGNAL from " + p.codename + ": he must meet you TOMORROW EVENING. It is in your Planner.");
+    cable("Rezidentura duty officer", "EMERGENCY SIGNAL - " + p.codename, gx(&p, o.brief + "\n\nWhy he needs the meeting you will learn only when you see him.\n\n" + o.stakes));
+    attention = true;
+}
+
+// ============================================================================ AT STAKE
+std::vector<Sim::Stake> Sim::stakes() {
+    std::vector<Stake> v;
+    if (g.phase != PH_PLAY || training()) return v;
+    auto days = [&](int due) { return std::max(0, due - g.day); };
+    for (auto& o : g.ops) {
+        if (o.state == OPS_ACTIVE && o.kind == OP_CRASH) {
+            Person* p = person(o.ref);
+            v.push_back({"Emergency meeting: " + (p ? p->codename : std::string("agent")), "Tomorrow evening, already in the Planner. Miss it and he may be lost.", days(o.due), 2, "Planner"});
+        } else if (o.state == OPS_ACTIVE) {
+            auto st = opStages(o);
+            int done = 0;
+            for (auto& s : st) if (s.second) done++;
+            std::string next;
+            for (auto& s : st) if (!s.second) { next = s.first; break; }
+            v.push_back({"Operation " + o.name + ": " + o.title, fstr("Stage %d of %d.", done, (int)st.size()) + (next.empty() ? "" : " Next: " + next + ".") + " Success: bonus and a large rise in standing. Failure: a large fall.",
+                         days(o.due), days(o.due) <= 7 ? 2 : 1, "Station"});
+        } else if (o.state == OPS_OFFERED) {
+            v.push_back({"Operation " + o.name + " offered: " + o.title, "Answer the decision on your desk: take it on or decline.", -1, 1, ""});
+        }
+    }
+    for (auto& q : g.reqs) {
+        if (q.closed || q.due < 0) continue;
+        bool flash = q.title.rfind("FLASH", 0) == 0;
+        if (flash) continue;                               // shown with its operation
+        v.push_back({"Requirement No. " + std::to_string(q.id) + ": " + q.title, fstr("Progress %d of %d. Missed: Centre's opinion of you falls.", (int)q.progress, (int)q.need),
+                     days(q.due), days(q.due) <= 5 ? 2 : days(q.due) <= 14 ? 1 : 0, "Centre"});
+    }
+    // the coming monthly review
+    {
+        float score = 0, par = 0;
+        reviewScore(score, par);
+        Date d = dateOf(g.day);
+        int left = 0;
+        for (int dd = g.day + 1; dateOf(dd).d != 1; dd++) left++;
+        left++;
+        float frac = clampf((30 - left) / 30.f, 0.15f, 1.f);   // judged against what is due by now, not by the 1st
+        float delta = (score - par * frac) / 3.f;
+        const char* verdict = delta >= 3 ? "good" : delta >= 0 ? "satisfactory" : delta > -3 ? "below what is expected" : "unsatisfactory";
+        std::string how = score >= par ? "You have already done what the month requires." :
+                          fstr("%d points so far; about %d more needed by the 1st. A new contact is worth 3, film sent to Centre 2, a meeting held 1.5.", (int)std::floor(std::max(0.f, score)), (int)std::ceil(par - score));
+        if (g.overdueDays > 0) how += " Reports in arrears are costing you points: clear them.";
+        if (g.cover < 40) how += " Neglected cover duties are costing you points.";
+        (void)d;
+        v.push_back({std::string("Monthly review by ") + (T().role == 3 ? "the Department" : "the Rezident") + ": heading for '" + verdict + "'", how, left, delta < -3 ? 2 : delta < 0 ? 1 : 0, "Checklist"});
+    }
+    if (!g.illegal) {
+        if (g.standRez < 20) v.push_back({"Your chief is close to asking for your recall", "His opinion is at the bottom of the scale. One more bad month or failure and you are sent home.", -1, 2, "Station"});
+        else if (g.standRez < 35) v.push_back({"Your chief's opinion of you is poor", "If it keeps falling you will be warned, then recalled. A good monthly review or a successful operation lifts it.", -1, 1, "Station"});
+    }
+    if (g.krEst >= 45)
+        v.push_back({g.krEst >= 68 ? "You are under close surveillance" : "You are under regular surveillance",
+                     "If you are caught in the act with an agent, you are expelled and the posting ends. Run a detection route before every act, or lie low (cover duties, no acts) for a week or two.", -1, g.krEst >= 68 ? 2 : 1, "Surveillance"});
+    if (g.paperwork > 8) v.push_back({"Reports in arrears", fstr("%.0f hours owed. This counts against you at the monthly review. A block of paperwork clears about 4.5 hours.", std::ceil(g.paperwork)), -1, 1, "Planner"});
+    if (g.cover < 40) v.push_back({"Your diplomatic cover is thin", "The Embassy complains and the watchers take more interest. Give a few blocks to Cover duties.", -1, 1, "Planner"});
+    if (g.fatigue > 70) v.push_back({"You are exhausted", "Above 70 you miss most surveillance; at 92 you fall ill. Rest before your next act.", -1, 2, "Planner"});
+    if (g.postEnd > 0 && g.postEnd - g.day <= 60 && g.postEnd > g.day)
+        v.push_back({"Your tour ends soon", "The tour is graded on material, requirements, recruitments and losses. It decides promotion and your next posting.", days(g.postEnd), 0, "Results"});
+    std::stable_sort(v.begin(), v.end(), [](const Stake& a, const Stake& b) {
+        if (a.level != b.level) return a.level > b.level;
+        int da = a.days < 0 ? 9999 : a.days, db = b.days < 0 ? 9999 : b.days;
+        return da < db;
+    });
+    return v;
 }

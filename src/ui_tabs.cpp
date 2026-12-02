@@ -1100,7 +1100,11 @@ void App::tabSites() {
             ImGui::TableSetupColumn("Cased", 0, 0.7f);
             ImGui::TableSetupColumn("Uses", 0, 0.6f);
             ImGui::TableSetupColumn("Last used", 0, 1.1f);
-            uiHeaders();
+            uiHeaders({"", "Meeting site, dead drop, signal site, detection route or safe flat.", "",
+                       "Natural cover: how ordinary it looks for you to be there.\nHigh = you, and anything hidden there, attract little notice.\nLow = a package left there is more likely to be found.",
+                       "View: how well you can see people arriving or waiting, so you spot surveillance before you act.\nFor a route: how well it shows up anyone following you.",
+                       "How many times you have examined it (0 to 3). Estimates are rough after one visit, close after three.",
+                       "How many times it has been used. Heavy use creates a pattern the other side can notice.", ""});
             for (int type = 0; type < N_SITETYPE; type++)
                 for (auto& s : g.sites) {
                     if (s.type != type || (s.retired && !showRetired)) continue;

@@ -330,7 +330,7 @@ void uiEndModal();
 /** A heading inside a panel: letter-spaced capitals in brass, and a rule. */
 void uiSection(const char* title);
 /** A table's header row, in the panel style. */
-void uiHeaders();
+void uiHeaders(const std::vector<const char*>& tips = {});
 /** True when the paper colour is a document (a sheet inside the frame) rather than a dark register. */
 bool isPaper(unsigned colour);
 struct Opt { std::string label; int value; };

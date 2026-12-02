@@ -197,7 +197,10 @@ THE DESK
     size of everything, what stops "Skip ahead", confirmations, backups.
   - A checklist of what wants doing, made fresh each morning (F2), and a notebook.
   - Quick save and quick load (F5 / F9); the last three month-end autosaves are kept.
-  - Keys: Ctrl+Enter ends the day, 1-9 and 0 change screen, F1 opens the handbook.
+  - Keys: Ctrl+Enter ends the day, 1-9 and 0 change screen, F1 opens the handbook, F3 lists
+    every shortcut, Ctrl+Z undoes the last Planner order.
+  - A guide that outlines the next button to press during the training course, and a short
+    tour of the desk; a search box for cables; a "week in review" cable every Monday.
   - Orders that repeat; a search box on the card index; your own notes on a man's file;
     new codenames for agents; your personal file written out as text.
   - The Officer's Handbook as a PDF made up as a registry file (also in the Start menu),

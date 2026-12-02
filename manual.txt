@@ -768,17 +768,27 @@ KEYS
   1 to 9, and 0 ................ the first ten screens, in the order of the list
   F1 ........................... this handbook
   F2 ........................... checklist and notebook
+  F3 ........................... the card of keyboard shortcuts
+  Ctrl+Z ....................... undo the last order given or cleared in the Planner (blocks already past are left as they are)
+  Double-click a block ......... open its order form
   F5 / F9 ...................... quick save / back to the quick save (it asks first; not in an ironman career)
   Ctrl+S ....................... save a named copy
   F10 .......................... settings
   F11 .......................... full screen
   Right-click a screen's name .. open that screen in its own window, or put it back
+  Right-click a chat line ...... report it to the world's administrator (online)
   1, 2, 3 ... .................. answer a decision
 The keys do nothing while you are typing in a box or a question is on the table.
 
 ============================================================
 41. SMALL CONVENIENCES
 ============================================================
+
+THE GUIDE. While the training course runs, the control you need next is outlined in pulsing red, with a short instruction beside it saying exactly what to do: open the Planner, click a block, choose the order, fill in the detail, press OK, end the day. Each step clears itself when it is done. Settings: "Guide: outline the next control" turns it off. The first time you sit at the desk, a short tour points out the calendar, your funds, Centre, the Planner, Contacts, the Checklist and END DAY; "Show the tour of the desk again" in Settings repeats it.
+
+SEARCHING CABLES. The Centre screen has a search box above the list of cables: type a word (a codename, a city, "requirement") and only the cables that contain it are listed, with the number found.
+
+THE WEEK IN REVIEW. Every Monday morning a cable headed "The week in review" sums up the past seven days from your own notebook: meetings held and missed, material sent, money paid, cables received, and what is already set for the week ahead.
 
 THE CHECKLIST (F2). Drawn up fresh every morning, from what is already in your files and nowhere else - it knows nothing that you do not.
   TODAY ........................ a meeting agreed for this evening; material in your hands on the day the pouch closes; a requirement about to lapse; reports so far in arrears that it is being noticed; a danger signal seen; a standing escape plan whose signal site has gone unread; a meeting or a drop today with no detection route in the block before it.

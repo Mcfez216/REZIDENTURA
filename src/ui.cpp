@@ -789,7 +789,7 @@ void App::header(ImVec2 a, ImVec2 b) {
         {t.role == 3 ? "Department" : "Rezident", word(g.standRez, W_STAND, 5), g.standRez < 25 ? 2 : g.standRez < 38 ? 1 : 0, -1, "How your immediate chief rates your work, reviewed on the 1st of each month.\nIf it collapses you are recalled.", IC_CHIEF},
         {"Centre", word(g.standCentre, W_STAND, 5), g.standCentre < 25 ? 2 : g.standCentre < 38 ? 1 : 0, -1, "How Moscow rates you: graded material, requirements met and the quality of your reporting.\nIt decides promotions and your next posting.", IC_KREMLIN},
         {"Surveillance", g.krEst < 0 ? "not yet assessed" : g.krEst < 22 ? "light" : g.krEst < 45 ? "occasional" : g.krEst < 68 ? "regular" : "close", g.krEst >= 68 ? 2 : g.krEst >= 45 ? 1 : 0, clampf(g.krEst / 100.f, 0.02f, 1.f),
-         "How closely the other side is watching you, by Line KR's assessment each Monday. It is an estimate, not the truth.\nPredictable habits and carelessness raise it; quiet weeks let it fall.", IC_SURV},
+         "How closely the other side is watching you, by Line KR's assessment each Monday. It is an estimate and may be wrong.\nPredictable habits and carelessness raise it; quiet weeks let it fall.", IC_SURV},
     };
     if (g.illegal) figs.erase(std::remove_if(figs.begin(), figs.end(), [](const Fig& f) { return std::string(f.label) == "Rezident" || std::string(f.label) == "Department"; }), figs.end());     // an illegal has no chief at a station
     float fx = nx + nameW + 30 * S, fEnd = da.x - 14 * S;
@@ -966,7 +966,7 @@ const char* const ORDER_HINT[N_OTYPE] = {
     "Empty a dead drop. Read the signal site first: 'drop loaded' means there is something to fetch; the danger signal means stay away.",
     "Walk past a signal site and see what mark is up. Little time, little risk.",
     "Put up your call-out mark. If the agent sees it he comes to the next meeting site in his rotation three evenings later.",
-    "Place the sealed package for an illegal in a dead drop that has never been used, in the district Centre named. You will never meet the man who collects it.",
+    "Place the sealed package for an illegal in a dead drop that has never been used, in the district Centre named. You do not meet the person who collects it.",
     "A marked card. Tell exactly ONE colleague that you will service this drop at this hour, and go and see whether anybody is waiting. Use a drop nobody else has heard of."};
 
 void App::orderEditor() {
@@ -1490,7 +1490,7 @@ void App::popups() {
         ImGui::PushTextWrapPos(PW);
         ImGui::TextUnformatted(gx(kp, std::string("Against ") + (kp ? kp->name : std::string("?")) + ".\n\nA man who will not come of his own accord can be given a reason. Centre must sanction it (90 groups, a week or two); "
                                       "then it is staged at your next dinner with him. If it works you hold material against him, and an approach by coercion bites much harder. "
-                                      "Whether it works depends on what he really is - which is not always what your file says. If he sees what was tried, you lose him, and he may go to his security officer.").c_str());
+                                      "The result depends on the person's actual loyalties, which may differ from your file. If he sees what was tried, you lose him, and he may go to his security officer.").c_str());
         ImGui::PopTextWrapPos();
         ImGui::Spacing();
         static const char* const WHY[] = {"works on somebody who needs money", "works on somebody with a weakness and a marriage", "weak, but it rarely fails; worse for him the stricter his employer"};

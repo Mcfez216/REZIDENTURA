@@ -558,7 +558,7 @@ void Sim::endPosting(int how, const std::string& title, const std::string& text)
 
     std::string eval = text + "\n\n------------------------------------------------------------\nCENTRE'S EVALUATION OF YOUR TOUR IN " + upper(t.city) + "\n\n"
                        + record + "\n  Verdict: " + rec.verdict + ".\n" + (notes.empty() ? "" : "  " + subst(notes, "\n", "\n  ")) + "\n"
-                       "The files have been opened. What each of your agents really was is entered on the Career screen.\n";
+                       "The files have been opened. The actual status of each of your agents is shown on the Career screen.\n";
     bool last = g.world ? g.day >= g.worldEnd - 45 : t.slot >= 3;
     if (!last && g.png >= 3)
         finishCareer("TRANSFERRED TO THE RESERVE", eval + "\nThree governments have now expelled you by name. No country will accredit you and no cover will hold. You are transferred to the active reserve and given a post in a ministry's foreign-relations department, where you will read what other men bring home.");
@@ -569,7 +569,7 @@ void Sim::endPosting(int how, const std::string& title, const std::string& text)
         for (auto& x : g.record) avg += x.score;
         avg /= g.record.size();
         std::string fate = g.rank >= 4 ? "You kept your general's stars through the reorganisation. When the First Chief Directorate became a service of its own in December, you were given a department of it. The files you spent twenty years filling moved with you, three floors up."
-            : (g.rank == 3 && avg >= 45) ? "You were kept on. In the new service the colonels who had run agents were worth more than the generals who had run meetings, and for a few years nobody had time to ask what any of it had been for."
+            : (g.rank == 3 && avg >= 45) ? "You were kept on. In the new service the colonels who had run agents were worth more than the generals who had run meetings."
             : "In the reductions of 1992 you were retired with the pension of your rank and a certificate. A bank in the Arbat took you on to look after what it called its security. The work was familiar.";
         if (g.agency == 2) {                      // the friends' service did not see 1991: the GDR went first
             finishCareer("BERLIN, OCTOBER 1990",

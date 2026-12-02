@@ -373,7 +373,7 @@ void Sim::gameDecide(int kind, int option) {
             g.standCentre = clampf(g.standCentre + credit, 0, 100);
             g.standRez = clampf(g.standRez + 3, 0, 100);
             g.gameLog += fmtShort(g.day) + "  The offer refused; the game closed.\n";
-            cable("Line KR", "The operational game - closed", "The game is closed on the offer, which is where such games should end. The adversary has spent a year and a great deal of money on an officer who was ours throughout, "
+            cable("Line KR", "The operational game - closed", "The game is closed on the offer. The adversary has spent a year and a great deal of money on an officer who was ours throughout, "
                   "and has told us more about itself than it learned about us. Centre has expressed its appreciation.\n\nLINE KR");
             heat(4);
             return;

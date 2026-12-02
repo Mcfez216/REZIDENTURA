@@ -269,7 +269,7 @@ std::string pad(const std::string& s, int n, char fill) { std::string r = s; for
 std::string Sim::survSummary() {
     const Theatre& t = T();
     std::string sb = "YOUR OWN OBSERVATIONS\n\nEvery approach to an operational act is entered here: what check you made, what you saw, what you did. "
-                     "\"Nothing seen\" is not \"nobody there\" - a short check en route misses a good team more often than it finds one.\n\n";
+                     "\"Nothing seen\" does not mean there was no surveillance: a short check on the way misses a good team more often than not.\n\n";
     int n[8][3] = {}, tot[3] = {}, recent[3] = {};
     for (auto& l : g.sdrLog) {
         n[l.district][l.signs]++; tot[l.signs]++;

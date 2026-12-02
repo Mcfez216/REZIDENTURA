@@ -416,7 +416,7 @@ void App::tabOnline() {
                 if (uiBtn(("Hand the file to " + col).c_str())) {
                     int pid = on.giftSel;
                     Person* gp = sim.person(pid);
-                    confirmText = "Hand " + (gp ? gp->full() : std::string("him")) + " over to " + col + "? The file goes with him - and so does whatever he really is.";
+                    confirmText = "Hand " + (gp ? gp->full() : std::string("him")) + " over to " + col + "? The file transfers with him, including anything not yet discovered about him.";
                     confirmAction = [this, pid, col]() {
                         auto bytes = sim.exportPerson(pid, col);
                         if (bytes.empty()) { note = "He cannot be handed over."; return; }

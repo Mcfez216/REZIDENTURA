@@ -343,7 +343,7 @@ void Sim::scenarioFinish(bool forced, const std::string& why) {
     sb += forced ? why + "\n\n" : (op ? std::string(won ? "The operation succeeded. " : "The operation failed. ") : std::string("")) + "\n";
     sb += fstr("Days: %d.   Material graded: %d (worth %d).   Recruited: %d.   Agents active at the end: %d.   Agents lost to arrest: %d.\n\n", g.day - g.postStart, g.totRolls, (int)std::lround(g.totValue), g.totRecruited, agents, g.totArrested);
     sb += fstr("SCORE: %d / 100  -  ", (int)std::lround(score)) + grade + ".\n\n";
-    sb += "The files have been opened. What your agents really were:\n";
+    sb += "The files have been opened. The actual status of your agents:\n";
     for (auto& p : g.persons) {
         if (p.codename.empty()) continue;
         std::string truth = p.dangle ? "A PROVOCATION - the adversary's man from the start" : p.doubled ? "caught and TURNED by the adversary" : p.fabricator ? "genuine, but invented part of his material" : "genuine";

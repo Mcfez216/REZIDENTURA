@@ -477,7 +477,7 @@ std::string Sim::prepareCompromise(Person& p, int kind) {
     g.paperwork += 2;
     file(p, std::string("Sanction asked for a compromise operation (") + KOMP_LABEL[kind] + ").");
     return gx(&p, std::string("Proposal drafted (90 groups): ") + KOMP_LABEL[kind] + fstr(". If Centre sanctions it, it is staged at your next dinner with him (an overt social meeting in the evening) and costs %d %s. ", kompCost(kind), T().currency)
-                      + "What it yields depends on what he really is, not on what you think he is. If he sees what was tried, he may go straight to his security officer.");
+                      + "The result depends on his actual loyalties, not your assessment of them. If he sees what was tried, he may go straight to his security officer.");
 }
 
 /** The evening that was arranged. Called at a long overt meeting when Centre has sanctioned the operation. */

@@ -252,9 +252,9 @@ void App::titleScreen() {
     ImGui::PopStyleVar();
     ImGui::EndChild();
     // the footer
-    std::string foot = "Version " REZ_VERSION "   \xC2\xB7   The people are invented. The places, the dates and the history are real.";
+    std::string foot = "Version " REZ_VERSION;
     dl->AddLine(ImVec2(L, rb.y - 34 * S), ImVec2(R, rb.y - 34 * S), rgb(K_BRASS, 0.12f), 1);
-    if (!musicPath.empty()) foot = "Version " REZ_VERSION "   \xC2\xB7   The people are invented; the history is real.";
+    if (!musicPath.empty()) foot = "Version " REZ_VERSION "   \xC2\xB7   Music: 'Soviet March', Shane Ivers (CC BY 4.0)";
     dl->PushClipRect(ImVec2(L, rb.y - 34 * S), ImVec2(musicPath.empty() ? R : R - 220 * S, rb.y), true);
     dl->AddText(F.uiSmall, F.uiSmall->FontSize, ImVec2(L, rb.y - 26 * S), rgb(K_FAINT), foot.c_str());
     dl->PopClipRect();

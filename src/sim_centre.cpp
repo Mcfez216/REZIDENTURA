@@ -55,13 +55,13 @@ void Sim::centreDecide(int option) {
             if (mole && pct(55)) {
                 mole->gone = true;
                 g.standCentre = clampf(g.standCentre + 8, 0, 100);
-                t = "Directorate K listened, and asked you to say it again, slowly. A week after your return " + mole->title() + " was recalled to Moscow 'for family reasons'. He did not come back. Nobody at the station says why, and everybody knows.";
+                t = "Directorate K listened, and asked you to say it again, slowly. A week after your return " + mole->title() + " was recalled to Moscow 'for family reasons'. He did not come back. The station has been given no explanation.";
             } else if (mole) {
                 t = "Directorate K listened politely and wrote nothing down that you could see. Nothing has happened since. Perhaps nothing will.";
             } else {
                 g.standRez = clampf(g.standRez - 6, 0, 100);
                 for (auto& o : g.officers) if (!o.gone && o.role != ROLE_REZIDENT) o.friendship = clampf(o.friendship - 8, 0, 100);
-                t = "Directorate K took note. Back at the station, the officers are a little cooler with you than before: these things are never quite confidential, and the man you doubted had done nothing.";
+                t = "Directorate K took note. Back at the station, the officers are a little cooler with you than before: word of the accusation has spread, and the officer you named was innocent.";
             }
         }
     }

@@ -77,7 +77,7 @@ void Sim::familyDawn() {
             g.famFlags |= 1 << (kidAge(*k) == 7 ? 0 : 1);
             addDecision(DK_FAMILY, 0, k->name + "'s schooling",
                 k->name + fstr(" is %d. ", kidAge(*k)) + "The Embassy school takes children to the eighth class; after that, and for many before, there is a boarding school at home, with your parents to visit at weekends.\n\n"
-                "Your wife wants " + (k->girl ? "her" : "him") + " here. The department likes officers whose children are at home: it is a kind of guarantee, and nobody says so.",
+                "Your wife wants " + (k->girl ? "her" : "him") + " here. The department likes officers whose children are at home: it is regarded as a guarantee of their return.",
                 {"Keep " + k->name + " here, at the Embassy school", "Send " + std::string(k->girl ? "her" : "him") + " home to school"});
             g.famKid = (int)(k - &g.kids[0]);
             return;

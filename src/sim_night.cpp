@@ -1092,7 +1092,7 @@ void Sim::monthly() {
     static const char* const BAD[] = {"", " The Department reads these figures too. So do I.", "", " It happens. Next month.", " The forms exist for a reason."};
     verdict += delta >= 3 ? GOOD[tp] : delta < 0 ? BAD[tp] : "";
     if (tp == 2 && g.you.heat > 45) verdict += " And you are being followed too often. I want fewer risks taken, not more.";
-    if (tp == 3 && g.overdueDays > 0) verdict += " Your reports are late; nobody will die of it.";
+    if (tp == 3 && g.overdueDays > 0) verdict += " Your reports are late, but nothing more serious.";
     Date prev = dateOf(g.day - 1);
     cable(T().chief, std::string("Monthly review - ") + MONTH[prev.m],
           fstr("New contacts: %d. Meetings held: %d. Acts aborted: %d. Material graded: %d.\n", g.mSpotted, g.mMeetings, g.mAborts, g.mRolls)
@@ -1145,7 +1145,7 @@ void Sim::requirements() {
         q.title = std::string("Line N: package for ") + T().district[q.district];
         q.text = std::string("LINE N TASK. A package for an officer of Directorate S will reach you by the next pouch. It is to be placed in a dead drop in ") + T().district[q.district]
                  + " which has NEVER been used, which you have cased at least twice, and which is known to as few people as possible. "
-                   "You will never learn who collects it. If the place is under observation when he comes, you will learn that.";
+                   "You are not told who collects it. If the site is under observation at the time, you will be informed.";
         g.reqs.push_back(q);
         pend(g.day + 5 + r().n(6), P_LINEN_PKG, 0, 0);
         cable("Centre", fstr("New requirement No. %d: ", q.id) + q.title, q.text + "\n\nRequired by " + fmtDay(q.due) + ".\n\nCENTRE");

@@ -315,7 +315,7 @@ void App::tabPlanner() {
         int day = g.day + selRow, b = selCol - 1;
         Flow fl;
         if (fl.btn("Edit order...")) beginEdit(day, b);
-        if (fl.btn("Back to routine")) {
+        if (fl.btn("Clear order (routine)")) {
             if (sim.isSet(day, b) && sim.order(day, b).appointment) note = "This is an agreed meeting. The agent will be there whether you are or not. If you must miss it, leave it and accept the consequences - or abort on the day.";
             else sim.clearOrder(day, b);
         }
@@ -1749,7 +1749,7 @@ void App::tabStation() {
         }
         if (o && !o->gone && !sim.training()) {
             if (controls) ImGui::SameLine();
-            if (uiBtn("Drinks with him")) note = sim.drinksWith(*o);
+            if (uiBtn("Invite him for a drink")) note = sim.drinksWith(*o);
             if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("An evening with a colleague, once a week at most. Friends vouch for you when Directorate K asks about you, and tell you what is being said.");
             controls = true;
         }

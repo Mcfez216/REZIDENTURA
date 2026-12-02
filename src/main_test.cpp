@@ -436,8 +436,8 @@ int main(int argc, char** argv) {
         shot("09-thursdays");
         click("tab:Station");
         for (auto& x : s.g.officers) if (x.role == ROLE_COLLEAGUE && !x.gone) { click("officer:" + x.name); break; }
-        bool drank = onScreen("Drinks with him");
-        if (drank) click("Drinks with him");
+        bool drank = onScreen("Invite him for a drink");
+        if (drank) click("Invite him for a drink");
         check(drank && onScreen("OK##note"), "drinks with a colleague, from the Station screen");
         shot("09-drinks");
         if (onScreen("OK##note")) click("OK##note");
@@ -547,7 +547,7 @@ int main(int argc, char** argv) {
     check(s.order(D + 13, 1).type == O_SCOUT && s.order(D + 27, 1).type == O_SCOUT, "repeat weekly fills the next three weeks");
     click("Copy"); click("plan:2:2"); click("Paste");
     check(s.order(D + 2, 2).type == O_SCOUT, "copy and paste");
-    click("Back to routine");
+    click("Clear order (routine)");
     check(!s.isSet(D + 2, 2), "back to routine");
     // ---- the agreed meeting: open its agenda
     click("plan:5:2", true);
@@ -607,9 +607,9 @@ int main(int argc, char** argv) {
     {
         click("tab:Daily report");
         click("Newspaper");
-        check(onScreen("Fold it up##paper"), "the week's newspaper opens");
+        check(onScreen("Close the newspaper##paper"), "the week's newspaper opens");
         shot("08-newspaper");
-        click("Fold it up##paper");
+        click("Close the newspaper##paper");
         frames(3);
         check(audio::ambiencePlaying().rfind("amb_", 0) == 0, "the city plays in the background: " + audio::ambiencePlaying());
         s.g.decisions.clear();

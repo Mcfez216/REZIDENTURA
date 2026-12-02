@@ -17,7 +17,7 @@ static const std::unordered_map<std::string, const char*>& dict() {
         {"Results", "Итоги"}, {"Private life", "Личная жизнь"}, {"Career", "Личное дело"}, {"Handbook", "Инструкция"}, {"Online", "Связь"},
         {"Today", "Сегодня"}, {"Operations", "Операции"}, {"Communications", "Связь"}, {"Personal", "Личное"}, {"World", "Мир"},
         // the top bar
-        {"Funds", "Средства"}, {"Fatigue", "Усталость"}, {"Cover", "Прикрытие"}, {"Reports", "Отчёты"}, {"Rezident", "Резидент"}, {"Department", "Отдел"}, {"Watched", "Наблюдение"},
+        {"Funds", "Средства"}, {"Fatigue", "Усталость"}, {"Cover", "Прикрытие"}, {"Reports", "Отчёты"}, {"Rezident", "Резидент"}, {"Department", "Отдел"}, {"Watched", "Наблюдение"}, {"Surveillance", "Наблюдение"},
         {"End day", "Конец дня"}, {"Skip ahead", "Вперёд"}, {"Decision waiting", "Ждёт решения"}, {"Stand-down", "Затишье"}, {"On leave", "В отпуске"},
         {"Taken up", "Занят"}, {"Over-tired", "Переутомление"}, {"Reports in arrears", "Отчёты просрочены"},
         // the launcher
@@ -90,6 +90,13 @@ static const std::unordered_map<std::string, const char*>& dict() {
         {"when a new cable arrives", "когда приходит телеграмма"}, {"when something important happens (marked *** in the report)", "когда происходит важное (*** в сводке)"},
         {"on the morning of a meeting with one of your own agents", "утром перед встречей с вашим агентом"}, {"authorise the approach once sanctioned", "разрешить подход после санкции"},
         {"Language", "Язык"},
+        {"Suggest another name", "Другое имя"}, {"Put a team on him", "Поставить бригаду"}, {"Repeat", "Повторять"}, {"Close without sending", "Закрыть, не отправляя"},
+        {"Invite him for a drink", "Пригласить выпить"}, {"Social circle", "Круг общения"}, {"Return all windows to the desk", "Вернуть все окна на стол"},
+        {"Clear order (routine)", "Отменить приказ (распорядок)"}, {"Use the standard agenda", "Обычная повестка"}, {"Found the corporation", "Основать корпорацию"},
+        {"Post the note", "Повесить записку"}, {"Remove the note", "Снять записку"}, {"Join the operation", "Присоединиться к операции"},
+        {"Invite him to the operation", "Пригласить в операцию"}, {"Close the newspaper", "Закрыть газету"}, {"Occupied", "Занят"}, {"Lying low", "Затишье"},
+        {"Guide me through the course, step by step", "Пошаговые подсказки на курсах"}, {"Show the tour of the desk again", "Показать обзор стола ещё раз"},
+        {"Next", "Далее"}, {"Skip the tour", "Пропустить обзор"}, {"Finish the tour", "Завершить обзор"},
         // decisions and notes
         {"A decision", "Решение"}, {"Note", "Записка"}, {"Writing it up", "Отчёт в Центр"}, {"The week's newspaper", "Газета недели"}, {"Save to a file", "Сохранить в файл"},
     };

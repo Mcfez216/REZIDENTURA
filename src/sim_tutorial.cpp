@@ -45,8 +45,12 @@ void Sim::tutorialSetup() {
 }
 
 static std::string blockHint() {
-    return "HOW TO GIVE AN ORDER: open the Planner. Each day is a row; each row has a Morning, an Afternoon and an Evening. Double-click a block (today is the top row), "
-           "choose the Activity, fill in what the form asks for, press OK. Then press End day at the top right.";
+    return "HOW TO GIVE AN ORDER\n  1. Open the Planner. Each row is a day (today is the top row); each day has a Morning, an Afternoon and an Evening block.\n"
+           "  2. Double-click a block, choose the Activity, complete the fields and press OK.\n  3. Press End day (top right).\n"
+           "The on-screen guide outlines each control in turn.";
+}
+static std::string card(const std::string& objective, const std::string& orders, const std::string& why) {
+    return "OBJECTIVE\n  " + objective + "\n\nTODAY'S ORDERS\n" + orders + (why.empty() ? std::string() : "\n\nWHY IT MATTERS\n  " + why);
 }
 
 /** Set today's exercise: the card on the desk, and a cable. */
@@ -56,62 +60,67 @@ void Sim::tutorialIssue() {
     Site* meet = site(g.tutMeet);
     switch (g.tut) {
         case L_SCOUT:
-            s = "Find yourself a meeting place.\n\n"
-                "Today's order: THIS AFTERNOON - 'Scout district for a new site or route'. District: " + std::string(t.district[4]) + ". Looking for: Meeting site.\n\n" + blockHint();
+            s = card("Find a place where you could meet an agent.",
+                     "  Afternoon:  Scout district for a new site or route.  District: " + std::string(t.district[4]) + ".  Looking for: Meeting site.",
+                     "Every operation needs places that are safe to use. You will find them yourself, one district at a time.") + "\n\n" + blockHint();
             break;
         case L_CASE:
-            s = "Go back and look at it properly.\n\n"
-                "Today's order: THIS AFTERNOON - 'Case a site or walk a route', and choose the place you found yesterday.\n\n"
-                "Then look at the Sites screen. 'Natural cover' and 'View' are YOUR ESTIMATES. They are words, not numbers, because that is all an officer has.";
+            s = card("Examine yesterday's meeting site properly.",
+                     "  Afternoon:  Case a site or walk a route - the meeting site you found yesterday.",
+                     "Afterwards, open the Sites screen. 'Natural cover' and 'View' are your own estimates, shown as words rather than numbers: that is all an officer ever has.");
             break;
         case L_SITES:
-            s = "An agent needs three places: somewhere to meet, somewhere to leave things, and somewhere to leave a mark that says he has left them.\n\n"
-                "Today's orders: THIS MORNING - scout " + std::string(t.district[6]) + " for a Dead drop. THIS AFTERNOON - scout " + std::string(t.district[1]) + " for a Signal site.\n\n"
-                "Two acts in one day will tire you. Watch 'Fatigue' in the bar at the top.";
+            s = card("Complete an agent's set of places: somewhere to leave things, and somewhere to signal that they have been left.",
+                     "  Morning:    Scout " + std::string(t.district[6]) + " for a Dead drop.\n  Afternoon:  Scout " + std::string(t.district[1]) + " for a Signal site.",
+                     "Two operational acts in one day are tiring. Watch Fatigue in the top bar: above 50 you start to miss things in the street.");
             break;
         case L_ROUTE:
-            s = "Today you may be followed. I shall not say.\n\n"
-                "Today's orders: THIS AFTERNOON - 'Surveillance detection route' (improvise). THIS EVENING - 'Case a site or walk a route': your dead drop.\n\n"
-                "A route only protects the act in the block IMMEDIATELY after it. On the evening order, leave 'If surveillance is seen' at Normal: you break off if you are sure, and go on if you are not.";
+            s = card("Check yourself for surveillance before an operational act. Today you may be followed; you will not be told.",
+                     "  Afternoon:  Surveillance detection route (improvise).\n  Evening:    Case a site or walk a route - your dead drop.",
+                     "A detection route protects only the block immediately after it. On the evening order leave 'If surveillance is seen' at its default: you break off if you are certain, and continue if you are not.");
             break;
         case L_CONTACT: {
             Person* a = person(g.tutA);
-            s = "You have 'met at a reception' " + (a ? a->name : std::string("a contact")) + ". He is in your files (Contacts).\n\n"
-                "Today's order: THIS AFTERNOON - 'Overt social meeting' with him. Lunch costs four roubles of your allowance.\n\n"
-                "Afterwards read his file. The bars under ASSESSMENT are your estimate of what he SHOWS you, with the width of your ignorance beside each.";
+            s = card("Have a first, open meeting with a new contact: " + (a ? a->name : std::string("a contact")) + " (on the Contacts screen; you 'met' at a reception).",
+                     "  Afternoon:  Overt social meeting with him. Lunch costs four roubles of your allowance.",
+                     "Afterwards read his file. The bars under ASSESSMENT show your estimate of what he shows you, with the width of your uncertainty beside each.");
             s = gx(a, s);
             break;
         }
         case L_PREPARE: {
             Person* b = person(g.tutB);
-            s = "You have 'taken over' an agent, codename " + (b ? b->codename : std::string("?")) + ". Read his file. He photographs papers with a Minox and is owed his month's money.\n\n"
-                "His agreed meeting is TOMORROW EVENING at " + (meet ? meet->name : std::string("your meeting site")) + ". It is already in your planner, in red, marked MEET*. An agent is met on the agreed evening or not at all.\n\n"
-                "Today: (1) Material - press 'Requisition film'. (2) Planner - double-click TOMORROW EVENING and set the agenda: Money = what he is owed; tick 'Give security instruction'. "
-                "(3) Put a 'Surveillance detection route' in TOMORROW AFTERNOON. (4) THIS AFTERNOON - 'Rezidentura: paperwork'. Then End day.";
+            s = card("Prepare tomorrow's meeting with an agent you have taken over, codename " + (b ? b->codename : std::string("?")) + ". He photographs documents with a Minox and is owed his month's pay.",
+                     "  1. Material screen: press 'Requisition film'.\n"
+                     "  2. Planner, TOMORROW EVENING (in red, marked MEET*, at " + (meet ? meet->name : std::string("your meeting site")) + "): set Money to what he is owed and tick 'Give instruction'.\n"
+                     "  3. Tomorrow afternoon: Surveillance detection route.\n"
+                     "  4. This afternoon: Rezidentura: paperwork.",
+                     "An agent is met on the agreed evening or not at all. Everything he needs has to be ready beforehand.");
             s = gx(b, s);
             break;
         }
         case L_MEETING: {
             Person* b = person(g.tutB);
-            s = "Tonight you meet " + (b ? b->codename : std::string("your agent")) + ".\n\n"
-                "Check the planner's top row: Afternoon should read 'SDR', Evening 'MEET*'. If the afternoon is still empty, put the route in now. Then End day and read the report.";
+            s = card("Meet " + (b ? b->codename : std::string("your agent")) + " tonight.",
+                     "  Afternoon:  Surveillance detection route (if it is not already in the Planner).\n  Evening:    the meeting (already in the Planner, marked MEET*).",
+                     "After End day, read the report of the meeting carefully: what he said, what he brought, how he seemed.");
             break;
         }
         case L_DROP: {
             Person* b = person(g.tutB);
             Site* d = site(g.tutDrop); Site* sg = site(g.tutSignal);
-            s = (b ? b->codename : std::string("Your agent")) + " was told at the meeting to use the dead drop. Last night he filled it and put up his mark.\n\n"
-                "Today's orders: THIS MORNING - 'Read signal site': " + (sg ? sg->name : std::string("your signal site")) + ". THIS AFTERNOON - 'Surveillance detection route'. "
-                "THIS EVENING - 'Unload dead drop': " + (d ? d->name : std::string("your dead drop")) + ".\n\n"
-                "The mark tells you there is something to fetch before you go near the place. A danger mark tells you to stay away.";
+            s = card((b ? b->codename : std::string("Your agent")) + " filled the dead drop last night and put up his mark. Collect what he left.",
+                     "  Morning:    Read signal site - " + (sg ? sg->name : std::string("your signal site")) + ".\n  Afternoon:  Surveillance detection route.\n"
+                     "  Evening:    Unload dead drop - " + (d ? d->name : std::string("your dead drop")) + ".",
+                     "The mark tells you there is something to collect before you go near the drop. A danger mark tells you to stay away.");
             break;
         }
         case L_EXAM: {
             Person* a = person(g.tutA); Person* b = person(g.tutB);
-            s = "The passing-out test. One of your two - " + (a ? a->name : std::string("the contact")) + " or " + (b ? b->full() : std::string("the agent")) +
-                " - was told to play a man who is controlled by the adversary. The other played it straight.\n\n"
-                "Read both files again, slowly: the lines in the log that begin 'Note:', the manner each showed you, how each behaved. A provocation is built to look like exactly what a case officer hopes to find, and gives itself away only in small things.\n\n"
-                "On Contacts, select the one you believe is controlled and press 'Terminate contact'. Leave the other alone. Then End day.";
+            s = card("The passing-out test. One of your two people - " + (a ? a->name : std::string("the contact")) + " or " + (b ? b->full() : std::string("the agent")) +
+                     " - was told to play a man controlled by the adversary. The other played it straight. Identify the controlled one.",
+                     "  1. Read both files on Contacts again, slowly: the log lines beginning 'Note:', the manner each showed, how each behaved.\n"
+                     "  2. Select the one you believe is controlled, open More actions and choose 'Terminate contact'. Leave the other alone.\n  3. End day.",
+                     "A provocation is built to look like exactly what a case officer hopes to find. It gives itself away only in small things.");
             break;
         }
         default: break;

@@ -450,7 +450,7 @@ void App::tabOnline() {
             ImGui::SameLine();
             uiText("##corpdesc", on.newCorpDesc, ImVec2(200 * S, 0), false, "what it does");
             ImGui::SameLine();
-            if (uiBtn("Found it")) onlineSend({"CORP", "CREATE", on.newCorp, on.newCorpDesc}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; else { on.newCorp.clear(); on.newCorpDesc.clear(); } on.lastWho = -99; });
+            if (uiBtn("Found the corporation")) onlineSend({"CORP", "CREATE", on.newCorp, on.newCorpDesc}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; else { on.newCorp.clear(); on.newCorpDesc.clear(); } on.lastWho = -99; });
         } else {
             auto* selp = on.sel >= 0 && on.sel < (int)on.who.size() ? &on.who[on.sel] : nullptr;
             if (selp && (*selp)[0] != on.user && uiBtn(("Invite " + (*selp)[0]).c_str()))
@@ -506,7 +506,7 @@ void App::tabOnline() {
                 text(n[3], rgb(C_INK));
                 if (n[2] == on.user || on.title == "Head") {
                     ImGui::PushID(n[0].c_str());
-                    if (uiBtn("Take it down")) onlineSend({"NOTE_DEL", n[0]}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; on.lastNotes = -99; });
+                    if (uiBtn("Remove the note")) onlineSend({"NOTE_DEL", n[0]}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; on.lastNotes = -99; });
                     ImGui::PopID();
                 }
                 ImGui::Dummy(ImVec2(1, 6 * S));
@@ -515,7 +515,7 @@ void App::tabOnline() {
             ImGui::EndChild();
             uiText("##note", on.noteInput, ImVec2(rw - 200 * S, 0), false, "a note for the board");
             ImGui::SameLine();
-            if (uiBtn("Pin it up") && !on.noteInput.empty()) { onlineSend({"NOTE", on.noteInput}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; on.lastNotes = -99; }); on.noteInput.clear(); }
+            if (uiBtn("Post the note") && !on.noteInput.empty()) { onlineSend({"NOTE", on.noteInput}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; on.lastNotes = -99; }); on.noteInput.clear(); }
             docEnd();
             ImGui::EndGroup();
             return;
@@ -534,7 +534,7 @@ void App::tabOnline() {
                 text(j[3] + "  -  " + (mineLead ? "with " + j[2] : "for " + j[1]) + "  -  " + STATE[st], rgb(st == 2 ? 0x2F6B3A : st >= 3 ? C_INK_FADED : C_INK));
                 if (st == 0 && !mineLead) {
                     ImGui::PushID(j[0].c_str());
-                    if (uiPrimary("Come in with him")) onlineSend({"JOINT_ACCEPT", j[0]}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; on.lastNotes = -99; });
+                    if (uiPrimary("Join the operation")) onlineSend({"JOINT_ACCEPT", j[0]}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; on.lastNotes = -99; });
                     ImGui::SameLine();
                     if (uiBtn("Decline")) onlineSend({"JOINT_DECLINE", j[0]}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; on.lastNotes = -99; });
                     ImGui::PopID();
@@ -554,7 +554,7 @@ void App::tabOnline() {
                     if (on.jointCol < 0 || on.jointCol >= (int)cs.size()) on.jointCol = 0;
                     uiCombo("##jp", on.jointPerson, ps, 360 * S);
                     uiCombo("##jc", on.jointCol, cs, 360 * S);
-                    if (uiPrimary("Ask him to come in with you")) {
+                    if (uiPrimary("Invite him to the operation")) {
                         std::string col = cs[(size_t)on.jointCol].label;
                         if (size_t sp = col.find("  ("); sp != std::string::npos) col = col.substr(0, sp);
                         Person* jp = sim.person(on.jointPerson);
@@ -819,7 +819,7 @@ void App::ciScreen() {
                     ImGui::PushID(t[1].c_str());
                     text(t[2] + ", " + t[3] + ", " + t[4] + (t[5].empty() ? "" : "  -  recruited by somebody"), rgb(t[5].empty() ? C_INK : C_RED));
                     ImGui::SameLine();
-                    if (uiBtn("Watch him")) onlineSend({"CI_WATCH", t[1]}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; ciRefresh(); });
+                    if (uiBtn("Put a team on him")) onlineSend({"CI_WATCH", t[1]}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; ciRefresh(); });
                     ImGui::PopID();
                 }
                 if (on.ciTargets.empty()) text("None named yet.", rgb(C_INK_FADED));

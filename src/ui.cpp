@@ -591,7 +591,7 @@ void App::gameScreen() {
         ImGui::Dummy(ImVec2(1, 40 * S));
         ImGui::TextUnformatted("Every screen has been lifted off the desk into a window of its own.");
         ImGui::PopStyleColor();
-        if (uiBtn("Put them all back")) closeWindows();
+        if (uiBtn("Return all windows to the desk")) closeWindows();
     } else drawTab(tab);
     ImGui::EndChild();
 }
@@ -782,23 +782,24 @@ void App::header(ImVec2 a, ImVec2 b) {
     struct Fig { const char* label; std::string value; int warn; float bar; const char* tip; int ic; };
     float fat = g.fatigue;
     std::vector<Fig> figs = {
-        {"Funds", funds, g.funds < 40 ? 1 : 0, -1, "Operational funds in the station safe", IC_FUNDS},
-        {"Fatigue", fstr("%d", (int)std::lround(fat)), fat > 70 ? 2 : fat > 50 ? 1 : 0, fat / 100, "Above 50 you make mistakes in the street; above 70 they become likely", IC_FATIGUE},
-        {"Cover", word(g.cover, COVER, 5), g.cover < 40 ? 2 : g.cover < 55 ? 1 : 0, -1, "How well your cover job is being done - the Embassy notices", IC_COVER},
-        {"Reports", fstr("%.0f h", std::ceil(g.paperwork)), g.paperwork > 8 ? 2 : g.paperwork > 5 ? 1 : 0, -1, "Hours of written reports outstanding. Over 8 they are in arrears.", IC_PEN},
-        {t.role == 3 ? "Department" : "Rezident", word(g.standRez, W_STAND, 5), g.standRez < 25 ? 2 : g.standRez < 38 ? 1 : 0, -1, "How your chief rates you", IC_CHIEF},
-        {"Centre", word(g.standCentre, W_STAND, 5), g.standCentre < 25 ? 2 : g.standCentre < 38 ? 1 : 0, -1, "How Moscow rates you", IC_KREMLIN},
-        {"Watched", g.krEst < 0 ? "not yet known" : g.krEst < 22 ? "little" : g.krEst < 45 ? "at times" : g.krEst < 68 ? "regularly" : "closely", g.krEst >= 68 ? 2 : g.krEst >= 45 ? 1 : 0, clampf(g.krEst / 100.f, 0.02f, 1.f),
-         "How closely the other side watches you, by Line KR's assessment on Monday - an estimate, not the truth.\nPredictable habits and carelessness raise it; quiet weeks let it fall.", IC_SURV},
+        {"Funds", funds, g.funds < 40 ? 1 : 0, -1, "Operational funds in the station safe. They pay agents, lunches, rent and requisitions.\nBelow 40 they are running low: ask Centre for supplementary funds on the Material screen.", IC_FUNDS},
+        {"Fatigue", fstr("%d", (int)std::lround(fat)), fat > 70 ? 2 : fat > 50 ? 1 : 0, fat / 100, "0 to 100. Operational acts and long days raise it; rest, quiet evenings and a settled home lower it.\nAbove 50 you begin to miss surveillance; above 70 mistakes are likely; at 92 you fall ill and lose the day.", IC_FATIGUE},
+        {"Cover", word(g.cover, COVER, 5), g.cover < 40 ? 2 : g.cover < 55 ? 1 : 0, -1, "How credible your cover job is, from blown to solid.\nEach block of Cover duties restores it; about five a week keep it steady. Neglect it and the Embassy complains and the watchers take more interest.", IC_COVER},
+        {"Reports", fstr("%.0f h", std::ceil(g.paperwork)), g.paperwork > 8 ? 2 : g.paperwork > 5 ? 1 : 0, -1, "Hours of written reports outstanding. A block of paperwork clears about four and a half hours.\nAbove 8 hours they are in arrears, and every week in arrears counts against you with your chief.", IC_PEN},
+        {t.role == 3 ? "Department" : "Rezident", word(g.standRez, W_STAND, 5), g.standRez < 25 ? 2 : g.standRez < 38 ? 1 : 0, -1, "How your immediate chief rates your work, reviewed on the 1st of each month.\nIf it collapses you are recalled.", IC_CHIEF},
+        {"Centre", word(g.standCentre, W_STAND, 5), g.standCentre < 25 ? 2 : g.standCentre < 38 ? 1 : 0, -1, "How Moscow rates you: graded material, requirements met and the quality of your reporting.\nIt decides promotions and your next posting.", IC_KREMLIN},
+        {"Surveillance", g.krEst < 0 ? "not yet assessed" : g.krEst < 22 ? "light" : g.krEst < 45 ? "occasional" : g.krEst < 68 ? "regular" : "close", g.krEst >= 68 ? 2 : g.krEst >= 45 ? 1 : 0, clampf(g.krEst / 100.f, 0.02f, 1.f),
+         "How closely the other side is watching you, by Line KR's assessment each Monday. It is an estimate, not the truth.\nPredictable habits and carelessness raise it; quiet weeks let it fall.", IC_SURV},
     };
+    if (g.illegal) figs.erase(std::remove_if(figs.begin(), figs.end(), [](const Fig& f) { return std::string(f.label) == "Rezident" || std::string(f.label) == "Department"; }), figs.end());     // an illegal has no chief at a station
     float fx = nx + nameW + 30 * S, fEnd = da.x - 14 * S;
     // a status tag first, when today has one thing that matters most
     {
         const char* tag = nullptr; unsigned col = 0;
         if (!g.decisions.empty()) { tag = "Decision waiting"; col = 0x8E2A1C; }
-        else if (g.day <= g.standDownUntil) { tag = "Stand-down"; col = 0x8E2A1C; }
+        else if (g.day <= g.standDownUntil) { tag = "Lying low"; col = 0x8E2A1C; }
         else if (sim.onLeave(g.day)) { tag = "On leave"; col = 0x40366E; }
-        else if (g.day <= g.busyUntil) { tag = "Taken up"; col = 0x40366E; }
+        else if (g.day <= g.busyUntil) { tag = "Occupied"; col = 0x40366E; }
         else if (g.fatigue > 70) { tag = "Over-tired"; col = 0x8E2A1C; }
         else if (g.paperwork > 8) { tag = "Reports in arrears"; col = 0x8A5418; }
         if (tag) {
@@ -1084,7 +1085,7 @@ void App::orderEditor() {
     if (t == O_FUNCTION) {
         std::vector<Opt> sc;
         for (int i = 0; i < N_SECTOR; i++) sc.push_back({SECTOR_LABEL[i], i});
-        label("Circle");
+        label("Social circle");
         uiCombo("##sector", o.sector, sc, W);
     }
     if (t == O_CONTROL) {
@@ -1129,7 +1130,7 @@ void App::orderEditor() {
     if (meet || load || overt) {
         ImGui::SeparatorText("Agenda");
         if (meet && agent && p) {
-            if (uiBtn("Fill in the usual agenda")) sim.usualAgenda(o, *p, edDay);
+            if (uiBtn("Use the standard agenda")) sim.usualAgenda(o, *p, edDay);
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", gx(p, "Pay what he is owed, bring his film up to two cassettes, a camera if he has none, instruction in what he is weakest at - and a present, if it is his birthday.").c_str());
         }
         if (meet && agent) uiCheck("Brush pass: twelve seconds in a crowd - packages only, no talk", &o.brush);
@@ -1257,10 +1258,10 @@ void App::orderEditor() {
         ImGui::PopStyleColor();
     }
     if (!o.appointment) {
-        static const std::vector<Opt> REP = {{"this once", 0}, {"and every day for a week", 1}, {"and every second day for a fortnight", 2}, {"and every third day for a month", 3},
-                                             {"and weekly, for four weeks", 4}, {"and weekly, for eight weeks", 5}};
+        static const std::vector<Opt> REP = {{"Once only", 0}, {"Every day for a week", 1}, {"Every second day for two weeks", 2}, {"Every third day for a month", 3},
+                                             {"Weekly for four weeks", 4}, {"Weekly for eight weeks", 5}};
         ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted("Enter it");
+        ImGui::TextUnformatted("Repeat");
         ImGui::SameLine(LW + ImGui::GetCurrentWindow()->WindowPadding.x);       // (in line with the fields of the form above, which sit in a child)
         uiCombo("##repeat", edRepeat, REP, W);
     }
@@ -1368,7 +1369,7 @@ void App::popups() {
         }
         popInk();
         ImGui::Dummy(sz);
-        if (uiBtn("Fold it up##paper", ImVec2(130 * S, 0))) ImGui::CloseCurrentPopup();
+        if (uiBtn("Close the newspaper##paper", ImVec2(130 * S, 0))) ImGui::CloseCurrentPopup();
         uiEndModal();
     }
 
@@ -1424,7 +1425,7 @@ void App::popups() {
             ImGui::SetCursorScreenPos(ImVec2(ImGui::GetWindowPos().x + ImGui::GetStyle().WindowPadding.x, pb.y + 8 * S));
             if (uiPrimary("Sign it and send it", ImVec2(190 * S, 0))) { note = sim.writeUp(x->id, wSrc, wRel, wCred, wLead, wFull); sfx("typewriter"); ImGui::CloseCurrentPopup(); }
             ImGui::SameLine();
-            if (uiBtn("Not now##write", ImVec2(130 * S, 0))) ImGui::CloseCurrentPopup();
+            if (uiBtn("Close without sending##write", ImVec2(130 * S, 0))) ImGui::CloseCurrentPopup();
         }
         uiEndModal();
     }

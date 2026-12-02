@@ -365,7 +365,7 @@ void App::launchNew() {
     row("Surname");
     uiText("##name", newName, ImVec2(220 * S, 0));
     ImGui::SameLine();
-    if (uiBtn("Another")) newName = RU_LAST[(size_t)(ImGui::GetTime() * 1000) % RU_LAST.size()];
+    if (uiBtn("Suggest another name")) newName = RU_LAST[(size_t)(ImGui::GetTime() * 1000) % RU_LAST.size()];
     row("Play");
     {
         std::vector<Opt> o;

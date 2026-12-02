@@ -22,9 +22,10 @@ std::map<std::string, std::array<float, 4>> App::rects;
 
 // ============================================================================ shared widgets
 void uiRec(const std::string& key) {
-    if (!App::recordRects) return;
+    // always kept: the guide points at controls by these keys (and the tests click them)
     ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
     App::rects[key] = {a.x, a.y, b.x, b.y};
+    App::rectFrame[key] = ImGui::GetFrameCount();
 }
 /** A button drawn in the game's style: a dark plate with a brass edge, or (primary) a red one. */
 static bool skinButton(const char* labelIn, ImVec2 sizeArg, int kind) {
@@ -206,7 +207,12 @@ bool uiCombo(const char* label, int& value, const std::vector<Opt>& opts, float 
     float w = ImGui::CalcItemWidth(), h = ImGui::GetFrameHeight(), S = skin::scale;
     ImU32 textCol = ImGui::GetColorU32(ImGuiCol_Text);
     bool open = ImGui::BeginCombo(label, "", ImGuiComboFlags_HeightLarge | ImGuiComboFlags_NoArrowButton);
-    uiRec(std::string("combo:") + label);
+    {   // the box itself (once the list is open, ImGui's "last item" is inside the list)
+        std::string k = std::string("combo:") + label;
+        App::rects[k] = {p.x, p.y, p.x + w, p.y + h};
+        App::rectFrame[k] = ImGui::GetFrameCount();
+        if (open) App::comboOpenFrame = ImGui::GetFrameCount();
+    }
     if (!win->SkipItems) {
         float ax = p.x + w - h;
         dl->AddRectFilled(ImVec2(ax, p.y + 1), ImVec2(p.x + w - 1, p.y + h - 1), rgb(0x000000, darkInk() ? 0.25f : 0.05f));
@@ -431,6 +437,7 @@ void App::frame() {
     ImGui::End();
     if (inGame && sim.g.phase == PH_PLAY) poppedWindows();
     if (inGame && sim.g.phase == PH_PLAY) drawToasts();
+    coachDraw();
     if (inGame && sim.g.phase == PH_PLAY && cfg.toasts) drawMoment();
 }
 
@@ -764,6 +771,7 @@ void App::header(ImVec2 a, ImVec2 b) {
     dl->PopClipRect();
     ImGui::SetCursorScreenPos(da);
     ImGui::InvisibleButton("calendar", db - da);
+    uiRec("calendar");
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", (fmtDay(g.day) + (hol.empty() ? std::string("") : "  -  " + hol + " (public holiday)") + "\n" + sim.weatherLine() + "\nTomorrow: " + g.forecast + ".").c_str());
 
@@ -822,6 +830,7 @@ void App::header(ImVec2 a, ImVec2 b) {
         if (f.bar >= 0) gauge(dl, ImVec2(x2 + vw + 6 * S, midY + 6 * S), ImVec2(x2 + vw + 36 * S, midY + 11 * S), f.bar, vc, S);
         ImGui::SetCursorScreenPos(ImVec2(fx, a.y + 6 * S));
         ImGui::InvisibleButton(f.label, ImVec2(w, b.y - a.y - 12 * S));
+        uiRec(std::string("fig:") + f.label);
         if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s", f.tip);
         fx += w + (f.bar >= 0 ? 40 * S : 22 * S);
     }
@@ -965,7 +974,7 @@ void App::orderEditor() {
     ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
     std::string ordTitle = "Orders  -  " + fmtDay(edDay) + ", " + BLOCK_LABEL[edBlock];
     bool open = uiModal("Order", nullptr, ImGuiWindowFlags_AlwaysAutoResize, ordTitle.c_str());
-
+    orderShown = open;
     if (!open) return;
     const float W = 540 * S, LW = 272 * S;
     Order& o = ed;

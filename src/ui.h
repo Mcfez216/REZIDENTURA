@@ -37,6 +37,8 @@ struct Settings {
     bool ambOn = true;                        // the city, quietly, under everything at the desk
     int ambVol = 30;
     int lang = 0;                             // the interface: 0 English, 1 Russian
+    bool coach = true;                        // the guide on the course: each step outlined
+    bool tourDone = false;                    // the tour of the desk has been seen
     bool tooltips = true;
     bool toasts = true;                       // after each day, short notices of what happened
     bool streetChoices = true;
@@ -92,6 +94,15 @@ struct App {
     // --- for the automated UI test: where each named widget was drawn last frame
     static bool recordRects;
     static std::map<std::string, std::array<float, 4>> rects;
+    static std::map<std::string, int> rectFrame;        // the frame each control was last drawn in (for the guide)
+    static int comboOpenFrame;                          // the last frame a drop-down list was open (the guide keeps out of its way)
+    // the guide (ui_coach.cpp)
+    struct CoachStep { std::string key, text; std::function<bool()> done; };
+    std::vector<CoachStep> coachSteps();
+    void coachDraw();
+    int tourStep = 0, tourLen = 0;
+    bool orderShown = false;                  // the order form was on the screen in the last frame
+    Order& orderBeingEdited() { return ed; }  // (for the tests)
 
     void showMoment(const char* ru, const char* en, unsigned ink);
     int page = 0;                             // 0 home, 1 a new career, 2 load, 3 service records, 4 play online

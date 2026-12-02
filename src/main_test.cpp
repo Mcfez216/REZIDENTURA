@@ -223,6 +223,7 @@ int main(int argc, char** argv) {
     gfx::texApi.destroy = [](ImTextureID id) { textures.erase((ImU64)id); };
 
     App a;
+    a.cfg.tourDone = true;                              // (the tour of the desk is checked on its own, below)
     app = &a;
     a.S = scale;
     a.theme();
@@ -454,6 +455,38 @@ int main(int argc, char** argv) {
         if (k == 2) shot("06-scenario-end");
     }
     s.newCareer(11, "Sokolov", 1, true);
+    // ---- the guide: the first exercise, done by following its steps
+    {
+        auto clickPrefix = [&](const std::string& pre) {      // an option of the list open now (not one drawn in an earlier frame)
+            frames(2);
+            for (auto& kv : App::rects) if (kv.first.rfind(pre, 0) == 0 && App::rectFrame[kv.first] >= ImGui::GetFrameCount() - 2) {
+                std::string k = kv.first;
+                return click(k);
+            }
+            printf("FAIL  nothing on screen begins '%s'\n", pre.c_str()); fails++; return false;
+        };
+        auto cur = [&]() { auto st = a.coachSteps(); for (auto& x : st) if (!x.done()) return x.key; return std::string(); };
+        click("tab:Checklist");
+        frames(2);
+        check(cur() == "tab:Planner", "the guide begins by pointing at the Planner: " + cur());
+        click("tab:Planner");
+        frames(3);
+        shot("02-guide-step");
+        check(cur() == "plan:0:1", "then at this afternoon's block: " + cur());
+        click("plan:0:1", true);
+        check(cur() == "combo:##type", "then at the Activity: " + cur());
+        shot("02-guide-in-form");
+        click("combo:##type");
+        click(std::string("opt:") + OTYPE_LABEL[O_SCOUT]);
+        frames(2);
+        check(cur() == "combo:##district", "then at the district: " + cur());
+        a.orderBeingEdited().district = 4; a.orderBeingEdited().siteType = ST_MEET;     // (as if chosen from the two lists)
+        frames(2);
+        check(cur() == "OK", "then at OK: " + cur());
+        click("OK");
+        check(cur() == "END DAY >" && s.isSet(s.g.day, 1) && s.order(s.g.day, 1).type == O_SCOUT, fstr("and, the order given, at End day (district %d, looking for %d)", s.order(s.g.day, 1).district, s.order(s.g.day, 1).siteType));
+        shot("02-guide-end-day");
+    }
     // ---- the course, played by the test player, with pictures on the way
     shot("02-course-planner");
     click("tab:City map");
@@ -477,6 +510,16 @@ int main(int argc, char** argv) {
     shot("05-centre");
     const char* tabs[] = {"Planner", "Checklist", "Contacts", "City map", "Sites", "Case board", "Material", "Centre", "Daily report", "Station", "Surveillance", "Accounts", "Results", "Private life", "Career", "Handbook"};
     for (auto t : tabs) check(click(std::string("tab:") + t), std::string("tab opens: ") + t);
+    // ---- the tour of the desk, for a career begun without the course
+    {
+        a.cfg.tourDone = false; a.tourStep = 0;
+        frames(3);
+        check(onScreen("Next##coach"), "a new career shows the tour of the desk");
+        shot("05-tour");
+        for (int k = 0; k < 7 && !a.cfg.tourDone; k++) { if (onScreen("Finish the tour##coach")) click("Finish the tour##coach"); else click("Next##coach"); frames(2); }
+        check(a.cfg.tourDone, "the tour goes step by step to its end");
+        a.cfg.tourDone = true;
+    }
 
     // ---- give an order through the form
     const int D = s.g.day;                              // the planner's top row

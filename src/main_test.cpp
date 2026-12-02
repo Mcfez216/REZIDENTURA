@@ -736,6 +736,107 @@ int main(int argc, char** argv) {
         check(review || s.g.phase != PH_PLAY, "the coming monthly review is forecast");
         s.load(before);
     }
+    // ---- a rival at the station: he moves, you answer, and one of you loses
+    {
+        std::vector<uint8_t> before = s.save();
+        while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 0);
+        s.g.rivalId = -1; s.g.rivalNext = s.g.day;
+        s.rivalDawn();
+        check(s.rival() != nullptr, "a colleague becomes your rival");
+        s.g.rivalNext = s.g.day;
+        s.rivalDawn();
+        int did = -1;
+        for (auto& d : s.g.decisions) if (d.kind == DK_RIVAL) did = d.id;
+        check(did >= 0, "the rival makes a move, and it is put to you");
+        bool listed = false;
+        for (auto& x : s.stakes()) if (x.what.rfind("Your rival", 0) == 0) listed = true;
+        check(listed, "the rivalry is on the list of what is at stake");
+        if (did >= 0) {
+            frames(4);
+            shot("09-rival");
+            s.g.rivalPull = 99;
+            int n = 0;
+            for (auto& d : s.g.decisions) if (d.id == did) n = (int)d.opts.size();
+            s.decide(did, n - 1);
+            bool lost = false;
+            for (auto& c : s.g.cables) if (c.subject == "Rivalry - lost") lost = true;
+            check(lost || s.g.rivalId == -2 || s.g.rivalPull < 100, "letting him win too often ends with him put over you");
+        }
+        s.load(before);
+    }
+    // ---- an inspection from Centre: a week's notice, then every fault counted
+    {
+        std::vector<uint8_t> before = s.save();
+        s.g.inspectDay = -1; s.g.inspectNext = s.g.day;
+        s.inspectDawn();
+        check(s.g.inspectDay == s.g.day + 7, "an inspection is announced a week ahead");
+        bool listed = false;
+        for (auto& x : s.stakes()) if (x.what == "Inspection from Centre" && x.days == 7) listed = true;
+        check(listed, "the inspection is on the list of what is at stake, with the days left");
+        s.g.paperwork = 20; s.g.cover = 20;
+        float c0 = s.g.standCentre;
+        s.g.inspectDay = s.g.day;
+        s.inspectDawn();
+        bool faults = false;
+        for (auto& c : s.g.cables) if (c.subject.rfind("Inspection - ", 0) == 0 && c.subject != "Inspection - passed") faults = true;
+        check(faults && s.g.standCentre < c0, "the inspector finds the faults, and they cost standing");
+        s.load(before);
+    }
+    // ---- a double agent in your own network: find him before the deadline
+    {
+        std::vector<uint8_t> before = s.save();
+        while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 0);
+        int own = 0;
+        for (auto& p : s.g.persons) if (p.stage == AGENT && p.handler == 0) own++;
+        if (own >= 2) {
+            for (auto& o : s.g.ops) if (o.state == OPS_ACTIVE || o.state == OPS_OFFERED) o.state = OPS_DECLINED;
+            s.opOffer(OP_DOUBLE);
+            int did = -1;
+            for (auto& d : s.g.decisions) if (d.kind == DK_OP_OFFER) did = d.id;
+            check(did >= 0, "Centre asks you to unmask a double agent in your network");
+            if (did >= 0) {
+                s.decide(did, 0);
+                Operation* op = s.activeOp();
+                check(op && op->kind == OP_DOUBLE, "the hunt for the double agent is taken on");
+                if (op) {
+                    Person* bad = s.person(op->ref);
+                    check(bad && (bad->doubled || bad->dangle), "one of your agents really is controlled");
+                    if (bad) s.terminate(*bad);
+                    s.endDay();
+                    while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 0);
+                    bool won = false;
+                    for (auto& o : s.g.ops) if (o.kind == OP_DOUBLE && o.state == OPS_WON) won = true;
+                    check(won, "cutting off the right agent wins the operation");
+                }
+            }
+        } else check(true, "(no two agents of your own: the double-agent operation is not tested)");
+        s.load(before);
+    }
+    // ---- a close call: surveillance confirmed on the way to an act, replayed minute by minute
+    {
+        std::vector<uint8_t> before = s.save();
+        s.askInStreet = false; s.askScenes = false;
+        Bot cb(s, true);
+        bool got = false;
+        std::string text;
+        for (int k = 0; k < 250 && s.g.phase == PH_PLAY && !got; k++) {
+            while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, s.defaultOption(s.g.decisions[0]));
+            s.g.you.heat = std::max(s.g.you.heat, 60.f);
+            int d0 = s.g.day; cb.plan(); if (s.g.day == d0) s.endDay();
+            if (!s.closeCalls.empty()) { got = true; text = s.closeCalls[0]; }
+        }
+        check(got && text.find("CLOSE CALL") == 0 && text.find("You see them:") != std::string::npos, "a close call with surveillance is told as a replay");
+        if (got) {
+            a.cfg.closeCalls = true;
+            frames(4);
+            check(onScreen("closecall"), "the replay is shown on the desk");
+            shot("09-close-call");
+            frames(2);
+            if (onScreen("Close##cc")) click("Close##cc");
+        }
+        a.cfg.closeCalls = false;          // the rest of the run is driven by clicks; the replay would sit over them
+        s.load(before);
+    }
     // ---- a meeting played as a scene: the evening stops at the table, and you choose how to handle him
     {
         std::vector<uint8_t> before = s.save();

@@ -400,7 +400,7 @@ void App::launchNew() {
         ImGui::SameLine();
         ImGui::RadioButton(tr("The friends: the Stasi's HVA"), &newAgency, 2); uiRec("agency:hva");
         ImGui::SetCursorPosX(LW);
-        ImGui::Checkbox("An illegal: a false name and a business, no Embassy, no colleagues, no diplomatic passport", &newIllegal); uiRec("illegal");
+        uiCheck("An illegal: a false name and a business, no Embassy, no colleagues, no diplomatic passport", &newIllegal); uiRec("illegal");
         ImGui::SetCursorPosX(LW);
         ImGui::BeginGroup(); ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + FW + 200 * S);
         hint(std::string(newAgency == 2 ? "The GDR's foreign intelligence: the same trade in its own words, a native's German, and a head start in Bonn and Berlin. Its war ends in October 1990. " : "")
@@ -440,8 +440,9 @@ void App::launchNew() {
     hint("The same number gives the same people, places and Rezidents.");
     row("Rules");
     uiCheck("Ironman", &newIronman);
-    ImGui::SameLine();
-    hint("One career, one file: no named saves, no quick load.");
+    ImGui::SetCursorPosX(LW);
+    ImGui::BeginGroup(); hint("One career, one file: no named saves, no quick load."); ImGui::EndGroup();
+    ImGui::Dummy(ImVec2(1, 18 * S));                 // room below the last row, so nothing sits on the edge of the scroll
     ImGui::EndChild();
     // begin
     float bw = 200 * S;
@@ -636,7 +637,7 @@ void App::launchOnline() {
         ImGui::RadioButton(tr("Security service"), &on.faction, 2); uiRec("Security service");
         ImGui::SameLine();
         ImGui::RadioButton(tr("The friends (Stasi)"), &on.faction, 3); uiRec("Stasi");
-        if (on.faction != 2) { ImGui::SetCursorPosX(LW); ImGui::Checkbox("As an illegal: a false name, no Embassy, arrest if caught", &on.illegal); uiRec("online:illegal"); }
+        if (on.faction != 2) { ImGui::SetCursorPosX(LW); uiCheck("As an illegal: a false name, no Embassy, arrest if caught", &on.illegal); uiRec("online:illegal"); }
         row("Your city");
         static const char* const CITY[] = {"London", "Vienna", "New Delhi", "Washington", "Berlin", "Bonn"};
         for (int i = 0; i < 6; i++) {

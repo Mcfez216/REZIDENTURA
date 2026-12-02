@@ -496,10 +496,10 @@ struct Decision {
     template <class A> void io(A& a) { a & id & kind & ref & day & title & text & opts; }
 };
 enum { DK_APPROACH = 1, DK_RYAN, DK_ORPHANS, DK_POSTED, DK_GAME, DK_GAME_OFFER, DK_EVENT, DK_PLAN, DK_LEAVE, DK_WIFE, DK_WALKIN, DK_SUMMONS, DK_STREET,
-       DK_OP_OFFER, DK_OP_NAME, DK_SCENE, DK_PLAYER_PITCH, DK_WEST, DK_ESCAPE, DK_CONFRONT, DK_CENTRE, DK_FAMILY };
+       DK_OP_OFFER, DK_OP_NAME, DK_SCENE, DK_PLAYER_PITCH, DK_WEST, DK_ESCAPE, DK_CONFRONT, DK_CENTRE, DK_FAMILY, DK_RIVAL };
 
 /** An operation: a piece of work with a name, a goal, a deadline, stages you can see, and a reckoning at the end (sim_ops.cpp). */
-enum { OP_RECRUIT = 1, OP_LEAK, OP_RESCUE, OP_FLASH, OP_CRASH };
+enum { OP_RECRUIT = 1, OP_LEAK, OP_RESCUE, OP_FLASH, OP_CRASH, OP_DOUBLE };
 enum { OPS_OFFERED, OPS_ACTIVE, OPS_WON, OPS_LOST, OPS_DECLINED };
 struct Operation {
     int id = 0, kind = 0, ref = -1, ref2 = -1, state = OPS_OFFERED, start = 0, due = 0, ended = -1, stage = 0;
@@ -562,7 +562,7 @@ struct Kid {
 };
 
 struct GameState {
-    uint32_t version = 26;
+    uint32_t version = 27;
     std::string notes;                       // the player's notebook
     int background = 0;                      // where the officer came from (BACKGROUND_LABEL)
     int startTheatre = 0;                    // where the career was begun
@@ -586,6 +586,13 @@ struct GameState {
     int lastHomeGift = -9999, lastChiefGift = -9999;
     // --- the private purse (kept in London-1968 pounds; shown in local money)
     int purse = 30;
+    // --- a rival at the station, and Centre's inspections (version 27)
+    int rivalId = -1;                        // the officer who wants your place; -2 when the rivalry is over
+    int rivalNext = -1;                      // the day of his next move
+    float rivalPull = 0;                     // his influence with the chief, 0 to 100: at 100 he is put over you, at 0 he is gone
+    int rivalWins = 0;                       // his moves you have turned against him
+    int inspectNext = -1, inspectDay = -1;   // when the next inspection is announced; the day the inspector comes
+    int inspections = 0;
     int skim = 0;                            // tenths of every agent's payment that you keep back
     int skimmed = 0;                         // what you have kept back at this station (local money)
     int goods = 0;                           // Western goods put by for taking home
@@ -750,7 +757,7 @@ struct GameState {
     template <class A> void io(A& a) {
         a & version;
         a.ver = version;
-        if (!a.writing) version = 26;          // a loaded game is saved again in the present version
+        if (!a.writing) version = 27;          // a loaded game is saved again in the present version
         a & difficulty & nextTheatre & wallDown & bugs & totExfil & tut & tutTries & tutMarks & tutMax & tutA & tutB
           & tutMeet & tutDrop & tutSignal & tutRoll & tutText & tutLog & courseReport & pool & watchers & replateDay & months & krEst
           & wx & wxNext & temp & tempNext & sunset & sunrise & forecast & game & gameNext & gameRounds & gameFound & gameDoubt & gameSuspect & gameName & gameLog
@@ -784,5 +791,6 @@ struct GameState {
         if (a.ver >= 24) a & extPriority & extPriorityUntil;
         if (a.ver >= 25) a & lastCentreVisit & gloss;
         if (a.ver >= 26) a & kids & familyNext & parentsHealth & famFlags & famKid & wifeBack & wifeWorks & illegal & legend & legendName & legendJob & agency;
+        if (a.ver >= 27) a & rivalId & rivalNext & rivalPull & rivalWins & inspectNext & inspectDay & inspections;
     }
 };

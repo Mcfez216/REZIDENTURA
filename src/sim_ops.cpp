@@ -57,9 +57,22 @@ std::vector<std::pair<std::string, bool>> Sim::opStages(const Operation& o) {
             v.push_back({"The requirement satisfied", q && q->closed && !q->failed});
             break;
         }
+        case OP_DOUBLE: {
+            bool asked = false;
+            for (auto& x : g.persons) if (x.handler == 0 && (x.stage == AGENT || x.stage == TERMINATED) && x.verify > 0) asked = true;
+            v.push_back({"Control questions put to your agents (Contacts, More actions: 'Ask Centre to verify him')", asked});
+            v.push_back({"The controlled agent identified and cut off (More actions: 'Terminate contact')", p && p->stage == TERMINATED});
+            break;
+        }
         default: break;
     }
     return v;
+}
+
+static int terminatedOwn(const GameState& g, int except) {
+    int n = 0;
+    for (auto& x : g.persons) if (x.handler == 0 && x.stage == TERMINATED && x.id != except) n++;
+    return n;
 }
 
 void Sim::opOffer(int kind) {
@@ -138,6 +151,29 @@ void Sim::opOffer(int kind) {
                        "IF YOU FAIL: the requirement lapses and both opinions fall.";
             break;
         }
+        case OP_DOUBLE: {
+            std::vector<Person*> own;
+            Person* bad = nullptr;
+            for (auto& p : g.persons) if (p.stage == AGENT && p.handler == 0) { own.push_back(&p); if (controlled(p)) bad = &p; }
+            if (own.size() < 2) return;
+            if (!bad) {                               // one of them has been caught and turned; you are not told which
+                bad = own[r().n((int)own.size())];
+                bad->doubled = true; bad->suspicion = 0; bad->stress = 15;
+            }
+            o.ref = bad->id;
+            o.ref2 = terminatedOwn(g, bad->id);
+            o.due = g.day + 45;
+            bad->trapDay = std::max(bad->trapDay, o.due + 5 + r().n(15));    // if he is still running then, they spring the trap
+            o.title = "Unmask the double agent";
+            o.brief = "Directorate K has compared the material from your network with what the adversary is known to want us to believe. It concludes that one of your own agents has been caught and turned, "
+                      "and now meets you on the adversary's instructions. You are to find him and cut him off by " + fmtDay(o.due) + ".";
+            o.stakes = "HOW: ask Centre to verify your agents (Contacts, More actions) - a controlled agent gives false answers to the control questions. Watch also for an agent who has become calmer, more regular or more productive than before. "
+                       "Then terminate contact with the one controlled (Contacts, More actions, 'Terminate contact').\n"
+                       "IF YOU CUT OFF THE RIGHT MAN: Centre's and your chief's opinion of you rise sharply.\n"
+                       "IF YOU CUT OFF A GENUINE AGENT: you lose a good source and the operation fails.\n"
+                       "IF THE DEADLINE PASSES: the operation fails, and the controlled agent will soon lead the watchers to you at a meeting - which means arrest and expulsion.";
+            break;
+        }
         default: return;
     }
     g.ops.push_back(o);
@@ -180,6 +216,12 @@ void Sim::opsDawn() {
             case OP_LEAK:
                 if (g.day > o->due && o->stage < 9) opEnd(*o, false, "The day came, and you named nobody.");
                 break;
+            case OP_DOUBLE:
+                if (p && p->stage == TERMINATED) opEnd(*o, true, gx(p, p->codename + " was the controlled agent. Directorate K confirms it from the adversary's side. He has been cut off before he could do more harm."));
+                else if (terminatedOwn(g, o->ref) > o->ref2) opEnd(*o, false, "You cut off a genuine agent. The controlled one is still meeting you.");
+                else if (!p || !p->live()) opEnd(*o, false, "The controlled agent is out of reach; the question can no longer be answered.");
+                else if (g.day > o->due) opEnd(*o, false, "The deadline has passed and the controlled agent is still in your network. Expect the adversary to use him.");
+                break;
             default: break;
         }
         return;
@@ -204,6 +246,7 @@ void Sim::opsDawn() {
     int roll = r().n(100);
     if (!leakDone && ((mole && roll < 45) || roll < 8)) opOffer(OP_LEAK);
     else if (agent && roll < 55) opOffer(OP_FLASH);
+    else if (roll < 75 && [&] { int n = 0; for (auto& p : g.persons) if (p.stage == AGENT && p.handler == 0) n++; for (auto& o : g.ops) if (o.kind == OP_DOUBLE) return false; return n >= 2; }()) opOffer(OP_DOUBLE);
     else opOffer(OP_RECRUIT);
 }
 
@@ -504,6 +547,13 @@ std::vector<Sim::Stake> Sim::stakes() {
     if (g.fatigue > 70) v.push_back({"You are exhausted", "Above 70 you miss most surveillance; at 92 you fall ill. Rest before your next act.", -1, 2, "Planner"});
     if (g.postEnd > 0 && g.postEnd - g.day <= 60 && g.postEnd > g.day)
         v.push_back({"Your tour ends soon", "The tour is graded on material, requirements, recruitments and losses. It decides promotion and your next posting.", days(g.postEnd), 0, "Results"});
+    if (Officer* rv = rival())
+        v.push_back({"Your rival: " + rv->title() + fstr(" (influence with the Rezident %d of 100)", (int)std::lround(g.rivalPull)),
+                     fstr("At 100 he is put over you; at 0 he is sent home. You have turned %d of his moves against him (4 wins the rivalry).", g.rivalWins), -1,
+                     g.rivalPull >= 70 ? 2 : 1, "Station"});
+    if (g.inspectDay >= 0)
+        v.push_back({"Inspection from Centre", "He checks: reports up to date, agents paid, cover, cables read, no over-used sites in use, accounts. Each fault costs standing; three is a reprimand.",
+                     days(g.inspectDay), days(g.inspectDay) <= 2 ? 2 : 1, "Checklist"});
     std::stable_sort(v.begin(), v.end(), [](const Stake& a, const Stake& b) {
         if (a.level != b.level) return a.level > b.level;
         int da = a.days < 0 ? 9999 : a.days, db = b.days < 0 ? 9999 : b.days;

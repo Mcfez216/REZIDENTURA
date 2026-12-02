@@ -21,7 +21,7 @@ bool Sim::load(const std::vector<uint8_t>& data) {
     a.writing = false; a.buf = data; a.pos = 4;
     GameState t;
     a & t;
-    if (!a.ok || a.ver < 22 || a.ver > 26 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
+    if (!a.ok || a.ver < 22 || a.ver > 27 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
     g = t;
     if (g.patronName.empty()) g.patronName = RU_LAST[(size_t)(g.seed % RU_LAST.size())];     // a save from before version 1.2
     if (a.ver < 9) g.planYear = dateOf(g.day).y;                                             // no plan until next January
@@ -327,6 +327,7 @@ void Sim::startPosting(int theatre, bool first) {
     for (float& x : g.habitD) x = 0;
     g.advAlert = 0;
     g.ops.clear(); g.lastOpDay = g.day; g.opsWon = g.opsLost = 0;
+    g.rivalId = -1; g.rivalNext = -1; g.rivalPull = 0; g.rivalWins = 0; g.inspectNext = g.day + 70 + r().n(50); g.inspectDay = -1;
     g.zenit.clear(); g.krLog.clear(); g.usedReqTemplates.clear(); g.histDone.clear(); g.usedNames.clear();
     g.mSpotted = g.mMeetings = g.mAborts = g.mRolls = 0; g.mValue = 0;
     makePool(); g.krEst = -1;
@@ -645,6 +646,9 @@ void Sim::decide(int decisionId, int option) {
         case DK_OP_OFFER:
         case DK_OP_NAME:
             opDecide(d, option);
+            break;
+        case DK_RIVAL:
+            rivalDecide(d, option);
             break;
         case DK_PLAYER_PITCH: {
             // an officer of the other side asked you to work for them; the server is told your answer

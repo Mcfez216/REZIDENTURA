@@ -29,7 +29,7 @@ struct Settings {
     int runMaxDays = 30;
     bool jumpAfterDay = true;                 // after End Day, turn to the report or the cables by itself
     bool musicOn = true;                      // the title music
-    int musicVol = 60;                        // 0-100
+    int musicVol = 40;                        // 0-100
     bool musicInGame = false;                 // and on the desk, not only on the title screen
     bool sfxOn = true;                        // sound effects
     int sfxVol = 70;
@@ -42,6 +42,7 @@ struct Settings {
     bool tooltips = true;
     bool toasts = true;                       // after each day, short notices of what happened
     bool streetChoices = true;
+    bool closeCalls = true;                   // after a close call with surveillance, show the replay
     bool scenes = true;                       // play your own long meetings and recruitment approaches as scenes                // decide yourself when a meeting or a drop meets surveillance
     bool confirmEndDay = false;               // ask before ending a day on which something urgent is still undone
 };
@@ -233,6 +234,7 @@ private:
     // a rubber stamp brought down across the desk for the moments that matter: a recruitment, a man brought out, a promotion
     struct Moment { std::string ru, en; unsigned ink = 0; double t0 = -100; };
     Moment moment;
+    std::string closeCallText;                // the replay of today's close call, while it is shown
     void drawMoment();
     void drawTab(int t);
     void poppedWindows();

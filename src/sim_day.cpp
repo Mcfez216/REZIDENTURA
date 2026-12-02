@@ -709,6 +709,28 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     } else if (signs > 0) a.txt += me() ? " You pressed on." : " He pressed on.";
     a.observed = cov && !a.abort;
     a.signs = signs;
+    if (me() && cov && signs == 2 && hotAct && !home && !training() && !freeAct) {     // a close call: you saw them, so you may be told the whole of it
+        static const int T0[3] = {9 * 60 + 40, 14 * 60 + 25, 18 * 60 + 50};
+        int t = T0[std::max(0, std::min(2, b))] + r().n(20);
+        auto hm = [](int m) { return fstr("%02d:%02d", (m / 60) % 24, m % 60); };
+        Person* p = person(o.person);
+        std::string where = st ? st->name : std::string(T().district[district]);
+        int team = 3 + q / 20;
+        std::string cc = "CLOSE CALL - " + std::string(DOW[dateOf(g.day).dow]) + ", " + BLOCK_LABEL[b] + "\n\n";
+        cc += hm(t) + "  You leave the " + (training() ? "School" : "Embassy") + (o.travel == 1 ? " in the Embassy car." : o.travel == 2 ? " and take a taxi." : " on foot.") + "\n";
+        cc += hm(t + 6) + "  " + (longSdr ? "You begin your detection route" + (route ? " (" + route->name + ")." : std::string(".")) : std::string("No route planned: only a short check on the way.")) + "\n";
+        cc += hm(t + 19) + fstr("  A team of %d", team) + " picks you up" + (q >= 60 ? " - a good team, working close." : ".") + "\n";
+        std::string seen = "the same faces twice";
+        size_t k = a.txt.find("CONFIRMED - ");
+        if (k != std::string::npos) { k += 12; size_t e = a.txt.find(". ", k); seen = a.txt.substr(k, e == std::string::npos ? std::string::npos : e - k); if (!seen.empty() && seen.back() == '.') seen.pop_back(); }
+        cc += hm(t + 31) + "  You see them: " + seen + ".\n";
+        cc += hm(t + 33) + "  " + (a.abort ? "You break off. A newspaper, a coffee, and home by the long way." : "You go on regardless.") + "\n";
+        cc += hm(t + 45) + "  " + (o.type == O_MEET_CLAN && p ? p->codename + " is waiting at " + where + "." : "The site: " + where + ".") + "\n\n";
+        if (a.abort) cc += "WHAT YOU AVOIDED: had you gone on, the team would have " + std::string(o.type == O_MEET_CLAN ? "photographed you with " + (p ? p->codename : std::string("your agent")) + ", and he would now be known to them." : "seen the site, and it would now be burned.") + "\nThe act is lost for today. The agent and the site are not.";
+        else cc += "WHAT IT MAY COST: the team was behind you all the way. " + std::string(o.type == O_MEET_CLAN ? "If they saw the meeting, " + (p ? p->codename : std::string("your agent")) + " is now known to them." : "The site may now be known to them.") + "\nYou will not be told whether they saw it.";
+        closeCalls.push_back(cc);
+        if (rep) say("    CLOSE CALL: surveillance confirmed on the way" + std::string(a.abort ? " - you broke off in time." : " - you went on regardless."));
+    }
     if (ciTeam && !home) {                          // what the other player's team saw, and whom
         Person* tp = person(o.person);
         bool ident = tp && !a.abort && (o.type == O_MEET_CLAN ? pct(45) : pct(20));

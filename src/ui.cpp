@@ -193,7 +193,26 @@ bool uiText(const char* id, std::string& s, ImVec2 size, bool multiline, const c
     return r;
 }
 bool uiCheck(const char* label, bool* v) {
-    bool r = g_lang ? ImGui::Checkbox((tr(std::string(label)) + "###" + label).c_str(), v) : ImGui::Checkbox(label, v);
+    // a label too long for the space left is wrapped beside the box, and clicking it still ticks the box
+    std::string text = g_lang ? tr(std::string(label)) : std::string(label);
+    size_t hide = text.find("##");
+    std::string shown = hide == std::string::npos ? text : text.substr(0, hide);
+    const ImGuiStyle& st = ImGui::GetStyle();
+    float box = ImGui::GetFrameHeight(), avail = ImGui::GetContentRegionAvail().x - box - st.ItemInnerSpacing.x;
+    if (avail <= 40 || ImGui::CalcTextSize(shown.c_str()).x <= avail) {
+        bool r = g_lang ? ImGui::Checkbox((text + "###" + label).c_str(), v) : ImGui::Checkbox(label, v);
+        uiRec(label);
+        return r;
+    }
+    ImGui::BeginGroup();
+    bool r = ImGui::Checkbox((std::string("###") + label).c_str(), v);
+    ImGui::SameLine(0, st.ItemInnerSpacing.x);
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + avail);
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + st.FramePadding.y);
+    ImGui::TextUnformatted(shown.c_str());
+    ImGui::PopTextWrapPos();
+    if (ImGui::IsItemClicked()) { *v = !*v; r = true; }
+    ImGui::EndGroup();
     uiRec(label);
     return r;
 }
@@ -1353,6 +1372,28 @@ void App::popups() {
         if (uiBtn("Close##keys", ImVec2(110 * S, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) ImGui::CloseCurrentPopup();
         uiEndModal();
     }
+
+    // ---- a close call with surveillance, told minute by minute
+    if (!sim.closeCalls.empty()) {
+        if (cfg.closeCalls && closeCallText.empty()) {
+            for (auto& c : sim.closeCalls) closeCallText += (closeCallText.empty() ? "" : "\n\n------------------------------------------------\n\n") + c;
+            ImGui::OpenPopup("Close call");
+        }
+        sim.closeCalls.clear();
+    }
+    ImGui::SetNextWindowPos(centre, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(std::min(720 * S, ImGui::GetMainViewport()->WorkSize.x - 40 * S), 0), ImGuiCond_Appearing);
+    if (uiModal("Close call", nullptr, ImGuiWindowFlags_AlwaysAutoResize, "Close call")) {
+        ImGui::PushFont(F.body);
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + std::min(680 * S, ImGui::GetMainViewport()->WorkSize.x - 80 * S));
+        ImGui::TextUnformatted(closeCallText.c_str());
+        ImGui::PopTextWrapPos();
+        ImGui::PopFont();
+        ImGui::Dummy(ImVec2(1, 8 * S));
+        if (uiBtn("Close##cc", ImVec2(110 * S, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) { closeCallText.clear(); ImGui::CloseCurrentPopup(); }
+        uiRec("closecall");
+        uiEndModal();
+    } else closeCallText.clear();
 
     // ---- the week's newspaper
     if (openPaper) { ImGui::OpenPopup("The newspaper"); openPaper = false; }

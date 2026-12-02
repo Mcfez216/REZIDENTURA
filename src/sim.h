@@ -81,7 +81,12 @@ public:
     /** Everything at stake now: deadlines, dangers, the coming review - the most urgent first. */
     struct Stake { std::string what, detail; int days = -1; int level = 0; std::string screen; };
     std::vector<Stake> stakes();
-    void crashDawn();                                   // emergency meetings: an agent's call for help, with a deadline
+    void crashDawn();
+    void opOffer(int kind);
+    void rivalDawn();                                   // a colleague who wants your place (sim_rivals.cpp)
+    void inspectDawn();                                 // an inspector from Centre
+    Officer* rival();
+    std::vector<std::string> closeCalls;                // today's close calls with surveillance, told as a replay (not saved)                                   // emergency meetings: an agent's call for help, with a deadline
     std::vector<std::pair<std::string, bool>> opStages(const Operation& o);   // each stage, and whether it is done
     std::string nameTraitor();                              // opens the decision that ends a leak hunt
     /** The deputy: on each morning he is on, he puts the routine in order (sim_deputy.cpp). Safe to call more than once a day. */
@@ -267,10 +272,10 @@ private:
     void confrontDecide(const Decision& d, int option);
     bool freeAct = false;                                   // an act on the spot, outside the day's orders
     void opsDawn();
+    void rivalDecide(const Decision& d, int option);
     void reviewScore(float& score, float& par);
     void scenarioSetup(int k);
     void scenarioFinish(bool forced, const std::string& why);
-    void opOffer(int kind);
     void opEnd(Operation& o, bool won, const std::string& why);
     void opDecide(const Decision& d, int option);
     struct StreetHalt { int block; std::string title, text; std::vector<std::string> opts; int kind = DK_STREET; };

@@ -12,6 +12,7 @@ static bool has(const std::vector<int>& v, int x) { return std::find(v.begin(), 
  * state that was put back, so everything up to that moment happens exactly as before, and from then on as you chose.
  */
 void Sim::endDay() {
+    closeCalls.clear();
     if (g.phase != PH_PLAY || !g.decisions.empty()) return;
     deputyPlan();
     bool mayAsk = (askInStreet || askScenes) && !training();
@@ -28,6 +29,7 @@ void Sim::endDay() {
         endDayInner();
     } catch (const StreetHalt& h) {
         g = std::move(morning);
+        closeCalls.clear();
         rep = nullptr; subj = nullptr; actAs(nullptr);
         addDecision(h.kind, h.block, h.title, h.text, h.opts);
         attention = true;
@@ -702,6 +704,8 @@ void Sim::dawn() {
     requirements();
     opsDawn();
     crashDawn();
+    rivalDawn();
+    inspectDawn();
     if (g.phase != PH_PLAY) return;
     if (pct(T().walkIn) && g.day - g.postStart > 20) walkIn();
     if (g.day - g.postStart > 60 && pct(0.10f)) krTip();

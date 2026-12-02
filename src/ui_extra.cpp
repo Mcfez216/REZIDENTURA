@@ -43,7 +43,7 @@ void App::loadSettings() {
         else if (k == "runMaxDays") cfg.runMaxDays = std::max(2, std::min(90, atoi(v.c_str())));
         else if (k == "jumpAfterDay") cfg.jumpAfterDay = b();
         else if (k == "musicOn") cfg.musicOn = b();
-        else if (k == "musicVol") cfg.musicVol = std::max(0, std::min(100, atoi(v.c_str())));
+        else if (k == "musicLevel") cfg.musicVol = std::max(0, std::min(100, atoi(v.c_str())));
         else if (k == "musicInGame") cfg.musicInGame = b();
         else if (k == "sfxOn") cfg.sfxOn = b();
         else if (k == "sfxVol") cfg.sfxVol = std::max(0, std::min(100, atoi(v.c_str())));
@@ -56,6 +56,7 @@ void App::loadSettings() {
         else if (k == "tooltips") cfg.tooltips = b();
         else if (k == "confirmEndDay") cfg.confirmEndDay = b();
         else if (k == "streetChoices") cfg.streetChoices = b();
+        else if (k == "closeCalls") cfg.closeCalls = b();
         else if (k == "scenes") cfg.scenes = b();
         else if (k == "toasts") cfg.toasts = b();
         else if (k == "popped" && cfg.rememberWindows) for (int i = 0; i < N_TAB && i < (int)v.size(); i++) popped[i] = v[(size_t)i] == '1';
@@ -71,7 +72,7 @@ void App::saveSettings() {
     for (int i = 0; i < N_TAB; i++) pop += popped[i] ? '1' : '0';
     f << "multiMonitor=" << cfg.multiMonitor << "\nrememberWindows=" << cfg.rememberWindows << "\nuiScale=" << cfg.uiScale << "\nfullscreen=" << cfg.fullscreen
       << "\nmonthlyBackups=" << cfg.monthlyBackups << "\nrunStopMeeting=" << cfg.runStopMeeting << "\nrunStopCable=" << cfg.runStopCable << "\nrunStopAlert=" << cfg.runStopAlert
-      << "\nrunMaxDays=" << cfg.runMaxDays << "\njumpAfterDay=" << cfg.jumpAfterDay << "\nmusicOn=" << cfg.musicOn << "\nmusicVol=" << cfg.musicVol << "\nmusicInGame=" << cfg.musicInGame << "\nsfxOn=" << cfg.sfxOn << "\nsfxVol=" << cfg.sfxVol << "\nsfxClicks=" << cfg.sfxClicks << "\nlang=" << cfg.lang << "\ncoach=" << cfg.coach << "\ntourDone=" << cfg.tourDone << "\nambOn=" << cfg.ambOn << "\nambVol=" << cfg.ambVol << "\ntooltips=" << cfg.tooltips << "\nconfirmEndDay=" << cfg.confirmEndDay << "\nstreetChoices=" << cfg.streetChoices << "\nscenes=" << cfg.scenes << "\ntoasts=" << cfg.toasts << "\npopped=" << pop << "\n";
+      << "\nrunMaxDays=" << cfg.runMaxDays << "\njumpAfterDay=" << cfg.jumpAfterDay << "\nmusicOn=" << cfg.musicOn << "\nmusicLevel=" << cfg.musicVol << "\nmusicInGame=" << cfg.musicInGame << "\nsfxOn=" << cfg.sfxOn << "\nsfxVol=" << cfg.sfxVol << "\nsfxClicks=" << cfg.sfxClicks << "\nlang=" << cfg.lang << "\ncoach=" << cfg.coach << "\ntourDone=" << cfg.tourDone << "\nambOn=" << cfg.ambOn << "\nambVol=" << cfg.ambVol << "\ntooltips=" << cfg.tooltips << "\nconfirmEndDay=" << cfg.confirmEndDay << "\nstreetChoices=" << cfg.streetChoices << "\ncloseCalls=" << cfg.closeCalls << "\nscenes=" << cfg.scenes << "\ntoasts=" << cfg.toasts << "\npopped=" << pop << "\n";
 }
 
 /** Keep the autosaves of the last three months: autosave-1 is the newest. */
@@ -326,6 +327,7 @@ void App::settingsPopup(ImVec2 centre) {
     changed |= uiCheck("Ask before ending a day while something urgent is undone (see Checklist)", &cfg.confirmEndDay);
     changed |= uiCheck("Play my own long meetings and recruitment approaches as scenes (choose how to handle the man at the table)", &cfg.scenes);
     changed |= uiCheck("Decide in the street yourself when a meeting or a drop of yours meets surveillance (otherwise the abort policy decides)", &cfg.streetChoices);
+    changed |= uiCheck("Show the replay of a close call with surveillance", &cfg.closeCalls);
     changed |= uiCheck("Show a short notice of what happened after each day", &cfg.toasts);
     changed |= uiCheck("Keep the autosaves of the last three months as well (autosave-month-1 ... 3)", &cfg.monthlyBackups);
 
@@ -587,6 +589,7 @@ void App::pushToasts(int fromDay, size_t cablesBefore) {
             for (auto& l : it->second) {
                 if (hasTxt(l, "has agreed to co-operate")) c.push_back({5, "ЗАВЕРБОВАН", "RECRUITED", 0xB3171Bu});
                 if (hasTxt(l, " IS OUT. ") || hasTxt(l, "HAS BEEN BROUGHT OUT")) c.push_back({6, "ВЫВЕЗЕН", "BROUGHT OUT", 0x2F6B3Au});
+                if (hasTxt(l, "CLOSE CALL:")) c.push_back({3, "НА ВОЛОСОК", "CLOSE CALL", 0x8E2A1Cu});
             }
         }
         for (size_t i = cablesBefore; i < sim.g.cables.size(); i++) {
@@ -594,6 +597,11 @@ void App::pushToasts(int fromDay, size_t cablesBefore) {
             if (cb.subject == "Promotion") c.push_back({7, "ПОВЫШЕН В ЗВАНИИ", "PROMOTED", 0xA8801Cu});
             else if (cb.subject.rfind("Operation ", 0) == 0 && hasTxt(cb.subject, "COMPLETED")) c.push_back({8, "ОПЕРАЦИЯ ЗАВЕРШЕНА", "OPERATION COMPLETE", 0x2F6B3Au});
             else if (cb.subject.rfind("Operation ", 0) == 0 && hasTxt(cb.subject, "FAILED")) c.push_back({8, "ПРОВАЛ", "OPERATION FAILED", 0x3A1410u});
+            else if (cb.subject == "Inspection - passed") c.push_back({6, "ПРОВЕРКА ПРОЙДЕНА", "INSPECTION PASSED", 0x2F6B3Au});
+            else if (cb.subject.rfind("Inspection - ", 0) == 0) c.push_back({6, "ВЫГОВОР", "REPRIMAND", 0x3A1410u});
+            else if (cb.subject == "Rivalry - won") c.push_back({7, "СОПЕРНИК ОТОЗВАН", "RIVAL SENT HOME", 0x2F6B3Au});
+            else if (cb.subject == "Rivalry - lost") c.push_back({7, "ОБОЙДЁН", "PASSED OVER", 0x3A1410u});
+            else if (cb.subject.rfind("Emergency meeting", 0) == 0 && hasTxt(cb.subject, "missed")) c.push_back({5, "ВСТРЕЧА СОРВАНА", "MEETING MISSED", 0x3A1410u});
             else if (cb.subject.rfind("Arrest of ", 0) == 0 && !hasTxt(cb.subject, "neighbours")) c.push_back({4, "АРЕСТОВАН", "AGENT ARRESTED", 0x3A1410u});
             else if (hasTxt(cb.subject, "satisfied") || hasTxt(cb.subject, "carried out")) c.push_back({2, "ЗАДАНИЕ ВЫПОЛНЕНО", "REQUIREMENT MET", 0x4A3E8Eu});
             else if (cb.subject.rfind("Evaluation of material", 0) == 0 && hasTxt(cb.body, "OF CONSIDERABLE VALUE")) c.push_back({3, "ОСОБО ЦЕННО", "OF CONSIDERABLE VALUE", 0x4A3E8Eu});

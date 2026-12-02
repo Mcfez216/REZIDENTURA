@@ -263,7 +263,7 @@ int Sim::pickNext(float score, std::string& why) {
             why = "Your tour has been noticed in the First Department. The main adversary's capital is the post every officer of your generation wants.";
             return TH_WASHINGTON;
         }
-        why = "The First Department has stronger candidates for Washington. The Fourth Department - the two Germanies - takes you for the Representation in Berlin-Karlshorst.";
+        why = "The First Department has stronger candidates for Washington. The Fourth Department (the two Germanies) takes you for the Representation in Berlin-Karlshorst.";
         return TH_BERLIN1;
     }
     if (known) {
@@ -463,12 +463,12 @@ void Sim::startPosting(int theatre, bool first) {
         : t.role == 2 ? "You head the line. Under you: " + names + ". You decide who spots, who handles which case, and who watches whose back (Station screen; Contacts for the cases). You will run fewer agents yourself than you would like. That is what the post means."
         : "You are appointed Rezident. Your operational officers: " + names + ". You answer to this department for everything they do and everything they fail to do. Nobody will approve your operations for you, and nobody will share the blame.";
     subj = &a;
-    cable(t.role == 3 ? "Centre" : "Rezident", "Arrival - your duties",
+    cable(t.role == 3 ? "Centre" : "Rezident", "Arrival: your duties",
           "Comrade " + g.officer + ",\n\nYou are posted to the " + t.city + " rezidentura under cover of " + t.cover + ", " + t.embassy + ". "
               "Your cover duties are real work and the Ambassador expects to see you doing them.\n\n" + rolePara + "\n\n"
               "You take over personally agent " + a.codename + " (" + a.job + ", " + a.employer + ") and one developmental contact, " + c.name + ". "
               + (others.empty() ? "" : "Also inherited by your officers: " + others + ". ")
-              + "The files and the inherited operational sites are in your safe. Treat every inherited site as known through your predecessor's habits - re-case them and find your own.\n\n"
+              + "The files and the inherited operational sites are in your safe. Treat every inherited site as known through your predecessor's habits: re-case them and find your own.\n\n"
               "First meeting with " + a.codename + ": " + fmtDay(a.nextMeet) + ", evening, " + site(m1id)->name + ". He is owed last month's money.\n\n"
               + t.local + "\n\n" + (t.role == 3 ? "HEAD OF THE FOURTH DEPARTMENT" : "REZIDENT"));
     subj = nullptr;
@@ -483,7 +483,7 @@ void Sim::startPosting(int theatre, bool first) {
 std::string Sim::summary() {
     int agents = 0;
     for (auto& p : g.persons) if (p.stage == AGENT) agents++;
-    return std::string("POSTING RECORD - ") + RANK[g.rank] + " " + g.officer + ", " + T().city + ", " + fmtShort(g.postStart) + " to " + fmtShort(std::min(g.day, g.postEnd)) + "\n"
+    return std::string("POSTING RECORD: ") + RANK[g.rank] + " " + g.officer + ", " + T().city + ", " + fmtShort(g.postStart) + " to " + fmtShort(std::min(g.day, g.postEnd)) + "\n"
            + fstr("  Contacts spotted ............ %d\n  Recruitments ................ %d\n  Agents active at the end .... %d\n  Agents lost to arrest ....... %d\n"
                   "  Items of material graded .... %d\n  Total evaluated worth ....... %d\n  Requirements satisfied ...... %d\n  Operational acts aborted .... %d\n",
                   g.totSpotted, g.totRecruited, agents, g.totArrested, g.totRolls, (int)std::lround(g.totValue), g.totReqDone, g.totAborts)
@@ -499,7 +499,7 @@ void Sim::endPosting(int how, const std::string& title, const std::string& text)
             g.legend = 0;
             g.illegal = false;
             endPosting(END_EXPELLED, "BROUGHT OUT", "They held you for a night and let you go: your papers stood up, just. Centre did not wait to see whether they would stand up twice. "
-                       "You were out of the country by the emergency route before morning, and your legend - the name, the business, the life - is dead.\n\n" + text);
+                       "You were out of the country by the emergency route before morning, and your legend (the name, the business, the life) is dead.\n\n" + text);
             g.illegal = true;
             return;
         }
@@ -517,7 +517,7 @@ void Sim::endPosting(int how, const std::string& title, const std::string& text)
     for (auto& p : g.persons) {
         if (p.codename.empty()) continue;
         if (p.stage == AGENT) rec.agentsAtEnd++;
-        std::string truth = p.dangle ? "A PROVOCATION - the adversary's man when recruited" : p.doubled ? "caught and TURNED by the adversary" : p.fabricator ? "genuine, but invented part of his material" : "genuine";
+        std::string truth = p.dangle ? "A PROVOCATION: the adversary's man when recruited" : p.doubled ? "caught and TURNED by the adversary" : p.fabricator ? "genuine, but invented part of his material" : "genuine";
         rec.agents.push_back(pad(p.codename, 10) + pad(clip(p.name + ", " + p.job, 46), 48) + pad(STAGE_LABEL[p.stage], 16) + truth);
     }
     for (auto& o : g.officers) if (o.mole) rec.agents.push_back("  (" + o.title() + " of the rezidentura worked for the adversary from " + fmtShort(o.moleDay) + (o.gone ? "; he did not finish the tour.)" : "; he was never caught.)"));

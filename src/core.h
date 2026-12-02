@@ -160,7 +160,7 @@ enum { A_ACCESS, A_MONEY, A_IDEO, A_EGO, A_VULN, A_NERVE, A_DISC, A_HONEST, A_IN
 inline const char* ATTR[] = {"Access", "Money motive", "Ideological sympathy", "Ego / resentment", "Vulnerability",
                              "Nerve", "Discretion", "Reliability", "Influence (press etc.)"};
 inline const char* TEMPO[] = {"On ice (no collection)", "Low", "Normal", "High"};
-inline const char* POLICY[] = {"Strict - abort on any doubt", "Normal - abort on confirmed surveillance", "Press on regardless"};
+inline const char* POLICY[] = {"Strict: abort on any doubt", "Normal: abort on confirmed surveillance", "Press on regardless"};
 inline const char* TRAVEL[] = {"On foot and by public transport", "Embassy car (diplomatic plates)", "Taxi"};
 inline const char* SKILL_LABEL[] = {"Security (his own tradecraft)", "Photography of documents", "Elicitation (drawing out colleagues)", "Talent-spotting", "Communications (drops, signals, radio)"};
 inline const char* SKILL_SHORT[] = {"Security", "Photography", "Elicitation", "Talent-spotting", "Communications"};
@@ -168,8 +168,8 @@ inline const char* PITCH[] = {"Money", "Ideology", "Ego / recognition", "Coercio
 
 // Material states - the supply chain from the agent's office to Moscow.
 enum { R_AGENT, R_DROP, R_YOU, R_LAB, R_READY, R_POUCH, R_CENTRE, R_GRADED, R_LOST };
-inline const char* RSTATE[] = {"Held by agent", "In dead drop", "With the case officer", "Rezidentura lab queue", "Developed - awaiting pouch",
-                               "In diplomatic pouch", "At Centre - under evaluation", "Evaluated", "LOST"};
+inline const char* RSTATE[] = {"Held by agent", "In dead drop", "With the case officer", "Rezidentura lab queue", "Developed: awaiting pouch",
+                               "In diplomatic pouch", "At Centre: under evaluation", "Evaluated", "LOST"};
 
 // Pending (delayed) event kinds.
 enum { P_TRACE = 1, P_SANCTION, P_FUNDS, P_FILM, P_CAMERA, P_CONTAINER, P_GRADE, P_POUCH_ARRIVE, P_RETURN,
@@ -188,10 +188,10 @@ inline const char* ASSIGN_LABEL[] = {"Support you (countersurveillance on call)"
 // Where the officer came from. Each starts the career with different strengths.
 inline const char* BACKGROUND_LABEL[] = {"Political line", "Counter-intelligence", "Institute of Languages", "Well connected"};
 inline const char* BACKGROUND_TEXT[] = {
-    "Line PR, the Higher School and two years on the British desk. Sound at everything, outstanding at nothing.",
-    "Six years in the Second Chief Directorate, watching foreigners in Moscow. You know how surveillance works from the inside - and how hard it is to make a stranger like you.",
-    "The Maurice Thorez Institute, then interpreting for delegations. Your languages are excellent and you read people well; the street is new to you.",
-    "Your father-in-law sits on a Central Committee commission. Centre reads your reports kindly and doors open; the work itself you will learn on the job."};
+    "Line PR (political intelligence), the Higher School and two years on the British desk at Centre. Well rounded, with no particular strength or weakness.",
+    "Six years in the Second Chief Directorate, keeping foreigners in Moscow under observation. Strong at detecting surveillance; weaker at winning people's confidence.",
+    "The Maurice Thorez Institute of Foreign Languages, then interpreting for official delegations. Excellent languages and a good judge of people; little experience of street work.",
+    "Your father-in-law sits on a Central Committee commission. Centre receives your reports favourably and doors open for you; the operational work itself you will learn on the job."};
 // How a Rezident runs his station. You learn which kind you have by working for him.
 inline const char* TEMPER_LABEL[] = {"steady", "a careerist", "cautious", "an old hand", "a stickler"};
 inline const char* TEMPER_TEXT[] = {

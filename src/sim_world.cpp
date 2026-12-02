@@ -210,7 +210,7 @@ std::string Sim::rentFlat(int district) {
     if (n >= limit) return fstr("Centre allows the rezidentura %d safe flats at your level. Give one up first (Sites: strike it off).", limit);
     int rent = flatCost(district), deposit = rent * 3;
     if (g.funds < deposit) return fstr("A flat in %s needs %d %s now (three months in advance), and %d a month after. You hold %d.", T().district[district], deposit, T().currency, rent, g.funds);
-    money(-deposit, std::string("Safe flat in ") + T().district[district] + " - three months' rent in advance, through a cut-out");
+    money(-deposit, std::string("Safe flat in ") + T().district[district] + ", three months' rent in advance, through a cut-out");
     pend(g.day + 14 + r().n(15), P_FLAT, district, rent);
     g.paperwork += 1.5f;
     return fstr("The support officer will rent a flat in %s through a cut-out: a local who signs the lease and never asks why. "
@@ -269,7 +269,7 @@ std::string Sim::requestVerify(Person& p) {
     queue(C_VERIFY, p.id, 60, "Verification of " + p.codename);
     g.paperwork += 1;
     file(p, "Verification requested of Centre.");
-    return "Request drafted (60 groups). Centre will prepare control questions - things it already knows the answers to - and check his next two deliveries against them. "
+    return "Request drafted (60 groups). Centre will prepare control questions (things it already knows the answers to) and check his next two deliveries against them. "
            "It takes some weeks, and Centre's analysts are not always right.";
 }
 
@@ -330,7 +330,7 @@ void Sim::gameSanction() {
     g.gameLog = fmtShort(g.day) + "  Centre sanctions the game against " + g.gameName + ".\n";
     cable("Centre", "Operational game sanctioned",
           "Centre SANCTIONS an operational game. You will go to the Thursday lunch and let " + g.gameName + " believe that you are interested. "
-          "Line KR will give you material prepared by Centre - true, checkable and worthless - and will hear every word through the device you will carry.\n\n"
+          "Line KR will give you material prepared by Centre (true, checkable and worthless) and will hear every word through the device you will carry.\n\n"
           "The purpose is to learn what the other side knows of us and whom they have among us, not to give them anything. "
           "You will report every meeting in full. If you begin to enjoy it, say so.\n\nCENTRE");
 }
@@ -352,7 +352,7 @@ void Sim::gameRound() {
     std::string doubt = g.gameDoubt > 45 ? "\n\nCentre has asked, in a cable you were not shown, why this is taking so long." : "";
     addDecision(DK_GAME, 0, fstr("The operational game: lunch No. %d", g.gameRounds + 1),
                 "Thursday is lunch with " + g.gameName + ". Last time he came back twice to " + topic + ". " + hint + doubt + "\n\nWhat do you give him this time, and what do you ask?",
-                {"Chicken feed only - Centre's prepared material, true and worthless - and ask nothing (safe; you learn little; he grows impatient)",
+                {"Chicken feed only (Centre's prepared material, true and worthless) and ask nothing (safe; you learn little; he grows impatient)",
                  "The better material Centre allows, and steer him towards what his people want to know",
                  "Press him: ask what they already know about our people",
                  "Close the game: tell Line KR it is finished"});
@@ -373,7 +373,7 @@ void Sim::gameDecide(int kind, int option) {
             g.standCentre = clampf(g.standCentre + credit, 0, 100);
             g.standRez = clampf(g.standRez + 3, 0, 100);
             g.gameLog += fmtShort(g.day) + "  The offer refused; the game closed.\n";
-            cable("Line KR", "The operational game - closed", "The game is closed on the offer. The adversary has spent a year and a great deal of money on an officer who was ours throughout, "
+            cable("Line KR", "The operational game: closed", "The game is closed on the offer. The adversary has spent a year and a great deal of money on an officer who was ours throughout, "
                   "and has told us more about itself than it learned about us. Centre has expressed its appreciation.\n\nLINE KR");
             heat(4);
             return;
@@ -388,7 +388,7 @@ void Sim::gameDecide(int kind, int option) {
         g.game = 3;
         g.standCentre = clampf(g.standCentre + 2 + 2.f * g.gameFound + std::min(4, g.gameRounds / 2), 0, 100);
         g.gameLog += fmtShort(g.day) + "  You closed the game.\n";
-        cable("Line KR", "The operational game - closed", fmtShort(g.day) + ": the game is closed at your request after " + fstr("%d", g.gameRounds) + " meetings. Avoid the man and the places he uses.\n\nLINE KR");
+        cable("Line KR", "The operational game: closed", fmtShort(g.day) + ": the game is closed at your request after " + fstr("%d", g.gameRounds) + " meetings. Avoid the man and the places he uses.\n\nLINE KR");
         return;
     }
     g.gameRounds++;
@@ -409,7 +409,7 @@ void Sim::gameDecide(int kind, int option) {
             for (auto& o : g.officers) if (!o.mole && !o.gone && o.role != ROLE_REZIDENT) clean.push_back(&o);
             if (!clean.empty()) {
                 Officer* o = clean[r().n((int)clean.size())];
-                what = "He let slip, as if by accident, that they have a friend in your station - and described " + o->title() + " closely enough to be recognised.";
+                what = "He let slip, as if by accident, that they have a friend in your station, and described " + o->title() + " closely enough to be recognised.";
             }
         } else if (k == 0 && !moles.empty() && option == 2) {
             Officer* o = officer(moles[r().n((int)moles.size())]);
@@ -423,7 +423,7 @@ void Sim::gameDecide(int kind, int option) {
             g.gameFound++;
         } else if (k <= 2 && !burned.empty()) {
             Site* s = site(burned[r().n((int)burned.size())]);
-            what = "He suggested, smiling, that you avoid " + s->name + " - 'it is much too public'.";
+            what = "He suggested, smiling, that you avoid " + s->name + ": 'it is much too public'.";
             g.gameFound++;
         } else {
             float h = g.you.heat;
@@ -436,7 +436,7 @@ void Sim::gameDecide(int kind, int option) {
         g.game = 3;
         heat(8);
         g.gameLog += fmtShort(g.day) + "  He did not come to the next lunch.\n";
-        cable("Line KR", "The operational game - ended by the other side", g.gameName + " did not come to lunch, and the restaurant says the table was cancelled. The other side has drawn its conclusions. "
+        cable("Line KR", "The operational game: ended by the other side", g.gameName + " did not come to lunch, and the restaurant says the table was cancelled. The other side has drawn its conclusions. "
               "Expect them to make life difficult for you for a while.\n\nLINE KR");
         return;
     }

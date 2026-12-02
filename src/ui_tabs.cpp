@@ -235,7 +235,7 @@ void App::instructorCard(float width) {
     sheet(dl, a, b, rgb(0xF8F4E4), S, true);
     lined(dl, a, b, S, 70 * S);
     pushpin(dl, ImVec2(a.x + width / 2, a.y + 10 * S), S, rgb(C_RED));
-    dl->AddText(F.stamp, F.stamp->FontSize, a + ImVec2(16 * S, 18 * S), rgb(C_INK), "ВЫСШАЯ ШКОЛА КГБ  -  ПРАКТИЧЕСКИЕ ЗАНЯТИЯ");
+    dl->AddText(F.stamp, F.stamp->FontSize, a + ImVec2(16 * S, 18 * S), rgb(C_INK), "ВЫСШАЯ ШКОЛА КГБ: ПРАКТИЧЕСКИЕ ЗАНЯТИЯ");
     dl->AddText(F.tiny, F.tiny->FontSize, a + ImVec2(16 * S, 18 * S + F.stamp->FontSize), rgb(C_INK_FADED), "The instructor's card: today's field exercise");
     ImGui::SetCursorScreenPos(a + ImVec2(0, 56 * S));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18 * S, 8 * S));
@@ -316,7 +316,7 @@ void App::tabPlanner() {
         Flow fl;
         if (fl.btn("Edit order...")) beginEdit(day, b);
         if (fl.btn("Clear order (routine)")) {
-            if (sim.isSet(day, b) && sim.order(day, b).appointment) note = "This is an agreed meeting. The agent will be there whether you are or not. If you must miss it, leave it and accept the consequences - or abort on the day.";
+            if (sim.isSet(day, b) && sim.order(day, b).appointment) note = "This is an agreed meeting. The agent will be there whether you are or not. If you must miss it, leave it and accept the consequences, or abort on the day.";
             else { rememberForUndo(day, b); sim.clearOrder(day, b); }
         }
         if (fl.btn("Copy")) {
@@ -584,7 +584,7 @@ void App::tabContacts() {
                     acts.push_back({"Ask Centre to verify him", false, [this, id] {
                         Person* q = sim.person(id);
                         if (!q) return;
-                        confirmText = gx(q, "Ask Centre to verify " + q->label() + "?\n\nCentre will send control questions - things it already knows the answers to - and check his next two deliveries against them. "
+                        confirmText = gx(q, "Ask Centre to verify " + q->label() + "?\n\nCentre will send control questions (things it already knows the answers to) and check his next two deliveries against them. "
                                             "It finds most fabricators and most men who are working for the other side. It is also wrong about one honest agent in fifteen.");
                         confirmAction = [this, id]() { if (Person* r = sim.person(id)) note = sim.requestVerify(*r); };
                     }});
@@ -594,7 +594,7 @@ void App::tabContacts() {
                         if (!q) return;
                         if (q->play == 1) { note = sim.proposePlayback(*q); return; }
                         confirmText = gx(q, "Propose to Centre that " + q->label() + " is the adversary's, and should be played back?\n\n"
-                                            "You go on meeting him. Nothing he brings is credited; at each meeting you hand him chicken feed prepared by Centre - true, and worthless - and task him as if you believed in him. "
+                                            "You go on meeting him. Nothing he brings is credited; at each meeting you hand him chicken feed prepared by Centre (true, and worthless) and task him as if you believed in him. "
                                             "While it lasts they think they can read your diary, and what they brief him to ask tells you what they know. They can end it when they like, and how they like.\n\n"
                                             "If he is honest after all, you will be throwing away an agent without knowing it.");
                         confirmAction = [this, id]() { if (Person* r = sim.person(id)) note = sim.proposePlayback(*r); };
@@ -955,7 +955,7 @@ void App::drawMap(ImVec2 a, ImVec2 b) {
     dl->AddRect(ca, cb, rgb(C_INK), 0, 0, 1.5f * S);
     dl->AddRect(ca + ImVec2(3 * S, 3 * S), cb - ImVec2(3 * S, 3 * S), rgb(C_INK), 0, 0, 0.8f);
     dl->AddText(F.stampBig, F.stampBig->FontSize * 0.75f, ca + ImVec2(12 * S, 6 * S), rgb(C_INK), t.cityRu);
-    dl->AddText(F.tiny, F.tiny->FontSize, ca + ImVec2(12 * S, 6 * S + F.stampBig->FontSize * 0.78f), rgb(C_INK_FADED), (std::string("СХЕМА ГОРОДА  -  plan of ") + t.city).c_str());
+    dl->AddText(F.tiny, F.tiny->FontSize, ca + ImVec2(12 * S, 6 * S + F.stampBig->FontSize * 0.78f), rgb(C_INK_FADED), (std::string("СХЕМА ГОРОДА: plan of ") + t.city).c_str());
     float sy = cb.y - 16 * S;
     for (int k = 0; k < 5; k++) {
         ImVec2 s0 = ImVec2(ca.x + 12 * S + k * 30 * S, sy);
@@ -1020,7 +1020,7 @@ void App::tabMap() {
         ImDrawList* dl = ImGui::GetWindowDrawList();
         ImVec2 fb = a + ImVec2(mapW, avail.y);
         skin::frame(dl, a, fb, S);
-        std::string hint = std::string(sim.T().city) + "  -  for official use only";
+        std::string hint = std::string(sim.T().city) + ": for official use only";
         float bh = skin::titleBar(dl, a, mapW, S, "City plan", hint.c_str());
         drawMap(a + ImVec2(10 * S, bh + 8 * S), fb - ImVec2(10 * S, 10 * S));
     }
@@ -1276,7 +1276,7 @@ void App::tabMaterial() {
             sheet(dl, ta, tb, rgb(0xEADBB4), S, true);
             dl->AddCircle(ta + ImVec2(10 * S, 14 * S), 4 * S, rgb(0x8A7146), 0, 1.5f);
             Person* src = sim.person(x->agentId);
-            std::string l1 = fstr("No. %d  -  ", x->id) + (src ? src->label() : std::string("?")) + "  -  " + fmtShort(x->shotDay);
+            std::string l1 = fstr("No. %d: ", x->id) + (src ? src->label() : std::string("?")) + ": " + fmtShort(x->shotDay);
             std::string l2 = x->state == R_GRADED ? "Graded: " + x->grade : std::string(RSTATE[x->state]);
             typeLine(dl, F.bold, F.bold->FontSize, ta + ImVec2(22 * S, 10 * S), rgb(C_INK), l1.c_str(), l1.c_str() + l1.size(), 3);
             dl->PushClipRect(ta, tb, true);
@@ -1441,7 +1441,7 @@ void App::cableView(const Cable& c, int index) {
         int vs = dl->VtxBuffer.Size;
         sheet(dl, ca, cb, rgb(0xE9E3D2), S, true);
         float yy = ca.y + 10 * S;
-        dl->AddText(F.tiny, F.tiny->FontSize, ImVec2(ca.x + 12 * S, yy), rgb(0x333333), (fmtDay(c.day) + "  -  page 1").c_str());
+        dl->AddText(F.tiny, F.tiny->FontSize, ImVec2(ca.x + 12 * S, yy), rgb(0x333333), (fmtDay(c.day) + ": page 1").c_str());
         yy += 16 * S;
         std::string h1 = "SPY CHARGE";
         dl->AddText(F.serif, F.serif->FontSize * 1.3f, ImVec2(ca.x + 12 * S, yy), rgb(0x161616), h1.c_str());
@@ -1478,7 +1478,7 @@ void App::cableView(const Cable& c, int index) {
         int vs = dl->VtxBuffer.Size;
         sheet(dl, ca, cb, rgb(0xE9E3D2), S, true);
         float yy = ca.y + 10 * S;
-        dl->AddText(F.tiny, F.tiny->FontSize, ImVec2(ca.x + 14 * S, yy), rgb(0x333333), (std::string(sim.T().city) + "  -  " + fmtDay(c.day)).c_str());
+        dl->AddText(F.tiny, F.tiny->FontSize, ImVec2(ca.x + 14 * S, yy), rgb(0x333333), (std::string(sim.T().city) + ": " + fmtDay(c.day)).c_str());
         yy += 18 * S;
         dl->AddLine(ImVec2(ca.x + 14 * S, yy), ImVec2(cb.x - 14 * S, yy), rgb(0x222222), 1.5f);
         yy += 6 * S;
@@ -1640,7 +1640,7 @@ void App::tabReport() {
             text += l + "\n";
             if (has(l, "POSSIBLE surveillance") || has(l, "SURVEILLANCE")) watched = true;
         }
-    std::string hint = reportDay < 0 ? std::string("No reports yet - plan your day and press End day") : "for " + fmtDay(reportDay);
+    std::string hint = reportDay < 0 ? std::string("No reports yet: plan your day and press End day") : "for " + fmtDay(reportDay);
     if (docPanel("report", ImVec2(w, 0), C_PAPER, 22, "Daily report", hint.c_str())) {
         bool instructor = false;
         float tw = ImGui::GetContentRegionAvail().x - (watched ? 250 * S : 0);
@@ -1737,7 +1737,7 @@ void App::tabStation() {
                     uiRec("officer:" + o.name);
                     ImGui::PopID();
                     cell(sim.training() ? OROLE_T[o.role] : OROLE[o.role]);
-                    cell(o.gone ? "no longer at the station" : o.role == ROLE_SUB ? std::string(ASSIGN_LABEL[o.assign]) + (o.assign == AS_SPOT ? std::string(" - ") + SECTOR_SHORT[o.sector] : std::string("")) : std::string("-"));
+                    cell(o.gone ? "no longer at the station" : o.role == ROLE_SUB ? std::string(ASSIGN_LABEL[o.assign]) + (o.assign == AS_SPOT ? std::string(", ") + SECTOR_SHORT[o.sector] : std::string("")) : std::string("-"));
                     cell(o.role == ROLE_SUB ? fstr("%d", n) : std::string(""));
                     ImGui::PopStyleColor();
                 }
@@ -1839,7 +1839,7 @@ void App::tabSurveillance() {
             Sim::Pattern pt = sim.myPattern(90);
             ImDrawList* dl = ImGui::GetWindowDrawList();
             ImVec2 o = ImGui::GetCursorScreenPos();
-            dl->AddText(F.bold, F.bold->FontSize, o, rgb(C_INK), "YOUR OWN PATTERN - LAST 90 DAYS");
+            dl->AddText(F.bold, F.bold->FontSize, o, rgb(C_INK), "YOUR OWN PATTERN: LAST 90 DAYS");
             std::string pw = "Operational acts: " + std::to_string(pt.n) + ".  Predictability: " + sim.patternWord(pt) + ".";
             bool bad = pt.n >= 3 && sim.patternWord(pt).find("varied") == std::string::npos;
             dl->AddText(F.small, F.small->FontSize, o + ImVec2(0, F.bold->FontSize + 4 * S), rgb(bad ? C_RED : C_INK_FADED), pw.c_str());
@@ -1891,7 +1891,7 @@ void App::vehicleCards(float w, float height) {
     GameState& g = sim.g;
     if (!docPanel("cars", ImVec2(w, height), C_MANILA, 12, "The watchers' cars", "A car you know by its plate is a team you spot at once")) { docEnd(); return; }
     if (g.watchers.empty()) {
-        uiTyped("Nothing logged yet. Each time you see surveillance - or think you do - the car goes into this file. Some will be theirs, some will be a dentist's. "
+        uiTyped("Nothing logged yet. Each time you see surveillance (or think you do) the car goes into this file. Some will be theirs, some will be a dentist's. "
                 "Line KR checks one entry a month. A car whose plate you know is recognised at once; the watchers change their plates every few months.",
                 rgb(C_INK_FADED), F.small, nullptr, 3);
         docEnd();
@@ -1981,7 +1981,7 @@ void graphPaper(ImDrawList* dl, ImVec2 a, ImVec2 b, float S) {
 void App::tabReturns() {
     GameState& g = sim.g;
     ImVec2 avail = ImGui::GetContentRegionAvail();
-    if (!docPanel("returns", ImVec2(avail.x, avail.y), C_PAPER, 18, "Results", "Monthly figures for the whole career - hover over a chart to read a month", ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) { docEnd(); return; }
+    if (!docPanel("returns", ImVec2(avail.x, avail.y), C_PAPER, 18, "Results", "Monthly figures for the whole career: hover over a chart to read a month", ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) { docEnd(); return; }
     const auto& M = g.months;
     if (M.size() < 2) {
         uiTyped("The first returns are made at the end of your first month at a station. From then on every month is entered here: the material Centre graded, "
@@ -2086,7 +2086,7 @@ void App::tabReturns() {
         const MonthRec& m = M[hover];
         Date d = dateOf(m.day);
         static const char* const KR[] = {"not noticed", "periodic coverage", "regular coverage", "priority target"};
-        ImGui::SetTooltip("%s %d - %s\nMaterial graded: %d (worth %.0f)\nMeetings: %d   aborted acts: %d\nNew contacts: %d   agents on the books: %d\nStanding: chief %s, Centre %s\nLine KR: %s\nCash at the month's end: %d %s",
+        ImGui::SetTooltip("%s %d: %s\nMaterial graded: %d (worth %.0f)\nMeetings: %d   aborted acts: %d\nNew contacts: %d   agents on the books: %d\nStanding: chief %s, Centre %s\nLine KR: %s\nCash at the month's end: %d %s",
                           MONTH[d.m], d.y, THEATRES[m.theatre].city, m.rolls, m.value, m.meetings, m.aborts, m.spotted, m.agents, word(m.rez, W_STAND, 5).c_str(),
                           word(m.centre, W_STAND, 5).c_str(), m.kr < 0 ? "no assessment" : KR[m.kr < 22 ? 0 : m.kr < 45 ? 1 : m.kr < 68 ? 2 : 3], m.funds, THEATRES[m.theatre].currency);
     }
@@ -2141,7 +2141,7 @@ void App::tabPrivate() {
             if (uiBtn("Apply for leave")) note = sim.bookLeave(g.day + leaveWeeks * 7);
             uiRec("home:leave");
             hint("Thirty days in the Union, once a year after the first eight months. Nothing you ordered for those days is done; agreed meetings move to your return; nobody empties your drops. "
-                 "You come back rested, with things mended at home - and you may call on people at Centre.");
+                 "You come back rested, with things mended at home, and you may call on people at Centre.");
         }
         // ---- money
         head("YOUR OWN MONEY");
@@ -2154,7 +2154,7 @@ void App::tabPrivate() {
                 if (!(g.assets & (1 << k)) && fl.btn(fstr("%s  (%d %s)##asset%d", ASSET_LABEL[k], sim.P(ASSET_COST[k]), t.currency, k).c_str())) note = sim.buyAsset(k);
         }
         hint("Things bought here are worth three times as much in Moscow: as presents to the people who decide your next posting, or in a commission shop. Both happen on leave.");
-        std::vector<Opt> sk = {{"nothing - every agent gets what he signs for", 0}, {"a tenth of what you hand them", 1}, {"a fifth", 2}, {"three tenths", 3}};
+        std::vector<Opt> sk = {{"nothing: every agent gets what he signs for", 0}, {"a tenth of what you hand them", 1}, {"a fifth", 2}, {"three tenths", 3}};
         skimSel = g.skim;
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted("Keep back from the agents' money");
@@ -2246,7 +2246,7 @@ void App::tabCareer() {
     if (uiBtn("Export as a text file", ImVec2(sideW - 24 * S, 0))) {
         std::string nm2;
         for (char ch : g.officer) if (isalnum((unsigned char)ch)) nm2 += ch;
-        std::string path = saveDir + "/Personal file - " + nm2 + ".txt";
+        std::string path = saveDir + "/Personal file of " + nm2 + ".txt";
         std::error_code ec;
         std::filesystem::create_directories(std::filesystem::u8path(saveDir), ec);
         std::ofstream f(std::filesystem::u8path(path), std::ios::binary);
@@ -2254,7 +2254,7 @@ void App::tabCareer() {
         note = f ? "Your personal file, as it stands today, is written to:\n" + path : std::string("The file could not be written.");
         if (f && openFile) { f.close(); openFile(path); }
     }
-    if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("Writes the service record, attestations, private life and notebook to a text file\nin the saved-games folder - to keep, or to show somebody.");
+    if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("Writes the service record, attestations, private life and notebook to a text file\nin the saved-games folder: to keep, or to show somebody.");
     float y = a.y + oy + 288 * S;
     if (g.awards.empty()) {
         const char* t = "no decorations yet";
@@ -2310,8 +2310,8 @@ void App::tabBoard() {
         for (auto& p : g.persons) {
             if (!p.live() || (pass == 0) != (p.stage == AGENT)) continue;
             Card c{pass == 0 ? K_AGENT : K_CONTACT, p.id, {}, 0, 0, p.label(), "", 0, "", p.label() == p.name ? std::string("") : p.name};
-            c.sub = pass == 0 ? (p.handler ? "run by " + sim.handlerName(p) : std::string("run by you")) + std::string("  -  ") + SECTOR_SHORT[p.sector]
-                              : std::string(STAGE_LABEL[p.stage]) + "  -  " + word(p.rapport, W_RAPPORT, 5);
+            c.sub = pass == 0 ? (p.handler ? "run by " + sim.handlerName(p) : std::string("run by you")) + std::string(": ") + SECTOR_SHORT[p.sector]
+                              : std::string(STAGE_LABEL[p.stage]) + ": " + word(p.rapport, W_RAPPORT, 5);
             int queried = 0;
             for (auto& x : g.rolls) if (x.agentId == p.id && has(x.grade, "queried")) queried++;
             bool seen = false;
@@ -2329,7 +2329,7 @@ void App::tabBoard() {
         bool used = !s.witting.empty();
         for (auto& p : g.persons) if (p.live() && p.stage == AGENT && inPlan(p, s.id)) used = true;
         if (!used) continue;
-        Card c{K_SITE, s.id, {}, 0, 0, sim.shortSite(&s), std::string(s.flat ? "Safe flat" : SITETYPE_LABEL[s.type]) + fstr("  -  used %d", s.uses), 0, "", s.name};
+        Card c{K_SITE, s.id, {}, 0, 0, sim.shortSite(&s), std::string(s.flat ? "Safe flat" : SITETYPE_LABEL[s.type]) + fstr(": used %d", s.uses), 0, "", s.name};
         if (s.exposure > 55) { c.flag = rgb(0xD08A2A); c.flagTxt = "over-used"; }
         cards.push_back(c);
     }

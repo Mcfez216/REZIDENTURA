@@ -42,7 +42,7 @@ std::vector<std::pair<std::string, bool>> Sim::opStages(const Operation& o) {
             break;
         case OP_LEAK:
             v.push_back({"Run a marked-card control operation", controlOps(g) > o.ref2});
-            v.push_back({"Name the traitor - or nobody (Planner: 'Name the traitor')", o.stage >= 9});
+            v.push_back({"Name the traitor, or nobody (Planner: 'Name the traitor')", o.stage >= 9});
             break;
         case OP_RESCUE:
             v.push_back({"Ask Centre for his travel documents (Contacts: More actions)", p && (p->exfil >= 1 || p->stage == EXFILTRATED)});
@@ -111,9 +111,9 @@ void Sim::opOffer(int kind) {
             o.ref2 = controlOps(g);
             o.due = g.day + 75;
             o.title = "Find the leak";
-            o.brief = "The adversary has known too much of late: sites burned that should have been clean, and a man of ours taken who should not have been. Directorate K's analysts think the leak may be in this station - or want to be sure it is not. "
+            o.brief = "The adversary has known too much of late: sites burned that should have been clean, and a man of ours taken who should not have been. Directorate K's analysts think the leak may be in this station, or want to be sure it is not. "
                       "You are to find out, and name the man to " + from + " by " + fmtDay(o.due) + ".";
-            o.stakes = "HOW: test officers with control operations (a site only one officer knows about - if it burns, he is the leak) and study the Case board. Then name him (Planner: 'Name the traitor').\n"
+            o.stakes = "HOW: test officers with control operations (a site only one officer knows about, if it burns, he is the leak) and study the Case board. Then name him (Planner: 'Name the traitor').\n"
                        "IF YOU NAME THE RIGHT MAN (or rightly say there is none): Centre's opinion of you rises sharply.\n"
                        "IF YOU ACCUSE AN INNOCENT OFFICER: the station turns against you. IF YOU MISS A REAL TRAITOR: the leak continues and your sites and agents keep being lost.";
             break;
@@ -167,11 +167,11 @@ void Sim::opOffer(int kind) {
             o.title = "Unmask the double agent";
             o.brief = "Directorate K has compared the material from your network with what the adversary is known to want us to believe. It concludes that one of your own agents has been caught and turned, "
                       "and now meets you on the adversary's instructions. You are to find him and cut him off by " + fmtDay(o.due) + ".";
-            o.stakes = "HOW: ask Centre to verify your agents (Contacts, More actions) - a controlled agent gives false answers to the control questions. Watch also for an agent who has become calmer, more regular or more productive than before. "
+            o.stakes = "HOW: ask Centre to verify your agents (Contacts, More actions) (a controlled agent gives false answers to the control questions). Watch also for an agent who has become calmer, more regular or more productive than before. "
                        "Then terminate contact with the one controlled (Contacts, More actions, 'Terminate contact').\n"
                        "IF YOU CUT OFF THE RIGHT MAN: Centre's and your chief's opinion of you rise sharply.\n"
                        "IF YOU CUT OFF A GENUINE AGENT: you lose a good source and the operation fails.\n"
-                       "IF THE DEADLINE PASSES: the operation fails, and the controlled agent will soon lead the watchers to you at a meeting - which means arrest and expulsion.";
+                       "IF THE DEADLINE PASSES: the operation fails, and the controlled agent will soon lead the watchers to you at a meeting, which means arrest and expulsion.";
             break;
         }
         default: return;
@@ -260,14 +260,14 @@ void Sim::opEnd(Operation& o, bool won, const std::string& why) {
         g.standCentre = clampf(g.standCentre + (o.kind == OP_LEAK ? 12 : 8), 0, 100);
         g.standRez = clampf(g.standRez + 5, 0, 100);
         if (o.kind != OP_LEAK) money(P(50), "Bonus from Centre: operation " + o.name);
-        cable(from, "Operation " + o.name + " - COMPLETED", why + "\n\nOperation " + o.name + " (" + o.title + ") is closed as a success. "
+        cable(from, "Operation " + o.name + ": COMPLETED", why + "\n\nOperation " + o.name + " (" + o.title + ") is closed as a success. "
               + (o.kind != OP_LEAK ? fstr("A bonus of %d %s is credited to operational funds. ", P(50), T().currency) : std::string(""))
               + "It has been entered on your file.\n\n" + upperStr(from));
     } else {
         g.opsLost++;
         g.standCentre = clampf(g.standCentre - 8, 0, 100);
         g.standRez = clampf(g.standRez - 6, 0, 100);
-        cable(from, "Operation " + o.name + " - FAILED", why + "\n\nOperation " + o.name + " (" + o.title + ") is closed as a failure. It is entered on your file, and the opinion of Centre and of your chief has fallen.\n\n" + upperStr(from));
+        cable(from, "Operation " + o.name + ": FAILED", why + "\n\nOperation " + o.name + " (" + o.title + ") is closed as a failure. It is entered on your file, and the opinion of Centre and of your chief has fallen.\n\n" + upperStr(from));
     }
     subj = keep;
     attention = true;
@@ -334,17 +334,17 @@ void Sim::opDecide(const Decision& d, int option) {
 // ============================================================================ scenarios
 const ScenarioDef SCENARIOS[] = {
     {"A full career", "", TH_MOSCOW, 0},
-    {"The man from the Admiralty - London, 1968",
-     "Your first posting. Centre has its eye on a man with access to secrets nobody of ours has seen, and he is leaving the city in a few months. Recruit him before he goes - without being thrown out of the country first.",
+    {"The man from the Admiralty: London, 1968",
+     "Your first posting. Centre has its eye on a man with access to secrets nobody of ours has seen, and he is leaving the city in a few months. Recruit him before he goes: without being thrown out of the country first.",
      TH_LONDON, OP_RECRUIT},
-    {"Somebody in the station - Vienna, 1973",
-     "Sources are being lost and sites are burning. Centre believes one of your colleagues is working for the other side. You have a few weeks, the marked card and the Case board. Name him - and be right.",
+    {"Somebody in the station: Vienna, 1973",
+     "Sources are being lost and sites are burning. Centre believes one of your colleagues is working for the other side. You have a few weeks, the marked card and the Case board. Name him, and be right.",
      TH_VIENNA, OP_LEAK},
-    {"Get him out - Washington, 1979",
+    {"Get him out: Washington, 1979",
      "The best agent you have inherited has seen men outside his house. The FBI is closing in. Get the travel documents, get him to a meeting, and get him out of America before they take him.",
      TH_WASHINGTON, OP_RESCUE},
-    {"Flash - Berlin, 1979",
-     "Moscow wants one thing, quickly, for a meeting at the very top. Your line can get it - if you can task the right man and get his film into the pouch in time.",
+    {"Flash: Berlin, 1979",
+     "Moscow wants one thing, quickly, for a meeting at the very top. Your line can get it, if you can task the right man and get his film into the pouch in time.",
      TH_BERLIN1, OP_FLASH},
 };
 const int N_SCENARIO = (int)(sizeof SCENARIOS / sizeof SCENARIOS[0]);
@@ -395,16 +395,16 @@ void Sim::scenarioFinish(bool forced, const std::string& why) {
     std::string sb = std::string(SCENARIOS[g.scenario].name) + "\n\n";
     sb += forced ? why + "\n\n" : (op ? std::string(won ? "The operation succeeded. " : "The operation failed. ") : std::string("")) + "\n";
     sb += fstr("Days: %d.   Material graded: %d (worth %d).   Recruited: %d.   Agents active at the end: %d.   Agents lost to arrest: %d.\n\n", g.day - g.postStart, g.totRolls, (int)std::lround(g.totValue), g.totRecruited, agents, g.totArrested);
-    sb += fstr("SCORE: %d / 100  -  ", (int)std::lround(score)) + grade + ".\n\n";
+    sb += fstr("SCORE: %d / 100, ", (int)std::lround(score)) + grade + ".\n\n";
     sb += "The files have been opened. The actual status of your agents:\n";
     for (auto& p : g.persons) {
         if (p.codename.empty()) continue;
-        std::string truth = p.dangle ? "A PROVOCATION - the adversary's man from the start" : p.doubled ? "caught and TURNED by the adversary" : p.fabricator ? "genuine, but invented part of his material" : "genuine";
+        std::string truth = p.dangle ? "A PROVOCATION: the adversary's man from the start" : p.doubled ? "caught and TURNED by the adversary" : p.fabricator ? "genuine, but invented part of his material" : "genuine";
         sb += "  " + pad(p.codename, 10) + pad(clip(p.name + ", " + p.job, 46), 48) + pad(STAGE_LABEL[p.stage], 14) + truth + "\n";
     }
     for (auto& o : g.officers) if (o.mole) sb += "  (" + o.title() + " of the rezidentura worked for the adversary" + (o.gone ? "; he was taken.)\n" : "; he was never caught.)\n");
     g.phase = PH_OVER;
-    g.overTitle = std::string(won ? "SCENARIO WON" : "SCENARIO LOST") + fstr("  -  %d / 100", (int)std::lround(score));
+    g.overTitle = std::string(won ? "SCENARIO WON" : "SCENARIO LOST") + fstr(": %d / 100", (int)std::lround(score));
     g.overText = sb;
     g.archived = true;                        // a scenario is not a career: it does not go into the service records
     attention = true;
@@ -435,7 +435,7 @@ void Sim::crashDawn() {
                                           : "His family had found out about the money, and he was ready to give it all up. You calmed him down and he will carry on.";
             if (o.ref2 == 1) { p->nextMeet = g.day + 30; schedule(*p); file(*p, "EMERGENCY MEETING: told to suspend work and lie low for a month."); }
             else file(*p, "EMERGENCY MEETING held." + std::string(o.ref2 == 0 ? " Brought urgent material." : " Personal crisis resolved."));
-            cable("Rezidentura duty officer", "Emergency meeting with " + p->codename + " - held", gx(p, why) + "\n\nResult: your chief's and Centre's opinion of you have risen.");
+            cable("Rezidentura duty officer", "Emergency meeting with " + p->codename + ": held", gx(p, why) + "\n\nResult: your chief's and Centre's opinion of you have risen.");
         } else {
             o.state = OPS_LOST;
             g.standRez = clampf(g.standRez - 4, 0, 100);
@@ -447,15 +447,15 @@ void Sim::crashDawn() {
                 for (int id : p->held) if (Roll* x = roll(id)) x->value *= 0.35f;
                 what = "The documents he wanted to give you are now out of date and of little value. He feels let down.";
             } else if (o.ref2 == 1) {
-                if (pct(40)) { what = "Nobody told him what to do. He carried on as normal - and he was arrested."; arrest(*p, "after an emergency signal went unanswered"); }
+                if (pct(40)) { what = "Nobody told him what to do. He carried on as normal, and he was arrested."; arrest(*p, "after an emergency signal went unanswered"); }
                 else what = "Nobody told him what to do. He has stopped work on his own and is badly shaken.";
             } else {
                 if (pct(50)) { p->stage = BROKEN; p->nextMeet = -1; clearAppointments(*p); what = "He waited, and nobody came. He has written to say he wants nothing more to do with you. Contact is broken."; }
                 else what = "He waited, and nobody came. He is still with you, but his commitment has fallen sharply.";
             }
             file(*p, "EMERGENCY MEETING MISSED. " + what);
-            alert("*** EMERGENCY MEETING MISSED - " + p->codename + ": " + what);
-            cable("Rezidentura duty officer", "Emergency meeting with " + p->codename + " - missed", gx(p, what) + "\n\nResult: your chief's and Centre's opinion of you have fallen.");
+            alert("*** EMERGENCY MEETING MISSED: " + p->codename + ": " + what);
+            cable("Rezidentura duty officer", "Emergency meeting with " + p->codename + ": missed", gx(p, what) + "\n\nResult: your chief's and Centre's opinion of you have fallen.");
         }
         subj = keep;
         attention = true;
@@ -477,7 +477,7 @@ void Sim::crashDawn() {
     o.brief = p.codename + " has put up his emergency signal. He will be waiting at " + (s ? s->name : std::string("his meeting site")) + " TOMORROW EVENING (" + fmtShort(g.day + 1) + ").";
     o.stakes = "The meeting is already in your Planner (marked MEET*). Put a Surveillance detection route in the afternoon before it.\n"
                "IF YOU GO: your chief's and Centre's opinion of you rise, and whatever is wrong is dealt with.\n"
-               "IF YOU MISS IT: both opinions fall, and he may be lost - arrested, or gone for good.";
+               "IF YOU MISS IT: both opinions fall, and he may be lost (arrested, or gone for good).";
     if (o.ref2 == 0) {
         Roll& x = newRoll(p);
         x.frames = FRAMES; x.value = clampf(p.tru[A_ACCESS] * 0.9f + 25, 30, 100); x.state = R_AGENT;
@@ -485,7 +485,7 @@ void Sim::crashDawn() {
     }
     g.ops.push_back(o);
     alert("*** EMERGENCY SIGNAL from " + p.codename + ": he must meet you TOMORROW EVENING. It is in your Planner.");
-    cable("Rezidentura duty officer", "EMERGENCY SIGNAL - " + p.codename, gx(&p, o.brief + "\n\nWhy he needs the meeting you will learn only when you see him.\n\n" + o.stakes));
+    cable("Rezidentura duty officer", "EMERGENCY SIGNAL: " + p.codename, gx(&p, o.brief + "\n\nWhy he needs the meeting you will learn only when you see him.\n\n" + o.stakes));
     attention = true;
 }
 

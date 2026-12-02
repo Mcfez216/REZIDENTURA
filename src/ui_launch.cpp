@@ -26,12 +26,12 @@ const char* const MONTHS[] = {"", "January", "February", "March", "April", "May"
 
 std::string startLabel(int th) {
     const Theatre& t = THEATRES[th];
-    if (t.training) return "Moscow, June 1968 - the training course";
-    return std::string(th == TH_BERLIN1 ? "East Berlin" : t.city) + ", " + MONTHS[t.sm] + " " + std::to_string(t.sy) + " - " + ROLE_TITLE[t.role];
+    if (t.training) return "Moscow, June 1968: the training course";
+    return std::string(th == TH_BERLIN1 ? "East Berlin" : t.city) + ", " + MONTHS[t.sm] + " " + std::to_string(t.sy) + ", " + ROLE_TITLE[t.role];
 }
 std::string startText(int th) {
     const Theatre& t = THEATRES[th];
-    if (t.training) return "Three weeks of field exercises with an instructor who tells you afterwards what was really going on - the only time anyone will. Then London. Recommended for a first career.";
+    if (t.training) return "Three weeks of field exercises with an instructor who tells you afterwards what was really going on: the only time anyone will. Then London. Recommended for a first career.";
     std::string s = std::string("You arrive as ") + RANK[Sim::startRank(th)] + ", " + t.cover + ". ";
     if (t.slot == 0) s += "The whole career lies ahead: four postings, each decided by how the last one went.";
     else if (t.slot == 3) s += "The last posting of a career, and the end of the state you serve. Experienced, and expected to deliver.";
@@ -130,7 +130,7 @@ void App::recordCareer() {
     std::string path = saveDir + "/service-records.txt";
     bool fresh = !std::filesystem::exists(std::filesystem::u8path(path), ec);
     std::ofstream f(std::filesystem::u8path(path), std::ios::app);
-    if (fresh) f << "# Rezidentura - service records. One line per finished career; the game reads this file. Delete it to start the records afresh.\n";
+    if (fresh) f << "# Rezidentura: service records. One line per finished career; the game reads this file. Delete it to start the records afresh.\n";
     f << sim.archiveLine() << "\n";
     archiveRead = false;
     autosave();
@@ -169,11 +169,11 @@ void App::peekAutosave() {
     const Theatre& th = THEATRES[g.theatre];
     peekOk = true;
     if (g.phase == PH_OVER) {
-        peekLine1 = std::string(RANK[g.rank]) + " " + g.officer + " - the career is over";
+        peekLine1 = std::string(RANK[g.rank]) + " " + g.officer + ", the career is over";
         peekLine2 = "Open it to read the final record.";
         return;
     }
-    peekLine1 = (th.training ? std::string("Senior Lieutenant ") : std::string(RANK[g.rank]) + " ") + g.officer + "  -  " + th.city;
+    peekLine1 = (th.training ? std::string("Senior Lieutenant ") : std::string(RANK[g.rank]) + " ") + g.officer + ": " + th.city;
     peekLine2 = fmtDay(g.day) + "   -   " + DIFF_LABEL[std::max(0, std::min(2, g.difficulty))] + "   -   world " + std::to_string(g.seed) + (g.ironman ? "   -   ironman" : "");
 }
 
@@ -266,7 +266,7 @@ void App::titleScreen() {
         ImGui::SameLine();
         ImGui::SetNextItemWidth(110 * S);
         ImGui::SliderInt("##musvol", &cfg.musicVol, 0, 100, "vol %d%%");
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Music: \"Soviet March\" by Shane Ivers - silvermansound.com (CC BY 4.0)");
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Music: \"Soviet March\" by Shane Ivers, silvermansound.com (CC BY 4.0)");
         if (ImGui::IsItemDeactivatedAfterEdit()) changed = true;
         ImGui::PopFont();
         if (changed) saveSettings();
@@ -404,7 +404,7 @@ void App::launchNew() {
         ImGui::SetCursorPosX(LW);
         ImGui::BeginGroup(); ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + FW + 200 * S);
         hint(std::string(newAgency == 2 ? "The GDR's foreign intelligence: the same trade in its own words, a native's German, and a head start in Bonn and Berlin. Its war ends in October 1990. " : "")
-             + (newIllegal ? "An illegal lives by his legend and talks to Centre by radio. Nobody watches him, until somebody does: then it is not expulsion but arrest - prison, and perhaps an exchange on a bridge." : ""));
+             + (newIllegal ? "An illegal lives by his legend and talks to Centre by radio. Nobody watches him, until somebody does: then it is not expulsion but arrest (prison, and perhaps an exchange on a bridge)." : ""));
         ImGui::PopTextWrapPos(); ImGui::EndGroup();
     }
     row("Time");
@@ -482,8 +482,8 @@ void App::launchLoad() {
             std::vector<uint8_t> buf((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
             Sim t;
             if (!t.load(buf)) loadInfo.push_back("cannot be read by this version");
-            else if (t.g.phase == PH_OVER) loadInfo.push_back(t.g.officer + "  -  the career is over");
-            else loadInfo.push_back(std::string(THEATRES[t.g.theatre].training ? "Senior Lieutenant" : RANK[t.g.rank]) + " " + t.g.officer + "  -  " + THEATRES[t.g.theatre].city + "  -  " + fmtDay(t.g.day));
+            else if (t.g.phase == PH_OVER) loadInfo.push_back(t.g.officer + ": the career is over");
+            else loadInfo.push_back(std::string(THEATRES[t.g.theatre].training ? "Senior Lieutenant" : RANK[t.g.rank]) + " " + t.g.officer + ": " + THEATRES[t.g.theatre].city + ": " + fmtDay(t.g.day));
         }
         if (loadList.empty()) loadList.push_back("");
     }
@@ -517,7 +517,7 @@ void App::launchRecords() {
     int nEnd = 0, nCit = 0;
     for (bool x : seen) nEnd += x;
     for (bool x : got) nCit += x;
-    caption(fstr("CITATIONS  -  %d OF %d", nCit, N_CITATION).c_str(), S);
+    caption(fstr("CITATIONS: %d OF %d", nCit, N_CITATION).c_str(), S);
     {
         float cw = (w - 8 * S) / 2, ch = 44 * S;
         for (int i = 0; i < N_CITATION; i++) {
@@ -536,7 +536,7 @@ void App::launchRecords() {
         }
     }
     ImGui::Dummy(ImVec2(1, 8 * S));
-    caption(fstr("ENDINGS FOUND  -  %d OF %d", nEnd, N_ENDING).c_str(), S);
+    caption(fstr("ENDINGS FOUND: %d OF %d", nEnd, N_ENDING).c_str(), S);
     for (int i = 0; i < N_ENDING; i++) {
         ImGui::PushFont(seen[i] ? F.uiMed : F.ui);
         ImVec2 sp = ImGui::GetCursorScreenPos() + ImVec2(8 * S, ImGui::GetTextLineHeight() / 2);
@@ -547,8 +547,8 @@ void App::launchRecords() {
         ImGui::PopFont();
     }
     ImGui::Dummy(ImVec2(1, 8 * S));
-    caption(fstr("CAREERS  -  %d", (int)archive.size()).c_str(), S);
-    if (archive.empty()) hint("When a career ends - well or badly - its record is entered here.");
+    caption(fstr("CAREERS: %d", (int)archive.size()).c_str(), S);
+    if (archive.empty()) hint("When a career ends (well or badly) its record is entered here.");
     for (int i = (int)archive.size() - 1; i >= 0; i--) {
         const Record& r = archive[i];
         std::string end;
@@ -628,7 +628,7 @@ void App::launchOnline() {
         ImGui::Checkbox(tr("Send me news of the world (the mailing list)"), &on.mailing);
         uiRec("online:mailing");
         ImGui::SetCursorPosX(LW);
-        hint("Your address is kept on the mailing list and nowhere else - not with your officer, not with your name. Untick the box and it is not kept at all.");
+        hint("Your address is kept on the mailing list and nowhere else, not with your officer, not with your name. Untick the box and it is not kept at all.");
         row("Your side");
         ImGui::RadioButton(tr("KGB rezidentura"), &on.faction, 0); uiRec("KGB rezidentura");
         ImGui::SameLine();
@@ -661,7 +661,7 @@ void App::launchOnline() {
     ImGui::SetCursorPosX(LW);
     ImGui::BeginGroup();
     ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + w - LW - 20 * S);
-    hint(on.status.empty() ? "One world, every city, on one calendar: it opens in January 1955 and runs - one real day to a game week - to the end of the Soviet Union in December 1991. "
+    hint(on.status.empty() ? "One world, every city, on one calendar: it opens in January 1955 and runs (one real day to a game week) to the end of the Soviet Union in December 1991. "
                              "Your career is kept on the server and goes on whether you are signed in or not. When the war ends, the side with most to show for it wins, and the world begins again in 1955."
                            : on.status);
     ImGui::PopTextWrapPos();

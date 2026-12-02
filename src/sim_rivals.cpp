@@ -71,7 +71,7 @@ void Sim::rivalDawn() {
         default:
             addDecision(DK_RIVAL, 3, "Something on your rival",
                         "You have learned that " + n + " has been claiming expenses for meetings that did not take place.\n\n"
-                        "Reporting it to the Rezident may finish him - or, if he talks his way out of it, it will make the station cooler towards you.",
+                        "Reporting it to the Rezident may finish him, or, if he talks his way out of it, it will make the station cooler towards you.",
                         {"Report it to the Rezident", "Let him know that you know", "Say nothing"});
             break;
     }
@@ -128,13 +128,13 @@ void Sim::rivalDecide(const Decision& d, int option) {
         rez(-8); ctr(-3);
         o->rank = std::max(o->rank, g.rank + 1);
         tail = "\n\n" + n + " has been appointed deputy head of the line, over you. The rivalry is over, and you lost it. Your standing with the Rezident has fallen sharply.";
-        cable(T().chief, "Rivalry - lost", res + tail);
+        cable(T().chief, "Rivalry: lost", res + tail);
     } else if (g.rivalPull <= 0 || g.rivalWins >= 4) {
         g.rivalId = -2;
         o->gone = true;
         rez(5); ctr(3);
         tail = "\n\n" + n + " has lost the Rezident's confidence and is being sent home at the end of the month. The rivalry is over, and you won it.";
-        cable(T().chief, "Rivalry - won", res + tail);
+        cable(T().chief, "Rivalry: won", res + tail);
     } else {
         say("RIVALRY: " + res + fstr(" (His influence with the Rezident: %d of 100.)", (int)std::lround(g.rivalPull)));
     }
@@ -151,12 +151,12 @@ void Sim::inspectDawn() {
         cable("Centre", "Inspection of the rezidentura",
               "An inspector of the Department will arrive on " + fmtDay(g.inspectDay) + " to examine the work of the rezidentura, including yours.\n\n"
               "HE WILL CHECK:\n"
-              "  - reports: none in arrears (Reports in the top bar at 8 hours or less)\n"
-              "  - agents' pay: no agent owed more than a month's money\n"
-              "  - cover: your diplomatic cover not thin\n"
-              "  - cables from Centre: all read\n"
-              "  - sites: none in use that is over-used\n"
-              "  - accounts: every payment to an agent matches his receipt\n\n"
+              "    Reports: none in arrears (Reports in the top bar at 8 hours or less)\n"
+              "    Agents' pay: no agent owed more than a month's money\n"
+              "    Cover: your diplomatic cover not thin\n"
+              "    Cables from Centre: all read\n"
+              "    Sites: none in use that is over-used\n"
+              "    Accounts: every payment to an agent matches his receipt\n\n"
               "A clean inspection is a commendation; each fault found costs standing with Centre, and three or more is a formal reprimand.\n\nCENTRE");
         attention = true;
         return;
@@ -184,10 +184,10 @@ void Sim::inspectDawn() {
         g.standCentre = clampf(g.standCentre + 5, 0, 100);
         g.standRez = clampf(g.standRez + 3, 0, 100);
         body = "The inspector found the work in order: reports up to date, agents paid, files and accounts as they should be. A commendation is entered on your file.\n\nResult: Centre's and your chief's opinion of you have risen.";
-        cable("Centre", "Inspection - passed", body + "\n\nCENTRE");
+        cable("Centre", "Inspection: passed", body + "\n\nCENTRE");
     } else {
         std::string list;
-        for (auto& f : faults) list += "  - " + f + "\n";
+        for (auto& f : faults) list += ": " + f + "\n";
         float cost = faults.size() >= 3 ? 10.f : 3.f * faults.size();
         if (caughtSkim) {
             cost += 12;
@@ -199,7 +199,7 @@ void Sim::inspectDawn() {
         if (faults.size() >= 3) g.standRez = clampf(g.standRez - 5, 0, 100);
         body = "The inspector found the following faults:\n\n" + list + "\n" + (faults.size() >= 3 ? "A formal reprimand is entered on your file. " : "The faults are noted on your file. ")
                + "Result: Centre's opinion of you has fallen.";
-        cable("Centre", faults.size() >= 3 ? "Inspection - reprimand" : "Inspection - faults found", body + "\n\nCENTRE");
+        cable("Centre", faults.size() >= 3 ? "Inspection: reprimand" : "Inspection: faults found", body + "\n\nCENTRE");
     }
     say("INSPECTION: " + std::string(faults.empty() ? "passed, with a commendation." : fstr("%d fault(s) found.", (int)faults.size())));
     attention = true;

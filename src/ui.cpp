@@ -486,7 +486,7 @@ void App::interludeScreen() {
     centred(F.stamp, F.stamp->FontSize, "ПЕРВОЕ ГЛАВНОЕ УПРАВЛЕНИЕ", rgb(C_INK));
     y += 4 * S;
     centred(F.stampBig, F.stampBig->FontSize, "П Р И К А З", rgb(C_INK));
-    centred(F.head, F.head->FontSize, "по личному составу  -  order on personnel", rgb(C_INK_FADED));
+    centred(F.head, F.head->FontSize, "по личному составу: order on personnel", rgb(C_INK_FADED));
     centred(F.small, F.small->FontSize, up(g.interludeTitle), rgb(C_INK_FADED));
     dl->AddLine(ImVec2(pa.x + 30 * S, y + 4 * S), ImVec2(pb.x - 30 * S, y + 4 * S), rgb(C_RULE), 1);
     y += 12 * S;
@@ -531,7 +531,7 @@ void App::overScreen() {
     sheet(dl, pa, pb, rgb(C_PAPER_OLD), S, true);
     dl->AddText(F.stampBig, F.stampBig->FontSize, pa + ImVec2(30 * S, 18 * S), rgb(C_INK), up(g.overTitle).c_str());
     hammerSickle(dl, ImVec2(pb.x - 100 * S, pa.y + 50 * S), 56 * S, rgb(C_INK, 0.8f));
-    dl->AddText(F.small, F.small->FontSize, pa + ImVec2(32 * S, 20 * S + F.stampBig->FontSize), rgb(C_INK_FADED), ("ЛИЧНОЕ ДЕЛО  -  " + ru(g.officer) + "  -  SERVICE RECORD").c_str());
+    dl->AddText(F.small, F.small->FontSize, pa + ImVec2(32 * S, 20 * S + F.stampBig->FontSize), rgb(C_INK_FADED), ("ЛИЧНОЕ ДЕЛО: " + ru(g.officer) + ": SERVICE RECORD").c_str());
     photo(dl, myPhoto(), ImVec2(pb.x - 150 * S, pa.y + 110 * S), ImVec2(96 * S, 128 * S), 2.5f, S, true);
     float top = pa.y + 34 * S + F.stampBig->FontSize + F.small->FontSize;
     ImGui::SetCursorScreenPos(ImVec2(pa.x + 30 * S, top));
@@ -559,7 +559,7 @@ void App::doEndDay(bool run) {
     sim.askInStreet = cfg.streetChoices; sim.askScenes = cfg.scenes;
     if (cfg.confirmEndDay && !sureEndDay && sim.g.phase == PH_PLAY) {
         std::string undone;
-        for (auto& t : sim.todo()) if (t.level == 2 && t.text.find("Agreed meeting") != 0 && t.text.find("detection route") == std::string::npos) undone += "  - " + t.text + "\n";
+        for (auto& t : sim.todo()) if (t.level == 2 && t.text.find("Agreed meeting") != 0 && t.text.find("detection route") == std::string::npos) undone += ": " + t.text + "\n";
         if (!undone.empty()) {
             confirmText = "End the day with this still undone?\n\n" + undone;
             confirmAction = [this, run]() { sureEndDay = true; doEndDay(run); sureEndDay = false; };
@@ -720,13 +720,13 @@ void App::header(ImVec2 a, ImVec2 b) {
         ImGui::SetCursorScreenPos(ca);
         ImGui::InvisibleButton("rtclock", cb - ca);
         if (ImGui::IsItemHovered() && cfg.tooltips)
-            ImGui::SetTooltip("Real time: one real day is one game week, and the world runs while the game is closed.\nThe day's orders are carried out and reported at midnight, game time - about every three and a half hours.\nA block that has begun can no longer be changed.");
+            ImGui::SetTooltip("Real time: one real day is one game week, and the world runs while the game is closed.\nThe day's orders are carried out and reported at midnight, game time: about every three and a half hours.\nA block that has begun can no longer be changed.");
     } else {
     ImGui::BeginDisabled(!g.decisions.empty());
     if (bigButton("END DAY >", "End day", IC_ARROW, ImVec2(bx, by), ImVec2(wEnd, bh), B_PRIMARY)) doEndDay(false);
     ImGui::EndDisabled();
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled) && cfg.tooltips)
-        ImGui::SetTooltip("%s", g.decisions.empty() ? "Carry out today's orders and move to tomorrow  (Ctrl+Enter)" : "A decision is waiting - answer it first");
+        ImGui::SetTooltip("%s", g.decisions.empty() ? "Carry out today's orders and move to tomorrow  (Ctrl+Enter)" : "A decision is waiting: answer it first");
     if (bigButton("Run to next event >>", "Skip ahead", IC_SKIP, ImVec2(bx + wEnd + gap, by), ImVec2(wRun, bh), B_NORMAL)) doEndDay(true);
     if (ImGui::IsItemHovered() && cfg.tooltips)
         ImGui::SetTooltip("Let the days pass until something needs you  (Ctrl+Shift+Enter)\nWhat stops it is chosen in the settings.");
@@ -797,7 +797,7 @@ void App::header(ImVec2 a, ImVec2 b) {
     ImGui::InvisibleButton("calendar", db - da);
     uiRec("calendar");
     if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("%s", (fmtDay(g.day) + (hol.empty() ? std::string("") : "  -  " + hol + " (public holiday)") + "\n" + sim.weatherLine() + "\nTomorrow: " + g.forecast + ".").c_str());
+        ImGui::SetTooltip("%s", (fmtDay(g.day) + (hol.empty() ? std::string("") : ": " + hol + " (public holiday)") + "\n" + sim.weatherLine() + "\nTomorrow: " + g.forecast + ".").c_str());
 
     // ---- the figures that matter, each an icon, a value and a label, between the name and the date
     static const char* const COVER[] = {"blown", "thin", "adequate", "good", "solid"};
@@ -999,8 +999,8 @@ const char* const ORDER_HINT[N_OTYPE] = {
     "A reception, lecture or society meeting. The usual way to meet new people. Afternoon or evening.",
     "Go over one of your sites again, or walk one of your routes: raises its casing (max 3), sharpens your estimates, and is the cheapest way to notice men waiting at a dead drop.",
     "Look for a new meeting place, dead drop, signal site or detection route in a district.",
-    "A surveillance detection route. It only helps the act in the block IMMEDIATELY after it. A prepared route beats an improvised one - until you have walked it too often.",
-    "Coffee (morning), lunch (afternoon) or dinner (evening) in the open. Builds the relationship and your assessment. For contacts only - never for a recruited agent.",
+    "A surveillance detection route. It only helps the act in the block IMMEDIATELY after it. A prepared route beats an improvised one, until you have walked it too often.",
+    "Coffee (morning), lunch (afternoon) or dinner (evening) in the open. Builds the relationship and your assessment. For contacts only: never for a recruited agent.",
     "A meeting at one of your meeting sites. Needed for a recruitment approach. Agents are met only on the agreed date, at the agreed site.",
     "Leave money, film or written instructions in the agent's dead drop. He collects them at his next servicing.",
     "Empty a dead drop. Read the signal site first: 'drop loaded' means there is something to fetch; the danger signal means stay away.",
@@ -1013,7 +1013,7 @@ void App::orderEditor() {
     GameState& g = sim.g;
     if (openEditor) { ImGui::OpenPopup("Order"); openEditor = false; }
     ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
-    std::string ordTitle = "Orders  -  " + fmtDay(edDay) + ", " + BLOCK_LABEL[edBlock];
+    std::string ordTitle = "Orders: " + fmtDay(edDay) + ", " + BLOCK_LABEL[edBlock];
     bool open = uiModal("Order", nullptr, ImGuiWindowFlags_AlwaysAutoResize, ordTitle.c_str());
     orderShown = open;
     if (!open) return;
@@ -1061,7 +1061,7 @@ void App::orderEditor() {
             if (!appt && x.handler != 0) continue;
             if (t == O_MEET_OVERT && x.stage == AGENT) continue;
             if ((t == O_LOAD_DROP || t == O_PLACE_SIGNAL) && x.stage != AGENT) continue;
-            ps.push_back({x.full() + " - " + STAGE_LABEL[x.stage], x.id});
+            ps.push_back({x.full() + ", " + STAGE_LABEL[x.stage], x.id});
         }
         if (o.person < 0 && !ps.empty()) o.person = ps[0].value;
         label("Contact / agent");
@@ -1115,7 +1115,7 @@ void App::orderEditor() {
         std::vector<Opt> ds, ks;
         for (int i = 0; i < 8; i++)
             ds.push_back({std::string(sim.T().district[i]) + (sim.T().dist[i] == 0 ? "  (on the doorstep)" : sim.T().dist[i] == 1 ? "  (near)" : sim.T().dist[i] == 2 ? "  (moderate)" : "  (far)")
-                              + (sim.eastSide(i) ? "  - our side" : ""), i});
+                              + (sim.eastSide(i) ? ": our side" : ""), i});
         for (int i = 0; i < N_SITETYPE; i++) ks.push_back({SITETYPE_LABEL[i], i});
         label("District");
         uiCombo("##district", o.district, ds, W);
@@ -1171,9 +1171,9 @@ void App::orderEditor() {
         ImGui::SeparatorText("Agenda");
         if (meet && agent && p) {
             if (uiBtn("Use the standard agenda")) sim.usualAgenda(o, *p, edDay);
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", gx(p, "Pay what he is owed, bring his film up to two cassettes, a camera if he has none, instruction in what he is weakest at - and a present, if it is his birthday.").c_str());
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", gx(p, "Pay what he is owed, bring his film up to two cassettes, a camera if he has none, instruction in what he is weakest at, and a present, if it is his birthday.").c_str());
         }
-        if (meet && agent) uiCheck("Brush pass: twelve seconds in a crowd - packages only, no talk", &o.brush);
+        if (meet && agent) uiCheck("Brush pass: twelve seconds in a crowd (packages only, no talk)", &o.brush);
         if (!(meet && agent)) o.brush = false;
         if (o.brush) { o.longMeet = false; o.train = false; o.exfil = false; o.bug = false; o.pads = 0; o.docs = false; o.standing = false; }
         if (meet && !o.brush) uiCheck("Long meeting, about two hours (untick for a ten-minute contact)", &o.longMeet);
@@ -1206,7 +1206,7 @@ void App::orderEditor() {
             if (o.train) {
                 std::vector<Opt> sk;
                 const float lv[] = {p ? p->craft : 0, p ? p->skPhoto : 0, p ? p->skElicit : 0, p ? p->skSpot : 0, p ? p->skComms : 0};
-                for (int i = 0; i < 5; i++) sk.push_back({std::string(SKILL_LABEL[i]) + "  - now " + word(lv[i], W_LEVEL, 5), i});
+                for (int i = 0; i < 5; i++) sk.push_back({std::string(SKILL_LABEL[i]) + ": now " + word(lv[i], W_LEVEL, 5), i});
                 label("Instruction in");
                 uiCombo("##trainWhat", o.trainWhat, sk, W);
             }
@@ -1223,7 +1223,7 @@ void App::orderEditor() {
             if ((g.bugs > 0 && p && p->bug == 0) || o.bug) uiCheck(gx(p, fstr("Give him a listening device to place in his office (you hold %d; long meeting)", g.bugs)).c_str(), &o.bug);
             if ((p && p->exfil == 2) || o.exfil) { if (uiCheck(gx(p, "HAND OVER THE TRAVEL DOCUMENTS: he leaves the country tonight").c_str(), &o.exfil) && o.exfil) o.standing = false; }
             if ((p && p->exfil == 2) || o.standing) {
-                if (uiCheck(gx(p, "Or: rehearse it as a STANDING ESCAPE PLAN - he stays in place, with a way out").c_str(), &o.standing) && o.standing) o.exfil = false;
+                if (uiCheck(gx(p, "Or: rehearse it as a STANDING ESCAPE PLAN (he stays in place, with a way out)").c_str(), &o.standing) && o.standing) o.exfil = false;
                 if (o.standing) o.longMeet = true;
             }
         }
@@ -1231,7 +1231,7 @@ void App::orderEditor() {
         if (p && (meet || overt) && !o.brush && sim.presentDue(*p, edDay)) {
             int bd = sim.nearBirthday(*p, edDay), turns = dateOf(bd).y - sim.birthYear(*p);
             bool round = turns % 10 == 0;
-            uiCheck(gx(p, fstr("A present for his birthday (%s%s, about %d %s)", fmtDay(bd).c_str(), round ? fstr(" - his %dth", turns).c_str() : "",
+            uiCheck(gx(p, fstr("A present for his birthday (%s%s, about %d %s)", fmtDay(bd).c_str(), round ? fstr(", his %dth", turns).c_str() : "",
                                sim.P(round ? 12 : 5), sim.T().currency)).c_str(), &o.present);
             if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s", round ? "A round birthday. Remembered, it is worth a great deal; forgotten, it will be mentioned." : "People like to be remembered.");
         } else o.present = false;
@@ -1260,8 +1260,8 @@ void App::orderEditor() {
     }
     // ---- communications plan
     if (meet && (agent || pitching) && !o.brush) {
-        ImGui::SeparatorText("Communications plan - briefed at this meeting");
-        std::vector<Opt> me = {{"(no change)", -1}, {"every 14 days", 14}, {"every 21 days", 21}, {"every 28 days", 28}, {"every 42 days", 42}, {"every 60 days", 60}, {"none - drops and signals only", 0}};
+        ImGui::SeparatorText("Communications plan: briefed at this meeting");
+        std::vector<Opt> me = {{"(no change)", -1}, {"every 14 days", 14}, {"every 21 days", 21}, {"every 28 days", 28}, {"every 42 days", 42}, {"every 60 days", 60}, {"none: drops and signals only", 0}};
         label("Personal meetings");
         uiCombo("##meetEvery", o.meetEvery, me, W);
         uiCheck(gx(p, "Change the meeting sites in his rotation").c_str(), &o.setMeetSites);
@@ -1474,7 +1474,7 @@ void App::popups() {
             ImGui::PopTextWrapPos();
             ImGui::Dummy(ImVec2(1, 6 * S));
             auto group = [&](const char* title, const char* help) { ImGui::PushFont(F.uiBold); ImGui::TextUnformatted(title); ImGui::PopFont(); if (help) { ImGui::SameLine(); ImGui::TextDisabled("(?)"); if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", help); } };
-            group("The source, in the report", "The more Centre can see of who he is, the more weight it gives his material - and the more harm if the report is read by the wrong man.");
+            group("The source, in the report", "The more Centre can see of who he is, the more weight it gives his material, and the more harm if the report is read by the wrong man.");
             ImGui::RadioButton("Codename only##ws0", &wSrc, 0); uiRec("wsrc:0"); ImGui::SameLine();
             ImGui::RadioButton("His access##ws1", &wSrc, 1); uiRec("wsrc:1"); ImGui::SameLine();
             ImGui::RadioButton("Name and post##ws2", &wSrc, 2); uiRec("wsrc:2");
@@ -1520,7 +1520,7 @@ void App::popups() {
     if (uiModal("A safe flat", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         const Theatre& t = sim.T();
         ImGui::PushTextWrapPos(PW);
-        ImGui::TextUnformatted("A flat rented through a cut-out - a local who signs the lease and asks no questions. Meetings indoors can be long and unhurried; "
+        ImGui::TextUnformatted("A flat rented through a cut-out: a local who signs the lease and asks no questions. Meetings indoors can be long and unhurried; "
                                "an agent can bring out documents for the evening and you photograph them properly on the kitchen table; instruction there goes further. "
                                "But every visitor is seen by somebody on the stairs, and the concierge notices patterns. Meet there only agents, never contacts you are still developing.");
         ImGui::PopTextWrapPos();
@@ -1528,7 +1528,7 @@ void App::popups() {
         std::vector<Opt> ds;
         for (int i = 0; i < 8; i++) {
             if (sim.eastSide(i)) continue;
-            ds.push_back({std::string(t.district[i]) + fstr("  -  %d %s a month", sim.flatCost(i), t.currency) + (t.dist[i] == 0 ? "  (on the doorstep)" : t.dist[i] == 1 ? "  (near)" : t.dist[i] == 2 ? "  (moderate)" : "  (far)"), i});
+            ds.push_back({std::string(t.district[i]) + fstr(": %d %s a month", sim.flatCost(i), t.currency) + (t.dist[i] == 0 ? "  (on the doorstep)" : t.dist[i] == 1 ? "  (near)" : t.dist[i] == 2 ? "  (moderate)" : "  (far)"), i});
         }
         if (flatDistrict < 0 && !ds.empty()) flatDistrict = ds.back().value;
         ImGui::AlignTextToFramePadding();
@@ -1633,7 +1633,7 @@ void App::popups() {
     bool otherOpen = ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
     if (inGame && g.phase == PH_PLAY && !g.decisions.empty() && !otherOpen && note.empty()) ImGui::OpenPopup("Decision");
     ImGui::SetNextWindowPos(centre, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-    std::string decTitle = g.decisions.size() > 1 ? fstr("A decision  -  1 of %d", (int)g.decisions.size()) : std::string("A decision");
+    std::string decTitle = g.decisions.size() > 1 ? fstr("A decision: 1 of %d", (int)g.decisions.size()) : std::string("A decision");
     if (uiModal("Decision", nullptr, ImGuiWindowFlags_AlwaysAutoResize, decTitle.c_str())) {
         if (g.decisions.empty()) ImGui::CloseCurrentPopup();
         else {

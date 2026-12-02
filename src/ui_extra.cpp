@@ -144,7 +144,7 @@ void App::poppedWindows() {
                 ImDrawList* dl = w->DrawList;
                 dl->PushClipRect(w->Pos, w->Pos + w->Size, false);
                 dl->AddRectFilled(tr.Min, tr.Max, rgb(skin::K_BAR));
-                skin::titleBar(dl, tr.Min, tr.GetWidth(), S, TAB_EN[t], "a window of its own - close it to put it back on the desk");
+                skin::titleBar(dl, tr.Min, tr.GetWidth(), S, TAB_EN[t], "a window of its own: close it to put it back on the desk");
                 ImVec2 cc(tr.Max.x - 14 * S - fs * 0.5f, tr.Min.y + padY + fs * 0.5f);
                 bool ch = ImGui::IsMouseHoveringRect(cc - ImVec2(fs * 0.5f, fs * 0.5f), cc + ImVec2(fs * 0.5f, fs * 0.5f));
                 skin::icon(dl, skin::IC_CLOSE, cc, 18 * S, rgb(ch ? skin::K_BRASS_HI : skin::K_BRASS));
@@ -252,7 +252,7 @@ void App::settingsPopup(ImVec2 centre) {
     }
     head("ОКНА", "Windows");
     hint("Any screen can be opened in a window of its own: right-click its name in the list on the left, or click the small mark at the right of the name. "
-         "Drag a window by its title bar - to another monitor if you have one. Drop one window on another to make them share a frame, side by side or as tabs. "
+         "Drag a window by its title bar: to another monitor if you have one. Drop one window on another to make them share a frame, side by side or as tabs. "
          "Close a window and the screen goes back on the desk.");
     int out = 0;
     for (bool p : popped) if (p) out++;
@@ -303,7 +303,7 @@ void App::settingsPopup(ImVec2 centre) {
         ImGui::SameLine();
         if (ImGui::RadioButton("Русский##lang", &cfg.lang, 1)) { g_lang = 1; changed = true; }
         uiRec("lang:ru");
-        hint(cfg.lang == 1 ? "Меню, кнопки и заголовки - по-русски. Телеграммы, сводки и дела остаются по-английски." : "The menus, buttons and titles in Russian. Cables, reports and files stay in English.");
+        hint(cfg.lang == 1 ? "Меню, кнопки и заголовки: по-русски. Телеграммы, сводки и дела остаются по-английски." : "The menus, buttons and titles in Russian. Cables, reports and files stay in English.");
     }
     if (uiBtn("Keyboard shortcuts  (F3)")) openKeys = true;
     changed |= uiCheck("Guide me through the course, step by step", &cfg.coach);
@@ -322,7 +322,7 @@ void App::settingsPopup(ImVec2 centre) {
         ImGui::SetNextItemWidth(260 * S);
         changed |= ImGui::SliderInt("Music volume", &cfg.musicVol, 0, 100, "%d%%");
         changed |= uiCheck("Keep the music playing at the desk", &cfg.musicInGame);
-        hint("Music: \"Soviet March\" by Shane Ivers - silvermansound.com (CC BY 4.0).");
+        hint("Music: \"Soviet March\" by Shane Ivers, silvermansound.com (CC BY 4.0).");
     }
     changed |= uiCheck("Ask before ending a day while something urgent is undone (see Checklist)", &cfg.confirmEndDay);
     changed |= uiCheck("Play my own long meetings and recruitment approaches as scenes (choose how to handle the man at the table)", &cfg.scenes);
@@ -597,10 +597,10 @@ void App::pushToasts(int fromDay, size_t cablesBefore) {
             if (cb.subject == "Promotion") c.push_back({7, "ПОВЫШЕН В ЗВАНИИ", "PROMOTED", 0xA8801Cu});
             else if (cb.subject.rfind("Operation ", 0) == 0 && hasTxt(cb.subject, "COMPLETED")) c.push_back({8, "ОПЕРАЦИЯ ЗАВЕРШЕНА", "OPERATION COMPLETE", 0x2F6B3Au});
             else if (cb.subject.rfind("Operation ", 0) == 0 && hasTxt(cb.subject, "FAILED")) c.push_back({8, "ПРОВАЛ", "OPERATION FAILED", 0x3A1410u});
-            else if (cb.subject == "Inspection - passed") c.push_back({6, "ПРОВЕРКА ПРОЙДЕНА", "INSPECTION PASSED", 0x2F6B3Au});
-            else if (cb.subject.rfind("Inspection - ", 0) == 0) c.push_back({6, "ВЫГОВОР", "REPRIMAND", 0x3A1410u});
-            else if (cb.subject == "Rivalry - won") c.push_back({7, "СОПЕРНИК ОТОЗВАН", "RIVAL SENT HOME", 0x2F6B3Au});
-            else if (cb.subject == "Rivalry - lost") c.push_back({7, "ОБОЙДЁН", "PASSED OVER", 0x3A1410u});
+            else if (cb.subject == "Inspection: passed") c.push_back({6, "ПРОВЕРКА ПРОЙДЕНА", "INSPECTION PASSED", 0x2F6B3Au});
+            else if (cb.subject.rfind("Inspection: ", 0) == 0) c.push_back({6, "ВЫГОВОР", "REPRIMAND", 0x3A1410u});
+            else if (cb.subject == "Rivalry: won") c.push_back({7, "СОПЕРНИК ОТОЗВАН", "RIVAL SENT HOME", 0x2F6B3Au});
+            else if (cb.subject == "Rivalry: lost") c.push_back({7, "ОБОЙДЁН", "PASSED OVER", 0x3A1410u});
             else if (cb.subject.rfind("Emergency meeting", 0) == 0 && hasTxt(cb.subject, "missed")) c.push_back({5, "ВСТРЕЧА СОРВАНА", "MEETING MISSED", 0x3A1410u});
             else if (cb.subject.rfind("Arrest of ", 0) == 0 && !hasTxt(cb.subject, "neighbours")) c.push_back({4, "АРЕСТОВАН", "AGENT ARRESTED", 0x3A1410u});
             else if (hasTxt(cb.subject, "satisfied") || hasTxt(cb.subject, "carried out")) c.push_back({2, "ЗАДАНИЕ ВЫПОЛНЕНО", "REQUIREMENT MET", 0x4A3E8Eu});

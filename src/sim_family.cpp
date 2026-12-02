@@ -101,13 +101,13 @@ void Sim::familyDawn() {
         }
         if (e == 3) { if (!g.wifeHere || g.wifeWorks || g.illegal) continue;
             addDecision(DK_FAMILY, 3, "Your wife and the Embassy",
-                "Your wife is tired of the flat and the other wives' gossip. There is a post in the Embassy's typing pool - small pay, the building, people to talk to - and she would like it.",
+                "Your wife is tired of the flat and the other wives' gossip. There is a post in the Embassy's typing pool (small pay, the building, people to talk to) and she would like it.",
                 {"Of course", "Better not: the building is the building"});
             return;
         }
         if (e == 4) { if (!g.wifeHere) continue;
             addDecision(DK_FAMILY, 4, "Your wife's new friend",
-                "Your wife has met a local woman at the market - charming, curious, interested in everything about the Soviet Union and generous with invitations. Her husband works at a ministry.",
+                "Your wife has met a local woman at the market: charming, curious, interested in everything about the Soviet Union and generous with invitations. Her husband works at a ministry.",
                 {"Encourage it: the husband may be worth knowing", "Tell your wife to drop her", std::string(g.illegal ? "Ask the Zentrale's advice by radio" : "Report it to the security officer")});
             return;
         }
@@ -147,7 +147,7 @@ void Sim::familyDecide(int ref, int option) {
         case 2:
             if (option == 0) { if (k) k->school = 1; g.home = clampf(g.home - 12, 0, 100); g.standRez = clampf(g.standRez + 2, 0, 100); t = "Sent home on the next flight. Your wife cried at the airport. The station approves."; }
             else if (option == 1) { g.home = clampf(g.home + 3, 0, 100); g.standRez = clampf(g.standRez - 3, 0, 100); heat(1); t = "A long talk, and the radio stays. The security officer has written something in his file, and you are in it."; }
-            else { int cost = std::min(g.funds, (int)std::lround(P(15))); if (cost > 0) money(-cost, "Hospitality"); g.standRez = clampf(g.standRez - 1, 0, 100); t = "A word, a bottle of the good cognac, and the matter is forgotten - for now."; }
+            else { int cost = std::min(g.funds, (int)std::lround(P(15))); if (cost > 0) money(-cost, "Hospitality"); g.standRez = clampf(g.standRez - 1, 0, 100); t = "A word, a bottle of the good cognac, and the matter is forgotten: for now."; }
             break;
         case 3:
             if (option == 0) { g.wifeWorks = true; g.home = clampf(g.home + 12, 0, 100); t = "Your wife starts in the typing pool on Monday. She is happier than she has been for a year."; }

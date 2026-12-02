@@ -94,8 +94,8 @@ std::string Sim::applyExternal(int64_t seq, const std::vector<std::string>& ev) 
     }
     if (k == "PITCH") {
         int id = atoi(fld(ev, 1).c_str());
-        addDecision(DK_PLAYER_PITCH, id, "An approach - " + fld(ev, 2),
-                    "A man you have seen before - at receptions, at the edge of things - took you aside today. He is of the " + std::string(T().adversary) + ".\n\n\"" + fld(ev, 3) + "\"\n\n"
+        addDecision(DK_PLAYER_PITCH, id, "An approach: " + fld(ev, 2),
+                    "A man you have seen before (at receptions, at the edge of things) took you aside today. He is of the " + std::string(T().adversary) + ".\n\n\"" + fld(ev, 3) + "\"\n\n"
                     "If you say yes, nothing changes on the surface: you go on as before, and they are told what you know. If you say no, you report it, and they will watch you all the harder.",
                     {"Accept the approach", "Refuse, and report the approach to Line KR"});
         return "";

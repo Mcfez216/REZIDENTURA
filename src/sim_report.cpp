@@ -10,8 +10,8 @@
 // everything he sends.
 #include "sim.h"
 
-const char* const Sim::REL_LABEL[6] = {"A - reliable", "B - usually reliable", "C - fairly reliable", "D - not usually reliable", "E - unreliable", "F - cannot be judged"};
-const char* const Sim::CRED_LABEL[6] = {"1 - confirmed by other sources", "2 - probably true", "3 - possibly true", "4 - doubtful", "5 - improbable", "6 - cannot be judged"};
+const char* const Sim::REL_LABEL[6] = {"A: reliable", "B: usually reliable", "C: fairly reliable", "D: not usually reliable", "E: unreliable", "F: cannot be judged"};
+const char* const Sim::CRED_LABEL[6] = {"1: confirmed by other sources", "2: probably true", "3: possibly true", "4: doubtful", "5: improbable", "6: cannot be judged"};
 static const char* const LEAD_TEXT[] = {"the political position", "military matters", "scientific and technical matters", "the adversary's security services"};
 static std::string up(std::string s) { for (auto& c : s) c = (char)toupper((unsigned char)c); return s; }
 
@@ -55,10 +55,10 @@ std::string Sim::reportDraft(const Roll& x, int src, int rel, int cred, int lead
     std::string code = p ? (p->codename.empty() ? std::string("(no codename)") : p->codename) : "?";
     std::string srcLine = src == 0 ? "Source " + up(code) + "."
                         : src == 1 ? "Source " + up(code) + (p ? ", " + std::string(p->job.empty() ? "an official" : "a " + p->job) + " with access to " + p->employer : std::string()) + "."
-                        : "Source " + up(code) + (p ? " - " + p->name + ", " + p->job + ", " + p->employer : std::string()) + ".";
+                        : "Source " + up(code) + (p ? ", " + p->name + ", " + p->job + ", " + p->employer : std::string()) + ".";
     std::string kind = x.oral ? "an oral report by the source" : x.tech ? "a recording" : fstr("film, %d frames", x.frames);
-    std::string r = "SECRET\nTo: Centre\nFrom: " + std::string(t.city) + " - " + g.officer + "\nDate: " + fmtDay(g.day) + "\n";
-    r += fstr("Subject: material No. %d", x.id) + (lead >= 0 && lead < 4 ? std::string(" - ") + SECTOR_SHORT[lead] : std::string()) + "\n\n";
+    std::string r = "SECRET\nTo: Centre\nFrom: " + std::string(t.city) + ", " + g.officer + "\nDate: " + fmtDay(g.day) + "\n";
+    r += fstr("Subject: material No. %d", x.id) + (lead >= 0 && lead < 4 ? std::string(", ") + SECTOR_SHORT[lead] : std::string()) + "\n\n";
     r += srcLine + "\n";
     r += "Evaluation: source " + std::string(rel >= 0 && rel < 6 ? REL_LABEL[rel] : "not given") + "; information " + std::string(cred >= 0 && cred < 6 ? CRED_LABEL[cred] : "not given") + ".\n\n";
     r += "Herewith " + kind + ", obtained " + fmtShort(x.shotDay) + ".";

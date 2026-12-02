@@ -106,9 +106,9 @@ std::vector<App::CoachStep> App::coachSteps() {
     // the tour: a career begun without the course
     if (!cfg.tourDone) {
         static const char* const T[][2] = {
-            {"calendar", "The date and the weather. Each day has three blocks - morning, afternoon and evening - and each block takes one order."},
+            {"calendar", "The date and the weather. Each day has three blocks (morning, afternoon and evening) and each block takes one order."},
             {"fig:Funds", "Your key figures: station funds, fatigue, the state of your cover, reports outstanding, and how your chief and Centre rate you. Hover over any of them for an explanation."},
-            {"tab:Centre", "Centre: cables from Moscow - your orders, Centre's requirements and the replies to your requests. Read the first cable now."},
+            {"tab:Centre", "Centre: cables from Moscow (your orders, Centre's requirements and the replies to your requests). Read the first cable now."},
             {"tab:Planner", "The Planner: double-click any block to give an order for it."},
             {"tab:Contacts", "Contacts: everyone you know and every agent you run, each with a file."},
             {"tab:Checklist", "The Checklist lists what needs attention today and in the coming days. If you are unsure what to do next, start here."},

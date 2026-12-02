@@ -76,14 +76,14 @@ void Sim::tutorialIssue() {
             s = card("Find a place where you could meet an agent.",
                      "  Afternoon:  Scout district for a new site or route.  District: " + std::string(t.district[4]) + ".  Looking for: Meeting site.",
                      "Operations need meeting sites, dead drops and signal sites. You find them by scouting districts.",
-                     "  Site: a place you use for spy work. There are four kinds - meeting site, dead drop, signal site and detection route.\n"
+                     "  Site: a place you use for spy work. There are four kinds: meeting site, dead drop, signal site and detection route.\n"
                      "  Meeting site: where you meet an agent face to face.\n"
                      "  District: an area of the city. Each one suits some kinds of site better than others (click it on the City map).\n"
-                     "  Block: a third of a day - Morning, Afternoon or Evening. You give one order per block.") + "\n\n" + blockHint();
+                     "  Block: a third of a day (Morning, Afternoon or Evening). You give one order per block.") + "\n\n" + blockHint();
             break;
         case L_CASE:
             s = card("Examine yesterday's meeting site properly.",
-                     "  Afternoon:  Case a site or walk a route - the meeting site you found yesterday.",
+                     "  Afternoon:  Case a site or walk a route (the meeting site you found yesterday).",
                      "Your first look at a site gives only a rough idea of whether it is any good. Casing it again tells you more.",
                      "  Casing: examining a site again, carefully, to judge it better. Up to three casings are useful.\n"
                      "  Natural cover: how ordinary it looks for you to be there. High cover (a busy cafe, a park, a station) means you attract\n"
@@ -102,11 +102,11 @@ void Sim::tutorialIssue() {
             break;
         case L_ROUTE:
             s = card("Check for surveillance before an operational act. You may be followed today.",
-                     "  Afternoon:  Surveillance detection route (improvise).\n  Evening:    Case a site or walk a route - your dead drop.",
+                     "  Afternoon:  Surveillance detection route (improvise).\n  Evening:    Case a site or walk a route (your dead drop).",
                      "A detection route protects only the block immediately after it. On the evening order leave 'If surveillance is seen' at its default: you break off if you are certain, and continue if you are not.",
-                     "  Surveillance: the other side's watchers - teams on foot and in cars - following you to see where you go and whom you meet.\n"
+                     "  Surveillance: the other side's watchers (teams on foot and in cars) following you to see where you go and whom you meet.\n"
                      "  Surveillance detection route (SDR): a long walk through the city, planned so that anyone following you has to show himself.\n"
-                     "  Operational act: anything that would expose an agent if watched - a meeting, emptying a drop, reading a signal.\n"
+                     "  Operational act: anything that would expose an agent if watched (a meeting, emptying a drop, reading a signal).\n"
                      "  Break off (abort): if you see surveillance, you do not go to the site. It costs a day; being watched costs the agent.");
             break;
         case L_CONTACT: {
@@ -141,7 +141,7 @@ void Sim::tutorialIssue() {
             s = card("Meet " + (b ? b->codename : std::string("your agent")) + " tonight.",
                      "  Afternoon:  Surveillance detection route (if it is not already in the Planner).\n  Evening:    the meeting (already in the Planner, marked MEET*).",
                      "After End day, read the meeting report: what he said, what he brought and his manner.",
-                     "  Material: what an agent hands over - film, a spoken report or a tape. It goes through the lab, then the diplomatic pouch to Moscow.\n"
+                     "  Material: what an agent hands over (film, a spoken report or a tape). It goes through the lab, then the diplomatic pouch to Moscow.\n"
                      "  Pouch: the sealed diplomatic bag that leaves once a week (Thursday). Material misses it if it is not ready.\n"
                      "  Grade: Centre's mark for the material, from 'of no value' to 'of great value', three to five weeks later.");
             break;
@@ -150,8 +150,8 @@ void Sim::tutorialIssue() {
             Person* b = person(g.tutB);
             Site* d = site(g.tutDrop); Site* sg = site(g.tutSignal);
             s = card((b ? b->codename : std::string("Your agent")) + " filled the dead drop last night and put up his mark. Collect what he left.",
-                     "  Morning:    Read signal site - " + (sg ? sg->name : std::string("your signal site")) + ".\n  Afternoon:  Surveillance detection route.\n"
-                     "  Evening:    Unload dead drop - " + (d ? d->name : std::string("your dead drop")) + ".",
+                     "  Morning:    Read signal site, " + (sg ? sg->name : std::string("your signal site")) + ".\n  Afternoon:  Surveillance detection route.\n"
+                     "  Evening:    Unload dead drop, " + (d ? d->name : std::string("your dead drop")) + ".",
                      "The mark tells you there is something to collect before you go near the drop. A danger mark tells you to stay away.",
                      "  Read signal site: walk past the signal site and see what mark is there, without stopping.\n"
                      "  Unload dead drop: collect what was left in the drop.");
@@ -159,8 +159,8 @@ void Sim::tutorialIssue() {
         }
         case L_EXAM: {
             Person* a = person(g.tutA); Person* b = person(g.tutB);
-            s = card("The passing-out test. One of your two people - " + (a ? a->name : std::string("the contact")) + " or " + (b ? b->full() : std::string("the agent")) +
-                     " - was told to play a man controlled by the adversary. The other played it straight. Identify the controlled one.",
+            s = card("The passing-out test. One of your two people, " + (a ? a->name : std::string("the contact")) + " or " + (b ? b->full() : std::string("the agent")) +
+                     ", was told to play a man controlled by the adversary. The other played it straight. Identify the controlled one.",
                      "  1. Read both files on Contacts again, slowly: the log lines beginning 'Note:', the manner each showed, how each behaved.\n"
                      "  2. Select the one you believe is controlled, open More actions and choose 'Terminate contact'. Leave the other alone.\n  3. End day.",
                      "A controlled agent is designed to look like a good source. The signs are small: check the file notes and his behaviour at meetings.",
@@ -171,7 +171,7 @@ void Sim::tutorialIssue() {
         }
         default: break;
     }
-    g.tutText = fstr("EXERCISE %d - ", g.tut) + up(LESSON[g.tut]) + "\n\n" + s;
+    g.tutText = fstr("EXERCISE %d: ", g.tut) + up(LESSON[g.tut]) + "\n\n" + s;
     cable("Instructor", fstr("Exercise %d: ", g.tut) + LESSON[g.tut], s);
     attention = true;
 }
@@ -181,7 +181,7 @@ void Sim::tutorialDawn() {
     for (int b = 0; b < 3; b++) { g.you.covered[b] = false; g.you.teamQ[b] = 45; }
     for (int i = 0; i < 8; i++) g.hot[i] = false;
     if (g.tut == L_ROUTE) g.you.covered[1] = g.you.covered[2] = true;
-    g.brief = "MORNING BRIEF - " + fmtDay(g.day) + "\n\nTHE INSTRUCTOR'S CARD:\n\n" + g.tutText
+    g.brief = "MORNING BRIEF: " + fmtDay(g.day) + "\n\nTHE INSTRUCTOR'S CARD:\n\n" + g.tutText
               + "\n\n(In the field this sheet carries the Zenit intercept of the watchers' radio and Line KR's weekly opinion of your position. The School has neither.)\n";
 }
 
@@ -197,8 +197,8 @@ void Sim::tutorialNight() {
         return fstr("natural cover %d out of 100 (", (int)std::lround(s.cover)) + word(s.cover, W_LEVEL, 5) + fstr("), view %d out of 100 (", (int)std::lround(s.sight))
                + word(s.sight, W_LEVEL, 5) + ")";
     };
-    const std::string scale = "\n\nHOW TO READ THIS\n  Natural cover: how ordinary it looks for you to be there - the higher, the less you and anything hidden there are noticed.\n"
-                              "  View: how well you can see anyone arriving or waiting - the higher, the easier it is to spot surveillance.\n"
+    const std::string scale = "\n\nHOW TO READ THIS\n  Natural cover: how ordinary it looks for you to be there (the higher, the less you and anything hidden there are noticed).\n"
+                              "  View: how well you can see anyone arriving or waiting (the higher, the easier it is to spot surveillance).\n"
                               "  The words stand for numbers: very low 0-19, low 20-39, moderate 40-59, high 60-79, very high 80-100.\n"
                               "  Moderate or better is usable; high is good. In play you see only the words, never the numbers.";
     switch (g.tut) {
@@ -251,7 +251,7 @@ void Sim::tutorialNight() {
                 for (auto& s : g.sites) { s.burned = false; s.staked = false; }
                 g.you.heat = g.you.peakHeat = 10;
             } else if (log) d = "You went to the drop without a route before it. The route goes in the block BEFORE the act: afternoon 'Surveillance detection route', evening 'Case a site'. Again tomorrow.";
-            else d = "No approach was made this evening. Afternoon: 'Surveillance detection route'. Evening: 'Case a site or walk a route' - your dead drop. Again tomorrow.";
+            else d = "No approach was made this evening. Afternoon: 'Surveillance detection route'. Evening: 'Case a site or walk a route' (your dead drop). Again tomorrow.";
             break;
         }
         case L_CONTACT: {
@@ -266,9 +266,9 @@ void Sim::tutorialNight() {
                     shown++;
                 }
                 d += "\nHOW TO READ THIS\n  Each quality is on a scale of 0 to 100 (50 is average).\n"
-                     "  estimate: what your file says - the only figure you see in play, shown as a bar. The +/- is how far off it may be.\n"
+                     "  estimate: what your file says (the only figure you see in play, shown as a bar). The +/- is how far off it may be.\n"
                      "  presented: what he lets you see. Your estimate moves towards this with every meeting.\n"
-                     "  actual: the real value. It differs from 'presented' only if he is hiding something - which matters in the final exercise.";
+                     "  actual: the real value. It differs from 'presented' only if he is hiding something, which matters in the final exercise.";
             } else d = "The lunch did not take place. Planner: this afternoon, 'Overt social meeting', and choose him.";
             break;
         }
@@ -280,9 +280,9 @@ void Sim::tutorialNight() {
             Order m = order(g.day + 1, 2);
             Person* b = person(g.tutB);
             bool paid = b && m.appointment && m.pay >= b->owed;
-            d = std::string("Preparations.\n\n  Film requisitioned ............ ") + (film ? "yes" : "NO - film takes several days to arrive; without it the agent cannot photograph")
-                + "\n  Route planned for tomorrow .... " + (route ? "yes" : "NO - put it in tomorrow AFTERNOON before you end the day")
-                + "\n  Money on the agenda ........... " + (paid ? "yes" : "no - late payment lowers an agent's commitment")
+            d = std::string("Preparations.\n\n  Film requisitioned ............ ") + (film ? "yes" : "NO: film takes several days to arrive; without it the agent cannot photograph")
+                + "\n  Route planned for tomorrow .... " + (route ? "yes" : "NO: put it in tomorrow AFTERNOON before you end the day")
+                + "\n  Money on the agenda ........... " + (paid ? "yes" : "no: late payment lowers an agent's commitment")
                 + "\n\nOutstanding paperwork over 8 hours is 'in arrears' and is held against you. Every act you carry out adds to the pile.";
             if (film && route && paid) g.tutMarks++;
             g.tutMax++;
@@ -294,9 +294,9 @@ void Sim::tutorialNight() {
                 pass = true;
                 int inHand = 0;
                 for (auto& x : g.rolls) if (x.agentId == b->id && (x.state == R_LAB || x.state == R_READY || x.state == R_YOU)) inHand++;
-                d = fstr("Meeting held. %d item(s) of his are now in the chain - look at Material. Film goes to the lab, then by Thursday's pouch to Centre, and is graded there three to five weeks after it was taken. "
+                d = fstr("Meeting held. %d item(s) of his are now in the chain: look at Material. Film goes to the lab, then by Thursday's pouch to Centre, and is graded there three to five weeks after it was taken. "
                          "The grade is Centre's only feedback on an agent's material.\n\n", inHand)
-                    + gx(b, "His next meeting has been agreed and is in your Planner. News from him - changes at his office, questions from his security officer - comes only at meetings.");
+                    + gx(b, "His next meeting has been agreed and is in your Planner. News from him (changes at his office, questions from his security officer) comes only at meetings.");
             } else {
                 d = "The meeting did not take place. For the exercise, he will be at the same place TOMORROW evening. Afternoon: route. Evening: the red MEET*.";
                 if (b) { b->misses = 0; b->nextMeet = g.day + 1; b->meetIdx = 0; schedule(*b); }
@@ -311,7 +311,7 @@ void Sim::tutorialNight() {
                 bool read = sg && sg->markSeenDay >= g.day - 1;
                 bool route = false;
                 for (auto& l : g.sdrLog) if (l.day == g.day && l.act.find("Unload") != std::string::npos && l.route.find("route") != std::string::npos) route = true;
-                d = std::string("The drop is emptied.\n\n  Signal read first ....... ") + (read ? "yes" : "no - you went to the place without knowing whether anything was there, or whether he had warned you off")
+                d = std::string("The drop is emptied.\n\n  Signal read first ....... ") + (read ? "yes" : "no: you went to the place without knowing whether anything was there, or whether he had warned you off")
                     + "\n  Route before the act .... " + (route ? "yes" : "no")
                     + "\n\nA drop is safer than a meeting but gives you no news of the agent. A loaded drop can also be found by someone else; if so, you simply find it empty.";
                 if (read && route) g.tutMarks++;
@@ -348,7 +348,7 @@ void Sim::tutorialNight() {
         g.tut++; g.tutTries = 0;
     } else g.tutTries++;
     say("");
-    say("THE INSTRUCTOR - " + up(LESSON[lesson]) + (pass ? "" : "  (to be done again)"));
+    say("THE INSTRUCTOR: " + up(LESSON[lesson]) + (pass ? "" : "  (to be done again)"));
     say(d);
     g.tutLog.push_back(fmtShort(g.day) + "  " + LESSON[lesson] + (pass ? ": done." : ": not done."));
     attention = true;
@@ -419,7 +419,7 @@ void Sim::tutorialNight() {
 void Sim::endTraining(bool completed) {
     int pc = g.tutMax > 0 ? g.tutMarks * 100 / g.tutMax : 0;
     std::string verdict = !completed ? "Course not completed" : pc >= 85 ? "Excellent" : pc >= 60 ? "Good" : "Satisfactory";
-    std::string rep_ = "RED BANNER INSTITUTE - PASSING-OUT REPORT\nTrainee " + g.officer + "\n\n";
+    std::string rep_ = "RED BANNER INSTITUTE: PASSING-OUT REPORT\nTrainee " + g.officer + "\n\n";
     for (auto& l : g.tutLog) rep_ += "  " + l + "\n";
     rep_ += fstr("\n  Marks: %d of %d.   Assessment: ", g.tutMarks, g.tutMax) + verdict + ".\n";
     g.courseReport = rep_;

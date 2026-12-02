@@ -18,12 +18,12 @@ void Sim::scene(Order& o, Person& p, int b) {
         auto est = [&](int i) { return p.estC[i] < 5 ? std::string("not assessed") : fstr("%d, %s confidence", (int)std::lround(p.estV[i]), CONFW[(int)(clampf(p.estC[i], 0, 99.9f) / 20)]); };
         std::string where = st ? shortSite(st) : std::string("the meeting place");
         if (agent) {
-            h.title = gx(&p, p.codename + " - " + where);
+            h.title = gx(&p, p.codename + ", " + where);
             std::string sb = gx(&p, p.codename + " is at the table. Relations " + word(p.rapport, W_RAPPORT, 5) + "; commitment " + word(p.commitment, W_COMMIT, 5)
                                   + fstr("; he has been meeting you for %d months. ", std::max(1, (g.day - p.firstDay) / 30)));
             if (!p.warn.empty()) {
                 sb += gx(&p, "Before you can begin, he tells you:\n");
-                for (auto& w : p.warn) sb += gx(&p, "  - he " + w + "\n");
+                for (auto& w : p.warn) sb += gx(&p, "    He " + w + "\n");
             } else sb += gx(&p, "He has nothing to report beyond his work.\n");
             Requirement* q = req(p.reqId);
             sb += std::string("\nTempo: ") + TEMPO[std::max(0, std::min(3, p.tempo))] + ".  Tasked: " + (q && !q->closed ? q->title : std::string("general collection")) + ".";
@@ -34,12 +34,12 @@ void Sim::scene(Order& o, Person& p, int b) {
                       gx(&p, fstr("Praise his work, and give him a bonus from your own funds (%d %s)", P(10), T().currency)),
                       gx(&p, "Test him. Go back over the details of his last report, as if casually")};
         } else {
-            h.title = gx(&p, "The approach - " + p.name);
+            h.title = gx(&p, "The approach: " + p.name);
             std::string sb = gx(&p, "Two hours, and the moment has come. " + p.name + ", " + p.job + ", " + p.employer + ". Relations " + word(p.rapport, W_RAPPORT, 5)
-                                  + "; commitment " + word(p.commitment, W_COMMIT, 5) + ". Centre's sanction: " + (p.sanction == 2 ? "GRANTED." : "NOT GIVEN - you would be acting on your own authority."));
+                                  + "; commitment " + word(p.commitment, W_COMMIT, 5) + ". Centre's sanction: " + (p.sanction == 2 ? "GRANTED." : "NOT GIVEN: you would be acting on your own authority."));
             sb += "\n\nWhat your file says of him:\n";
             sb += "  Money motive ......... " + est(A_MONEY) + "\n  Ideological sympathy . " + est(A_IDEO) + "\n  Ego / resentment ..... " + est(A_EGO) + "\n  Vulnerability ........ " + est(A_VULN) + "\n  Nerve ................ " + est(A_NERVE) + "\n";
-            sb += gx(&p, "\nA refusal may be reported to his security officer. On what do you make the approach - or not tonight at all?");
+            sb += gx(&p, "\nA refusal may be reported to his security officer. On what do you make the approach, or not tonight at all?");
             h.text = sb;
             h.opts = {"Money: he is worth more than they pay him", "Ideology: the cause of peace, and what his own side is doing", "Ego: he is undervalued, and we know his worth",
                       "Coercion: what we know about him", gx(&p, "Not tonight. Keep developing him")};
@@ -83,7 +83,7 @@ void Sim::scene(Order& o, Person& p, int b) {
             p.rapport = clampf(p.rapport - 3, 0, 100);
             bool slip = controlled(p) ? pct(35 + noseNow() * 0.3f) : (p.fabricator && pct(30 + noseNow() * 0.2f));
             if (slip) {
-                std::string t = controlled(p) ? "Note: asked again, his account of how he came by the documents was smoother than the first time - as if rehearsed since."
+                std::string t = controlled(p) ? "Note: asked again, his account of how he came by the documents was smoother than the first time, as if rehearsed since."
                                               : "Note: asked again, he could not say which file two of the pages came from.";
                 say("    " + t);
                 file(p, t);

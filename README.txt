@@ -63,7 +63,7 @@ WHAT YOU MANAGE
   - A city that changes: venues close and open, building works, new observation posts.
   - The yearly work plan and the December attestation.
   - Home and leave: your wife's patience, thirty days in the Union, her help with signals.
-  - Your own money, things for Moscow, a protector at Centre - and keeping back agents' pay.
+  - Your own money, things for Moscow, a protector at Centre) and keeping back agents' pay.
   - Compromise operations against contacts, and what the other side may hold against you.
   - The military neighbours (GRU), rival colleagues, provocations at the Embassy gate.
   - Chicken feed, and playing a controlled agent back at the people who control him.
@@ -91,16 +91,16 @@ REFINEMENTS SINCE 1.6
     them; forgetting a round one is remarked upon. Shown on the file, in the diary and
     on the checklist.
   - Stamps across the desk for the moments that matter: a recruitment, an agent brought out,
-    a promotion, a requirement met, material of considerable value - and an arrest.
+    a promotion, a requirement met, material of considerable value, and an arrest.
   - REAL TIME (the default for a new career): one real day is one game week, and the world
     runs while the game is closed. The day reports itself at midnight game time (about every
     3.5 real hours); after time away, the days that passed are played out and summarised.
   - THE CITY GRID: in real time you are on the city plan. Click a square, go there on foot,
-    by the Embassy car or by taxi - the journey takes real minutes - and look about you, sit in
+    by the Embassy car or by taxi (the journey takes real minutes) and look about you, sit in
     a cafe, search for a site or case one of yours where you stand.
   - PLAY ONLINE - THE ONE WORLD: the game connects to one world server (its address is built
-    in: src/world_config.h - play.rezidentura.online, through a Cloudflare Tunnel, so no port
-    is forwarded; rezserver runs on Windows or Ubuntu - see docs/SERVER.md). Every
+    in: src/world_config.h (play.rezidentura.online, through a Cloudflare Tunnel, so no port)
+    is forwarded; rezserver runs on Windows or Ubuntu: see docs/SERVER.md). Every
     city at once, on one calendar from January 1955 to the end of the Soviet Union in December
     1991 (about five real years); then the war's winner goes into the hall of fame and the
     world begins again in 1955. Careers are kept on the server and played on the clock while
@@ -117,38 +117,38 @@ REFINEMENTS SINCE 1.6
     monthly plan, which scales with how many officers it has.
   - A DOUBLE LIFE (after Ben Macintyre's histories of the Cold War): hear the West's approach out
     instead of reporting it; lunches, an offer, a codename, and monthly evenings in a flat
-    deciding what to give them - your station, Moscow's cables, your own agents' names. A hidden
+    deciding what to give them: your station, Moscow's cables, your own agents' names. A hidden
     mole hunt closes in; the summons and the dacha, or a friend sent to bring you home; and, if
     the plan was rehearsed, the signal at the corner, the chocolate bar, the boot of a car.
   - FRIENDS AT THE STATION: drinks with colleagues; friends vouch for you and pass on gossip.
-  - PHASE 3 - THE OTHER SIDE: the security service is playable. Its officers have a desk:
+  - PHASE 3) THE OTHER SIDE: the security service is playable. Its officers have a desk:
     three surveillance teams to put on KGB and GRU players, reports and evidence from what
     those players really do, stake-outs, investigations, expulsions and approaches. Double
     agents: a player who accepts an approach stays in place and feeds his handler; his own side
     can report him to Directorate K. Contested targets: men every officer in the city is after.
-  - SCENARIOS: one posting, one operation, a few months and a score - an hour or two of play.
+  - SCENARIOS: one posting, one operation, a few months and a score) an hour or two of play.
     Choose "Play: Scenario" on the New career page. Four to begin with: a recruitment in London,
     a traitor in Vienna, a rescue in Washington, a flash task in Berlin.
   - MEETINGS AS SCENES: a long meeting with your agent, or an approach, stops at the table:
     reassure him, press him, praise and pay him, or test his story; at a pitch, choose the
     basis on the night with your estimates of him in front of you.
-  - OPERATIONS: every few months Centre offers one - recruit a man before he leaves, find the
+  - OPERATIONS: every few months Centre offers one) recruit a man before he leaves, find the
     leak in the station, rescue an agent before his arrest, or a flash collection task. Each
     has stages, a deadline and a reckoning, pinned above the brief on the Planner.
-  - THE DEPUTY (on by default; button under the planner): he runs the routine - stores,
+  - THE DEPUTY (on by default; button under the planner): he runs the routine (stores),
     the agenda of agreed meetings, a detection route before every act of the week, reports,
-    rest, reading signal sites - and tells you what he did. The decisions stay yours.
+    rest, reading signal sites, and tells you what he did. The decisions stay yours.
   - DECISIONS IN THE STREET: when a meeting or a drop of yours meets surveillance, the day
-    stops and you decide on the spot - walk on, meet but pass nothing, or go through with
-    it - with what you saw and what is at stake in front of you.
+    stops and you decide on the spot: walk on, meet but pass nothing, or go through with
+    it: with what you saw and what is at stake in front of you.
   - AN ADVERSARY THAT LEARNS: the watchers build a table of your habits from what their teams
     see (weekday, time, district) and put teams out where you are predictable. Officers who
     keep spotting them get better teams. Your own pattern is on the Surveillance screen.
   - "Watched" at the top of the desk: Line KR's weekly estimate of how closely you are followed.
   - Your officers lie low after seeing surveillance and move their agents off worn sites.
-  - WRITING IT UP: material goes to Centre with your report - how the source is described, your
+  - WRITING IT UP: material goes to Centre with your report) how the source is described, your
     rating of him (A-F) and of his information (1-6), the line you lead with, full report or short
-    note - typed as you choose. Centre weighs the material by it, and judges your judgement when
+    note: typed as you choose. Centre weighs the material by it, and judges your judgement when
     the material is graded: doubts that prove founded count for you, praise of a false source
     against you.
   - SOUND: teleprinter, telephone, stamp, typewriter, footsteps, car, static, the clock, pages and
@@ -156,13 +156,13 @@ REFINEMENTS SINCE 1.6
     Title music with pause and volume. Saved games from the previous build load in this one.
   - ONLINE, MORE TOGETHER: the station noticeboard (notes for whoever is posted there next, kept
     from one war to the next); the head of a side sets the month's priority line; corporation
-    treasuries; joint operations - work a contact with a colleague, who covers every meeting and
+    treasuries; joint operations: work a contact with a colleague, who covers every meeting and
     shares the credit (officers played by the server ask you to join theirs); report a message
     to the administrator (right-click it); a forgotten password by e-mail; encrypted connections.
   - THE CENTRE VISIT, THE NEWSPAPER, THE CITY IN THE BACKGROUND, and a choice of how documents are
     photographed at a safe flat. Saves from the previous build load in this one.
-  - FAMILIES: children, schools, illnesses, a wife's work and friendships, parents at home - each a
-    decision. ILLEGALS: a career under a false name with no Embassy and no immunity - caught,
+  - FAMILIES: children, schools, illnesses, a wife's work and friendships, parents at home) each a
+    decision. ILLEGALS: a career under a false name with no Embassy and no immunity (caught),
     you are arrested, not expelled (and perhaps exchanged on a bridge). THE FRIENDS: play the
     Stasi's HVA, offline or online (a fourth side, its war ending in October 1990). RUSSIAN:
     the interface in Russian (Settings -> Language).
@@ -171,7 +171,7 @@ REFINEMENTS SINCE 1.6
 
 NEW IN 1.6
   - A new look: the desk is now dark, with every screen in a brass-framed panel with its
-    own title bar. Paper is kept for what really is paper - files, cables, reports, orders.
+    own title bar. Paper is kept for what really is paper: files, cables, reports, orders.
   - Icons on the screen list, the buttons and the figures at the top; a date plaque that
     turns over when the day ends; dense, easier-to-read registers and tables.
   - New typefaces for the desk (Oswald for titles and labels, PT Sans for text), a little
@@ -185,7 +185,7 @@ NEW IN 1.5
     figures that matter; the typewriter kept for documents and a clear typeface for the rest.
   - Begin a career at any posting (London 1968 to Bonn 1986), with one of four backgrounds,
     and play it as an ironman career if you like.
-  - Every Rezident runs his station his own way - and you have to find out which.
+  - Every Rezident runs his station his own way) and you have to find out which.
   - Service records across careers: fifteen citations to earn and seven endings to find.
   - Short notices after each day; routine cables filed quietly; numbered answers to decisions.
 
@@ -259,7 +259,7 @@ TO CHANGE THE GAME
   Saved games from earlier versions cannot be loaded in this one (the calendar now counts from
   1950, for the shared world of 1955-1991).
 
-  The title music (music\title.mp3) is "Soviet March" by Shane Ivers - https://www.silvermansound.com -
+  The title music (music\title.mp3) is "Soviet March" by Shane Ivers: https://www.silvermansound.com -
   licensed under Creative Commons Attribution 4.0 (CC BY 4.0). "Pause music" and the volume slider are at the
   foot of the title screen; Settings can keep it playing at the desk.
 

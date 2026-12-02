@@ -133,7 +133,7 @@ std::string Sim::actHere(int kind, int arg, int64_t nowMin) {
     rep = &day; actAs(nullptr); subj = nullptr; freeAct = true;
     Date dt = dateOf(g.day);
     int mm = (int)(nowMin % 1440);
-    say(fstr("  %02d:%02d, %s - ", mm / 60, mm % 60, T().district[dist]) + (kind == 0 ? "a look about you" : kind == 1 ? "searching the neighbourhood" : kind == 2 ? "casing" : "an hour in a cafe"));
+    say(fstr("  %02d:%02d, %s, ", mm / 60, mm % 60, T().district[dist]) + (kind == 0 ? "a look about you" : kind == 1 ? "searching the neighbourhood" : kind == 2 ? "casing" : "an hour in a cafe"));
     int minutes = 10;
     switch (kind) {
         case 0: {                                 // look about you: who is here, and are they here for you?

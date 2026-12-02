@@ -58,8 +58,8 @@ void App::whereYouAre() {
     int here = sim.cellDistrict(g.posX, g.posY);
     if (g.goX >= 0) {
         int arr = (int)(g.goEnd % 1440);
-        line(fstr("On your way to %s - arriving %02d:%02d", t.district[sim.cellDistrict(g.goX, g.goY)], arr / 60, arr % 60), rgb(C_PENCIL_RED));
-    } else line(std::string(t.district[here]) + (sim.cellDistrict(g.posX, g.posY) == here && sim.T().dist[here] == 0 ? " - near the Embassy" : ""), rgb(C_INK));
+        line(fstr("On your way to %s: arriving %02d:%02d", t.district[sim.cellDistrict(g.goX, g.goY)], arr / 60, arr % 60), rgb(C_PENCIL_RED));
+    } else line(std::string(t.district[here]) + (sim.cellDistrict(g.posX, g.posY) == here && sim.T().dist[here] == 0 ? ", near the Embassy" : ""), rgb(C_INK));
     ImGui::PopFont();
     bool busy = nm < g.busyUntilMin;
     if (busy) { int u = (int)(g.busyUntilMin % 1440); line(fstr("Busy until %02d:%02d: ", u / 60, u % 60) + g.busyWhat + ".", rgb(C_INK_FADED)); }
@@ -68,7 +68,7 @@ void App::whereYouAre() {
     ImGui::PushFont(F.uiSmall);
     static const char* const MODE[] = {"On foot", "Embassy car", "Taxi"};
     for (int i = 0; i < 3; i++) { if (i) ImGui::SameLine(); ImGui::RadioButton(MODE[i], &mapMode, i); uiRec(std::string("mode:") + MODE[i]); }
-    line(mapMode == 0 ? "Slow, tiring over distance, and the easiest way to see who is behind you." : mapMode == 1 ? "Quick and free - and its diplomatic plates are known to every team in the city."
+    line(mapMode == 0 ? "Slow, tiring over distance, and the easiest way to see who is behind you." : mapMode == 1 ? "Quick and free, and its diplomatic plates are known to every team in the city."
                                                                                                    : "Quick, costs money, and changing vehicles breaks a team's contact. Some drivers talk.", rgb(C_INK_FADED));
     ImGui::PopFont();
     // the chosen square
@@ -76,7 +76,7 @@ void App::whereYouAre() {
         int fx = g.goX >= 0 ? g.goX : g.posX, fy = g.goX >= 0 ? g.goY : g.posY;
         int mins = sim.travelMinutes(fx, fy, selCellX, selCellY, mapMode);
         ImGui::Dummy(ImVec2(1, 4 * S));
-        line(fstr("Chosen: a square in %s - %d min game time, %d min real.", t.district[sim.cellDistrict(selCellX, selCellY)], mins, std::max(1, mins * 60 / Sim::RT_SPEED / 60)), rgb(C_INK));
+        line(fstr("Chosen: a square in %s (%d min game time, %d min real).", t.district[sim.cellDistrict(selCellX, selCellY)], mins, std::max(1, mins * 60 / Sim::RT_SPEED / 60)), rgb(C_INK));
         ImGui::BeginDisabled(g.goX >= 0 || busy || (selCellX == g.posX && selCellY == g.posY));
         if (uiBtn("Go there")) { std::string e = sim.moveTo(selCellX, selCellY, mapMode, nm); if (!e.empty()) note = e; }
         ImGui::EndDisabled();

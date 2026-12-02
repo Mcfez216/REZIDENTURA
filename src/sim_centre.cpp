@@ -24,7 +24,7 @@ void Sim::centreDawn() {
         {"Frankly: what went well, and what did not",
          "In the best light: the successes, and the failures as somebody else's",
          "Briefly, and spend the week cultivating the men who decide postings (dinners, a gift from abroad)",
-         "Frankly - and tell Directorate K of the doubts you have about a colleague"});
+         "Frankly, and tell Directorate K of the doubts you have about a colleague"});
 }
 
 void Sim::centreDecide(int option) {
@@ -38,7 +38,7 @@ void Sim::centreDecide(int option) {
         case 1:
             g.standCentre = clampf(g.standCentre + 5, 0, 100);
             g.gloss++;
-            t = "The department liked what it heard. It will remember it, too - and if the tour's record does not bear it out, it will remember that you said otherwise.";
+            t = "The department liked what it heard. It will remember it, too, and if the tour's record does not bear it out, it will remember that you said otherwise.";
             break;
         case 2: {
             int cost = std::min(g.funds, (int)std::lround(P(60)));

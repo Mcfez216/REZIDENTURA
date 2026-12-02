@@ -246,7 +246,7 @@ int main(int argc, char** argv) {
     click("New career");
     click("combo:##start");
     shot("01-new-career-start");
-    click("opt:" + std::string("Moscow, June 1968 - the training course"));
+    click("opt:" + std::string("Moscow, June 1968: the training course"));
     click("combo:##background");
     click("opt:Institute of Languages");
     shot("01-new-career");
@@ -358,7 +358,7 @@ int main(int argc, char** argv) {
             shot("08-online-password");
             if (onScreen("Save to a file##pass")) click("Save to a file##pass");
             {
-                std::ifstream pf(a.saveDir + "/Rezidentura password - Sokolov.txt");
+                std::ifstream pf(a.saveDir + "/Rezidentura password for Sokolov.txt");
                 std::string all((std::istreambuf_iterator<char>(pf)), std::istreambuf_iterator<char>());
                 check(!a.on.pass.empty() && all.find(a.on.pass) != std::string::npos, "the password can be saved to a text file");
             }
@@ -759,7 +759,7 @@ int main(int argc, char** argv) {
             for (auto& d : s.g.decisions) if (d.id == did) n = (int)d.opts.size();
             s.decide(did, n - 1);
             bool lost = false;
-            for (auto& c : s.g.cables) if (c.subject == "Rivalry - lost") lost = true;
+            for (auto& c : s.g.cables) if (c.subject == "Rivalry: lost") lost = true;
             check(lost || s.g.rivalId == -2 || s.g.rivalPull < 100, "letting him win too often ends with him put over you");
         }
         s.load(before);
@@ -778,7 +778,7 @@ int main(int argc, char** argv) {
         s.g.inspectDay = s.g.day;
         s.inspectDawn();
         bool faults = false;
-        for (auto& c : s.g.cables) if (c.subject.rfind("Inspection - ", 0) == 0 && c.subject != "Inspection - passed") faults = true;
+        for (auto& c : s.g.cables) if (c.subject.rfind("Inspection: ", 0) == 0 && c.subject != "Inspection: passed") faults = true;
         check(faults && s.g.standCentre < c0, "the inspector finds the faults, and they cost standing");
         s.load(before);
     }

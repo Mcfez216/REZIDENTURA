@@ -6,7 +6,7 @@
 #include <cmath>
 
 extern const char* W_HOME[5];
-const char* W_HOME[5] = {"very bad - she has stopped speaking of it", "strained", "tolerable", "good", "happy"};
+const char* W_HOME[5] = {"very bad: she has stopped speaking of it", "strained", "tolerable", "good", "happy"};
 extern const char* W_PATRON[5];
 const char* W_PATRON[5] = {"He does not know your name", "He knows your name", "He asks after you", "He speaks for you when your name comes up", "You are his man, and it is known"};
 extern const char* W_GRU[5];
@@ -266,7 +266,7 @@ void Sim::leaveDawn() {
                         + "\n\nHow will you spend the month?",
                     {"With the family: the dacha, her mother, a fortnight on the Black Sea" + std::string(g.goods > 0 ? " (the presents are for them)" : ""),
                      "Calling on the people who matter at Centre" + std::string(g.goods > 0 ? ", and not empty-handed" : ""),
-                     g.goods > 0 ? "With the family - and what is in the suitcases goes to the commission shops" : "Quietly, at home in the flat"});
+                     g.goods > 0 ? "With the family, and what is in the suitcases goes to the commission shops" : "Quietly, at home in the flat"});
     }
     if (g.day == g.leaveTo + 1) {
         g.fatigue = 0;
@@ -331,7 +331,7 @@ std::string Sim::buyGoods() {
     if (g.purse < cost) return fstr("It costs %d %s, and you have %d of your own.", P(cost), T().currency, P(g.purse));
     g.purse -= cost; g.goods++;
     static const char* const W[] = {"A Japanese cassette recorder", "A sheepskin coat", "Two pairs of American jeans and a carton of cigarettes", "French scent and a silk scarf", "A portable television", "A set of tyres for a Zhiguli"};
-    return std::string(W[r().n(6)]) + fstr(", put by for Moscow (%d %s). At home it is worth three times that - as a present to the right man, or in a commission shop.", P(cost), T().currency);
+    return std::string(W[r().n(6)]) + fstr(", put by for Moscow (%d %s). At home it is worth three times that, as a present to the right man, or in a commission shop.", P(cost), T().currency);
 }
 
 std::string Sim::giftChief() {
@@ -501,7 +501,7 @@ void Sim::stageCompromise(Person& p) {
         file(p, std::string("COMPROMISING MATERIAL HELD: ") + (kind == 0 ? "signed receipts for money." : kind == 1 ? "photographs of a private nature." : "photographs of him accepting an envelope from a Soviet officer.")
                     + " Assessed effect: " + word(p.komp + rnd(-12, 12), W_KOMP, 5) + ".");
         p.tru[A_VULN] = clampf(p.tru[A_VULN] + 10, 0, 100); p.app[A_VULN] = clampf(p.app[A_VULN] + 10, 0, 100);
-        alert("Compromising material is now held against " + p.name + ". A recruitment approach by coercion will bite harder - if he is the man to be coerced.");
+        alert("Compromising material is now held against " + p.name + ". A recruitment approach by coercion will bite harder, if he is the man to be coerced.");
         return;
     }
     p.kompState = 4;
@@ -555,7 +555,7 @@ std::string Sim::privateText() {
         sec = "THURSDAYS  (this page is for you alone)\n  You work for the West. They call you " + g.westCode + "; " + g.westMan + " runs you.\n"
               + fstr("  Meetings: %d.  Next: about ", g.westMeets) + fmtShort(g.westNext) + ".\n"
               + "  What they do with it: " + (g.westSit ? "they sit on it until you are out" : "they use it") + ".\n"
-              + "  Escape plan: " + (g.escapeReady ? "rehearsed - the corner, the carrier bag, the chocolate bar" : "NOT YET - ask for it at a meeting") + ".\n"
+              + "  Escape plan: " + (g.escapeReady ? "rehearsed: the corner, the carrier bag, the chocolate bar" : "NOT YET: ask for it at a meeting") + ".\n"
               + (g.westMoney > 0 ? fstr("  In an account abroad: %d %s.\n", g.westMoney, T().currency) : std::string(""))
               + "  At the station: " + said + ".\n\n";
     }
@@ -592,7 +592,7 @@ std::string Sim::privateText() {
         for (auto& a : g.attest) sb += "  " + a + "\n";
     }
     sb += "\n" + familyText();
-    if (g.illegal) sb += "\nYOUR LEGEND\n  You are " + g.legendName + ", " + g.legendJob + ". " + (g.legend >= 70 ? "The legend holds well." : g.legend >= 50 ? "The legend holds - for now." : g.legend >= 30 ? "The legend is wearing thin." : "The legend will not survive a close look.") + "\n";
+    if (g.illegal) sb += "\nYOUR LEGEND\n  You are " + g.legendName + ", " + g.legendJob + ". " + (g.legend >= 70 ? "The legend holds well." : g.legend >= 50 ? "The legend holds: for now." : g.legend >= 30 ? "The legend is wearing thin." : "The legend will not survive a close look.") + "\n";
     return sb;
 }
 

@@ -63,6 +63,9 @@ struct App {
     std::string pdfPath;                      // the handbook as a PDF, if it is installed
     std::string musicPath;                    // music\title.mp3 beside the program, if it is there
     std::string soundDir;                     // sounds\ beside the program: a <name>.wav there replaces a sound made in code
+    int writingFrame = -10;                   // the frame the report to Centre was last on screen (for the sound of typing)
+    bool haveSound(const std::string& name);  // sounds\<name>.mp3 or .wav is there
+    std::string placeSound(const Site* s);    // amb_park..., amb_cafe... for a site that is a park or a café (if there is a recording), else ""
     void sfx(const char* name);               // a sound effect, if they are on
     void soundWatch();                        // every frame: sounds for what has just happened
     std::function<void(const std::string&)> openFile;   // open a file with whatever the system uses for it

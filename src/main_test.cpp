@@ -10,6 +10,7 @@
 #include <chrono>
 #include <cstdio>
 #include <fstream>
+#include <filesystem>
 #include <thread>
 #include <chrono>
 #include <map>
@@ -659,6 +660,20 @@ int main(int argc, char** argv) {
         click("Close the newspaper##paper");
         frames(3);
         check(audio::ambiencePlaying().rfind("amb_", 0) == 0, "the city plays in the background: " + audio::ambiencePlaying());
+        if (std::filesystem::exists("sounds/amb_park.mp3")) {   // the recordings in the sounds folder: a park, a café, and the desk
+            std::string keepDir = a.soundDir;
+            a.soundDir = "sounds";
+            Site park, cafe, plain; park.name = "Holland Park"; cafe.name = "Italian restaurant, Soho"; plain.name = "Republic Square";
+            check(a.placeSound(&park).rfind("amb_park", 0) == 0 && a.placeSound(&cafe).rfind("amb_cafe", 0) == 0 && a.placeSound(&plain).empty(),
+                  "a park and a café have their own sounds, a square does not: " + a.placeSound(&park) + ", " + a.placeSound(&cafe));
+            click("tab:Case board");
+            frames(3);
+            check(audio::deskPlaying() == "desk_pencil", "a pencil at the case board: " + audio::deskPlaying());
+            click("tab:Planner");
+            frames(3);
+            check(audio::deskPlaying().empty(), "and quiet again at the planner");
+            a.soundDir = keepDir;
+        }
         s.g.decisions.clear();
         s.g.lastCentreVisit = s.g.day - 600;
         for (int k = 0; k < 400 && s.g.decisions.empty(); k++) s.centreDawn();

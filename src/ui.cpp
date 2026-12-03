@@ -72,6 +72,27 @@ bool uiBtn(const char* label, ImVec2 size) { bool r = skinButton(label, size, sk
 bool uiPrimary(const char* label, ImVec2 size) { bool r = skinButton(label, size, skin::B_PRIMARY); uiRec(label); if (r) g_uiClicked = true; return r; }
 
 void App::sfx(const char* name) { if (cfg.sfxOn) audio::sfx(soundDir, name, cfg.sfxVol); }
+bool App::haveSound(const std::string& name) {
+    static std::map<std::string, bool> known;
+    if (soundDir.empty()) return false;
+    auto it = known.find(name);
+    if (it != known.end()) return it->second;
+    std::error_code ec;
+    bool there = std::filesystem::exists(std::filesystem::u8path(soundDir) / (name + ".mp3"), ec) || std::filesystem::exists(std::filesystem::u8path(soundDir) / (name + ".wav"), ec);
+    return known[name] = there;
+}
+std::string App::placeSound(const Site* st) {
+    if (!st) return "";
+    std::string n = st->name;
+    for (auto& c : n) c = (char)std::tolower((unsigned char)c);
+    auto has = [&](std::initializer_list<const char*> words) { for (auto w : words) if (n.find(w) != std::string::npos) return true; return false; };
+    std::string kind = has({"park", "garden", "garten", "heath", " common", "prater", "botanical", "cemetery", "friedhof", "zoo"}) ? "amb_park"
+                     : has({"caf\xc3\xa9", "cafe", "coffee", "restaurant", "bar ", "bar,", "saloon", "pub ", "pub,", "tea room", "tearoom", "hotel", "kneipe", "gasthaus", "gastst", "beisl", "heuriger", "konditorei", "lokal", "dhaba", "diner", "wine"}) ? "amb_cafe" : "";
+    if (kind.empty()) return "";
+    std::vector<std::string> have;                            // the recordings there are of the kind, one chosen by the site
+    for (const char* v : {"", "_2", "_3", "_4"}) if (haveSound(kind + v)) have.push_back(kind + v);
+    return have.empty() ? std::string() : have[(size_t)std::abs(st->id) % have.size()];
+}
 /** Sounds for what has just happened, found by comparing this frame with the last. */
 void App::soundWatch() {
     static int lastUnread = -1, lastDec = -1, lastDay = -1, lastTab = -1, lastGo = -1;
@@ -83,13 +104,31 @@ void App::soundWatch() {
         static const char* const CITY[] = {"moscow", "london", "vienna", "delhi", "washington", "berlin", "bonn", "berlin"};
         bool amb = inGame && cfg.ambOn && sim.g.phase == PH_PLAY && !on.ciMode;
         std::string key = amb ? std::string("amb_") + CITY[std::max(0, std::min(N_THEATRE - 1, sim.g.theatre))] + (sim.g.wx == WX_RAIN || sim.g.wx == WX_SNOW ? "_rain" : "") : std::string();
+        if (amb) {
+            // where you are: at the table of a meeting, or standing at a site on the city map, if it is a park or a café
+            std::string place;
+            for (auto& d : sim.g.decisions)
+                if (d.kind == DK_SCENE) { place = placeSound(sim.site(sim.order(sim.g.day, std::max(0, std::min(2, d.ref))).site)); break; }
+            if (place.empty() && sim.g.realtime && sim.g.posX >= 0 && sim.g.goX < 0)
+                for (auto& st : sim.g.sites) {
+                    if (st.retired) continue;
+                    int sx, sy; sim.cellOf(sim.sitePt(st), sx, sy);
+                    if (sx == sim.g.posX && sy == sim.g.posY) { place = placeSound(&st); if (!place.empty()) break; }
+                }
+            if (!place.empty()) key = place;
+            else if (sim.g.illegal && tab == T_CENTRE && haveSound("amb_radio")) key = "amb_radio";     // an illegal hears Centre on the radio
+        }
         audio::ambience(soundDir, key, amb, cfg.ambVol);
+        // work at the desk, nearer than the city: typing up a report to Centre, the pencil at the case board
+        bool atDesk = inGame && cfg.ambOn && sim.g.phase == PH_PLAY;
+        std::string work = !atDesk ? std::string() : ImGui::GetFrameCount() - writingFrame <= 2 ? "desk_typing" : tab == T_BOARD ? "desk_pencil" : "";
+        audio::desk(soundDir, work, !work.empty(), cfg.ambVol);
     }
     if (!inGame) { lastSim = nullptr; return; }
     GameState& g = sim.g;
     int unread = sim.unread(), dec = (int)g.decisions.size(), go = g.goX >= 0 ? g.goMode : -1;
     if (lastSim == &g) {
-        if (unread > lastUnread) sfx("teleprinter");
+        if (unread > lastUnread) sfx(g.illegal && haveSound("morse") ? "morse" : "teleprinter");     // an illegal's traffic comes by radio
         if (dec > lastDec) {
             bool watched = false;
             for (auto& d : g.decisions) if (d.kind == DK_STREET && d.title.find("SURVEILLANCE") != std::string::npos) watched = true;
@@ -1477,6 +1516,7 @@ void App::popups() {
     ImGui::SetNextWindowPos(centre, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
     ImGui::SetNextWindowSize(ImVec2(std::min(1040 * S, ImGui::GetMainViewport()->WorkSize.x - 40 * S), std::min(640 * S, ImGui::GetMainViewport()->WorkSize.y - 40 * S)), ImGuiCond_Appearing);
     if (uiModal("Report to Centre", nullptr, 0, "Writing it up")) {
+        writingFrame = ImGui::GetFrameCount();
         Roll* x = sim.roll(wRoll);
         if (!x || !sim.canWriteUp(*x)) { ImGui::CloseCurrentPopup(); }
         else {

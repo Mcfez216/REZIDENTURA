@@ -18,8 +18,12 @@ void sfx(const std::string& dir, const std::string& name, int volume);
 const std::vector<std::string>& played();
 /**
  * The city's ambience, looped quietly under everything: name "amb_<city>" (london vienna delhi washington berlin bonn
- * moscow), with "_rain" for wet weather. Made in code; dir/<name>.wav replaces it. Empty name or play false: silence.
+ * moscow), with "_rain" for wet weather; also amb_park, amb_cafe, amb_radio. Made in code; dir/<name>.mp3 or dir/<name>.wav replaces it. Empty name or play false: silence.
  */
 void ambience(const std::string& dir, const std::string& name, bool play, int volume);
 const std::string& ambiencePlaying();
+/** A second, nearer loop over the ambience: work at the desk (desk_typing, desk_pencil). Only from a file, dir/<name>.mp3;
+ * with no file, silence. Empty name or play false: silence. */
+void desk(const std::string& dir, const std::string& name, bool play, int volume);
+const std::string& deskPlaying();
 }

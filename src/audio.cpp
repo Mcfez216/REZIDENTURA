@@ -33,8 +33,25 @@ void music(const std::string& path, bool play, int volume) {
     if (play && !playing) { mci(L"play rezmusic repeat"); playing = true; }       // (after a pause, play goes on from where it stopped)
     else if (!play && playing) { mci(L"pause rezmusic"); playing = false; }
 }
+/** A recording looped through MCI under its own alias (an .mp3 ambience or desk loop). An empty path closes it. */
+struct MciLoop { const wchar_t* alias; std::string path; int vol = -1; };
+static MciLoop ambMci{L"rezamb"}, deskMci{L"rezdesk"};
+static bool mciLoop(MciLoop& L, const std::string& path, int volume) {
+    if (path.empty() || path != L.path) {
+        if (!L.path.empty()) { mci(std::wstring(L"close ") + L.alias); L.path.clear(); }
+        if (path.empty()) return true;
+        if (!mci(L"open \"" + wide(path) + L"\" type mpegvideo alias " + L.alias)) return false;
+        L.path = path; L.vol = -1;
+        mci(std::wstring(L"play ") + L.alias + L" repeat");
+    }
+    volume = volume < 0 ? 0 : volume > 100 ? 100 : volume;
+    if (volume != L.vol) { mci(std::wstring(L"setaudio ") + L.alias + L" volume to " + std::to_wstring(volume * 10)); L.vol = volume; }
+    return true;
+}
+static bool fileThere(const std::string& path) { DWORD a = GetFileAttributesW(wide(path).c_str()); return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY); }
 void shutdown() {
     if (opened) { mci(L"close rezmusic"); opened = false; playing = false; openPath.clear(); }
+    mciLoop(ambMci, "", 0); mciLoop(deskMci, "", 0);
 }
 }  // namespace audio
 
@@ -190,14 +207,18 @@ static int ambVol = -1;
 const std::string& ambiencePlaying() { return ambName; }
 void ambience(const std::string& dir, const std::string& name, bool play, int volume) {
     if (!play || name.empty() || volume <= 0) {
-        if (amb) { waveOutReset(amb->h); waveOutUnprepareHeader(amb->h, &amb->hdr, sizeof amb->hdr); waveOutClose(amb->h); delete amb; amb = nullptr; ambName.clear(); }
+        if (amb) { waveOutReset(amb->h); waveOutUnprepareHeader(amb->h, &amb->hdr, sizeof amb->hdr); waveOutClose(amb->h); delete amb; amb = nullptr; }
+        mciLoop(ambMci, "", 0);
+        ambName.clear();
         return;
     }
+    if (ambName == name && !ambMci.path.empty()) { mciLoop(ambMci, ambMci.path, volume); return; }
     if (amb && ambName == name) {
         if (volume != ambVol) { DWORD v = (DWORD)(0xFFFF * std::max(0, std::min(100, volume)) / 100); waveOutSetVolume(amb->h, v | (v << 16)); ambVol = volume; }
         return;
     }
     ambience(dir, "", false, 0);
+    if (!dir.empty() && fileThere(dir + "\\" + name + ".mp3") && mciLoop(ambMci, dir + "\\" + name + ".mp3", volume)) { ambName = name; return; }
     Sample s;
     if (dir.empty() || !loadWav(dir + "\\" + name + ".wav", s)) {
         std::vector<float> f = make(name);
@@ -217,6 +238,17 @@ void ambience(const std::string& dir, const std::string& name, bool play, int vo
     waveOutSetVolume(v->h, vol | (vol << 16));
     waveOutWrite(v->h, &v->hdr, sizeof v->hdr);
     amb = v; ambName = name; ambVol = volume;
+}
+static std::string deskName;
+const std::string& deskPlaying() { return deskName; }
+void desk(const std::string& dir, const std::string& name, bool play, int volume) {
+    if (!play || name.empty() || volume <= 0 || dir.empty()) { mciLoop(deskMci, "", 0); deskName.clear(); return; }
+    std::string path = dir + "\\" + name + ".mp3";
+    if (name != deskName) {
+        mciLoop(deskMci, "", 0); deskName.clear();
+        if (!fileThere(path) || !mciLoop(deskMci, path, volume)) return;
+        deskName = name;
+    } else mciLoop(deskMci, path, volume);
 }
 void sfx(const std::string& dir, const std::string& name, int volume) {
     reap();
@@ -338,6 +370,9 @@ void ambience(const std::string&, const std::string& name, bool play, int volume
     if (!play || name.empty() || volume <= 0) { ambName.clear(); return; }
     if (name != ambName) { (void)make(name); ambName = name; }       // made all the same, so that the tests run the code
 }
+static std::string deskName;
+const std::string& deskPlaying() { return deskName; }
+void desk(const std::string&, const std::string& name, bool play, int volume) { deskName = play && volume > 0 ? name : std::string(); }
 void sfx(const std::string&, const std::string& name, int volume) {
     if (volume <= 0) return;
     (void)make(name);                                        // made all the same, so that the tests run the code

@@ -1,15 +1,29 @@
-Put a .wav file here (16-bit PCM, mono or stereo, any sample rate) named after one of the game's sounds to play it
-instead of the sound the game makes itself:
+The game's sounds. Each one here plays in place of the sound the game would otherwise make itself; take a
+file away and the game's own sound comes back. To use a sound of your own, put a file of the same name here.
 
+SHORT SOUNDS (.wav, 16-bit PCM, mono or stereo, any sample rate)
   typewriter.wav   you sign a report for Centre
   teleprinter.wav  a cable comes in
+  morse.wav        a message comes in, for an illegal (by radio)
   phone.wav        a decision is waiting
   static.wav       a decision in the street, under surveillance
   stamp.wav        a big moment is stamped
   footsteps.wav    you set off on foot on the city map
   car.wav          you set off by car or taxi
-  chime.wav        a day ends
+  chime.wav        a day ends (none here: the game makes it)
   page.wav         you turn to another screen
   click.wav        a button
 
-Settings: sound on or off, the volume, and the clicks.
+BACKGROUND (.mp3 or .wav, looped quietly under everything)
+  amb_london, amb_vienna, amb_delhi, amb_washington, amb_berlin, amb_bonn, amb_moscow
+                   the city outside, at the desk (amb_london_rain and the like for wet weather: the game makes those)
+  amb_park, amb_park_2, amb_park_3
+                   at a meeting, or standing on the city map, at a site in a park or a garden
+  amb_cafe, amb_cafe_2
+                   the same, at a café, a restaurant, a bar or a hotel
+  amb_radio        an illegal, on the Centre screen: the traffic comes by radio
+  desk_typing      over the city: while you write a report to Centre
+  desk_pencil      over the city: at the case board
+
+Settings: sound on or off and its volume; the clicks; the background on or off and its volume.
+tools/make_sounds.sh in the source shows how these were cut and levelled from the original recordings.

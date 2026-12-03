@@ -209,6 +209,13 @@ void Sim::arrest(Person& p, const std::string& how) {
     // a chief with twenty agents loses more of them than an officer with two, and is judged accordingly
     g.standRez -= 10 / (1 + 0.5f * T().role); g.standCentre -= (p.service != SVC_NONE ? 9 : 6) / (1 + 0.5f * T().role); g.totArrested++;
     file(p, how);
+    for (auto& line : p.file)
+        if (line.find("You gave him your word that he would be brought out") != std::string::npos) {   // a promise not kept
+            g.standCentre -= 4;
+            g.standRez -= 2;
+            p.file.push_back(pad(fmtShort(g.day), 11) + "His family told Centre's people of the promise you made him. It was not kept.");
+            break;
+        }
     Person* keep = subj; subj = &p;
     cable(T().chief, "Arrest of " + p.codename,
           "The newspapers report that " + p.name + fstr(", %d, ", p.age) + p.job + ", has been arrested and charged with espionage.\n\n"

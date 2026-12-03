@@ -2216,13 +2216,79 @@ void App::tabCareer() {
     GameState& g = sim.g;
     ImVec2 avail = ImGui::GetContentRegionAvail();
     float sideW = 250 * S;
-    if (docPanel("career", ImVec2(avail.x - sideW - 16 * S, avail.y), C_PAPER_OLD, 22, "Service record", nullptr)) {
+    float chartH = std::min(250 * S, avail.y * 0.38f);
+    bool chart = g.phase == PH_PLAY && !sim.training() && g.stats.size() >= 2;
+    if (chart) {
+        ImGui::BeginGroup();
+        if (docPanel("trend", ImVec2(avail.x - sideW - 16 * S, chartH), C_PAPER, 16, "This posting in numbers", nullptr)) {
+            ImDrawList* cl = ImGui::GetWindowDrawList();
+            ImVec2 c0 = ImGui::GetCursorScreenPos(), csz = ImGui::GetContentRegionAvail();
+            float legendH = F.tiny->FontSize + 8 * S;
+            ImVec2 pa = c0 + ImVec2(30 * S, 4 * S), pb = c0 + csz - ImVec2(8 * S, legendH + 16 * S);
+            std::vector<const MorningFigures*> pts;
+            for (auto& x : g.stats) if (x.day >= g.postStart) pts.push_back(&x);
+            int d0 = g.postStart, d1 = std::max(g.day, d0 + 30);
+            if (g.postEnd > d0 && g.postEnd - d1 < 120) d1 = std::max(d1, g.postEnd);
+            auto X = [&](int d) { return pa.x + (pb.x - pa.x) * (float)(d - d0) / (float)std::max(1, d1 - d0); };
+            auto Y = [&](float v) { return pb.y - (pb.y - pa.y) * clampf(v, 0, 100) / 100.f; };
+            for (int v = 0; v <= 100; v += 25) {
+                cl->AddLine(ImVec2(pa.x, Y((float)v)), ImVec2(pb.x, Y((float)v)), rgb(C_INK, v == 0 ? 0.5f : 0.12f), 1);
+                std::string lb = std::to_string(v);
+                cl->AddText(F.tiny, F.tiny->FontSize, ImVec2(c0.x, Y((float)v) - F.tiny->FontSize * 0.5f), rgb(C_INK, 0.55f), lb.c_str());
+            }
+            // month ticks along the bottom
+            for (int d = d0; d <= d1; d++) {
+                Date dt = dateOf(d);
+                if (dt.d != 1) continue;
+                cl->AddLine(ImVec2(X(d), pb.y), ImVec2(X(d), pb.y + 4 * S), rgb(C_INK, 0.5f), 1);
+                if (dt.m == 1 || d - d0 < 32 || (d1 - d0) < 400) {
+                    std::string ml = (dt.m == 1 ? std::to_string(dt.y) : std::string(MONTH[dt.m]).substr(0, 3));
+                    cl->AddText(F.tiny, F.tiny->FontSize, ImVec2(X(d) + 2 * S, pb.y + 3 * S), rgb(C_INK, 0.55f), ml.c_str());
+                }
+            }
+            struct Ln { const char* name; unsigned col; int what; };
+            static const Ln LNS[] = {{"Centre", 0x9A2A1E, 0}, {"Your chief", 0x2B4A7A, 1}, {"Cover", 0x3E7A3A, 2}, {"Surveillance (Line KR)", 0x8A5418, 4}};
+            float lx = pa.x;
+            for (auto& ln : LNS) {
+                if (ln.what == 1 && g.illegal) continue;
+                std::vector<ImVec2> line;
+                for (auto* x : pts) {
+                    int v = ln.what == 0 ? x->centre : ln.what == 1 ? x->rez : ln.what == 2 ? x->cover : x->kr;
+                    if (v < 0) continue;
+                    line.push_back(ImVec2(X(x->day), Y((float)v)));
+                }
+                if (line.size() >= 2) cl->AddPolyline(line.data(), (int)line.size(), rgb(ln.col), 0, (ln.what == 4 ? 1.4f : 2.f) * S);
+                float ly = pb.y + legendH + 4 * S;
+                cl->AddLine(ImVec2(lx, ly + F.tiny->FontSize * 0.5f), ImVec2(lx + 16 * S, ly + F.tiny->FontSize * 0.5f), rgb(ln.col), 3 * S);
+                cl->AddText(F.tiny, F.tiny->FontSize, ImVec2(lx + 20 * S, ly), rgb(C_INK), ln.name);
+                lx += 30 * S + F.tiny->CalcTextSizeA(F.tiny->FontSize, FLT_MAX, 0, ln.name).x;
+            }
+            // today, and what the pointer is over
+            cl->AddLine(ImVec2(X(g.day), pa.y), ImVec2(X(g.day), pb.y), rgb(C_INK, 0.35f), 1);
+            ImGui::InvisibleButton("trendchart", csz);
+            uiRec("trendchart");
+            if (ImGui::IsItemHovered() && !pts.empty()) {
+                float mx = ImGui::GetIO().MousePos.x;
+                const MorningFigures* best = pts.front();
+                for (auto* x : pts) if (std::fabs(X(x->day) - mx) < std::fabs(X(best->day) - mx)) best = x;
+                cl->AddLine(ImVec2(X(best->day), pa.y), ImVec2(X(best->day), pb.y), rgb(C_RED, 0.6f), 1);
+                std::string tip = fmtDay(best->day) + fstr("\nCentre: %d    Your chief: %d    Cover: %d", best->centre, best->rez, best->cover)
+                                  + (best->kr >= 0 ? fstr("\nSurveillance (Line KR's estimate): %d", best->kr) : std::string("\nSurveillance: not yet assessed"))
+                                  + fstr("\nAgents of your own: %d    Funds: %d", best->agents, best->funds);
+                ImGui::SetTooltip("%s", tip.c_str());
+            }
+        }
+        docEnd();
+        ImGui::Dummy(ImVec2(1, 6 * S));
+    }
+    if (docPanel("career", ImVec2(avail.x - sideW - 16 * S, chart ? avail.y - chartH - 10 * S : avail.y), C_PAPER_OLD, 22, "Service record", nullptr)) {
         uiTyped(sim.careerText(), rgb(C_INK), F.small, [](const std::string& l, ImU32& c, ImFont*& f) {
             if (heading(l)) f = F.bold;
             if (has(l, "PERSONA NON GRATA") || has(l, "RECALLED") || has(l, "YOU ARE HERE")) c = rgb(C_RED);
         }, 51);
     }
     docEnd();
+    if (chart) ImGui::EndGroup();
     ImGui::SameLine(0, 16 * S);
     ImDrawList* dl = ImGui::GetWindowDrawList();
     ImVec2 p = ImGui::GetCursorScreenPos();

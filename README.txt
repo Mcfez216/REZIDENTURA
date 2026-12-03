@@ -206,6 +206,9 @@ THE DESK
   - A rival at the station who works against you, inspections from Centre announced a week ahead,
     an operation to unmask a double agent in your own network, and a minute-by-minute replay of
     every close call with surveillance.
+  - The day in numbers: marks at the top of the desk show which way your standing has moved this
+    week, and the Career screen charts the whole posting. An ambition to set yourself for each
+    posting, with a reward for reaching it, and agents who come to you with requests of their own.
   - A glossary (Handbook, section 44) and KEY TERMS on every exercise card of the training course.
   - A guide that outlines the next button to press during the training course, and a short
     tour of the desk; a search box for cables; a "week in review" cable every Monday.

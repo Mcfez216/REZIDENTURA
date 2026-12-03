@@ -745,6 +745,7 @@ void Sim::dawn() {
         cable("Centre", "Promotion", std::string("By order of the Chairman of the Committee you are promoted to the rank of ") + RANK[g.rank] + ".\n\nCENTRE");
     }
     g.standRez = clampf(g.standRez, 0, 100); g.standCentre = clampf(g.standCentre, 0, 100);
+    statDawn(); ambitionDawn(); agentAskDawn();
     // --- the morning brief
     std::string sb = "MORNING BRIEF: " + fmtDay(g.day) + "\n\n";
     {
@@ -757,6 +758,7 @@ void Sim::dawn() {
         }
         if (!at.empty()) sb += "AT STAKE (full list on the Checklist, F2):\n" + at + "\n";
     }
+    sb += sinceYesterday();
     sb += std::string("ZENIT (intercept of the ") + T().watchers + " radio net):\n";
     if (pct(5)) { sb += "  No summary today: receiver fault.\n"; g.zenit[g.day] = "no summary"; }
     else {

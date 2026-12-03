@@ -461,6 +461,14 @@ struct Ledger {
     template <class A> void io(A& a) { a & day & amt & bal & what; }
 };
 
+/** One morning's figures, kept so that the desk can show what has moved and why (version 28). */
+struct MorningFigures {
+    int day = 0;
+    int16_t centre = 0, rez = 0, cover = 0, fatigue = 0, kr = -1, agents = 0;
+    int funds = 0, value = 0;
+    template <class A> void io(A& a) { a & day & centre & rez & cover & fatigue & kr & agents & funds & value; }
+};
+
 struct SdrLog {
     int day = 0, block = 0, district = 0, signs = 0;   // signs: 0 nothing, 1 possible, 2 confirmed
     std::string act, route;
@@ -496,7 +504,7 @@ struct Decision {
     template <class A> void io(A& a) { a & id & kind & ref & day & title & text & opts; }
 };
 enum { DK_APPROACH = 1, DK_RYAN, DK_ORPHANS, DK_POSTED, DK_GAME, DK_GAME_OFFER, DK_EVENT, DK_PLAN, DK_LEAVE, DK_WIFE, DK_WALKIN, DK_SUMMONS, DK_STREET,
-       DK_OP_OFFER, DK_OP_NAME, DK_SCENE, DK_PLAYER_PITCH, DK_WEST, DK_ESCAPE, DK_CONFRONT, DK_CENTRE, DK_FAMILY, DK_RIVAL };
+       DK_OP_OFFER, DK_OP_NAME, DK_SCENE, DK_PLAYER_PITCH, DK_WEST, DK_ESCAPE, DK_CONFRONT, DK_CENTRE, DK_FAMILY, DK_RIVAL, DK_AMBITION, DK_AGENTASK };
 
 /** An operation: a piece of work with a name, a goal, a deadline, stages you can see, and a reckoning at the end (sim_ops.cpp). */
 enum { OP_RECRUIT = 1, OP_LEAK, OP_RESCUE, OP_FLASH, OP_CRASH, OP_DOUBLE };
@@ -562,7 +570,7 @@ struct Kid {
 };
 
 struct GameState {
-    uint32_t version = 27;
+    uint32_t version = 28;
     std::string notes;                       // the player's notebook
     int background = 0;                      // where the officer came from (BACKGROUND_LABEL)
     int startTheatre = 0;                    // where the career was begun
@@ -587,6 +595,10 @@ struct GameState {
     // --- the private purse (kept in London-1968 pounds; shown in local money)
     int purse = 30;
     // --- a rival at the station, and Centre's inspections (version 27)
+    std::vector<MorningFigures> stats;              // one per morning, for the trend marks and the chart (version 28)
+    int ambition = -1, ambState = 0, ambDay = -1;  // the posting's ambition: which, 0 running / 1 achieved / 2 missed, when chosen
+    int ambBase = 0;                         // the counter it is measured against, as it stood when chosen
+    int askNext = -1;                        // when one of your agents next comes to you with a request
     int rivalId = -1;                        // the officer who wants your place; -2 when the rivalry is over
     int rivalNext = -1;                      // the day of his next move
     float rivalPull = 0;                     // his influence with the chief, 0 to 100: at 100 he is put over you, at 0 he is gone
@@ -757,7 +769,7 @@ struct GameState {
     template <class A> void io(A& a) {
         a & version;
         a.ver = version;
-        if (!a.writing) version = 27;          // a loaded game is saved again in the present version
+        if (!a.writing) version = 28;          // a loaded game is saved again in the present version
         a & difficulty & nextTheatre & wallDown & bugs & totExfil & tut & tutTries & tutMarks & tutMax & tutA & tutB
           & tutMeet & tutDrop & tutSignal & tutRoll & tutText & tutLog & courseReport & pool & watchers & replateDay & months & krEst
           & wx & wxNext & temp & tempNext & sunset & sunrise & forecast & game & gameNext & gameRounds & gameFound & gameDoubt & gameSuspect & gameName & gameLog
@@ -792,5 +804,6 @@ struct GameState {
         if (a.ver >= 25) a & lastCentreVisit & gloss;
         if (a.ver >= 26) a & kids & familyNext & parentsHealth & famFlags & famKid & wifeBack & wifeWorks & illegal & legend & legendName & legendJob & agency;
         if (a.ver >= 27) a & rivalId & rivalNext & rivalPull & rivalWins & inspectNext & inspectDay & inspections;
+        if (a.ver >= 28) a & stats & ambition & ambState & ambDay & ambBase & askNext;
     }
 };

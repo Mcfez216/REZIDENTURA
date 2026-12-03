@@ -869,10 +869,24 @@ void App::header(ImVec2 a, ImVec2 b) {
         tracked(dl, F.uiCaps, F.uiCaps->FontSize, ImVec2(x2, midY - F.uiCaps->FontSize - 3 * S), rgb(K_FAINT), upper(tr(f.label)).c_str(), 0.6f * S);
         dl->AddText(F.figure, F.figure->FontSize, ImVec2(x2, midY - 3 * S), vc, f.value.c_str());
         if (f.bar >= 0) gauge(dl, ImVec2(x2 + vw + 6 * S, midY + 6 * S), ImVec2(x2 + vw + 36 * S, midY + 11 * S), f.bar, vc, S);
+        // a small mark beside the label: which way it has moved over the last week
+        std::string lab(f.label);
+        int tk = lab == "Centre" ? 0 : (lab == "Rezident" || lab == "Department") ? 1 : lab == "Cover" ? 2 : lab == "Fatigue" ? 3 : lab == "Surveillance" ? 4 : lab == "Funds" ? 5 : -1;
+        int tdelta = tk >= 0 ? sim.trend(tk, 7) : 0;
+        int thresh = tk == 5 ? std::max(10, g.funds / 10) : 3;
+        std::string trendTip;
+        if (tk >= 0 && std::abs(tdelta) >= thresh) {
+            bool good = (tdelta > 0) == (tk != 3 && tk != 4);
+            ImU32 tc = good ? rgb(0x6FA060) : rgb(0xC0503A);
+            float lx = x2 + lw + 2 * S, ly = midY - F.uiCaps->FontSize * 0.5f - 3 * S, h = 4 * S;
+            if (tdelta > 0) dl->AddTriangleFilled(ImVec2(lx, ly + h), ImVec2(lx + 2 * h, ly + h), ImVec2(lx + h, ly - h), tc);
+            else dl->AddTriangleFilled(ImVec2(lx, ly - h), ImVec2(lx + 2 * h, ly - h), ImVec2(lx + h, ly + h), tc);
+            trendTip = fstr("\n\nOver the last week: %s by %d%s. The chart on the Career screen shows the whole posting.", tdelta > 0 ? "up" : "down", std::abs(tdelta), tk == 5 ? "" : " points (of 100)");
+        }
         ImGui::SetCursorScreenPos(ImVec2(fx, a.y + 6 * S));
         ImGui::InvisibleButton(f.label, ImVec2(w, b.y - a.y - 12 * S));
         uiRec(std::string("fig:") + f.label);
-        if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s", f.tip);
+        if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s", (std::string(f.tip) + trendTip).c_str());
         fx += w + (f.bar >= 0 ? 40 * S : 22 * S);
     }
 }

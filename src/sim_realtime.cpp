@@ -51,7 +51,9 @@ int Sim::defaultOption(const Decision& d) const {
     if (d.kind == DK_CONFRONT) return 1;
     if (d.kind == DK_CENTRE) return 0;                // frankly
     if (d.kind == DK_OP_NAME) return n - 1;
-    if (d.kind == DK_RIVAL) return n - 1;            // nobody there to answer him
+    if (d.kind == DK_RIVAL) return n - 1;
+    if (d.kind == DK_AMBITION) return n - 1;         // nobody filled in the form
+    if (d.kind == DK_AGENTASK) return 1;             // the deputy's middle course            // nobody there to answer him
     return 0;
 }
 

@@ -551,6 +551,14 @@ std::vector<Sim::Stake> Sim::stakes() {
         v.push_back({"Your rival: " + rv->title() + fstr(" (influence with the Rezident %d of 100)", (int)std::lround(g.rivalPull)),
                      fstr("At 100 he is put over you; at 0 he is sent home. You have turned %d of his moves against him (4 wins the rivalry).", g.rivalWins), -1,
                      g.rivalPull >= 70 ? 2 : 1, "Station"});
+    {
+        int have = 0, need = 0;
+        if (g.ambState == 0 && ambitionProgress(have, need))
+            v.push_back({"Your ambition: " + ambitionName(g.ambition),
+                         g.ambition == 4 ? ambitionText(g.ambition) + " So far: " + (have == 0 ? "no agent lost." : "an agent lost.")
+                                         : ambitionText(g.ambition) + fstr(" Progress: %d of %d.", std::max(0, have), need) + " Achieved: Centre +6, chief +3.",
+                         g.postEnd > g.day ? days(g.postEnd) : -1, 0, "Results"});
+    }
     if (g.inspectDay >= 0)
         v.push_back({"Inspection from Centre", "He checks: reports up to date, agents paid, cover, cables read, no over-used sites in use, accounts. Each fault costs standing; three is a reprimand.",
                      days(g.inspectDay), days(g.inspectDay) <= 2 ? 2 : 1, "Checklist"});

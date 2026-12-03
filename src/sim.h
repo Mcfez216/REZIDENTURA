@@ -86,6 +86,21 @@ public:
     void rivalDawn();                                   // a colleague who wants your place (sim_rivals.cpp)
     void inspectDawn();                                 // an inspector from Centre
     Officer* rival();
+    // the day in numbers, ambitions, agents' requests (sim_ambition.cpp)
+    void statDawn();
+    const MorningFigures* statAgo(int days) const;
+    int trend(int what, int days) const;                // 0 Centre, 1 chief, 2 cover, 3 fatigue, 4 surveillance, 5 funds, 6 agents
+    std::string sinceYesterday() const;
+    void ambitionDawn();
+    void ambitionDecide(const Decision& d, int option);
+    std::string ambitionEnd(int how, float& score);
+    std::string ambitionName(int a) const;
+    std::string ambitionText(int a) const;
+    int ambitionNow(int a) const;
+    int ambitionNeed(int a) const;
+    bool ambitionProgress(int& have, int& need) const;
+    void agentAskDawn();
+    void agentAskDecide(const Decision& d, int option);
     std::vector<std::string> closeCalls;                // today's close calls with surveillance, told as a replay (not saved)                                   // emergency meetings: an agent's call for help, with a deadline
     std::vector<std::pair<std::string, bool>> opStages(const Operation& o);   // each stage, and whether it is done
     std::string nameTraitor();                              // opens the decision that ends a leak hunt

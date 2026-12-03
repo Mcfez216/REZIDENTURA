@@ -764,6 +764,87 @@ int main(int argc, char** argv) {
         }
         s.load(before);
     }
+    // ---- the day in numbers: a snapshot every morning, a mark on the desk, a chart of the posting
+    {
+        std::vector<uint8_t> before = s.save();
+        while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 0);
+        s.g.stats.clear();
+        for (int i = 10; i >= 1; i--) {
+            MorningFigures d; d.day = s.g.day - i; d.centre = (int16_t)(40 + i); d.rez = 50; d.cover = (int16_t)(60 + i); d.fatigue = 20; d.kr = (int16_t)(30 - i); d.agents = 1; d.funds = 100;
+            if (d.day >= s.g.postStart) s.g.stats.push_back(d);
+        }
+        s.g.standCentre = 30;
+        s.statDawn();
+        check(!s.g.stats.empty() && s.g.stats.back().day == s.g.day, "a morning's figures are kept");
+        check(s.g.stats.size() < 3 || s.trend(0, 7) < 0, "the fall in Centre's opinion over the week is measured");
+        check(s.g.stats.size() < 3 || s.sinceYesterday().find("Centre down") != std::string::npos, "the morning brief says what has moved since yesterday");
+        std::vector<uint8_t> b2 = s.save();
+        Sim s2; s2.load(b2);
+        check(s2.g.stats.size() == s.g.stats.size(), "the figures are kept in the saved game");
+        a.tab = App::T_CAREER;
+        frames(4);
+        shot("10-posting-chart");
+        check(onScreen("trendchart") || s.g.stats.size() < 2, "the Career screen shows the chart of the posting");
+        a.tab = App::T_PLAN;
+        s.load(before);
+    }
+    // ---- an ambition for the posting: chosen, measured, rewarded
+    {
+        std::vector<uint8_t> before = s.save();
+        while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 0);
+        s.g.ambition = -1; s.g.ambDay = -1; s.g.ambState = 0;
+        if (s.g.postEnd - s.g.day < 120) s.g.postEnd = s.g.day + 400;
+        s.ambitionDawn();
+        int did = -1, ref = 0;
+        for (auto& d : s.g.decisions) if (d.kind == DK_AMBITION) { did = d.id; ref = d.ref; }
+        check(did >= 0, "the personnel directorate asks for your aim for the posting");
+        if (did >= 0) {
+            frames(4);
+            shot("10-ambition");
+            s.decide(did, 0);
+            check(s.g.ambition == (ref & 15) && s.g.ambState == 0, "the ambition chosen is recorded");
+            bool listed = false;
+            for (auto& x : s.stakes()) if (x.what.rfind("Your ambition", 0) == 0) listed = true;
+            check(listed, "the ambition is on the list of what is at stake");
+            if (s.g.ambition != 4) {
+                float c0 = s.g.standCentre;
+                s.g.ambBase = s.ambitionNow(s.g.ambition) - s.ambitionNeed(s.g.ambition);
+                s.ambitionDawn();
+                check(s.g.ambState == 1 && s.g.standCentre > c0, "reaching the ambition is rewarded");
+            }
+        }
+        s.load(before);
+    }
+    // ---- an agent of your own comes to you with a request
+    {
+        std::vector<uint8_t> before = s.save();
+        while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 0);
+        Person* ag = nullptr;
+        for (auto& p : s.g.persons) if (p.stage == AGENT && p.handler == 0) { ag = &p; break; }
+        if (ag) {
+            ag->meetings = std::max(ag->meetings, 2);
+            int id = ag->id;
+            bool sawAll[4] = {};
+            for (int k = 0; k < 40; k++) {
+                s.g.askNext = s.g.day;
+                s.agentAskDawn();
+                int did = -1, ref = 0;
+                for (auto& d : s.g.decisions) if (d.kind == DK_AGENTASK) { did = d.id; ref = d.ref; }
+                if (did < 0) continue;
+                sawAll[ref % 8] = true;
+                if (Person* p = s.person(ref / 8)) {
+                    float c0 = p->commitment, r0 = p->rapport;
+                    int sal0 = p->salary;
+                    s.decide(did, ref % 8 == 0 ? 0 : 2);
+                    if (ref % 8 == 0) check(p->salary > sal0, "agreeing to a rise raises his pay");
+                    else if (ref % 8 == 2) check(p->rapport < r0 || p->commitment < c0, "refusing to help him costs his goodwill");
+                } else s.decide(did, 0);
+            }
+            check(sawAll[0] || sawAll[1] || sawAll[2] || sawAll[3], "your agents come to you with requests");
+            check(s.person(id) != nullptr, "the agent is still on file after his request");
+        }
+        s.load(before);
+    }
     // ---- an inspection from Centre: a week's notice, then every fault counted
     {
         std::vector<uint8_t> before = s.save();

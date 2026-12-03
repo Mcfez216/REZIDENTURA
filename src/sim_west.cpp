@@ -272,7 +272,7 @@ std::string Sim::drinksWith(Officer& o) {
     else if (o.mole && pct(25)) sb += "\n\nHe asked a great many questions about your agents, in a friendly way. You told him little. You are not sure why.";
     else {
         static const char* const GOSSIP[] = {"He told you who in the station is drinking, and who is going home early.", "He thinks the Rezident will not last another year.",
-                                             "He told you a long story about the neighbours, which you suspect was about himself.", "He talked about his children, and about nothing else."};
+                                             "He told you a long story about the GRU, which you suspect was about himself.", "He talked about his children, and about nothing else."};
         sb += std::string("\n\n") + GOSSIP[r().n(4)];
     }
     if (o.file.empty() || o.file.back().find("Drinks") == std::string::npos) o.file.push_back(pad(fmtShort(g.day), 11) + "Drinks with you.");

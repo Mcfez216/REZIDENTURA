@@ -490,7 +490,7 @@ void App::launchNew() {
     {
         ImGui::RadioButton(tr("The KGB (First Chief Directorate)"), &newAgency, 0); uiRec("agency:kgb");
         ImGui::SameLine();
-        ImGui::RadioButton(tr("The friends: the Stasi's HVA"), &newAgency, 2); uiRec("agency:hva");
+        ImGui::RadioButton(tr("East German intelligence (Stasi HVA)"), &newAgency, 2); uiRec("agency:hva");
         ImGui::SetCursorPosX(LW);
         uiCheck("An illegal: a false name and a business, no Embassy, no colleagues, no diplomatic passport", &newIllegal); uiRec("illegal");
         ImGui::SetCursorPosX(LW);
@@ -728,7 +728,7 @@ void App::launchOnline() {
         ImGui::SameLine();
         ImGui::RadioButton(tr("Security service"), &on.faction, 2); uiRec("Security service");
         ImGui::SameLine();
-        ImGui::RadioButton(tr("The friends (Stasi)"), &on.faction, 3); uiRec("Stasi");
+        ImGui::RadioButton(tr("East German intelligence (Stasi)"), &on.faction, 3); uiRec("Stasi");
         if (on.faction != 2) { ImGui::SetCursorPosX(LW); uiCheck("As an illegal: a false name, no Embassy, arrest if caught", &on.illegal); uiRec("online:illegal"); }
         row("Your city");
         static const char* const CITY[] = {"London", "Vienna", "New Delhi", "Washington", "Berlin", "Bonn"};

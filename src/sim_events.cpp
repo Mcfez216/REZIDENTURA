@@ -208,16 +208,16 @@ void Sim::events() {
             break;
         case EV_GRU_POACH:
             if (!p) break;
-            addDecision(DK_EVENT, ref, "The neighbours want " + p->name,
-                        "The deputy of the military attache (which is to say the neighbours' Rezident) came to see " + std::string(T().role == 3 ? "you" : "your Rezident") + ". " + p->name + ", " + p->job + ", " + p->employer
+            addDecision(DK_EVENT, ref, "The GRU wants " + p->name,
+                        "The deputy of the military attache (which is to say the GRU Rezident) came to see " + std::string(T().role == 3 ? "you" : "your Rezident") + ". " + p->name + ", " + p->job + ", " + p->employer
                             + ", is theirs, he says: one of his officers has been working on the man since the spring, and here you are buying him lunch. He wants you to stand aside.\n\n"
                               "He may even be telling the truth.",
-                        {"Give the contact up to the neighbours", "Fight it: the man is yours, and the file shows it", "Propose to work him jointly, product shared"});
+                        {"Give the contact up to the GRU", "Fight it: the man is yours, and the file shows it", "Propose to work him jointly, product shared"});
             break;
         case EV_GRU_LEAD:
             if (!s) break;
-            addDecision(DK_EVENT, ref, "The neighbours offer a trade",
-                        "A colonel of the neighbours stopped you in the Embassy corridor. They have come across a man they cannot use (no military access at all, but a great deal of the other kind) and he would rather see him "
+            addDecision(DK_EVENT, ref, "The GRU offers a trade",
+                        "A GRU colonel stopped you in the Embassy corridor. They have come across a man they cannot use (no military access at all, but a great deal of the other kind) and he would rather see him "
                         "with you than with nobody. In return he asks for the use of " + s->name + " for one of his own people: 'You have more holes in the ground than you need.'",
                         {"Agree: his man for your drop", "Thank him, and decline"});
             break;
@@ -225,7 +225,7 @@ void Sim::events() {
             g.a4 = clampf(g.a4 + 0.3f, 0.3f, 2.4f);
             heat(1.5f);
             for (auto& o : g.officers) if (!o.gone) o.a.heat = clampf(o.a.heat + 1.5f, 0, 100);
-            cable("Line KR", "Arrest of an officer of the neighbours", std::string("An officer of the military attache's staff was detained last night by ") + T().adversary + " while receiving documents from an agent, and will be expelled. "
+            cable("Line KR", "Arrest of a GRU officer", std::string("An officer of the military attache's staff was detained last night by ") + T().adversary + " while receiving documents from an agent, and will be expelled. "
                   "The newspapers have it. For some weeks every Soviet official in " + T().city + " will be looked at more closely, and the watchers will be pleased with themselves.\n\nLINE KR");
             break;
         case EV_ENVELOPE:
@@ -401,25 +401,25 @@ void Sim::eventDecide(int ref, int option) {
             if (option == 0) {
                 clearAppointments(*p);
                 p->stage = TERMINATED;
-                file(*p, "Passed to the neighbours at their request. File closed.");
+                file(*p, "Passed to the GRU at their request. File closed.");
                 g.gru = clampf(g.gru + 14, 0, 100);
             } else if (option == 1) {
                 if (pct(45 + g.standRez / 3)) {
                     g.gru = clampf(g.gru - 16, 0, 100);
-                    file(*p, "The neighbours claimed him. The claim was rejected.");
-                    cable(T().chief, p->name, "The neighbours have been told that the contact is ours and that the file shows it. They did not like it.\n\n" + std::string(T().role == 3 ? "CENTRE" : "REZIDENT"));
+                    file(*p, "The GRU claimed him. The claim was rejected.");
+                    cable(T().chief, p->name, "The GRU has been told that the contact is ours and that the file shows it. They did not like it.\n\n" + std::string(T().role == 3 ? "CENTRE" : "REZIDENT"));
                 } else {
                     clearAppointments(*p);
                     p->stage = TERMINATED;
                     g.gru = clampf(g.gru - 8, 0, 100); g.standRez = clampf(g.standRez - 2, 0, 100);
-                    file(*p, "Passed to the neighbours on Centre's ruling. File closed.");
-                    cable("Centre", p->name, "The question was referred to Centre, which has consulted the General Staff. The contact goes to the neighbours. Do not let it happen again.\n\nCENTRE");
+                    file(*p, "Passed to the GRU on Centre's ruling. File closed.");
+                    cable("Centre", p->name, "The question was referred to Centre, which has consulted the General Staff. The contact goes to the GRU. Do not let it happen again.\n\nCENTRE");
                 }
             } else {
                 g.gru = clampf(g.gru + 6, 0, 100);
                 p->rapport = clampf(p->rapport - 5, 0, 100);
                 if (pct(30)) p->knownAdv = true;          // two services round one man are twice as easy to see
-                file(*p, "Worked jointly with the neighbours by agreement: product to be shared.");
+                file(*p, "Worked jointly with the GRU by agreement: product to be shared.");
             }
             break;
         case EV_GRU_LEAD:
@@ -433,8 +433,8 @@ void Sim::eventDecide(int ref, int option) {
                 np.tru[A_ACCESS] = clampf(np.tru[A_ACCESS] + rnd(10, 25), 5, 95);
                 if (!np.dangle) np.app[A_ACCESS] = np.tru[A_ACCESS];
                 np.rapport = 10;
-                file(np, "Passed to us by the neighbours, who had no use for him: " + np.job + ", " + np.employer + ".");
-                std::string line = "From the neighbours: " + np.name + ", " + np.job + ", " + np.employer + ". The file is in your card index. " + s->name + " is now known to them.";
+                file(np, "Passed to us by the GRU, who had no use for him: " + np.job + ", " + np.employer + ".");
+                std::string line = "From the GRU: " + np.name + ", " + np.job + ", " + np.employer + ". The file is in your card index. " + s->name + " is now known to them.";
                 g.totSpotted++; g.mSpotted++;
                 g.persons.push_back(np);
                 alert(line);

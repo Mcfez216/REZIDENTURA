@@ -771,12 +771,12 @@ void Sim::decide(int decisionId, int option) {
                 a.exposeDay = pct(60) ? g.day + 30 + r().n(330) : -1;
                 for (auto& q : g.reqs) if (!q.closed && q.kind == RK_COLLECT && q.sector == a.sector) { a.reqId = q.id; break; }
                 for (int k = 0; k < N_ATTR; k++) { a.estC[k] = 30; a.estV[k] = clampf(a.app[k] + r().gauss() * 15, 0, 100); }
-                a.file.push_back(gx(&a, pad(fmtShort(g.day), 11) + "TAKEN OVER from the friends' foreign service. Run by them for some years; never met by us before today. His name is in their records."));
+                a.file.push_back(gx(&a, pad(fmtShort(g.day), 11) + "TAKEN OVER from the East German foreign service. Run by them for some years; never met by us before today. His name is in their records."));
                 g.persons.push_back(a);
                 schedule(g.persons.back());
                 got += (got.empty() ? "" : ", ") + a.codename + " (" + a.job + ", " + a.employer + ")";
             }
-            if (n > 0) cable("Centre", "Sources taken over from the friends", "Centre notes that you have taken over: " + got + ".\n\nThey are yours. So is the question of what the other side already knows about them.\n\nCENTRE");
+            if (n > 0) cable("Centre", "Sources taken over from the East Germans", "Centre notes that you have taken over: " + got + ".\n\nThey are yours. So is the question of what the other side already knows about them.\n\nCENTRE");
             else g.standCentre = clampf(g.standCentre - 2, 0, 100);
             break;
         }

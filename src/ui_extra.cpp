@@ -602,7 +602,7 @@ void App::pushToasts(int fromDay, size_t cablesBefore) {
             else if (cb.subject == "Rivalry: won") c.push_back({7, "СОПЕРНИК ОТОЗВАН", "RIVAL SENT HOME", 0x2F6B3Au});
             else if (cb.subject == "Rivalry: lost") c.push_back({7, "ОБОЙДЁН", "PASSED OVER", 0x3A1410u});
             else if (cb.subject.rfind("Emergency meeting", 0) == 0 && hasTxt(cb.subject, "missed")) c.push_back({5, "ВСТРЕЧА СОРВАНА", "MEETING MISSED", 0x3A1410u});
-            else if (cb.subject.rfind("Arrest of ", 0) == 0 && !hasTxt(cb.subject, "neighbours")) c.push_back({4, "АРЕСТОВАН", "AGENT ARRESTED", 0x3A1410u});
+            else if (cb.subject.rfind("Arrest of ", 0) == 0 && !hasTxt(cb.subject, "GRU")) c.push_back({4, "АРЕСТОВАН", "AGENT ARRESTED", 0x3A1410u});
             else if (hasTxt(cb.subject, "satisfied") || hasTxt(cb.subject, "carried out")) c.push_back({2, "ЗАДАНИЕ ВЫПОЛНЕНО", "REQUIREMENT MET", 0x4A3E8Eu});
             else if (cb.subject.rfind("Evaluation of material", 0) == 0 && hasTxt(cb.body, "OF CONSIDERABLE VALUE")) c.push_back({3, "ОСОБО ЦЕННО", "OF CONSIDERABLE VALUE", 0x4A3E8Eu});
         }

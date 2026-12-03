@@ -65,7 +65,7 @@ WHAT YOU MANAGE
   - Home and leave: your wife's patience, thirty days in the Union, her help with signals.
   - Your own money, things for Moscow, a protector at Centre) and keeping back agents' pay.
   - Compromise operations against contacts, and what the other side may hold against you.
-  - The military neighbours (GRU), rival colleagues, provocations at the Embassy gate.
+  - Military intelligence (the GRU), rival colleagues, provocations at the Embassy gate.
   - Chicken feed, and playing a controlled agent back at the people who control him.
   - Confidential contacts; writing up the newspapers as a source (and being caught at it).
   - The anonymous letter through the door: the best agent you will ever have, or bait.
@@ -163,7 +163,7 @@ REFINEMENTS SINCE 1.6
     photographed at a safe flat. Saves from the previous build load in this one.
   - FAMILIES: children, schools, illnesses, a wife's work and friendships, parents at home) each a
     decision. ILLEGALS: a career under a false name with no Embassy and no immunity (caught),
-    you are arrested, not expelled (and perhaps exchanged on a bridge). THE FRIENDS: play the
+    you are arrested, not expelled (and perhaps exchanged on a bridge). EAST GERMAN INTELLIGENCE: play the
     Stasi's HVA, offline or online (a fourth side, its war ending in October 1990). RUSSIAN:
     the interface in Russian (Settings -> Language).
   - SAVED GAMES: the calendar now counts from 1950, so that a career can begin in 1955. Saved

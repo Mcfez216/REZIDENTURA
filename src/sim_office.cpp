@@ -540,7 +540,7 @@ void Sim::kompSanction(Person& p) {
     p.kompState = 2;
     file(p, std::string("Centre sanctioned the compromise operation (") + KOMP_LABEL[p.kompKind] + "). To be staged at the next dinner with him.");
     cable("Centre", "Your proposal concerning " + p.name, std::string("SANCTIONED: ") + KOMP_LABEL[p.kompKind] + ".\n\n"
-          + (p.kompKind == 1 ? "The friends will provide the acquaintance; the technical officer will see to the rest. " : p.kompKind == 0 ? "The receipts are to be in his own hand and for sums he cannot explain. " : "The technical officer will be in position. ")
+          + (p.kompKind == 1 ? "The East Germans will provide the acquaintance; the technical officer will see to the rest. " : p.kompKind == 0 ? "The receipts are to be in his own hand and for sums he cannot explain. " : "The technical officer will be in position. ")
           + "It will be staged at your next dinner with him (an overt social meeting in the evening). You will not be present when it matters.\n\nCENTRE");
 }
 
@@ -585,7 +585,7 @@ std::string Sim::privateText() {
     sb += "\n";
     sb += "\nAT CENTRE\n";
     sb += "  General " + g.patronName + ", of the directorate's leadership. " + word(g.patron, W_PATRON, 5) + ".\n";
-    sb += "\nTHE NEIGHBOURS\n";
+    sb += "\nTHE GRU\n";
     sb += "  Relations with the military intelligence rezidentura: " + word(g.gru, W_GRU, 5) + ".\n";
     if (!g.attest.empty()) {
         sb += "\nATTESTATIONS\n";

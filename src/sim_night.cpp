@@ -840,7 +840,7 @@ void Sim::arrive(const Pending& x) {
             cable("Centre", "Trace: " + p->name,
                   "Reference your request for traces on " + p->name + ", " + p->job + ", " + p->employer + ".\n\n"
                       + (flag ? "CAUTION. The name appears in the records in connection with the adversary's special services (source and reliability not stated). Proceed only with the greatest care and report every contact."
-                              : "No compromising information in the records of Centre or of the friends. His position is confirmed as described.") + "\n\nCENTRE");
+                              : "No compromising information in the records of Centre or of the Stasi. His position is confirmed as described.") + "\n\nCENTRE");
             break;
         }
         case P_SANCTION: {
@@ -1277,16 +1277,16 @@ void Sim::history(const Date& d) {
                 break;
             case H_ORPHANS:
                 text = "Demonstrators have occupied the headquarters of the Ministry for State Security in Berlin. Files are being carried out by the armful. "
-                       "Assume that the friends' knowledge of our operations, and their own agent records, will reach the West German services in whole or in part.";
-                addDecision(DK_ORPHANS, 0, "The friends' sources",
-                    "A colonel of the friends' foreign service, a man you have dealt with for three years, asked to see you alone. His service has weeks to live. "
+                       "Assume that the East German service's knowledge of our operations, and their own agent records, will reach the West German services in whole or in part.";
+                addDecision(DK_ORPHANS, 0, "The East German service's sources",
+                    "A colonel of the East German foreign service, a man you have dealt with for three years, asked to see you alone. His service has weeks to live. "
                     "He has three sources in " + std::string(g.theatre == TH_BONN ? "the Bonn ministries" : "the West Berlin Senate and the Allied missions") + " who have never been met by anyone but him, and he would rather give them to you than see them abandoned. He can introduce them once.\n\n"
                     "They are productive, trained and frightened. Their names are also in a card index in the Normannenstrasse, and nobody can tell you whether that index has been burned or sold.",
                     {"Take over all three", "Take over only the one with the best access", "Decline. Their files are not in your safe and never will be"});
                 break;
             case H_UNIFY:
                 g.wallDown = true;
-                text = "The GDR ceased to exist at midnight. From today the security services of the Federal Republic have authority in what was its capital, and the friends' service is being wound up by the people it worked against. "
+                text = "The GDR ceased to exist at midnight. From today the security services of the Federal Republic have authority in what was its capital, and the East German service is being wound up by the people it worked against. "
                        "Its officers are being questioned, and some of them are answering.\n\nKarlshorst is an island. Treat every district of the city as hostile ground, and every source ever known to the friends as named.";
                 break;
             case H_JANATA: {

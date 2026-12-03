@@ -1424,7 +1424,7 @@ int main(int argc, char** argv) {
     shot("53-title-after");
     click("Load a saved game");
     shot("51-load");
-    // ---- an illegal of the friends' service, with his family; and the whole of it in Russian
+    // ---- an illegal of the East German service, with his family; and the whole of it in Russian
     {
         click("\xE2\x80\xB9 Back");
         frames(2);
@@ -1437,10 +1437,10 @@ int main(int argc, char** argv) {
         s.newCareer(4242, "Schmidt", o);
         a.inGame = true;
         s.g.realtime = false;
-        check(s.g.agency == 2 && s.g.illegal && s.g.officers.empty() && !s.g.legendName.empty(), "an illegal of the friends: a legend (" + s.g.legendName + ", " + s.g.legendJob + "), and no station");
+        check(s.g.agency == 2 && s.g.illegal && s.g.officers.empty() && !s.g.legendName.empty(), "an illegal of the HVA: a legend (" + s.g.legendName + ", " + s.g.legendJob + "), and no station");
         bool zentrale = false;
         for (auto& c : s.g.cables) if (c.body.find("Zentrale") != std::string::npos || c.from.find("Zentrale") != std::string::npos || c.body.find("ZENTRALE") != std::string::npos) zentrale = true;
-        check(zentrale, "the friends' cables speak of the Zentrale, not Centre");
+        check(zentrale, "the HVA's cables speak of the Zentrale, not Centre");
         click("tab:Private life");
         shot("55-private-life-family-legend");
         check(s.privateText().find("THE FAMILY") != std::string::npos && s.privateText().find("YOUR LEGEND") != std::string::npos, "Private life shows the family and the legend");

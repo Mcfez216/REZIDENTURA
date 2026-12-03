@@ -203,7 +203,7 @@ std::string Sim::rentFlat(int district) {
     if (training()) return "There are no safe flats on the course.";
     if (district < 0 || district > 7) return "Choose a district.";
     if (T().role == 0) return "A case officer on his first posting does not rent flats. That is for the Rezident to decide, and he has decided no.";
-    if (eastSide(district)) return "On our side of the frontier the friends provide flats, and you need none of your own.";
+    if (eastSide(district)) return "On our side of the frontier the East German service provides flats, and you need none of your own.";
     int n = 0, limit = T().role >= 3 ? 3 : 2;
     for (auto& s : g.sites) if (s.flat && !s.retired) n++;
     for (auto& x : g.pending) if (x.kind == P_FLAT) n++;

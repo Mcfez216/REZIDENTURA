@@ -112,7 +112,7 @@ std::string Sim::applyExternal(int64_t seq, const std::vector<std::string>& ev) 
         g.persons.push_back(p);
         Person& q = g.persons.back();
         file(q, "Named by Centre as a target of the first importance. Officers of other services in the city have been told of him too: whoever gets to him first has him.");
-        cable("Centre", "A target of the first importance", q.name + ", " + q.job + ", " + q.employer + ".\n\nHe is known to the neighbours and, very probably, to the other side. Whoever recruits him first will have him. Make his acquaintance.\n\nCENTRE");
+        cable("Centre", "A target of the first importance", q.name + ", " + q.job + ", " + q.employer + ".\n\nHe is known to the GRU and, very probably, to the other side. Whoever recruits him first will have him. Make his acquaintance.\n\nCENTRE");
         return "";
     }
     if (k == "TAKEN") {

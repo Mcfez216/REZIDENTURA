@@ -91,7 +91,7 @@ std::string Sim::dossier(const Person& p, bool withHead) {
     }
     if (p.service != SVC_NONE) sb += serviceNote(p) + "\n";
     if (p.walkIn) sb += "WALK-IN: he came to us.\n";
-    if (p.orphan) sb += "TAKEN OVER from the friends' service; his name is in their records.\n";
+    if (p.orphan) sb += "TAKEN OVER from the East German service; his name is in their records.\n";
     if (p.service != SVC_NONE || p.walkIn || p.orphan) sb += "\n";
     sb += std::string("Status: ") + STAGE_LABEL[p.stage] + "     First contact: " + (p.firstDay < g.postStart ? std::string("before your arrival") : fmtShort(p.firstDay)) + "\n";
     sb += fstr("Meetings: %d     Last contact: ", p.meetings) + (p.lastContact < 0 ? std::string("-") : fmtShort(p.lastContact)) + "\n";

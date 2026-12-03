@@ -36,7 +36,7 @@ Station ............. Your own file (with the year's plan, today's weather, the 
 Surveillance ........ Every surveillance check you have made, beside what Zenit said that morning; below it, your card index of the watchers' cars (section 20).
 Accounts ............ Every unit of money in and out.
 Results ............. Your monthly figures for the whole career, drawn on graph paper: material graded and its worth, your standing with your chief and with Centre, agents on your books and new contacts, and Line KR's view of the interest the other side takes in you. Hover over a chart to read any month.
-Private life ........ Your family, your leave, your own money, your protector at Centre and the neighbours, and what can be done about each.
+Private life ........ Your family, your leave, your own money, your protector at Centre and the GRU, and what can be done about each.
 Career .............. Your service record and decorations. After each posting the files are opened: it shows the actual status of each of your agents.
 Handbook ............ This handbook.
 
@@ -290,7 +290,7 @@ THE FAMILY. You have a wife with you and, perhaps, children (Private life shows 
 
 ILLEGALS. "An illegal" on the New career page (and on the online sign-up): you live under a false name with a business to run (your legend, shown on Private life) with no Embassy, no colleagues and no diplomatic passport; Centre talks to you by radio and dead drop. The other side's interest in you starts low. The legend wears under their attention and holds while you keep the business going (cover duties). If they catch you while it still holds, you are let go and Centre brings you out the same night: the legend is dead, the career goes on. If it no longer holds, you are not expelled but arrested: prison, and perhaps, years later, an exchange on a bridge.
 
-THE FRIENDS. "The friends: the Stasi's HVA" on the New career page, or "The friends (Stasi)" online: an officer of the GDR's foreign intelligence. Cables and reports use the service's own words (the Zentrale, the Residentur, the Ministry); you speak German as a German, which helps every approach in Bonn and Berlin, and the West German security service has less reason to look at you. The friends work the two Germanies (and, online, Vienna), and their war ends with their state, in October 1990.
+EAST GERMAN INTELLIGENCE. "East German intelligence (Stasi HVA)" on the New career page, or "East German intelligence (Stasi)" online: an officer of the GDR's foreign intelligence. Cables and reports use the service's own words (the Zentrale, the Residentur, the Ministry); you speak German as a German, which helps every approach in Bonn and Berlin, and the West German security service has less reason to look at you. East German intelligence works the two Germanies (and, online, Vienna), and their war ends with their state, in October 1990.
 
 LANGUAGE. Settings -> Language -> Русский puts the interface (the menus, buttons, tabs, panel titles and the top bar) into Russian. The game's own prose (cables, reports, files) stays in English.
 
@@ -393,7 +393,7 @@ YOUR OWN TIME. A head of line who still runs six agents personally has no evenin
 
 WHERE CENTRE SENDS YOU depends on the last tour. A good London tour takes you to Vienna; a poor one, or a recall, to New Delhi. From either, a good tour takes you to Washington, unless you have ever been expelled, because the Americans do not give visas to officers whose photographs are in their files; then, or after a middling tour, you go to Berlin. For the last posting, a good tour and the rank of colonel make you Rezident in Bonn; an expulsion on your record, or a lesser tour, sends you back to Berlin. The order on posting tells you why.
 
-Each city has its own adversary. Vienna is neutral ground and lightly watched, but full of people who report to somebody. New Delhi is watched lightly, full of volunteers and Western diplomats, and Centre values its product less. Washington is the capital of the main adversary and watched as nowhere else. In Berlin the Western sectors are hostile ground but the East is ours: nobody follows you on our side of the boundary (until the frontier opens), and the friends' service answers traces quickly. In Bonn you are in charge, and history arrives while you are there. The real calendar of each period runs in the background; an officer who knows his history will know which months to fear.
+Each city has its own adversary. Vienna is neutral ground and lightly watched, but full of people who report to somebody. New Delhi is watched lightly, full of volunteers and Western diplomats, and Centre values its product less. Washington is the capital of the main adversary and watched as nowhere else. In Berlin the Western sectors are hostile ground but the East is ours: nobody follows you on our side of the boundary (until the frontier opens), and the East German service answers traces quickly. In Bonn you are in charge, and history arrives while you are there. The real calendar of each period runs in the background; an officer who knows his history will know which months to fear.
 
 YOUR CHIEF AND CENTRE. Your immediate chief reviews you on the 1st of every month: new contacts, meetings held, material graded, reports in arrears, neglect of cover. As head of line or Rezident you are judged on your officers' work as well as your own. Both reputations fade: last quarter's success is forgotten, and so in time is last quarter's failure. If your chief's regard collapses altogether you are recalled.
 
@@ -669,10 +669,10 @@ A contact who belongs to the other side will always let you believe it worked.
 Coerced agents are under more stress and more likely to break.
 
 ============================================================
-33. THE NEIGHBOURS, AND OTHER MEN'S AMBITIONS
+33. THE GRU, AND OTHER MEN'S AMBITIONS
 ============================================================
 
-Under the same roof works the rezidentura of military intelligence: "the neighbours". Relations with them are shown on the Private life screen. They will claim contacts in the military and scientific lines as theirs (give the man up, fight it, or work him jointly); they will offer trades (a man they cannot use, for one of your dead drops, which they then know); and now and then one of their officers is arrested, and every Soviet official in the city is watched harder for weeks. Bad relations reach the Ambassador, and through him the Rezident.
+Under the same roof works the rezidentura of military intelligence: the GRU. Relations with them are shown on the Private life screen. They will claim contacts in the military and scientific lines as theirs (give the man up, fight it, or work him jointly); they will offer trades (a man they cannot use, for one of your dead drops, which they then know); and now and then one of their officers is arrested, and every Soviet official in the city is watched harder for weeks. Bad relations reach the Ambassador, and through him the Rezident.
 Inside your own station there are colleagues who would like your credit, and say so at the weekly meeting in their own way.
 New things that happen (section 27): a man who pushes an envelope into your hands outside the gate (a volunteer, or a photograph waiting to be taken); an acquaintance at a reception who is either a source or a trap; and events in the world that move people who work for conviction: Line PR tells you when the climate of opinion has changed and which of your agents to see.
 

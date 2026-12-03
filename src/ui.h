@@ -5,7 +5,7 @@
 //   ui_tabs.cpp  the desk screens: planner, files, map, sites, material, Centre, report ...
 //   ui_extra.cpp the conveniences: windows lifted off the desk, settings, keys, the checklist and notebook, the handbook
 #pragma once
-#define REZ_VERSION "1.6"
+#define REZ_VERSION "1.7"
 #include "gfx.h"
 #include "skin.h"
 #include "sim.h"
@@ -28,9 +28,21 @@ struct Settings {
     bool runStopMeeting = true, runStopCable = false, runStopAlert = true;     // what stops "Run to the next event"
     int runMaxDays = 30;
     bool jumpAfterDay = true;                 // after End Day, turn to the report or the cables by itself
+    bool musicOn = true;                      // the title music
+    int musicVol = 40;                        // 0-100
+    bool musicInGame = false;                 // and on the desk, not only on the title screen
+    bool sfxOn = true;                        // sound effects
+    int sfxVol = 70;
+    bool sfxClicks = true;                    // a soft click on buttons
+    bool ambOn = true;                        // the city, quietly, under everything at the desk
+    int ambVol = 30;
+    int lang = 0;                             // the interface: 0 English, 1 Russian
+    bool coach = true;                        // the guide on the course: each step outlined
+    bool tourDone = false;                    // the tour of the desk has been seen
     bool tooltips = true;
     bool toasts = true;                       // after each day, short notices of what happened
     bool streetChoices = true;
+    bool closeCalls = true;                   // after a close call with surveillance, show the replay
     bool scenes = true;                       // play your own long meetings and recruitment approaches as scenes                // decide yourself when a meeting or a drop meets surveillance
     bool confirmEndDay = false;               // ask before ending a day on which something urgent is still undone
 };
@@ -49,6 +61,10 @@ struct App {
     bool viewportsOk = false;                 // the platform can put windows outside the main one
     std::string iniPath;                      // where window positions are kept
     std::string pdfPath;                      // the handbook as a PDF, if it is installed
+    std::string musicPath;                    // music\title.mp3 beside the program, if it is there
+    std::string soundDir;                     // sounds\ beside the program: a <name>.wav there replaces a sound made in code
+    void sfx(const char* name);               // a sound effect, if they are on
+    void soundWatch();                        // every frame: sounds for what has just happened
     std::function<void(const std::string&)> openFile;   // open a file with whatever the system uses for it
     void loadSettings();
     void saveSettings();
@@ -79,6 +95,21 @@ struct App {
     // --- for the automated UI test: where each named widget was drawn last frame
     static bool recordRects;
     static std::map<std::string, std::array<float, 4>> rects;
+    static std::map<std::string, int> rectFrame;        // the frame each control was last drawn in (for the guide)
+    static int comboOpenFrame;                          // the last frame a drop-down list was open (the guide keeps out of its way)
+    // the guide (ui_coach.cpp)
+    struct CoachStep { std::string key, text; std::function<bool()> done; };
+    std::vector<CoachStep> coachSteps();
+    void coachDraw();
+    int tourStep = 0, tourLen = 0;
+    bool orderShown = false;                  // the order form was on the screen in the last frame
+    Order& orderBeingEdited() { return ed; }  // (for the tests)
+    bool openKeys = false;                    // the card of keyboard shortcuts (F3)
+    std::string cableFind;                    // the search box over the cables
+    struct Undo { int day = -1, block = 0; bool wasSet = false; Order before; };
+    std::vector<Undo> undo;                   // the Planner's last changes, for Ctrl+Z
+    void rememberForUndo(int day, int block);
+    void undoPlan();
 
     void showMoment(const char* ru, const char* en, unsigned ink);
     int page = 0;                             // 0 home, 1 a new career, 2 load, 3 service records, 4 play online
@@ -124,9 +155,19 @@ struct App {
         // the one world (world_config.h): which war, its calendar, and signing up
         int era = 0, fromDay = 0, toDay = 0, home = TH_LONDON, cityIdx = 0;
         bool mailing = true, remember = true, forceNew = false, newMode = false, credsRead = false;
+        bool forgot = false, resetting = false;          // "Forgotten your password?": a new one by e-mail
+        bool tlsMode = false, triedPlain = false;
+        bool illegal = false;                            // new careers in the world as an illegal        // encrypted (wss://); and whether it has already fallen back to ws://
+        std::string forceUrl;
         char emailBuf[128] = "";
-        std::vector<std::vector<std::string>> hall;
+        std::vector<std::vector<std::string>> hall, notes, joints;
+        std::string noteInput;
+        int depositAmt = 50, payAmt = 20, jointPerson = -1, jointCol = -1;
+        double lastNotes = -99;
     } on;
+    std::string passShow;                      // a password just made by the server: the note offers to copy it or save it
+    bool passPeek = false;                     // the launcher shows the remembered password
+    std::string savePasswordFile();            // writes it to a text file in the saves folder; returns the full path
     int onlineWorldDay() const;                // today's date in the world, from its clock
     void onlineCreds(bool write);              // the name and password remembered on this computer
     bool online() const { return on.state == 4; }
@@ -167,6 +208,10 @@ private:
     int instrPerson = -1, instrTempo = -1, instrReq = -2;
     bool instrCallout = false;
     bool openFlat = false;
+    bool openWrite = false;
+    bool openPaper = false;                   // the week's newspaper
+    int wRoll = -1, wSrc = 1, wRel = 5, wCred = 5, wLead = -1;
+    bool wFull = true;
     int flatDistrict = -1;
     bool openKomp = false;
     int kompPerson = -1, kompKind = 0;
@@ -189,6 +234,7 @@ private:
     // a rubber stamp brought down across the desk for the moments that matter: a recruitment, a man brought out, a promotion
     struct Moment { std::string ru, en; unsigned ink = 0; double t0 = -100; };
     Moment moment;
+    std::string closeCallText;                // the replay of today's close call, while it is shown
     void drawMoment();
     void drawTab(int t);
     void poppedWindows();
@@ -198,13 +244,20 @@ private:
     void tabNotes();
     void rotateBackups();
 
-    // the launcher (ui_launch.cpp)
+public:
+    // the launcher (ui_launch.cpp): the New career choices are public, so that the tests can set them
     bool peekDone = false, peekOk = false, lastInGame = false;
     std::string peekLine1, peekLine2;
     std::string newName = "Sokolov", newSeed;
     int newStart = 0, newBackground = 0, newScenario = 0;
+    int newNature = 0, newKids = -1;             // the officer's nature; children (-1: as the world number decides)
+    std::string previewKey, previewText;         // the personnel file shown on the New career page, made again when a choice changes
+    std::string careerPreview(uint64_t seed);
     bool newRealtime = true;
+    int newAgency = 0;                        // 0 the KGB, 2 the friends (HVA)
+    bool newIllegal = false;                  // an illegal: no Embassy, no immunity
     bool newIronman = false;
+private:
     std::vector<std::string> loadInfo;
     std::vector<Record> archive;
     bool archiveRead = false;
@@ -284,7 +337,7 @@ void uiEndModal();
 /** A heading inside a panel: letter-spaced capitals in brass, and a rule. */
 void uiSection(const char* title);
 /** A table's header row, in the panel style. */
-void uiHeaders();
+void uiHeaders(const std::vector<const char*>& tips = {});
 /** True when the paper colour is a document (a sheet inside the frame) rather than a dark register. */
 bool isPaper(unsigned colour);
 struct Opt { std::string label; int value; };

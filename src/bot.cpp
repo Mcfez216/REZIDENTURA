@@ -9,18 +9,18 @@
 
 int main(int argc, char** argv) {
     int n = argc > 1 ? atoi(argv[1]) : 20;
-    bool careful = true, immortal = false, course = false, world = false;
+    bool careful = true, immortal = false, course = false, world = false, illegal = false, hva = false;
     uint64_t first = 1;
     for (int i = 2; i < argc; i++) {
         std::string a = argv[i];
-        if (a == "reckless") careful = false; else if (a == "careful") careful = true; else if (a == "immortal") immortal = true; else if (a == "course") course = true; else if (a == "world") world = true; else first = (uint64_t)atoll(argv[i]);
+        if (a == "reckless") careful = false; else if (a == "careful") careful = true; else if (a == "immortal") immortal = true; else if (a == "course") course = true; else if (a == "world") world = true; else if (a == "illegal") illegal = true; else if (a == "hva") hva = true; else first = (uint64_t)atoll(argv[i]);
     }
     int reached[N_THEATRE] = {}, n91 = 0, saveFail = 0;
     double score[N_THEATRE] = {}, value[N_THEATRE] = {}, recruited[N_THEATRE] = {}, arrested[N_THEATRE] = {};
-    long streetAsked = 0, opsW = 0, opsL = 0, scenes = 0;
+    long streetAsked = 0, opsW = 0, opsL = 0, scenes = 0, writeUps = 0;
     int how[N_THEATRE][4] = {}, cnt[N_THEATRE] = {}, moleCaught = 0, moles = 0, cause[N_THEATRE][8] = {}, exfil = 0, courses = 0, coursePass = 0;
     double days[N_THEATRE] = {};
-    std::map<std::string, int> endings;
+    std::map<std::string, int> endings, judged;
     for (uint64_t seed = first; seed < first + (uint64_t)n; seed++) {
         Sim s;
         if (world) {                             // a career in the shared world: begun in some year after 1955, in any city
@@ -29,6 +29,11 @@ int main(int argc, char** argv) {
             o.start = CITY[seed % 6];
             o.worldDay = dayOf(1955 + (int)(seed * 7 % 30), 1 + (int)(seed % 12), 3);
             o.worldEnd = dayOf(1991, 12, 25);
+            s.newCareer(seed, "Testov", o);
+        } else if (illegal || hva) {
+            Sim::CareerOpts o;
+            o.start = hva ? (seed % 2 ? TH_BONN : TH_BERLIN1) : TH_LONDON;
+            o.illegal = illegal; o.agency = hva ? 2 : 0;
             s.newCareer(seed, "Testov", o);
         } else s.newCareer(seed, "Testov", 1, course);
         s.askInStreet = seed % 2 == 0;
@@ -40,6 +45,8 @@ int main(int argc, char** argv) {
             if (s.g.phase == PH_INTERLUDE) { opsW += s.g.opsWon; opsL += s.g.opsLost; if (immortal) { s.g.png = 0; s.g.recalls = 0; s.g.poorPostings = 0; } s.chooseInterlude((int)(seed % 3)); continue; }
             int dPlan = s.g.day;
             for (auto& d : s.g.decisions) if (d.kind == DK_STREET) streetAsked++; else if (d.kind == DK_SCENE) scenes++;
+            if (seed % 2 == 0)                               // half the careers write their material up, rating every source B2
+                for (auto& x : s.g.rolls) if (s.canWriteUp(x)) { s.writeUp(x.id, 1, 1, 1, x.sector, x.id % 2 == 0); writeUps++; }
             bot.plan();
             // save / load round trip: a loaded game must play on exactly as the original does
             if (guard % 700 == 350 && checked < 6) {
@@ -83,6 +90,7 @@ int main(int argc, char** argv) {
             for (auto& a : rcd.agents) if (a.find("worked for the adversary") != std::string::npos) { moles++; if (a.find("did not finish") != std::string::npos) moleCaught++; }
         }
         endings[s.g.overTitle]++;
+        for (auto& x : s.g.rolls) if (!x.wComment.empty()) { judged[x.wComment.substr(0, x.wComment.find('.'))]++; }
         for (auto& rc : s.g.record) exfil += rc.exfil;
         if (!s.g.courseReport.empty()) { courses++; if (s.g.courseReport.find("not completed") == std::string::npos) coursePass++; }
         if (s.g.overTitle.find("1991") != std::string::npos) n91++;
@@ -96,6 +104,8 @@ int main(int argc, char** argv) {
     printf("  traitors in stations: %d, removed before the end of the tour: %d\n", moles, moleCaught);
     printf("  exfiltrated agents: %d   courses taken: %d, completed: %d\n", exfil, courses, coursePass);
     printf("  decisions taken in the street: %ld   meetings played as scenes: %ld   operations won %ld, lost %ld\n", streetAsked, scenes, opsW, opsL);
+    printf("  material written up: %ld\n", writeUps);
+    for (auto& j : judged) printf("    Centre on the write-up: %-60s %d\n", j.first.c_str(), j.second);
     printf("  save/load failures: %d\n", saveFail);
     return saveFail ? 1 : 0;
 }

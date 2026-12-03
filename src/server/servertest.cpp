@@ -83,7 +83,11 @@ int main(int argc, char** argv) {
     check(reg(b, "Volkov", 1), "a GRU officer registers");
     Cli c;
     check(c.open(port) && reg(c, "Sharp", 2), "a security service officer registers, with a desk in London");
-    check(!reg(c, "Fischer", 3), "the friends are not open yet");
+    {   // the friends (the Stasi's HVA) are open
+        Cli fr;
+        check(fr.open(port) && reg(fr, "Fischer", 3, TH_BONN), "an officer of the friends (Stasi) joins, in Bonn");
+        fr.close();
+    }
     std::this_thread::sleep_for(std::chrono::milliseconds(1300));     // (the server writes its files once a second)
     {
         std::ifstream mf(data / "mailing.tsv");
@@ -185,6 +189,48 @@ int main(int argc, char** argv) {
         for (int k = 0; k < 80 && got.find("Rezidentura") == std::string::npos; k++) { h.pump(); got += h.in; h.in.clear(); net::wait({h.s}, {}, 25); }
         check(got.find("200 OK") != std::string::npos && got.find("Rezidentura world server") != std::string::npos, "a plain web request gets a page saying what this is");
         net::closeSock(h.s);
+    }
+    // ---- encrypted, as through Cloudflare on port 443: a TLS proxy of our own in front of the server (needs python3 and openssl)
+    if (system("which openssl > /dev/null 2>&1 && which python3 > /dev/null 2>&1") == 0) {
+        fs::path td = data / "tls";
+        fs::create_directories(td);
+        std::string q = "cd '" + td.string() + "' && openssl req -x509 -newkey rsa:2048 -nodes -keyout ca.key -out ca.pem -days 2 -subj /CN=TestCA > /dev/null 2>&1"
+                        " && openssl req -newkey rsa:2048 -nodes -keyout srv.key -out srv.csr -subj /CN=localhost > /dev/null 2>&1"
+                        " && printf 'subjectAltName=DNS:localhost' > ext.txt"
+                        " && openssl x509 -req -in srv.csr -CA ca.pem -CAkey ca.key -CAcreateserial -out srv.pem -days 2 -extfile ext.txt > /dev/null 2>&1";
+        bool certs = system(q.c_str()) == 0;
+        int tp = port + 3;
+        std::string py = "import socket,ssl,threading\nctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);ctx.load_cert_chain('" + (td / "srv.pem").string() + "','" + (td / "srv.key").string() + "')\n"
+            "s=socket.socket();s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1);s.bind(('127.0.0.1'," + std::to_string(tp) + "));s.listen(8)\n"
+            "def pipe(a,b):\n try:\n  while True:\n   d=a.recv(65536)\n   if not d: break\n   b.sendall(d)\n except Exception: pass\n try: b.close()\n except Exception: pass\n"
+            "while True:\n c,_=s.accept()\n try: t=ctx.wrap_socket(c,server_side=True)\n except Exception: c.close(); continue\n u=socket.create_connection(('127.0.0.1'," + std::to_string(port) + "))\n"
+            " threading.Thread(target=pipe,args=(t,u),daemon=True).start();threading.Thread(target=pipe,args=(u,t),daemon=True).start()\n";
+        { std::ofstream pf(td / "tlsproxy.py"); pf << py; }
+        if (certs && system(("python3 '" + (td / "tlsproxy.py").string() + "' > /dev/null 2>&1 &").c_str()) == 0) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(600));
+            setenv("REZ_TLS_CA", (td / "ca.pem").string().c_str(), 1);
+            auto openTls = [&](Cli& cl, const std::string& name) {
+                std::string e;
+                cl.c = net::Conn();
+                cl.c.s = net::connectTo("127.0.0.1", tp, e);
+                std::vector<net::Sock> w; net::wait({}, {cl.c.s}, 2000, &w);
+                if (w.empty() || !cl.c.startTls(name)) return false;
+                cl.c.startWs(name, "/");
+                return true;
+            };
+            Cli t1;
+            bool up = openTls(t1, "localhost");
+            auto th = up ? t1.call({"HELLO", "test"}) : std::vector<std::string>{};
+            check(th.size() > 4 && th[2] == "Testworld" && t1.c.isWs() && t1.c.tls && t1.c.tls->ready(), "the game reaches the world encrypted (wss://), its certificate checked");
+            check(reg(t1, "Cipher", 0), "and signs up through it");
+            t1.close();
+            Cli t2;
+            bool up2 = openTls(t2, "not-the-right-name.org");
+            auto bad = up2 ? t2.call({"PING"}) : std::vector<std::string>{};
+            check(bad.empty() && t2.c.why.find("certificate") != std::string::npos, "a certificate for another name is refused (" + t2.c.why + ")");
+            t2.close();
+            if (system("pkill -f tlsproxy.py") != 0) {}
+        } else check(false, "the test's TLS proxy started");
     }
     // ---- phase 3: the security service, double agents, contested targets
     // Sokolov is back, playing his career in his game; a colleague of his joins the rezidentura
@@ -348,6 +394,58 @@ int main(int argc, char** argv) {
     check(gzs.find("Ivanov's tour in London is over") != std::string::npos, "the faction's bulletin says so");
     auto bd = pe.call({"BOARD"});
     check(bd.size() > 3 && bd[2].rfind("PLAN", 0) == 0, "the honour board and the month's plan are kept");
+    // ---- the noticeboard, the side's priority, a corporation's treasury, a joint operation
+    {
+        check(iv.call({"NOTE", "The bench in Holland Park is burned. Use the church."})[0] == "OK", "a note is pinned up on the station noticeboard");
+        auto nb = pe.call({"NOTES"});
+        check(nb.size() > 2 && nb[2].find("Holland Park") != std::string::npos, "and a colleague of the side in the city reads it");
+        check(b.call({"NOTES"}).size() == 2, "the other side does not");
+        check(iv.call({"PRIORITY", "1"})[0] == "ERR", "only the head of a side sets its priority");
+        Cli hd;
+        check(hd.open(port) && hd.call({"LOGIN", "Sokolov", pw["Sokolov"]})[0] == "OK" && hd.call({"PRIORITY", "1"})[0] == "OK", "the head of the side makes the military line the month's priority");
+        applyEvents(pe, pes);
+        check(pes.g.extPriority == 1 && pes.g.extPriorityUntil > pes.g.day, "and every career of the side has it");
+        hd.close();
+        // a corporation's treasury
+        Sim jvs = freshCareer("Ivanov", 41);
+        int jv = ivv;
+        check(upload(iv, jvs, jv), "Ivanov begins a new tour");
+        ivv = jv;
+        check(iv.call({"CORP", "CREATE", "Thursday Club", "Bridge and whist"})[0] == "OK" && iv.call({"CORP", "INVITE", "Petrov"})[0] == "OK" && pe.call({"CORP", "JOIN", "Thursday Club"})[0] == "OK", "a corporation of two");
+        int f0 = jvs.g.funds;
+        check(jvs.spendOwnFunds(100, "To the treasury") && jvs.g.funds == f0 - 100, "money comes out of a safe");
+        auto dp = iv.call({"CORP", "DEPOSIT", "100"});
+        check(dp.size() > 2 && dp[0] == "OK" && atof(dp[2].c_str()) > 50, "and goes into the treasury (" + (dp.size() > 2 ? dp[2] : std::string("?")) + " roubles)");
+        check(pe.call({"CORP", "PAY", "Ivanov", "10"})[0] == "ERR", "only the owner pays out");
+        auto pay = iv.call({"CORP", "PAY", "Petrov", "40"});
+        check(pay.size() > 2 && pay[0] == "OK", "the owner pays a member");
+        int pf0 = pes.g.funds;
+        applyEvents(pe, pes);
+        check(pes.g.funds > pf0, fstr("and it arrives in his safe (%d)", pes.g.funds - pf0));
+        // a joint operation
+        Person* tgt = nullptr;
+        for (auto& p : jvs.g.persons) if (p.live() && p.stage != AGENT) { tgt = &p; break; }
+        if (tgt) {
+            int pid = tgt->id;
+            auto jo = iv.call({"JOINT_OFFER", "Petrov", std::to_string(pid), tgt->name});
+            check(jo.size() > 2 && jo[0] == "OK", "Ivanov asks Petrov to work " + tgt->name + " with him");
+            auto js = pe.call({"JOINTS"});
+            check(js.size() > 2 && js[2].find(tgt->name) != std::string::npos, "Petrov sees the offer");
+            check(pe.call({"JOINT_ACCEPT", jo[2]})[0] == "OK", "and comes in");
+            applyEvents(iv, jvs);
+            Person* jp = jvs.person(pid);
+            check(jp && jp->jointWith == "Petrov", "Ivanov's career knows Petrov is in it with him");
+            jp->stage = AGENT; jp->codename = "TEST";
+            upload(iv, jvs, jv);
+            bool ended = false, stood = false;
+            for (int k = 0; k < 20 && !(ended && stood); k++) {
+                auto ev = pe.call({"EVENTS", "0"});
+                for (size_t i = 2; i < ev.size(); i++) { if (ev[i].find("JOINTEND") != std::string::npos && ev[i].find("success") != std::string::npos) ended = true; if (ev[i].find("joint recruitment") != std::string::npos) stood = true; }
+                std::this_thread::sleep_for(std::chrono::milliseconds(200));
+            }
+            check(ended && stood, "he is recruited: the operation is won, and both are credited");
+        }
+    }
     iv.close(); pe.close();
     a2.close(); c.close(); k.close();
     b.close();
@@ -355,6 +453,125 @@ int main(int argc, char** argv) {
     if (system(kill.c_str()) != 0) {}
     std::error_code ec;
     fs::remove_all(data, ec);
+    // ---- the admin pages: sign in, ban, mute, bar an address, the mailing list
+    {
+        fs::path d3 = fs::temp_directory_path() / ("rezserver-test-" + net::randomHex(4));
+        fs::create_directories(d3);
+        int p3 = port + 2;
+        if (system((server + " --set-admin-password AdminPass99 --data " + d3.string() + " > /dev/null").c_str()) != 0) {}
+        if (system((server + " --port " + std::to_string(p3) + " --data " + d3.string() + " --bots 0 > " + d3.string() + ".log 2>&1 &").c_str()) != 0) {}
+        auto http = [&](const std::string& method, const std::string& path, const std::string& body, const std::string& cookie, const std::string& extra = "") {
+            std::string e;
+            net::Conn h; h.s = net::connectTo("127.0.0.1", p3, e);
+            std::vector<net::Sock> w; net::wait({}, {h.s}, 2000, &w);
+            h.out = method + " " + path + " HTTP/1.1\r\nHost: x\r\n" + (cookie.empty() ? "" : "Cookie: rezadmin=" + cookie + "\r\n") + extra
+                    + (body.empty() ? "" : "Content-Type: application/x-www-form-urlencoded\r\nContent-Length: " + std::to_string(body.size()) + "\r\n") + "\r\n" + body;
+            std::string got;
+            for (int k = 0; k < 200; k++) { if (!h.pump()) { got += h.in; break; } got += h.in; h.in.clear(); net::wait({h.s}, {}, 20); }
+            net::closeSock(h.s);
+            return got;
+        };
+        Cli pl;
+        check(pl.open(p3), "a world with admin pages");
+        std::map<std::string, std::string> keep = pw;
+        check(reg(pl, "Rowdy", 0), "a player joins");
+        std::string rowdyPw = pw["Rowdy"];
+        pw = keep;
+        std::string lg = http("POST", "/admin/login", "password=wrong", "");
+        check(lg.find("Wrong password") != std::string::npos, "the admin pages refuse a wrong password");
+        lg = http("POST", "/admin/login", "password=AdminPass99", "");
+        size_t ck = lg.find("rezadmin=");
+        std::string tok = ck == std::string::npos ? "" : lg.substr(ck + 9, 48);
+        check(tok.size() == 48, "and sign the administrator in");
+        std::string dash = http("GET", "/admin", "", tok);
+        size_t cs = dash.find("name=csrf value='");
+        std::string csrf = cs == std::string::npos ? "" : dash.substr(cs + 17, 24);
+        check(dash.find("signed in now") != std::string::npos && csrf.size() == 24, "the dashboard");
+        check(http("GET", "/admin/players", "", tok).find("Rowdy") != std::string::npos, "the players' list");
+        check(http("GET", "/admin/mail", "", tok).find("rowdy@example.org") != std::string::npos, "the mailing list");
+        check(http("GET", "/admin", "", tok, "Cf-Ray: 1\r\nCf-Connecting-Ip: 9.9.9.9\r\n").find("403") != std::string::npos, "nobody reaches them through Cloudflare");
+        check(http("POST", "/admin/act", "csrf=forged&act=ban&name=Rowdy", tok).find("403") != std::string::npos, "a forged action is refused");
+        // muted: he may not speak
+        http("POST", "/admin/act", "csrf=" + csrf + "&act=mute&name=Rowdy&hours=24&back=%2Fadmin", tok);
+        auto sy = pl.call({"SAY", "world", "Buy cheap gold!"});
+        check(sy.size() > 2 && sy[0] == "ERR" && sy[2].find("muted") != std::string::npos, "a muted player cannot speak on the channels");
+        http("POST", "/admin/act", "csrf=" + csrf + "&act=unmute&name=Rowdy&back=%2Fadmin", tok);
+        auto said = pl.call({"SAY", "world", "Sorry."});
+        check(said[0] == "OK", "and speaks again when unmuted");
+        {   // another player reports the line; it is on the admin pages' list
+            Cli pv;
+            std::map<std::string, std::string> keep2 = pw;
+            check(pv.open(p3) && reg(pv, "Victim", 1), "another player joins");
+            pw = keep2;
+            auto rp = pv.call({"REPORT", said.size() > 2 ? said[2] : "0", "Abuse or harassment"});
+            check(rp.size() > 1 && rp[0] == "OK", "and reports the line to the administrator");
+            check(pv.call({"REPORT", said.size() > 2 ? said[2] : "0", "Spam"})[0] == "ERR", "once");
+            std::string rpg = http("GET", "/admin/reports", "", tok);
+            check(rpg.find("Sorry.") != std::string::npos && rpg.find("Abuse or harassment") != std::string::npos, "the report is on the admin pages");
+            pv.close();
+        }
+        check(http("GET", "/admin/stats", "", tok).find("Players") != std::string::npos, "the statistics page");
+        {   // e-mail: a pretend mail server on this machine catches what the server sends
+            int sp = p3 + 50;
+            fs::path box = d3 / "caught.txt";
+            std::string py = "import socket\ns=socket.socket();s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1);s.bind(('127.0.0.1'," + std::to_string(sp) + "));s.listen(5)\n"
+                "while True:\n c,_=s.accept();f=c.makefile('rwb');w=lambda x:(f.write(x.encode()+b'\\r\\n'),f.flush())\n w('220 hi')\n data=False\n"
+                " while True:\n  l=f.readline()\n  if not l: break\n  if data:\n   open('" + box.string() + "','ab').write(l)\n   if l.strip()==b'.': data=False;w('250 ok')\n   continue\n"
+                "  u=l.upper()\n  if u.startswith(b'DATA'): data=True;w('354 go')\n  elif u.startswith(b'QUIT'): w('221 bye');break\n  elif u.startswith(b'EHLO'): w('250 hi')\n  else: w('250 ok')\n c.close()\n";
+            { std::ofstream pf(d3 / "fakesmtp.py"); pf << py; }
+            if (system(("python3 " + (d3 / "fakesmtp.py").string() + " > /dev/null 2>&1 &").c_str()) != 0) {}
+            std::this_thread::sleep_for(std::chrono::milliseconds(400));
+            http("POST", "/admin/act", "csrf=" + csrf + "&act=mailcfg&url=smtp%3A%2F%2F127.0.0.1%3A" + std::to_string(sp) + "&user=&password=&from=world%40example.org&fromName=Test&back=%2Fadmin%2Femail", tok);
+            check(http("GET", "/admin/email", "", tok).find("127.0.0.1") != std::string::npos, "mail is set up on the admin pages");
+            auto caught = [&](const std::string& what) {
+                for (int k = 0; k < 60; k++) { std::ifstream bf(box); std::string all((std::istreambuf_iterator<char>(bf)), std::istreambuf_iterator<char>()); if (all.find(what) != std::string::npos) return all; std::this_thread::sleep_for(std::chrono::milliseconds(100)); }
+                return std::string();
+            };
+            Cli rq;
+            auto bad = rq.open(p3) ? rq.call({"RESETPW", "Victim", "wrong@example.org"}) : std::vector<std::string>{};
+            check(bad.size() > 2 && bad[0] == "OK", "a new password is asked for with the wrong address: the same polite answer");
+            auto good = rq.call({"RESETPW", "Victim", "victim@example.org"});
+            std::string mail = caught("is now:");
+            check(good.size() > 2 && good[0] == "OK" && !mail.empty(), "with the right address, a new password goes to it by e-mail");
+            check(mail.find("wrong@example.org") == std::string::npos, "and nothing went to the wrong one");
+            size_t at = mail.find("is now:");
+            std::string np;
+            if (at != std::string::npos) { at = mail.find_first_not_of(" \r\n", at + 7); np = mail.substr(at, 17); }
+            Cli lg2;
+            check(lg2.open(p3) && lg2.call({"LOGIN", "Victim", np})[0] == "OK", "and he signs in with it (" + np + ")");
+            lg2.close(); rq.close();
+            http("POST", "/admin/act", "csrf=" + csrf + "&act=digest&back=%2Fadmin%2Femail", tok);
+            std::string dg = caught("the week in the world");
+            check(!dg.empty() && dg.find("/unsubscribe?e=") != std::string::npos, "the weekly digest goes out, with an unsubscribe link");
+            size_t u = dg.find("/unsubscribe?e=victim@example.org");
+            if (u != std::string::npos) {
+                std::string link = dg.substr(u, dg.find_first_of("\r\n", u) - u);
+                std::string page = http("GET", link, "", "", "Cf-Ray: 1\r\n");
+                check(page.find("will not hear") != std::string::npos, "the link works, through the tunnel too");
+                check(http("GET", "/admin/mail", "", tok).find("victim@example.org") == std::string::npos, "and the address is off the list");
+            } else check(false, "the digest carries the victim's own link");
+            if (system("pkill -f fakesmtp.py") != 0) {}
+        }
+        check(http("GET", "/admin/backups", "", tok).find("MB") != std::string::npos && fs::exists(d3 / "backups"), "a backup was made when the server started");
+        // banned: he is put out, and cannot sign in
+        http("POST", "/admin/act", "csrf=" + csrf + "&act=ban&name=Rowdy&reason=spam&back=%2Fadmin", tok);
+        bool bye = false;
+        for (int k = 0; k < 40 && !bye; k++) { pl.c.pump(); std::string l; while (pl.c.line(l)) if (l.rfind("BYE", 0) == 0 && l.find("spam") != std::string::npos) bye = true; net::wait({pl.c.s}, {}, 25); }
+        check(bye, "a banned player is put out, and told why");
+        Cli p2;
+        auto lr = p2.open(p3) ? p2.call({"LOGIN", "Rowdy", rowdyPw}) : std::vector<std::string>{};
+        check(lr.size() > 2 && lr[0] == "ERR" && lr[2].find("banned") != std::string::npos, "and cannot sign in again");
+        // an address barred: nobody from it can join
+        http("POST", "/admin/act", "csrf=" + csrf + "&act=ipban&ip=127.0.0.1&reason=test&back=%2Fadmin", tok);
+        auto rr = p2.call({"REGISTER", "Newcomer", "n@example.org", "1", "0", "1"});
+        check(rr.size() > 2 && rr[0] == "ERR" && rr[2].find("barred") != std::string::npos, "nobody can join from a barred address");
+        http("POST", "/admin/act", "csrf=" + csrf + "&act=ipunban&ip=127.0.0.1&back=%2Fadmin", tok);
+        check(http("GET", "/admin/mail.csv", "", tok).find("rowdy@example.org") != std::string::npos, "the mailing list downloads as CSV");
+        pl.close(); p2.close();
+        if (system(("pkill -f 'rezserver --port " + std::to_string(p3) + "'").c_str()) != 0) {}
+        std::error_code e3;
+        fs::remove_all(d3, e3);
+    }
     // ---- a living world: officers played by the server in every city, and the end of the war
     {
         fs::path d2 = fs::temp_directory_path() / ("rezserver-test-" + net::randomHex(4));
@@ -376,7 +593,7 @@ int main(int argc, char** argv) {
         std::string botName;
         for (size_t i = 2; i < wx.size(); i++) { auto r = net::splitSub(wx[i]); if (r.size() > 13 && r[13] == "1") { bots++; cities.insert(atoi(r[5].c_str()) == TH_BERLIN2 ? TH_BERLIN1 : atoi(r[5].c_str())); if (r[1] == "0" && botName.empty()) botName = r[0]; } }
         botCities = (int)cities.size();
-        check(bots == 18 && botCities == 6, fstr("server officers in every city (%d officers, %d cities)", bots, botCities));
+        check(bots == 21 && botCities == 6, fstr("server officers in every city, and the friends in Berlin, Bonn and Vienna (%d officers, %d cities)", bots, botCities));
         std::ifstream af(d2 / "accounts.tsv");
         std::string al((std::istreambuf_iterator<char>(af)), std::istreambuf_iterator<char>());
         for (auto& e : fs::directory_iterator(d2 / "saves")) if (e.path().extension() == ".rez") botCareers++;

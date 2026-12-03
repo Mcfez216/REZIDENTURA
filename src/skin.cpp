@@ -61,7 +61,10 @@ void frame(ImDrawList* dl, ImVec2 a, ImVec2 b, float S, bool shadow) {
 
 float titleBarH(float S) { return std::floor(34 * S); }
 
-float titleBar(ImDrawList* dl, ImVec2 a, float w, float S, const char* title, const char* hint) {
+float titleBar(ImDrawList* dl, ImVec2 a, float w, float S, const char* titleIn, const char* hintIn) {
+    std::string tS = titleIn ? tr(std::string(titleIn)) : std::string(), hS = hintIn ? tr(std::string(hintIn)) : std::string();
+    const char* title = titleIn ? tS.c_str() : nullptr;
+    const char* hint = hintIn ? hS.c_str() : nullptr;
     float h = titleBarH(S), in = std::floor(3 * S);
     ImVec2 p0 = a + ImVec2(in, in), p1 = ImVec2(a.x + w - in, a.y + in + h);
     dl->AddRectFilledMultiColor(p0, p1, rgb(K_BAR), rgb(K_BAR), rgb(K_BAR_LO), rgb(K_BAR_LO));

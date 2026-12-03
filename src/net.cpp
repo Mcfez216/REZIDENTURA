@@ -296,6 +296,12 @@ static std::string header(const std::string& head, const std::string& name) {
     while (!v.empty() && (v.back() == ' ' || v.back() == '\r')) v.pop_back();
     return v;
 }
+std::string Conn::httpHeader(const std::string& name) const { return header(httpHead, name); }
+void Conn::respond(const std::string& status, const std::string& type, const std::string& body, const std::string& extra) {
+    out += "HTTP/1.1 " + status + "\r\nContent-Type: " + type + "\r\nContent-Length: " + std::to_string(body.size()) + "\r\nCache-Control: no-store\r\n"
+           "X-Frame-Options: DENY\r\n" + extra + "Connection: close\r\n\r\n" + body;
+    mode = 9;                                              // answered: closed once it is sent
+}
 static std::string b64s(const std::string& x) { return base64(std::vector<uint8_t>(x.begin(), x.end())); }
 
 void Conn::send(const std::vector<std::string>& fields) {
@@ -334,19 +340,34 @@ void Conn::startWs(const std::string& host, const std::string& path) {
 /** What came in, according to the mode: the handshake, WebSocket frames, or plain lines. */
 void Conn::decode() {
     if (mode == 1) {                                       // the server: is this a web request?
-        if (raw.size() < 4) return;
-        if (raw.compare(0, 4, "GET ") != 0) { mode = 0; in += raw; raw.clear(); out += held; held.clear(); return; }
+        if (raw.size() < 5) return;
+        bool get = raw.compare(0, 4, "GET ") == 0, postReq = raw.compare(0, 5, "POST ") == 0;
+        if (!get && !postReq) { mode = 0; in += raw; raw.clear(); out += held; held.clear(); return; }
         size_t e = raw.find("\r\n\r\n");
         if (e == std::string::npos) { if (raw.size() > 16384) dead = true; return; }
         std::string head = raw.substr(0, e + 2);
-        raw.erase(0, e + 4);
+        // who is really at the other end: through Cloudflare the connection comes from cloudflared, and the header says
+        viaProxy = !header(head, "Cf-Ray").empty() || !header(head, "Cf-Connecting-Ip").empty() || !header(head, "X-Forwarded-For").empty();
+        std::string ip = header(head, "Cf-Connecting-Ip");
+        if (ip.empty()) { ip = header(head, "X-Forwarded-For"); if (size_t c = ip.find(','); c != std::string::npos) ip = ip.substr(0, c); }
+        if (!ip.empty()) realIp = ip;
+        secure = lowerStr(header(head, "X-Forwarded-Proto")) == "https" || header(head, "Cf-Visitor").find("https") != std::string::npos;
         std::string k = header(head, "Sec-WebSocket-Key");
         if (k.empty() || lowerStr(header(head, "Upgrade")) != "websocket") {
-            std::string page = "Rezidentura world server. Players connect from the game.\n";
-            out += "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: " + std::to_string(page.size()) + "\r\nConnection: close\r\n\r\n" + page;
-            mode = 9;                                      // answered: close once it is sent
+            // a web request: the whole of it (a form's body too), for the program to answer with respond()
+            size_t len = (size_t)atol(header(head, "Content-Length").c_str());
+            if (len > (1u << 20)) { dead = true; return; }
+            if (raw.size() < e + 4 + len) return;
+            httpHead = head;
+            httpBody = raw.substr(e + 4, len);
+            size_t sp1 = head.find(' '), sp2 = head.find(' ', sp1 + 1);
+            httpMethod = head.substr(0, sp1);
+            httpPath = sp2 == std::string::npos ? "/" : head.substr(sp1 + 1, sp2 - sp1 - 1);
+            raw.clear();
+            mode = 8;
             return;
         }
+        raw.erase(0, e + 4);
         out += "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + b64s(sha1raw(k + WS_GUID)) + "\r\n\r\n";
         mode = 2;
         std::string h = held; held.clear();
@@ -390,13 +411,27 @@ void Conn::decode() {
     }
 }
 
+bool Conn::startTls(const std::string& host) {
+    tls = tlsClient(host);
+    if (!tls) { why = "this build of the game cannot make secure connections"; return false; }
+    if (tls->failed) { why = tls->err; return false; }
+    return true;
+}
+void Conn::take(const char* data, size_t n) {
+    if (mode == 0) in.append(data, n); else { raw.append(data, n); decode(); }
+}
 bool Conn::pump() {
     if (dead || s == BAD) return false;
     char buf[65536];
     for (int k = 0; k < 64; k++) {
         int n = (int)recv((decltype(socket(0, 0, 0)))s, buf, sizeof buf, 0);
         if (n > 0) {
-            if (mode == 0) in.append(buf, (size_t)n); else { raw.append(buf, (size_t)n); decode(); if (dead) return false; }
+            if (tls) {                                     // through the encryption first
+                tls->feed(buf, (size_t)n);
+                if (tls->failed) { why = tls->err; dead = true; return false; }
+                if (!tls->plain.empty()) { std::string p; p.swap(tls->plain); take(p.data(), p.size()); }
+            } else take(buf, (size_t)n);
+            if (dead) return false;
             if (in.size() > (64u << 20) || raw.size() > (80u << 20)) { dead = true; return false; }
             continue;
         }
@@ -404,9 +439,15 @@ bool Conn::pump() {
         if (!wouldBlock(lastErr())) { dead = true; return false; }
         break;
     }
-    while (!out.empty()) {
-        int n = (int)::send((decltype(socket(0, 0, 0)))s, out.data(), (int)std::min<size_t>(out.size(), 1 << 20), 0);
-        if (n > 0) { out.erase(0, (size_t)n); continue; }
+    std::string* wire = &out;
+    if (tls) {                                             // what goes out is encrypted, once the handshake is done
+        if (tls->ready() && !out.empty()) { tls->encrypt(out); out.clear(); }
+        if (tls->failed) { why = tls->err; dead = true; return false; }
+        wire = &tls->wire;
+    }
+    while (!wire->empty()) {
+        int n = (int)::send((decltype(socket(0, 0, 0)))s, wire->data(), (int)std::min<size_t>(wire->size(), 1 << 20), 0);
+        if (n > 0) { wire->erase(0, (size_t)n); continue; }
         if (n < 0 && !wouldBlock(lastErr())) { dead = true; return false; }
         break;
     }

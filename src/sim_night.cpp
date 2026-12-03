@@ -12,6 +12,7 @@ static bool has(const std::vector<int>& v, int x) { return std::find(v.begin(), 
  * state that was put back, so everything up to that moment happens exactly as before, and from then on as you chose.
  */
 void Sim::endDay() {
+    closeCalls.clear();
     if (g.phase != PH_PLAY || !g.decisions.empty()) return;
     deputyPlan();
     bool mayAsk = (askInStreet || askScenes) && !training();
@@ -28,6 +29,7 @@ void Sim::endDay() {
         endDayInner();
     } catch (const StreetHalt& h) {
         g = std::move(morning);
+        closeCalls.clear();
         rep = nullptr; subj = nullptr; actAs(nullptr);
         addDecision(h.kind, h.block, h.title, h.text, h.opts);
         attention = true;
@@ -39,7 +41,7 @@ void Sim::endDayInner() {
     std::vector<std::string> earlier = *rep;          // what you did on the spot during the day (real time)
     rep->clear();
     attempted.clear();
-    say("OPERATIONS REPORT - " + upper(fmtDay(g.day)) + " - " + upper(T().city));
+    say("OPERATIONS REPORT: " + upper(fmtDay(g.day)) + ", " + upper(T().city));
     say("");
     if (!earlier.empty()) { say("IN THE CITY"); for (auto& l : earlier) rep->push_back(l); say(""); }
     if (g.deputy && !deputyLog.empty()) { say(deputyLog); say(""); }
@@ -58,18 +60,18 @@ void Sim::endDayInner() {
         for (int b = 0; b < 3 && g.phase == PH_PLAY; b++) {
             Order o = order(g.day, b);
             if (busy) {
-                if (o.set && o.type != O_REST && o.type != O_COVER) say(upper(BLOCK_LABEL[b]) + " - not carried out: " + OTYPE_LABEL[o.type]);
+                if (o.set && o.type != O_REST && o.type != O_COVER) say(upper(BLOCK_LABEL[b]) + ": " + OTYPE_LABEL[o.type] + ", not carried out");
                 continue;
             }
             if (down && isOp(o.type)) {
                 Person* ap = person(o.person);
                 bool kept = meetsAllowed(g) && o.type == O_MEET_CLAN && ap && ap->stage == AGENT && ap->nextMeet == g.day;
                 if (!kept) {
-                    say(upper(BLOCK_LABEL[b]) + " - " + OTYPE_LABEL[o.type] + ": not carried out. Line KR has stood the station down.");
+                    say(upper(BLOCK_LABEL[b]) + ": " + OTYPE_LABEL[o.type] + ": not carried out. Line KR has stood the station down.");
                     continue;
                 }
             }
-            say(upper(BLOCK_LABEL[b]) + " - " + OTYPE_LABEL[o.type]);
+            say(upper(BLOCK_LABEL[b]) + ": " + OTYPE_LABEL[o.type]);
             resolve(o, b);
             if (b == 2 && g.phase == PH_PLAY) embassyReception(b);
         }
@@ -307,7 +309,7 @@ void Sim::night() {
         g.warnedLow = true;
         cable(T().chief, "A warning", T().role == 3
             ? "The department is dissatisfied with the work of your rezidentura and with your direction of it. Unless the position improves in the coming months the question of your replacement will be raised.\n\nHEAD OF THE FOURTH DEPARTMENT"
-            : "I am dissatisfied with your work, and I have said so to Centre. Results, reports on time, and no more incidents - or I shall ask for you to be replaced. This is the only warning you will have.\n\nREZIDENT");
+            : "I am dissatisfied with your work, and I have said so to Centre. Results, reports on time, and no more incidents, or I shall ask for you to be replaced. This is the only warning you will have.\n\nREZIDENT");
     }
     if (g.standRez < 6 && g.patron >= 60 && !g.patronSaved && !training()) {
         g.patronSaved = true;
@@ -565,7 +567,9 @@ void Sim::defection(Officer& o) {
 
 void Sim::addDecision(int kind, int ref, const std::string& title, const std::string& text, std::vector<std::string> opts) {
     Decision d;
-    d.id = g.nextId++; d.kind = kind; d.ref = ref; d.day = g.day; d.title = title; d.text = text; d.opts = opts;
+    d.id = g.nextId++; d.kind = kind; d.ref = ref; d.day = g.day; d.title = agencyText(title); d.text = agencyText(text);
+    for (auto& o : opts) o = agencyText(o);
+    d.opts = opts;
     g.decisions.push_back(d);
     attention = true;
 }
@@ -616,6 +620,9 @@ void Sim::grade(Roll& x) {
         gradeLines.push_back(fstr("No. %d (", x.id) + src + "): read for what it shows of the adversary's intentions, and otherwise disregarded.");
         return;
     }
+    std::string judged;
+    judgeWriteUp(x, pts, judged);
+    if (g.extPriority == x.sector && g.day <= g.extPriorityUntil) { pts *= 1.2f; judged += " (This month's priority line for your side.)"; }                 // how you wrote it up: its weight, and Centre's view of your judgement
     x.grade = gr + (note.empty() ? "" : " (queried)");
     if (p && p->verify == 2) verifyRoll(*p, x);
     x.state = R_GRADED; x.stateDay = g.day;
@@ -623,7 +630,7 @@ void Sim::grade(Roll& x) {
     g.standCentre = clampf(g.standCentre + pts / (80.f * (1 + 0.5f * T().role)), 0, 100);
     credit(x.sector, pts, x.reqId);
     if (x.sector == SECURITY && x.genuine && v >= 40) g.secBonusUntil = g.day + 120;
-    gradeLines.push_back(fstr("No. %d (", x.id) + src + (x.oral ? ", oral report" : x.tech ? ", tape" : ", film") + (x.cabled ? ", by cable summary" : "") + "): " + gr + "." + note + hint);
+    gradeLines.push_back(fstr("No. %d (", x.id) + src + (x.oral ? ", oral report" : x.tech ? ", tape" : ", film") + (x.cabled ? ", by cable summary" : "") + "): " + gr + "." + note + hint + judged);
 }
 
 // ============================================================================ DAWN
@@ -696,6 +703,9 @@ void Sim::dawn() {
     if (g.phase != PH_PLAY) return;
     requirements();
     opsDawn();
+    crashDawn();
+    rivalDawn();
+    inspectDawn();
     if (g.phase != PH_PLAY) return;
     if (pct(T().walkIn) && g.day - g.postStart > 20) walkIn();
     if (g.day - g.postStart > 60 && pct(0.10f)) krTip();
@@ -704,7 +714,7 @@ void Sim::dawn() {
         g.lastApproach = g.day;
         addDecision(DK_APPROACH, 1, "An approach, with photographs",
             std::string("The man was waiting by your car. He was polite and did not waste your time. He had an envelope: ")
-            + (g.skimmed > 0 || g.skim > 0 ? "copies of receipts in your agents' hands, and beside each a figure in another hand - what the agent says he was really given. " : "photographs. You are in all of them. ")
+            + (g.skimmed > 0 || g.skim > 0 ? "copies of receipts in your agents' hands, and beside each a figure in another hand: what the agent says he was really given. " : "photographs. You are in all of them. ")
             + "\n\n'Nobody at your Embassy need ever see these. We ask very little: now and then, a conversation.' He lunches on Thursdays at a place he named.\n\n"
               "He is right about one thing: what is in the envelope would finish you at home.",
             {"Go to Line KR this morning and tell them everything, including what is in the envelope",
@@ -713,17 +723,21 @@ void Sim::dawn() {
     } else if (T().slot > 0 && g.day - g.lastApproach > 240 && g.day - g.postStart > 90 && g.day > g.busyUntil && pct((0.10f + g.you.heat * 0.004f) * (g.wifeHere ? 1.f : 1.5f))) {
         g.lastApproach = g.day;
         addDecision(DK_APPROACH, 0, "An approach",
-            std::string("At a reception last night a man you know slightly - a commercial counsellor, he says, though nobody has seen him do any commerce - took you aside. ")
+            std::string("At a reception last night a man you know slightly (a commercial counsellor, he says, though nobody has seen him do any commerce) took you aside. ")
             + "He knows your name and patronymic, your daughter's school, and the date your tour ends. He said that men of talent are not always valued at home, "
               "that he has friends who value them, and that he lunches on Thursdays at a place he named. Then he talked about fishing.\n\n"
               "It is a pitch, and a competent one. The rules say you report it to Line KR within twenty-four hours.",
             {"Report it to Line KR this morning (some hours of statements; you will be watched by your own side for a while)",
              "Say nothing. Nothing happened, and a report goes on your file for ever",
              "Report it, and propose to Line KR that you play along with him (an operational game)",
-             "Say nothing to anybody - and go to the lunch on Thursday"});
+             "Say nothing to anybody, and go to the lunch on Thursday"});
     }
     events();
     westDawn();
+    centreDawn();
+    if (dateOf(g.day).dow == 0) weekReview();
+    familyDawn();
+    if (g.wifeBack >= 0 && g.day >= g.wifeBack) { g.wifeBack = -1; g.wifeHere = true; }
     if (g.phase != PH_PLAY) return;
     if (g.game == 2) gameRound();
     if (g.rank < std::min(3, T().slot + 1) && g.standCentre >= 72 && g.day - g.postStart > 365) {
@@ -731,10 +745,22 @@ void Sim::dawn() {
         cable("Centre", "Promotion", std::string("By order of the Chairman of the Committee you are promoted to the rank of ") + RANK[g.rank] + ".\n\nCENTRE");
     }
     g.standRez = clampf(g.standRez, 0, 100); g.standCentre = clampf(g.standCentre, 0, 100);
+    statDawn(); ambitionDawn(); agentAskDawn();
     // --- the morning brief
-    std::string sb = "MORNING BRIEF - " + fmtDay(g.day) + "\n\n";
+    std::string sb = "MORNING BRIEF: " + fmtDay(g.day) + "\n\n";
+    {
+        std::vector<Stake> st = stakes();
+        std::string at;
+        int n = 0;
+        for (auto& x : st) if (x.level >= 1 && n < 4) {
+            at += "  " + std::string(x.days < 0 ? "" : x.days == 0 ? "[TODAY] " : x.days == 1 ? "[1 DAY] " : fstr("[%d DAYS] ", x.days)) + x.what + "\n";
+            n++;
+        }
+        if (!at.empty()) sb += "AT STAKE (full list on the Checklist, F2):\n" + at + "\n";
+    }
+    sb += sinceYesterday();
     sb += std::string("ZENIT (intercept of the ") + T().watchers + " radio net):\n";
-    if (pct(5)) { sb += "  No summary today - receiver fault.\n"; g.zenit[g.day] = "no summary"; }
+    if (pct(5)) { sb += "  No summary today: receiver fault.\n"; g.zenit[g.day] = "no summary"; }
     else {
         float seen = g.a4 + r().gauss() * 0.12f;
         std::string traffic = seen < 0.68f ? "LIGHT" : (seen < 1.0f ? "NORMAL" : (seen < 1.4f ? "HEAVY" : "VERY HEAVY"));
@@ -770,7 +796,7 @@ void Sim::dawn() {
         // and, if you have officers, a line on each of them
         for (auto& o : g.officers) if (o.role == ROLE_SUB && !o.gone) {
             float e = o.a.heat + r().gauss() * 11;
-            sb += "  " + o.title() + ": " + (e < 22 ? "not noticed." : e < 45 ? "periodic coverage." : e < 68 ? "regular coverage." : "priority target - stand him down.") + "\n";
+            sb += "  " + o.title() + ": " + (e < 22 ? "not noticed." : e < 45 ? "periodic coverage." : e < 68 ? "regular coverage." : "priority target: stand him down.") + "\n";
             if (e >= 68) o.waryUntil = std::max(o.waryUntil, g.day + 14);        // he reads the same assessment, and lies low
         }
     }
@@ -810,7 +836,7 @@ void Sim::arrive(const Pending& x) {
             bool flag = controlled(*p) ? pct(T().friends ? 55 : 35) : pct(4);
             learn(*p, A_ACCESS, 35);
             p->traceBad = flag;
-            file(*p, flag ? "TRACE: CAUTION - name connected with the adversary's special services." : "TRACE: nothing adverse. Position confirmed.");
+            file(*p, flag ? "TRACE: CAUTION (name connected with the adversary's special services)." : "TRACE: nothing adverse. Position confirmed.");
             cable("Centre", "Trace: " + p->name,
                   "Reference your request for traces on " + p->name + ", " + p->job + ", " + p->employer + ".\n\n"
                       + (flag ? "CAUTION. The name appears in the records in connection with the adversary's special services (source and reliability not stated). Proceed only with the greatest care and report every contact."
@@ -1026,7 +1052,7 @@ void Sim::arrive(const Pending& x) {
             if (p && p->live() && !controlled(*p)) {
                 arrest(*p, "ARRESTED. Charged with attempting to communicate secrets to a foreign power.");
                 subj = nullptr;
-                cable("Line KR", "The man who wrote the letter", "The newspapers have the arrest of " + p->name + " this morning. He had been under observation, they say, 'for some weeks' - that is, from about the time his letter reached us.\n\n"
+                cable("Line KR", "The man who wrote the letter", "The newspapers have the arrest of " + p->name + " this morning. He had been under observation, they say, 'for some weeks': that is, from about the time his letter reached us.\n\n"
                       "He told nobody. We told nobody outside this station. Somebody in this station told them.\n\nLINE KR");
             }
             break;
@@ -1060,12 +1086,8 @@ void Sim::monthly() {
     if (!onLeave(g.day)) g.paperwork += 3 + T().role;
     const Officer* rz = rezident();
     int tp = rz && T().role < 3 ? rz->temper : 0;
-    float par = 26 * (1 + 0.3f * T().role) * (tp == 1 ? 1.15f : tp == 2 ? 0.85f : 1.f);
-    int away = 0;
-    for (int dd = g.day - 30; dd < g.day; dd++) if (onLeave(dd)) away++;
-    par *= 1 - std::min(30, away) / 30.f;                    // a month on leave is not held against you
-    float score = g.mSpotted * 3 + std::min(g.mMeetings, 8 + 4 * T().role) * 1.5f + g.mRolls * 2 + std::min(g.mValue / 12.f, 15.f * (1 + 0.5f * T().role))
-                  - (g.overdueDays > 0 ? (tp == 4 ? 16 : tp == 3 ? 0 : 8) : 0) - (g.cover < 40 ? (tp == 4 ? 16 : 8) : 0);
+    float score = 0, par = 0;
+    reviewScore(score, par);
     float delta = clampf((score - par) / 3.f, -3, 5);
     if (tp == 1) delta *= 1.5f;                              // a careerist: loud praise, long memory
     if (tp == 3) delta *= 0.6f;                              // an old hand: little moves him
@@ -1083,9 +1105,9 @@ void Sim::monthly() {
     static const char* const BAD[] = {"", " The Department reads these figures too. So do I.", "", " It happens. Next month.", " The forms exist for a reason."};
     verdict += delta >= 3 ? GOOD[tp] : delta < 0 ? BAD[tp] : "";
     if (tp == 2 && g.you.heat > 45) verdict += " And you are being followed too often. I want fewer risks taken, not more.";
-    if (tp == 3 && g.overdueDays > 0) verdict += " Your reports are late; nobody will die of it.";
+    if (tp == 3 && g.overdueDays > 0) verdict += " Your reports are late, but nothing more serious.";
     Date prev = dateOf(g.day - 1);
-    cable(T().chief, std::string("Monthly review - ") + MONTH[prev.m],
+    cable(T().chief, std::string("Monthly review: ") + MONTH[prev.m],
           fstr("New contacts: %d. Meetings held: %d. Acts aborted: %d. Material graded: %d.\n", g.mSpotted, g.mMeetings, g.mAborts, g.mRolls)
               + (g.overdueDays > 0 ? "Reports are in arrears.\n" : "") + (g.cover < 40 ? "The Ambassador's office complains that you neglect your cover duties. That endangers more than yourself.\n" : "") + ryan
               + "\n" + verdict + fstr("\n\nOperational advance for the month: %d %s (basic %d, plus four-fifths of agreed agent remuneration). Monthly accounts are due: %d hours.\n\n", allot, T().currency, basic, 3 + T().role)
@@ -1094,7 +1116,7 @@ void Sim::monthly() {
     for (auto& s : g.sites) if (s.flat && !s.retired) rent += s.rent;
     if (rent > 0) {
         int paid = std::min(rent, g.funds);
-        money(-paid, "Safe flats - the month's rent, through the cut-out");
+        money(-paid, "Safe flats: the month's rent, through the cut-out");
         if (paid < rent) {
             for (auto& s : g.sites) if (s.flat && !s.retired) s.neighbours += 6;
             alert("The rent of the safe flats was paid late: the landlord came round himself to ask for it.");
@@ -1106,6 +1128,18 @@ void Sim::monthly() {
     krVehicles();
     cityChanges();
     g.mSpotted = g.mMeetings = g.mAborts = g.mRolls = 0; g.mValue = 0;
+}
+
+/** The figures the monthly review is made from: what you have done this month, and what the post expects. */
+void Sim::reviewScore(float& score, float& par) {
+    const Officer* rz = rezident();
+    int tp = rz && T().role < 3 ? rz->temper : 0;
+    par = 26 * (1 + 0.3f * T().role) * (tp == 1 ? 1.15f : tp == 2 ? 0.85f : 1.f);
+    int away = 0;
+    for (int dd = g.day - 30; dd < g.day; dd++) if (onLeave(dd)) away++;
+    par *= 1 - std::min(30, away) / 30.f;                    // a month on leave is not held against you
+    score = g.mSpotted * 3 + std::min(g.mMeetings, 8 + 4 * T().role) * 1.5f + g.mRolls * 2 + std::min(g.mValue / 12.f, 15.f * (1 + 0.5f * T().role))
+            - (g.overdueDays > 0 ? (tp == 4 ? 16 : tp == 3 ? 0 : 8) : 0) - (g.cover < 40 ? (tp == 4 ? 16 : 8) : 0);
 }
 
 void Sim::requirements() {
@@ -1136,7 +1170,7 @@ void Sim::requirements() {
         q.title = std::string("Line N: package for ") + T().district[q.district];
         q.text = std::string("LINE N TASK. A package for an officer of Directorate S will reach you by the next pouch. It is to be placed in a dead drop in ") + T().district[q.district]
                  + " which has NEVER been used, which you have cased at least twice, and which is known to as few people as possible. "
-                   "You will never learn who collects it. If the place is under observation when he comes, you will learn that.";
+                   "You are not told who collects it. If the site is under observation at the time, you will be informed.";
         g.reqs.push_back(q);
         pend(g.day + 5 + r().n(6), P_LINEN_PKG, 0, 0);
         cable("Centre", fstr("New requirement No. %d: ", q.id) + q.title, q.text + "\n\nRequired by " + fmtDay(q.due) + ".\n\nCENTRE");
@@ -1207,7 +1241,7 @@ void Sim::history(const Date& d) {
             case H_FOOT: {
                 float chance = clampf(8 + g.you.heat * 0.9f, 10, 92);
                 if (pct(chance)) {
-                    endPosting(END_EXPELLED, "EXPELLED - 24 SEPTEMBER 1971",
+                    endPosting(END_EXPELLED, "EXPELLED: 24 SEPTEMBER 1971",
                                "The British government has today expelled ninety Soviet officials and barred fifteen more from returning. Your name is on the list.\n\n"
                                "There is no disgrace in it: half the rezidentura is on the same aeroplane. Your agents pass to whoever is left.");
                     return;
@@ -1222,10 +1256,10 @@ void Sim::history(const Date& d) {
                 text = "At the all-union conference the Chairman announced that the principal task of the service is now to detect preparations by the main adversary for a surprise nuclear missile attack. "
                        "The operation is called RYAN.\n\nEvery rezidentura in a NATO capital will report on a list of indicators every fortnight: lights at night in government buildings, movements of officials, "
                        "the price paid for donor blood, the slaughter of cattle. Reports are required whether or not anything has been observed.\n\nYour line will make the return for " + std::string(T().city) + ".\n\nCENTRE";
-                addDecision(DK_RYAN, 0, "Operation RYAN - your line's returns",
+                addDecision(DK_RYAN, 0, "Operation RYAN: your line's returns",
                     "You have read the list of indicators. Half of them are things that happen in any Western capital every working day; the other half could not be observed by anyone without an agent in the President's bedroom. "
                     "The men who wrote it believe an attack is being prepared. Your sources say that nothing of the kind is in train.\n\nThe return goes in every month over your signature. Decide how your line will make it. You may be asked again.",
-                    {"Report what is observed - which is nothing - and say so", "Report in the sense Centre expects: find the indicators and send them (three more hours a month)"});
+                    {"Report what is observed (which is nothing) and say so", "Report in the sense Centre expects: find the indicators and send them (three more hours a month)"});
                 break;
             case H_ABLE:
                 text = "FLASH. NATO forces have begun an exercise of nuclear release procedure with new message formats and radio silence. American bases are reported on alert. "

@@ -11,7 +11,7 @@ Target amd64-unicode                ; the game is 64-bit only, and so is its ins
 !include "FileFunc.nsh"
 
 !define APP        "Rezidentura"
-!define VERSION    "1.6.0"
+!define VERSION    "1.7.0"
 !define PUBLISHER  "Rezidentura"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP}"
 
@@ -26,7 +26,7 @@ BrandingText "${APP} ${VERSION}"
 ShowInstDetails nevershow
 ShowUninstDetails nevershow
 
-VIProductVersion "1.6.0.0"
+VIProductVersion "1.7.0.0"
 VIAddVersionKey /LANG=1033 "ProductName" "${APP}"
 VIAddVersionKey /LANG=1033 "FileDescription" "${APP} Setup"
 VIAddVersionKey /LANG=1033 "FileVersion" "${VERSION}"
@@ -95,6 +95,11 @@ Section "Rezidentura (required)" SecMain
   SetOutPath "$INSTDIR\fonts"
   File "..\fonts\*.ttf"
   File "..\fonts\OFL-*.txt"
+  SetOutPath "$INSTDIR\music"
+  File "..\music\title.mp3"
+  File "..\music\CREDITS.txt"
+  SetOutPath "$INSTDIR\sounds"
+  File "..\sounds\README.txt"
   SetOutPath "$INSTDIR"
 
   WriteUninstaller "$INSTDIR\Uninstall.exe"
@@ -141,6 +146,11 @@ Section "Uninstall"
   Delete "$INSTDIR\fonts\*.ttf"
   Delete "$INSTDIR\fonts\OFL-*.txt"
   RMDir "$INSTDIR\fonts"
+  Delete "$INSTDIR\music\title.mp3"
+  Delete "$INSTDIR\music\CREDITS.txt"
+  RMDir "$INSTDIR\music"
+  Delete "$INSTDIR\sounds\README.txt"
+  RMDir "$INSTDIR\sounds"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
 

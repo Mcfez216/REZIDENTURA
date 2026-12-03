@@ -7,6 +7,8 @@
 #include <functional>
 #include <string>
 #include <vector>
+#include <memory>
+#include "tls.h"
 
 namespace net {
 
@@ -56,8 +58,18 @@ struct Conn {
     void sniff() { mode = 1; }                                       // server side: WebSocket or plain TCP, as the client speaks
     void startWs(const std::string& host, const std::string& path);  // client side: speak WebSocket
     bool isWs() const { return mode == 2 || mode == 4; }
-    int mode = 0;                                                    // 0 plain, 1 sniffing, 2 WebSocket (server), 3 handshaking, 4 WebSocket (client)
+    int mode = 0;                                                    // 0 plain, 1 sniffing, 2 WebSocket (server), 3 handshaking, 4 WebSocket (client),
+                                                                     // 8 a web request waiting for respond(), 9 answered (closing)
+    // a web request (mode 8): the server answers it with respond()
+    std::string httpMethod, httpPath, httpHead, httpBody, realIp;
+    bool viaProxy = false;                                           // it came through a proxy (Cloudflare): the headers said so
+    bool secure = false;                                             // and the proxy says the player's side of it was encrypted (https/wss)
+    std::string httpHeader(const std::string& name) const;
+    void respond(const std::string& status, const std::string& type, const std::string& body, const std::string& extra = "");
     std::string raw, held, key;
+    std::shared_ptr<Tls> tls;                                        // an encrypted connection (wss://), if any
+    bool startTls(const std::string& host);                          // client side: before anything is sent
+    void take(const char* data, size_t n);                           // what came in, decrypted if need be
 private:
     void frame(int opcode, const std::string& payload);
     void decode();

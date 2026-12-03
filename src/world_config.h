@@ -13,11 +13,13 @@
 // For testing only, the environment variable REZ_SERVER makes a game connect somewhere else:
 //   REZ_SERVER=192.168.1.57:7468            plain TCP
 //   REZ_SERVER=ws://play.example.org:80     a WebSocket, through a web proxy
+//   REZ_SERVER=wss://play.example.org:443   the same, encrypted
 #pragma once
 
 #define WORLD_HOST "play.rezidentura.online"
 #define WORLD_PORT 80
 #define WORLD_WEBSOCKET 1
+#define WORLD_TLS 1           // 1: wss:// on port 443 (encrypted to Cloudflare), falling back to ws:// on port 80 if it cannot be made
 #define WORLD_NAME "Rezidentura"
 
 // The world's calendar: it opens on Monday 3 January 1955 and runs, one real day to one game week, to the end of the

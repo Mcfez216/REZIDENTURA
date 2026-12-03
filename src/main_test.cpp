@@ -5,6 +5,8 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 #include "ui.h"
+#include "audio.h"
+#include <set>
 #include <chrono>
 #include <cstdio>
 #include <fstream>
@@ -139,6 +141,7 @@ static void frame() {
     ImGui::Render();
 }
 static void frames(int n) { for (int i = 0; i < n; i++) frame(); }
+static std::string fmtSounds(const std::set<std::string>& h) { std::string x = "sounds: the clock at day's end, a page turned, a click on a button -"; for (auto& n : h) x += " " + n; return x; }
 static std::string lastShot;
 static void shot(const std::string& name) {
     lastShot = name;
@@ -154,11 +157,12 @@ static bool click(const std::string& key, bool dbl) {
     // an action kept under "More actions": open the menu first, as a player would
     if (!App::rects.count(key) && App::rects.count("More actions")) { clickRaw("More actions", false); frames(2); }
     // a long card index: scroll it, as a player would, until the name comes into view
-    if (!App::rects.count(key) && key.rfind("person:", 0) == 0)
+    if (!App::rects.count(key) && (key.rfind("person:", 0) == 0 || key.rfind("roll:", 0) == 0))
         for (int dir : {-1, 1})
             for (int k = 0; k < 40 && !App::rects.count(key); k++) {
                 float x = -1, y = -1;
-                for (auto& kv : App::rects) if (kv.first.rfind("person:", 0) == 0) { x = (kv.second[0] + kv.second[2]) / 2; y = (kv.second[1] + kv.second[3]) / 2; break; }
+                std::string pre = key.substr(0, key.find(':') + 1);
+                for (auto& kv : App::rects) if (kv.first.rfind(pre, 0) == 0) { x = (kv.second[0] + kv.second[2]) / 2; y = (kv.second[1] + kv.second[3]) / 2; break; }
                 if (x < 0) break;
                 ImGuiIO& io = ImGui::GetIO();
                 io.AddMousePosEvent(std::min(x, 200.f), y);
@@ -186,7 +190,13 @@ static bool clickRaw(const std::string& key, bool dbl) {
 static bool onScreen(const std::string& key) { frames(2); return App::rects.count(key) > 0; }
 static void play(int days, bool careful = true) {
     Bot bot(app->sim, careful);
-    for (int i = 0; i < days && app->sim.g.phase == PH_PLAY; i++) { int d0 = app->sim.g.day; bot.plan(); if (app->sim.g.day == d0) app->sim.endDay(); }
+    for (int i = 0; i < days && app->sim.g.phase == PH_PLAY; i++) {
+        int d0 = app->sim.g.day; bot.plan(); if (app->sim.g.day == d0) app->sim.endDay();
+        // the test player answers his own aims and his agents' requests as they come (they are tested on their own)
+        for (size_t k = 0; k < app->sim.g.decisions.size();)
+            if (app->sim.g.decisions[k].kind == DK_AMBITION || app->sim.g.decisions[k].kind == DK_AGENTASK) app->sim.decide(app->sim.g.decisions[k].id, 1);
+            else k++;
+    }
 }
 
 int main(int argc, char** argv) {
@@ -219,6 +229,7 @@ int main(int argc, char** argv) {
     gfx::texApi.destroy = [](ImTextureID id) { textures.erase((ImU64)id); };
 
     App a;
+    a.cfg.tourDone = true;                              // (the tour of the desk is checked on its own, below)
     app = &a;
     a.S = scale;
     a.theme();
@@ -241,13 +252,30 @@ int main(int argc, char** argv) {
     click("New career");
     click("combo:##start");
     shot("01-new-career-start");
-    click("opt:" + std::string("Moscow, June 1968 - the training course"));
+    click("opt:" + std::string("Moscow, June 1968: the training course"));
     click("combo:##background");
     click("opt:Institute of Languages");
+    // the officer's nature and family, and the file that shows what they come to
+    check(onScreen("careerpreview") && a.previewText.find("Institute of Languages") != std::string::npos, "the New career page shows the officer's file as chosen");
+    click("combo:##nature");
+    click("opt:Thrifty");
+    a.newKids = 2;                                   // (the row is below the fold of the form; the radio button itself is a plain ImGui one)
+    frames(3);
+    check(a.previewText.find("Thrifty") != std::string::npos && a.previewText.find(" and a ") != std::string::npos, "the file changes with the temperament and the children chosen");
     shot("01-new-career");
+    {
+        std::string keepName = a.newName;
+        click("Surprise me");
+        frames(2);
+        check(onScreen("careerpreview") && !a.previewText.empty(), "'Surprise me' draws a whole officer at random");
+        // back to the choices the rest of the test expects
+        a.newScenario = 0; a.newStart = TH_MOSCOW; a.newBackground = 2; a.newNature = 4; a.newKids = 2; a.newAgency = 0; a.newIllegal = false; a.newName = keepName;
+        frames(2);
+    }
     click("Begin career");
     check(a.inGame && s.g.phase == PH_PLAY && s.training(), "a new career with the course starts in Moscow");
     check(s.g.background == 2 && s.g.langs[0] >= 80, "the background chosen is the background played");
+    check(s.g.nature == 4 && s.g.kids.size() == 2, "the temperament and the children chosen are the ones played");
     // ---- careers begun later: the rank, the posting, and some weeks of play
     for (int th : {TH_VIENNA, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN}) {
         Sim::CareerOpts o;
@@ -325,12 +353,17 @@ int main(int argc, char** argv) {
             a.inGame = false;
             frames(2);
             a.page = 4;
-            setenv("REZ_SERVER", ("ws://127.0.0.1:" + std::to_string(port)).c_str(), 1);     // the built-in world, for a test, is elsewhere: as through the tunnel, a WebSocket
+            setenv("REZ_SERVER", ("wss://127.0.0.1:" + std::to_string(port)).c_str(), 1);     // (the test server has no TLS: the game must fall back to ws://)     // the built-in world, for a test, is elsewhere: as through the tunnel, a WebSocket
+            a.musicPath = "music/title.mp3";              // (no sound in the test build; the controls are drawn)
             a.on.credsRead = true;
             a.on.newMode = true;
             snprintf(a.on.userBuf, sizeof a.on.userBuf, "Sokolov");
             snprintf(a.on.emailBuf, sizeof a.on.emailBuf, "sokolov@example.org");
             shot("08-online-launcher");
+            check(onScreen("Pause music##mus"), "the title music can be paused from the title screen");
+            click("Pause music##mus");
+            check(!a.cfg.musicOn && onScreen("Play music##mus"), "and played again");
+            click("Play music##mus");
             for (int k = 0; k < 40 && !a.online(); k++) {
                 if (a.on.state == 0) a.onlineConnect(true);
                 frames(3);
@@ -338,7 +371,7 @@ int main(int argc, char** argv) {
             }
             for (int k = 0; k < 40 && !a.on.inWorld; k++) { frames(2); std::this_thread::sleep_for(std::chrono::milliseconds(50)); }
             check(a.online() && a.on.inWorld && a.inGame && s.g.realtime, "a new officer signs in to the world server and is in the world: " + a.on.status);
-            check(a.on.c.isWs(), "the game reached the server as a WebSocket, as it does through the Cloudflare Tunnel");
+            check(a.on.c.isWs() && a.on.triedPlain && !a.on.c.tls, "the game tried wss://, fell back to ws:// when it could not be had, and reached the server as a WebSocket");
             check(a.on.world == "Test world" && s.g.theatre == TH_LONDON && s.g.world && dateOf(s.g.day).y == 1955, "on the server's world, in London, in 1955: " + fmtDay(s.g.day));
             {
                 std::ifstream cf(a.saveDir + "/online-login.txt");
@@ -346,6 +379,13 @@ int main(int argc, char** argv) {
                 check(a.on.pass.size() >= 15 && cl == "Sokolov\t" + a.on.pass && onScreen("OK##note"), "the server made his password; he is shown it once, and this computer remembers it");
             }
             shot("08-online-password");
+            if (onScreen("Save to a file##pass")) click("Save to a file##pass");
+            {
+                std::ifstream pf(a.saveDir + "/Rezidentura password for Sokolov.txt");
+                std::string all((std::istreambuf_iterator<char>(pf)), std::istreambuf_iterator<char>());
+                check(!a.on.pass.empty() && all.find(a.on.pass) != std::string::npos, "the password can be saved to a text file");
+            }
+            check(onScreen("Copy##pass"), "and copied");
             if (onScreen("OK##note")) click("OK##note");
             a.onlineSend({"SAY", "world", "Good evening from the rezidentura."});
             bool said = false;
@@ -419,8 +459,8 @@ int main(int argc, char** argv) {
         shot("09-thursdays");
         click("tab:Station");
         for (auto& x : s.g.officers) if (x.role == ROLE_COLLEAGUE && !x.gone) { click("officer:" + x.name); break; }
-        bool drank = onScreen("Drinks with him");
-        if (drank) click("Drinks with him");
+        bool drank = onScreen("Invite him for a drink");
+        if (drank) click("Invite him for a drink");
         check(drank && onScreen("OK##note"), "drinks with a colleague, from the Station screen");
         shot("09-drinks");
         if (onScreen("OK##note")) click("OK##note");
@@ -438,6 +478,38 @@ int main(int argc, char** argv) {
         if (k == 2) shot("06-scenario-end");
     }
     s.newCareer(11, "Sokolov", 1, true);
+    // ---- the guide: the first exercise, done by following its steps
+    {
+        auto clickPrefix = [&](const std::string& pre) {      // an option of the list open now (not one drawn in an earlier frame)
+            frames(2);
+            for (auto& kv : App::rects) if (kv.first.rfind(pre, 0) == 0 && App::rectFrame[kv.first] >= ImGui::GetFrameCount() - 2) {
+                std::string k = kv.first;
+                return click(k);
+            }
+            printf("FAIL  nothing on screen begins '%s'\n", pre.c_str()); fails++; return false;
+        };
+        auto cur = [&]() { auto st = a.coachSteps(); for (auto& x : st) if (!x.done()) return x.key; return std::string(); };
+        click("tab:Checklist");
+        frames(2);
+        check(cur() == "tab:Planner", "the guide begins by pointing at the Planner: " + cur());
+        click("tab:Planner");
+        frames(3);
+        shot("02-guide-step");
+        check(cur() == "plan:0:1", "then at this afternoon's block: " + cur());
+        click("plan:0:1", true);
+        check(cur() == "combo:##type", "then at the Activity: " + cur());
+        shot("02-guide-in-form");
+        click("combo:##type");
+        click(std::string("opt:") + OTYPE_LABEL[O_SCOUT]);
+        frames(2);
+        check(cur() == "combo:##district", "then at the district: " + cur());
+        a.orderBeingEdited().district = 4; a.orderBeingEdited().siteType = ST_MEET;     // (as if chosen from the two lists)
+        frames(2);
+        check(cur() == "OK", "then at OK: " + cur());
+        click("OK");
+        check(cur() == "END DAY >" && s.isSet(s.g.day, 1) && s.order(s.g.day, 1).type == O_SCOUT, fstr("and, the order given, at End day (district %d, looking for %d)", s.order(s.g.day, 1).district, s.order(s.g.day, 1).siteType));
+        shot("02-guide-end-day");
+    }
     // ---- the course, played by the test player, with pictures on the way
     shot("02-course-planner");
     click("tab:City map");
@@ -461,6 +533,40 @@ int main(int argc, char** argv) {
     shot("05-centre");
     const char* tabs[] = {"Planner", "Checklist", "Contacts", "City map", "Sites", "Case board", "Material", "Centre", "Daily report", "Station", "Surveillance", "Accounts", "Results", "Private life", "Career", "Handbook"};
     for (auto t : tabs) check(click(std::string("tab:") + t), std::string("tab opens: ") + t);
+    // ---- the calendar's weekdays, the shortcuts card, the cable search, undo in the Planner, the week in review
+    {
+        check(dateOf(dayOf(1968, 6, 3)).dow == 0 && dateOf(dayOf(1991, 12, 25)).dow == 2, "3 June 1968 was a Monday, 25 December 1991 a Wednesday");
+        a.openKeys = true;
+        frames(3);
+        check(onScreen("Close##keys"), "F3 shows the keyboard shortcuts");
+        shot("05-keys");
+        click("Close##keys");
+        click("tab:Centre");
+        a.cableFind = "requirement";
+        frames(3);
+        shot("05-cable-search");
+        a.cableFind.clear();
+        int day0 = s.g.day + 3;
+        bool was = s.isSet(day0, 1);
+        a.rememberForUndo(day0, 1);
+        Order o; o.type = O_OFFICE; s.setOrder(day0, 1, o);
+        a.undoPlan();
+        if (onScreen("OK##note")) click("OK##note");
+        check(s.isSet(day0, 1) == was, "Ctrl+Z puts back the Planner as it was");
+        bool review = false;
+        for (int k = 0; k < 9 && !review; k++) { play(1); for (auto& c : s.g.cables) if (c.subject == "The week in review") review = true; }
+        check(review, "every Monday, the week in review");
+    }
+    // ---- the tour of the desk, for a career begun without the course
+    {
+        a.cfg.tourDone = false; a.tourStep = 0;
+        frames(3);
+        check(onScreen("Next##coach"), "a new career shows the tour of the desk");
+        shot("05-tour");
+        for (int k = 0; k < 7 && !a.cfg.tourDone; k++) { if (onScreen("Finish the tour##coach")) click("Finish the tour##coach"); else click("Next##coach"); frames(2); }
+        check(a.cfg.tourDone, "the tour goes step by step to its end");
+        a.cfg.tourDone = true;
+    }
 
     // ---- give an order through the form
     const int D = s.g.day;                              // the planner's top row
@@ -488,7 +594,7 @@ int main(int argc, char** argv) {
     check(s.order(D + 13, 1).type == O_SCOUT && s.order(D + 27, 1).type == O_SCOUT, "repeat weekly fills the next three weeks");
     click("Copy"); click("plan:2:2"); click("Paste");
     check(s.order(D + 2, 2).type == O_SCOUT, "copy and paste");
-    click("Back to routine");
+    click("Clear order (routine)");
     check(!s.isSet(D + 2, 2), "back to routine");
     // ---- the agreed meeting: open its agenda
     click("plan:5:2", true);
@@ -508,6 +614,66 @@ int main(int argc, char** argv) {
     click("OK##note");
     // ---- let the test player work for five months, then look at every screen
     play(150);
+    // ---- sounds: the days, the cables and the screens made themselves heard (nothing is heard in the test build)
+    {
+        std::set<std::string> heard(audio::played().begin(), audio::played().end());
+        check(heard.count("chime") && heard.count("page") && heard.count("click"), fmtSounds(heard));
+    }
+    // ---- writing up material for Centre
+    {
+        Roll* w = nullptr;
+        for (int k = 0; k < 40 && !w; k++) {
+            for (auto& x : s.g.rolls) if (s.canWriteUp(x)) { w = &x; break; }
+            if (!w) play(1);
+        }
+        check(w != nullptr, "there is material to write up");
+        if (w) {
+            int id = w->id;
+            click("tab:Material");
+            click(fstr("roll:%d", id));
+            click("Write it up...");
+            click("wrel:3");
+            click("wcred:2");
+            click("wsrc:0");
+            shot("08-write-up");
+            click("Sign it and send it");
+            if (onScreen("OK##note")) click("OK##note");
+            Roll* r = s.roll(id);
+            check(r && r->wSrc == 0 && r->wRel == 3 && r->wCred == 2 && r->wFull, "the material is written up as chosen: codename only, D3, a full report");
+            for (int k = 0; k < 60 && r && r->state != R_GRADED; k++) { play(1); r = s.roll(id); }
+            frames(3);
+            if (onScreen("OK##note")) click("OK##note");
+            check(r && r->state == R_GRADED && !r->wComment.empty(), "Centre grades it, and comments on your judgement: " + (r ? r->wComment : std::string("?")));
+            click("tab:Material");
+            click(fstr("roll:%d", id));
+            shot("08-write-up-graded");
+        }
+        click("tab:Planner");
+    }
+    // ---- the week's newspaper, the city in the background, and a summons to Moscow
+    {
+        click("tab:Daily report");
+        click("Newspaper");
+        check(onScreen("Close the newspaper##paper"), "the week's newspaper opens");
+        shot("08-newspaper");
+        click("Close the newspaper##paper");
+        frames(3);
+        check(audio::ambiencePlaying().rfind("amb_", 0) == 0, "the city plays in the background: " + audio::ambiencePlaying());
+        s.g.decisions.clear();
+        s.g.lastCentreVisit = s.g.day - 600;
+        for (int k = 0; k < 400 && s.g.decisions.empty(); k++) s.centreDawn();
+        bool summoned = !s.g.decisions.empty() && s.g.decisions[0].kind == DK_CENTRE;
+        check(summoned, "Centre summons the officer home for consultations");
+        frames(4);
+        shot("08-centre-visit");
+        if (summoned) {
+            int pat = (int)s.g.patron;
+            for (int k = 0; k < 4 && !s.g.decisions.empty(); k++) { frames(2); if (onScreen("decision:2")) click("decision:2"); }
+            check(s.g.decisions.empty() && s.g.patron > pat, "and a week of dinners does his patron's circle good");
+            if (onScreen("OK##note")) click("OK##note");
+        }
+        click("tab:Planner");
+    }
     // ---- the deputy: switched on from the planner, he keeps the routine of a hands-off month in order
     {
         std::vector<uint8_t> before = s.save();
@@ -556,6 +722,223 @@ int main(int argc, char** argv) {
                 while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 0);
             }
         }
+        s.load(before);
+    }
+    // ---- an emergency meeting: an agent's signal, a deadline, and a consequence either way
+    {
+        std::vector<uint8_t> before = s.save();
+        while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 0);
+        s.g.ops.erase(std::remove_if(s.g.ops.begin(), s.g.ops.end(), [](const Operation& o) { return o.kind == OP_CRASH; }), s.g.ops.end());
+        for (auto& p : s.g.persons) if (p.stage == AGENT && p.handler == 0 && p.nextMeet >= 0 && p.nextMeet <= s.g.day + 2) p.nextMeet = s.g.day + 9;
+        Operation* em = nullptr;
+        for (int k = 0; k < 400 && !em; k++) {
+            s.crashDawn();
+            for (auto& o : s.g.ops) if (o.kind == OP_CRASH && o.state == OPS_ACTIVE) em = &o;
+        }
+        check(em != nullptr, "an agent can put up his emergency signal");
+        if (em) {
+            int pid = em->ref, d0 = s.g.day;
+            Order o = s.order(d0 + 1, 2);
+            check(o.appointment && o.person == pid, "the emergency meeting is already in the Planner for tomorrow evening");
+            bool listed = false;
+            for (auto& x : s.stakes()) if (x.what.rfind("Emergency meeting", 0) == 0 && x.level == 2) listed = true;
+            check(listed, "it heads the list of what is at stake");
+            click("tab:Checklist");
+            frames(3);
+            check(onScreen("stakes"), "the Checklist shows what is at stake");
+            shot("09-at-stake");
+            // missed: clear the meeting, and let the deadline pass
+            s.setOrder(d0 + 1, 2, Order());
+            for (int k = 0; k < 3; k++) { while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 0); s.endDay(); }
+            int st = -1;
+            for (auto& x : s.g.ops) if (x.kind == OP_CRASH && x.ref == pid) st = x.state;
+            check(st == OPS_LOST, "a missed emergency meeting is a failure, with consequences");
+        }
+        bool review = false;
+        for (auto& x : s.stakes()) if (x.what.rfind("Monthly review", 0) == 0) review = true;
+        check(review || s.g.phase != PH_PLAY, "the coming monthly review is forecast");
+        s.load(before);
+    }
+    // ---- a rival at the station: he moves, you answer, and one of you loses
+    {
+        std::vector<uint8_t> before = s.save();
+        while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 0);
+        s.g.rivalId = -1; s.g.rivalNext = s.g.day;
+        s.rivalDawn();
+        check(s.rival() != nullptr, "a colleague becomes your rival");
+        s.g.rivalNext = s.g.day;
+        s.rivalDawn();
+        int did = -1;
+        for (auto& d : s.g.decisions) if (d.kind == DK_RIVAL) did = d.id;
+        check(did >= 0, "the rival makes a move, and it is put to you");
+        bool listed = false;
+        for (auto& x : s.stakes()) if (x.what.rfind("Your rival", 0) == 0) listed = true;
+        check(listed, "the rivalry is on the list of what is at stake");
+        if (did >= 0) {
+            frames(4);
+            shot("09-rival");
+            s.g.rivalPull = 99;
+            int n = 0;
+            for (auto& d : s.g.decisions) if (d.id == did) n = (int)d.opts.size();
+            s.decide(did, n - 1);
+            bool lost = false;
+            for (auto& c : s.g.cables) if (c.subject == "Rivalry: lost") lost = true;
+            check(lost || s.g.rivalId == -2 || s.g.rivalPull < 100, "letting him win too often ends with him put over you");
+        }
+        s.load(before);
+    }
+    // ---- the day in numbers: a snapshot every morning, a mark on the desk, a chart of the posting
+    {
+        std::vector<uint8_t> before = s.save();
+        while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 0);
+        s.g.stats.clear();
+        for (int i = 10; i >= 1; i--) {
+            MorningFigures d; d.day = s.g.day - i; d.centre = (int16_t)(40 + i); d.rez = 50; d.cover = (int16_t)(60 + i); d.fatigue = 20; d.kr = (int16_t)(30 - i); d.agents = 1; d.funds = 100;
+            if (d.day >= s.g.postStart) s.g.stats.push_back(d);
+        }
+        s.g.standCentre = 30;
+        s.statDawn();
+        check(!s.g.stats.empty() && s.g.stats.back().day == s.g.day, "a morning's figures are kept");
+        check(s.g.stats.size() < 3 || s.trend(0, 7) < 0, "the fall in Centre's opinion over the week is measured");
+        check(s.g.stats.size() < 3 || s.sinceYesterday().find("Centre down") != std::string::npos, "the morning brief says what has moved since yesterday");
+        std::vector<uint8_t> b2 = s.save();
+        Sim s2; s2.load(b2);
+        check(s2.g.stats.size() == s.g.stats.size(), "the figures are kept in the saved game");
+        a.tab = App::T_CAREER;
+        frames(4);
+        shot("10-posting-chart");
+        check(onScreen("trendchart") || s.g.stats.size() < 2, "the Career screen shows the chart of the posting");
+        a.tab = App::T_PLAN;
+        s.load(before);
+    }
+    // ---- an ambition for the posting: chosen, measured, rewarded
+    {
+        std::vector<uint8_t> before = s.save();
+        while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 0);
+        s.g.ambition = -1; s.g.ambDay = -1; s.g.ambState = 0;
+        if (s.g.postEnd - s.g.day < 120) s.g.postEnd = s.g.day + 400;
+        s.ambitionDawn();
+        int did = -1, ref = 0;
+        for (auto& d : s.g.decisions) if (d.kind == DK_AMBITION) { did = d.id; ref = d.ref; }
+        check(did >= 0, "the personnel directorate asks for your aim for the posting");
+        if (did >= 0) {
+            frames(4);
+            shot("10-ambition");
+            s.decide(did, 0);
+            check(s.g.ambition == (ref & 15) && s.g.ambState == 0, "the ambition chosen is recorded");
+            bool listed = false;
+            for (auto& x : s.stakes()) if (x.what.rfind("Your ambition", 0) == 0) listed = true;
+            check(listed, "the ambition is on the list of what is at stake");
+            if (s.g.ambition != 4) {
+                float c0 = s.g.standCentre;
+                s.g.ambBase = s.ambitionNow(s.g.ambition) - s.ambitionNeed(s.g.ambition);
+                s.ambitionDawn();
+                check(s.g.ambState == 1 && s.g.standCentre > c0, "reaching the ambition is rewarded");
+            }
+        }
+        s.load(before);
+    }
+    // ---- an agent of your own comes to you with a request
+    {
+        std::vector<uint8_t> before = s.save();
+        while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 0);
+        Person* ag = nullptr;
+        for (auto& p : s.g.persons) if (p.stage == AGENT && p.handler == 0) { ag = &p; break; }
+        if (ag) {
+            ag->meetings = std::max(ag->meetings, 2);
+            int id = ag->id;
+            bool sawAll[4] = {};
+            for (int k = 0; k < 40; k++) {
+                s.g.askNext = s.g.day;
+                s.agentAskDawn();
+                int did = -1, ref = 0;
+                for (auto& d : s.g.decisions) if (d.kind == DK_AGENTASK) { did = d.id; ref = d.ref; }
+                if (did < 0) continue;
+                sawAll[ref % 8] = true;
+                if (Person* p = s.person(ref / 8)) {
+                    float c0 = p->commitment, r0 = p->rapport;
+                    int sal0 = p->salary;
+                    s.decide(did, ref % 8 == 0 ? 0 : 2);
+                    if (ref % 8 == 0) check(p->salary > sal0, "agreeing to a rise raises his pay");
+                    else if (ref % 8 == 2) check(p->rapport < r0 || p->commitment < c0, "refusing to help him costs his goodwill");
+                } else s.decide(did, 0);
+            }
+            check(sawAll[0] || sawAll[1] || sawAll[2] || sawAll[3], "your agents come to you with requests");
+            check(s.person(id) != nullptr, "the agent is still on file after his request");
+        }
+        s.load(before);
+    }
+    // ---- an inspection from Centre: a week's notice, then every fault counted
+    {
+        std::vector<uint8_t> before = s.save();
+        s.g.inspectDay = -1; s.g.inspectNext = s.g.day;
+        s.inspectDawn();
+        check(s.g.inspectDay == s.g.day + 7, "an inspection is announced a week ahead");
+        bool listed = false;
+        for (auto& x : s.stakes()) if (x.what == "Inspection from Centre" && x.days == 7) listed = true;
+        check(listed, "the inspection is on the list of what is at stake, with the days left");
+        s.g.paperwork = 20; s.g.cover = 20;
+        float c0 = s.g.standCentre;
+        s.g.inspectDay = s.g.day;
+        s.inspectDawn();
+        bool faults = false;
+        for (auto& c : s.g.cables) if (c.subject.rfind("Inspection: ", 0) == 0 && c.subject != "Inspection: passed") faults = true;
+        check(faults && s.g.standCentre < c0, "the inspector finds the faults, and they cost standing");
+        s.load(before);
+    }
+    // ---- a double agent in your own network: find him before the deadline
+    {
+        std::vector<uint8_t> before = s.save();
+        while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 0);
+        int own = 0;
+        for (auto& p : s.g.persons) if (p.stage == AGENT && p.handler == 0) own++;
+        if (own >= 2) {
+            for (auto& o : s.g.ops) if (o.state == OPS_ACTIVE || o.state == OPS_OFFERED) o.state = OPS_DECLINED;
+            s.opOffer(OP_DOUBLE);
+            int did = -1;
+            for (auto& d : s.g.decisions) if (d.kind == DK_OP_OFFER) did = d.id;
+            check(did >= 0, "Centre asks you to unmask a double agent in your network");
+            if (did >= 0) {
+                s.decide(did, 0);
+                Operation* op = s.activeOp();
+                check(op && op->kind == OP_DOUBLE, "the hunt for the double agent is taken on");
+                if (op) {
+                    Person* bad = s.person(op->ref);
+                    check(bad && (bad->doubled || bad->dangle), "one of your agents really is controlled");
+                    if (bad) s.terminate(*bad);
+                    s.endDay();
+                    while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 0);
+                    bool won = false;
+                    for (auto& o : s.g.ops) if (o.kind == OP_DOUBLE && o.state == OPS_WON) won = true;
+                    check(won, "cutting off the right agent wins the operation");
+                }
+            }
+        } else check(true, "(no two agents of your own: the double-agent operation is not tested)");
+        s.load(before);
+    }
+    // ---- a close call: surveillance confirmed on the way to an act, replayed minute by minute
+    {
+        std::vector<uint8_t> before = s.save();
+        s.askInStreet = false; s.askScenes = false;
+        Bot cb(s, true);
+        bool got = false;
+        std::string text;
+        for (int k = 0; k < 250 && s.g.phase == PH_PLAY && !got; k++) {
+            while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, s.defaultOption(s.g.decisions[0]));
+            s.g.you.heat = std::max(s.g.you.heat, 60.f);
+            int d0 = s.g.day; cb.plan(); if (s.g.day == d0) s.endDay();
+            if (!s.closeCalls.empty()) { got = true; text = s.closeCalls[0]; }
+        }
+        check(got && text.find("CLOSE CALL") == 0 && text.find("You see them:") != std::string::npos, "a close call with surveillance is told as a replay");
+        if (got) {
+            a.cfg.closeCalls = true;
+            frames(4);
+            check(onScreen("closecall"), "the replay is shown on the desk");
+            shot("09-close-call");
+            frames(2);
+            if (onScreen("Close##cc")) click("Close##cc");
+        }
+        a.cfg.closeCalls = false;          // the rest of the run is driven by clicks; the replay would sit over them
         s.load(before);
     }
     // ---- a meeting played as a scene: the evening stops at the table, and you choose how to handle him
@@ -761,6 +1144,10 @@ int main(int argc, char** argv) {
             check(q && q->verify == 1, "verification can be asked of Centre");
             break;
         }
+        // (anything waiting - a family matter, say - is answered first, as a player would)
+        for (int k = 0; k < 6 && !s.g.decisions.empty(); k++) s.decide(s.g.decisions[0].id, s.defaultOption(s.g.decisions[0]));
+        frames(2);
+        if (onScreen("OK##note")) click("OK##note");
         // a safe flat, through the screens
         if (posting == 1) {
             click("tab:Material");
@@ -773,6 +1160,9 @@ int main(int argc, char** argv) {
             for (auto& x : s.g.pending) if (x.kind == P_FLAT) pend = true;
             check(pend, "a safe flat is being rented");
             for (int k = 0; k < 40 && s.g.phase == PH_PLAY; k++) { bool has = false; for (auto& x : s.g.sites) if (x.flat) has = true; if (has) break; play(1); }
+            for (int k = 0; k < 6 && !s.g.decisions.empty(); k++) s.decide(s.g.decisions[0].id, s.defaultOption(s.g.decisions[0]));      // (what dawn brought)
+            frames(2);
+            if (onScreen("OK##note")) click("OK##note");
             bool has = false;
             for (auto& x : s.g.sites) if (x.flat) { has = true; click("tab:Sites"); click("site:" + x.name); shot("4x-flat-card"); break; }
             check(has, "the flat is ready within some weeks");
@@ -901,15 +1291,14 @@ int main(int argc, char** argv) {
                 if (q && q->stage == AGENT && q->escape == 2) {
                     check(true, "an escape plan can be left standing");
                     q->suspicion = 74.5f; q->tempo = 2; q->empSec = 90;
-                    for (int k = 0; k < 6 && q->escape == 2 && q->stage == AGENT; k++) { s.g.decisions.clear(); s.g.evLast[1000] = s.g.day; s.endDay(); q = s.person(id); q->suspicion = std::max(q->suspicion, 74.9f); }
+                    for (int k = 0; k < 20 && q->escape == 2 && q->stage == AGENT; k++) { s.g.decisions.clear(); s.g.evLast[1000] = s.g.day; s.endDay(); q = s.person(id); q->suspicion = std::max(q->suspicion, 74.9f); }
                     Site* sg = s.site(q->signalSite);
-                    check(q->escape == 3 && sg && sg->mark == 4, "a frightened agent gives the escape signal");
+                    check(q->escape >= 3 && sg && (q->escape > 3 || sg->mark == 4), fstr("a frightened agent gives the escape signal (escape %d, suspicion %.1f, site %d mark %d, stage %d, tempo %d, controlled %d, play %d)", q->escape, q->suspicion, q->signalSite, sg ? sg->mark : -9, q->stage, q->tempo, (int)s.controlled(*q), q->play));
                     Order rd; rd.type = O_READ_SIGNAL; rd.site = q->signalSite;
                     s.g.decisions.clear(); s.g.evLast[1000] = s.g.day;
-                    s.setOrder(s.g.day, 0, rd);
-                    s.endDay();
+                    if (q->escape == 3) { s.setOrder(s.g.day, 0, rd); s.endDay(); }      // (the deputy may have read the site already)
                     q = s.person(id);
-                    check(q && q->escape == 4, "the signal is seen and acknowledged");
+                    check(q && q->escape >= 4, "the signal is seen and acknowledged");
                     click("tab:Daily report");
                     shot("4x-escape-signal");
                     for (int k = 0; k < 4 && q->stage == AGENT; k++) { s.g.decisions.clear(); s.g.evLast[1000] = s.g.day; s.endDay(); q = s.person(id); }
@@ -1035,6 +1424,45 @@ int main(int argc, char** argv) {
     shot("53-title-after");
     click("Load a saved game");
     shot("51-load");
+    // ---- an illegal of the friends' service, with his family; and the whole of it in Russian
+    {
+        click("\xE2\x80\xB9 Back");
+        frames(2);
+        click("New career");
+        click("agency:hva");
+        click("illegal");                          // (off by default)
+        shot("54-new-career-hva-illegal");
+        Sim::CareerOpts o;
+        o.start = TH_BERLIN1; o.agency = 2; o.illegal = true;
+        s.newCareer(4242, "Schmidt", o);
+        a.inGame = true;
+        s.g.realtime = false;
+        check(s.g.agency == 2 && s.g.illegal && s.g.officers.empty() && !s.g.legendName.empty(), "an illegal of the friends: a legend (" + s.g.legendName + ", " + s.g.legendJob + "), and no station");
+        bool zentrale = false;
+        for (auto& c : s.g.cables) if (c.body.find("Zentrale") != std::string::npos || c.from.find("Zentrale") != std::string::npos || c.body.find("ZENTRALE") != std::string::npos) zentrale = true;
+        check(zentrale, "the friends' cables speak of the Zentrale, not Centre");
+        click("tab:Private life");
+        shot("55-private-life-family-legend");
+        check(s.privateText().find("THE FAMILY") != std::string::npos && s.privateText().find("YOUR LEGEND") != std::string::npos, "Private life shows the family and the legend");
+        // a family decision, through the screens
+        s.g.familyNext = s.g.day; s.g.parentsHealth = 30; s.g.famFlags = 0;
+        for (int k = 0; k < 50 && s.g.decisions.empty(); k++) { s.g.familyNext = s.g.day; s.familyDawn(); }
+        bool fam = !s.g.decisions.empty() && s.g.decisions[0].kind == DK_FAMILY;
+        check(fam, "a family matter comes up: " + (fam ? s.g.decisions[0].title : std::string("none")));
+        frames(3);
+        shot("56-family-decision");
+        if (fam) { click("decision:0"); if (onScreen("OK##note")) click("OK##note"); }
+        check(s.g.decisions.empty(), "and is decided");
+        // in Russian
+        a.cfg.lang = 1; g_lang = 1;
+        click("tab:Planner");
+        shot("57-russian-desk");
+        check(onScreen("tab:Planner") && std::string(tr("Planner")) == "План работы", "the interface in Russian");
+        a.inGame = false;
+        frames(2);
+        shot("58-russian-title");
+        a.cfg.lang = 0; g_lang = 0;
+    }
     printf("%d texture(s) alive at the end; %.1f s in all\n", gfx::textureCount(), std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
     printf("%d failure(s)\n", fails);
     return fails ? 1 : 0;

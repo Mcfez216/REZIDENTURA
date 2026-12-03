@@ -94,10 +94,10 @@ std::string Sim::applyExternal(int64_t seq, const std::vector<std::string>& ev) 
     }
     if (k == "PITCH") {
         int id = atoi(fld(ev, 1).c_str());
-        addDecision(DK_PLAYER_PITCH, id, "An approach - " + fld(ev, 2),
-                    "A man you have seen before - at receptions, at the edge of things - took you aside today. He is of the " + std::string(T().adversary) + ".\n\n\"" + fld(ev, 3) + "\"\n\n"
+        addDecision(DK_PLAYER_PITCH, id, "An approach: " + fld(ev, 2),
+                    "A man you have seen before (at receptions, at the edge of things) took you aside today. He is of the " + std::string(T().adversary) + ".\n\n\"" + fld(ev, 3) + "\"\n\n"
                     "If you say yes, nothing changes on the surface: you go on as before, and they are told what you know. If you say no, you report it, and they will watch you all the harder.",
-                    {"Say yes. Quietly.", "Refuse, and report the approach to Line KR"});
+                    {"Accept the approach", "Refuse, and report the approach to Line KR"});
         return "";
     }
     if (k == "TARGET") {
@@ -152,6 +152,34 @@ std::string Sim::applyExternal(int64_t seq, const std::vector<std::string>& ev) 
         std::string bl;
         for (int b = 0; b < 3; b++) if (mask & (1 << b)) bl += (bl.empty() ? "" : ", ") + std::string(BL[b]);
         cable(fld(ev, 3), "Cover", "I will be behind you on " + fmtDay(day) + " (" + bl + "). Tick nothing: I will be there. If I see a team, you will know it in time.");
+        return "";
+    }
+    if (k == "JOINT") {                           // a joint operation against one of your contacts: your colleague is in it with you
+        int jid = atoi(fld(ev, 1).c_str()), pid = atoi(fld(ev, 2).c_str());
+        Person* p = person(pid);
+        if (!p || !p->live()) return "";
+        p->jointWith = fld(ev, 3); p->jointId = jid;
+        file(*p, "JOINT OPERATION with " + p->jointWith + ": he watches your back at every meeting with this man, and his view of him goes into the approach.");
+        cable("Rezident", "A joint operation", fld(ev, 3) + " is working " + p->full() + " with you. Every meeting you hold with him has your colleague behind you, and when the time comes to make the approach, you make it with two men's knowledge of him. If he is recruited, the credit is shared.");
+        return "";
+    }
+    if (k == "JOINTB") {                          // you are the second man in a colleague's joint operation
+        cable("Rezident", "A joint operation", "You are working " + fld(ev, 3) + " with " + fld(ev, 2) + ". He holds the meetings; you are behind him at each of them, and your view of the man goes into the approach. If he is recruited, the credit is shared.");
+        g.fatigue = clampf(g.fatigue + 3, 0, 100);
+        return "";
+    }
+    if (k == "JOINTEND") {                        // it is over, one way or the other
+        int jid = atoi(fld(ev, 1).c_str());
+        for (auto& p : g.persons) if (p.jointId == jid) { p.jointWith.clear(); p.jointId = 0; }
+        cable("Rezident", "The joint operation", fld(ev, 2));
+        return "";
+    }
+    if (k == "PRIORITY") {                        // the head of your side has set the month's priority line
+        int sec = atoi(fld(ev, 1).c_str());
+        if (sec < 0 || sec >= N_SECTOR) return "";
+        g.extPriority = sec; g.extPriorityUntil = atoi(fld(ev, 2).c_str());
+        cable(fld(ev, 3).empty() ? std::string("Head of the side") : fld(ev, 3), "This month's priority",
+              std::string("Until ") + fmtDay(g.extPriorityUntil) + ", material in the line '" + SECTOR_SHORT[sec] + "' counts for a fifth more. Every officer of the side is asked to bend his work to it.");
         return "";
     }
     if (k == "HELPED") {                          // you covered a colleague: a little of your own cover spent

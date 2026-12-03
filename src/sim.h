@@ -78,6 +78,30 @@ public:
     int catchUp(int64_t unixNow, bool present, bool street, bool scenes, int& autos, int maxDays = 400);   // 0 look about, 1 search for a site (arg: type), 2 case a site (arg: id), 3 a cafe
     // ---- operations (sim_ops.cpp)
     Operation* activeOp();
+    /** Everything at stake now: deadlines, dangers, the coming review - the most urgent first. */
+    struct Stake { std::string what, detail; int days = -1; int level = 0; std::string screen; };
+    std::vector<Stake> stakes();
+    void crashDawn();
+    void opOffer(int kind);
+    void rivalDawn();                                   // a colleague who wants your place (sim_rivals.cpp)
+    void inspectDawn();                                 // an inspector from Centre
+    Officer* rival();
+    // the day in numbers, ambitions, agents' requests (sim_ambition.cpp)
+    void statDawn();
+    const MorningFigures* statAgo(int days) const;
+    int trend(int what, int days) const;                // 0 Centre, 1 chief, 2 cover, 3 fatigue, 4 surveillance, 5 funds, 6 agents
+    std::string sinceYesterday() const;
+    void ambitionDawn();
+    void ambitionDecide(const Decision& d, int option);
+    std::string ambitionEnd(int how, float& score);
+    std::string ambitionName(int a) const;
+    std::string ambitionText(int a) const;
+    int ambitionNow(int a) const;
+    int ambitionNeed(int a) const;
+    bool ambitionProgress(int& have, int& need) const;
+    void agentAskDawn();
+    void agentAskDecide(const Decision& d, int option);
+    std::vector<std::string> closeCalls;                // today's close calls with surveillance, told as a replay (not saved)                                   // emergency meetings: an agent's call for help, with a deadline
     std::vector<std::pair<std::string, bool>> opStages(const Operation& o);   // each stage, and whether it is done
     std::string nameTraitor();                              // opens the decision that ends a leak hunt
     /** The deputy: on each morning he is on, he puts the routine in order (sim_deputy.cpp). Safe to call more than once a day. */
@@ -108,7 +132,11 @@ public:
     void newCareer(uint64_t seed, const std::string& officer, int difficulty = 1, bool withTraining = false);
     /** A career begun anywhere: at the course (TH_MOSCOW) or at any posting, with a background, difficulty and ironman rule. */
     struct CareerOpts { int start = TH_MOSCOW; int background = 0; int difficulty = 1; bool ironman = false; int scenario = 0;
-                        int worldDay = 0, worldEnd = 0; };      // worldDay > 0: a career in a server's shared world, 1955-1991
+                        int worldDay = 0, worldEnd = 0;
+                        bool illegal = false;           // under a false identity: no Embassy, no colleagues, no immunity
+                        int agency = 0;
+                        int nature = 0;                 // NATURE_LABEL
+                        int kids = -1; };               // -1: as the world number decides              // 2: an officer of the friends' service (the HVA of the GDR)      // worldDay > 0: a career in a server's shared world, 1955-1991
     static const int WORLD_TOUR = 3 * 365 + 60;   // a tour in the shared world: a little over three years
     static int worldCity(int theatre, int day);    // Berlin is the Karlshorst of 1979 or of 1986 according to the date
     void newCareer(uint64_t seed, const std::string& officer, const CareerOpts& o);
@@ -162,6 +190,29 @@ public:
     std::string requestPads();
     std::string requestCS(int day);
     std::string cableSummary(Roll& x);
+    // ---- writing up material for Centre (sim_report.cpp)
+    static const char* const REL_LABEL[6];
+    static const char* const CRED_LABEL[6];
+    bool canWriteUp(const Roll& x) const;
+    std::string reportDraft(const Roll& x, int src, int rel, int cred, int lead, bool full) const;
+    std::string writeUp(int rollId, int src, int rel, int cred, int lead, bool full);
+    bool spendOwnFunds(int amount, const std::string& what);
+    std::vector<std::string> newspaper() const;      // the week's paper: masthead, date, headline, its story, then other stories (sim_centre.cpp)
+    void centreDawn();
+    void weekReview();
+    // the family, the illegal, the friends (sim_family.cpp)
+    std::string agencyText(const std::string& s) const;
+    void familySetup(int kids = -1);
+    void familyDawn();
+    void familyDecide(int ref, int option);
+    std::string familyText() const;
+    int kidAge(const Kid& k) const;
+    void illegalSetup();
+    void afterPosting();                     // what an illegal's or a friend's new posting needs on top of the usual
+    void illegalCaught(const std::string& text);
+    void centreDecide(int option);        // money out of your safe for something outside the game (a corporation)
+    std::string sourceNotes(const Roll& x) const;    // what you know of the source, to judge him by
+    void judgeWriteUp(Roll& x, float& pts, std::string& line);
     std::string terminate(Person& p);
     std::string setHandler(Person& p, int officerId);
     std::string radioMsg(Person& p, int tempo, int reqId, bool callout);
@@ -238,9 +289,10 @@ private:
     void confrontDecide(const Decision& d, int option);
     bool freeAct = false;                                   // an act on the spot, outside the day's orders
     void opsDawn();
+    void rivalDecide(const Decision& d, int option);
+    void reviewScore(float& score, float& par);
     void scenarioSetup(int k);
     void scenarioFinish(bool forced, const std::string& why);
-    void opOffer(int kind);
     void opEnd(Operation& o, bool won, const std::string& why);
     void opDecide(const Decision& d, int option);
     struct StreetHalt { int block; std::string title, text; std::vector<std::string> opts; int kind = DK_STREET; };

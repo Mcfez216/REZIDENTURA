@@ -107,7 +107,7 @@ inline Date dateOf(int day) {
     r.d = (int)(doy - (153 * mp + 2) / 5 + 1);
     r.m = (int)(mp < 10 ? mp + 3 : mp - 9);
     r.y = (int)yoe + era * 400 + (r.m <= 2);
-    r.dow = (((day % 7) + 7) % 7);          // day 0 is a Monday
+    r.dow = ((((day + 6) % 7) + 7) % 7);    // day 0 (1 January 1950) was a Sunday
     return r;
 }
 inline bool weekend(int day) { return dateOf(day).dow >= 5; }
@@ -160,7 +160,7 @@ enum { A_ACCESS, A_MONEY, A_IDEO, A_EGO, A_VULN, A_NERVE, A_DISC, A_HONEST, A_IN
 inline const char* ATTR[] = {"Access", "Money motive", "Ideological sympathy", "Ego / resentment", "Vulnerability",
                              "Nerve", "Discretion", "Reliability", "Influence (press etc.)"};
 inline const char* TEMPO[] = {"On ice (no collection)", "Low", "Normal", "High"};
-inline const char* POLICY[] = {"Strict - abort on any doubt", "Normal - abort on confirmed surveillance", "Press on regardless"};
+inline const char* POLICY[] = {"Strict: abort on any doubt", "Normal: abort on confirmed surveillance", "Press on regardless"};
 inline const char* TRAVEL[] = {"On foot and by public transport", "Embassy car (diplomatic plates)", "Taxi"};
 inline const char* SKILL_LABEL[] = {"Security (his own tradecraft)", "Photography of documents", "Elicitation (drawing out colleagues)", "Talent-spotting", "Communications (drops, signals, radio)"};
 inline const char* SKILL_SHORT[] = {"Security", "Photography", "Elicitation", "Talent-spotting", "Communications"};
@@ -168,8 +168,8 @@ inline const char* PITCH[] = {"Money", "Ideology", "Ego / recognition", "Coercio
 
 // Material states - the supply chain from the agent's office to Moscow.
 enum { R_AGENT, R_DROP, R_YOU, R_LAB, R_READY, R_POUCH, R_CENTRE, R_GRADED, R_LOST };
-inline const char* RSTATE[] = {"Held by agent", "In dead drop", "With the case officer", "Rezidentura lab queue", "Developed - awaiting pouch",
-                               "In diplomatic pouch", "At Centre - under evaluation", "Evaluated", "LOST"};
+inline const char* RSTATE[] = {"Held by agent", "In dead drop", "With the case officer", "Rezidentura lab queue", "Developed: awaiting pouch",
+                               "In diplomatic pouch", "At Centre: under evaluation", "Evaluated", "LOST"};
 
 // Pending (delayed) event kinds.
 enum { P_TRACE = 1, P_SANCTION, P_FUNDS, P_FILM, P_CAMERA, P_CONTAINER, P_GRADE, P_POUCH_ARRIVE, P_RETURN,
@@ -188,10 +188,18 @@ inline const char* ASSIGN_LABEL[] = {"Support you (countersurveillance on call)"
 // Where the officer came from. Each starts the career with different strengths.
 inline const char* BACKGROUND_LABEL[] = {"Political line", "Counter-intelligence", "Institute of Languages", "Well connected"};
 inline const char* BACKGROUND_TEXT[] = {
-    "Line PR, the Higher School and two years on the British desk. Sound at everything, outstanding at nothing.",
-    "Six years in the Second Chief Directorate, watching foreigners in Moscow. You know how surveillance works from the inside - and how hard it is to make a stranger like you.",
-    "The Maurice Thorez Institute, then interpreting for delegations. Your languages are excellent and you read people well; the street is new to you.",
-    "Your father-in-law sits on a Central Committee commission. Centre reads your reports kindly and doors open; the work itself you will learn on the job."};
+    "Line PR (political intelligence), the Higher School and two years on the British desk at Centre. Well rounded, with no particular strength or weakness.",
+    "Six years in the Second Chief Directorate, keeping foreigners in Moscow under observation. Strong at detecting surveillance; weaker at winning people's confidence.",
+    "The Maurice Thorez Institute of Foreign Languages, then interpreting for official delegations. Excellent languages and a good judge of people; little experience of street work.",
+    "Your father-in-law sits on a Central Committee commission. Centre receives your reports favourably and doors open for you; the operational work itself you will learn on the job."};
+// The officer's own nature, chosen at the start of a career (version 28).
+inline const char* NATURE_LABEL[] = {"Steady", "Cautious", "Sociable", "Ambitious", "Thrifty"};
+inline const char* NATURE_TEXT[] = {
+    "Even-tempered and dependable. No particular strength or weakness.",
+    "Checks everything twice. Better at spotting surveillance, and the other side starts with less interest in you; your chief finds you slow.",
+    "At ease at any reception. A better judge of people and convincing in your Embassy job; careless about the street.",
+    "Wants to be noticed in Moscow. Centre thinks well of you from the start, and so does the other side: the watchers start with more interest in you, and you begin tired.",
+    "Counts every kopeck. The station's funds go further (you start with half as much again); Centre's accountants like you, your agents less so."};
 // How a Rezident runs his station. You learn which kind you have by working for him.
 inline const char* TEMPER_LABEL[] = {"steady", "a careerist", "cautious", "an old hand", "a stickler"};
 inline const char* TEMPER_TEXT[] = {
@@ -287,7 +295,9 @@ struct Person {
     // --- verification by Centre: 0 none, 1 asked, 2 control questions put to him, 3 done
     int verify = 0, verifyLeft = 0;
     int giftYear = -1;
-    std::string worldKey;                    // a target the whole world's officers know of (version 19)                       // the year whose birthday has been marked (or missed) - version 13
+    std::string worldKey;                    // a target the whole world's officers know of (version 19)
+    std::string jointWith;                   // a colleague (another player) working this man with you (version 24)
+    int jointId = 0;                       // the year whose birthday has been marked (or missed) - version 13
     std::string verifyResult;
     // --- his own life
     int sickUntil = -1;                      // off work, photographing nothing
@@ -326,6 +336,7 @@ struct Person {
         if (a.ver >= 11) a & note;
         if (a.ver >= 13) a & giftYear;
         if (a.ver >= 19) a & worldKey;
+        if (a.ver >= 24) a & jointWith & jointId;
     }
 };
 
@@ -369,7 +380,17 @@ struct Roll {
     bool oral = false, cabled = false;
     bool tech = false;                       // a tape from a listening device rather than film
     std::string grade;
-    template <class A> void io(A& a) { a & id & agentId & reqId & frames & state & stateDay & shotDay & sector & value & genuine & oral & cabled & tech & grade; }
+    // your write-up for Centre (version 23): -1 = not written up (it goes in the pouch with the usual covering note)
+    int wSrc = -1;                           // how the source is described: 0 codename only, 1 his access, 2 name and post
+    int wRel = -1;                           // your rating of the source: 0 A reliable .. 4 E unreliable, 5 F cannot be judged
+    int wCred = -1;                          // and of the information: 0 (1) confirmed .. 4 (5) improbable, 5 (6) cannot be judged
+    int wLead = -1;                          // the line you lead with (a Sector)
+    bool wFull = false;                      // a full report (true) or a short covering note
+    std::string wComment;                    // Centre's comment on your assessment, once graded
+    template <class A> void io(A& a) {
+        a & id & agentId & reqId & frames & state & stateDay & shotDay & sector & value & genuine & oral & cabled & tech & grade;
+        if (a.ver >= 23) a & wSrc & wRel & wCred & wLead & wFull & wComment;
+    }
 };
 
 struct Order {
@@ -390,6 +411,7 @@ struct Order {
     int travel = 0;                          // how you get there: see TRAVEL
     bool docs = false;                       // at a safe flat: he brings the documents themselves, and you photograph them
     int trainWhat = 0;                       // what the instruction is in: see SKILL_LABEL
+    int docMode = 0;                         // documents at a safe flat: 0 every page, carefully; 1 the key pages; 2 notes by hand (version 25)
     bool present = false;                    // a present for his birthday (version 13)
     bool standing = false;                   // rehearse the escape plan and leave it standing (he stays in place)
     // communications plan changes (-1 / -2 = leave alone)
@@ -406,6 +428,7 @@ struct Order {
           & setMeetSites & meetSites & appointment & officer & lineN & brush & exfil & bug & travel & docs & trainWhat;
         if (a.ver >= 10) a & standing;
         if (a.ver >= 13) a & present;
+        if (a.ver >= 25) a & docMode;
     }
 };
 typedef std::array<Order, 3> DayPlan;
@@ -446,6 +469,14 @@ struct Ledger {
     template <class A> void io(A& a) { a & day & amt & bal & what; }
 };
 
+/** One morning's figures, kept so that the desk can show what has moved and why (version 28). */
+struct MorningFigures {
+    int day = 0;
+    int16_t centre = 0, rez = 0, cover = 0, fatigue = 0, kr = -1, agents = 0;
+    int funds = 0, value = 0;
+    template <class A> void io(A& a) { a & day & centre & rez & cover & fatigue & kr & agents & funds & value; }
+};
+
 struct SdrLog {
     int day = 0, block = 0, district = 0, signs = 0;   // signs: 0 nothing, 1 possible, 2 confirmed
     std::string act, route;
@@ -481,10 +512,10 @@ struct Decision {
     template <class A> void io(A& a) { a & id & kind & ref & day & title & text & opts; }
 };
 enum { DK_APPROACH = 1, DK_RYAN, DK_ORPHANS, DK_POSTED, DK_GAME, DK_GAME_OFFER, DK_EVENT, DK_PLAN, DK_LEAVE, DK_WIFE, DK_WALKIN, DK_SUMMONS, DK_STREET,
-       DK_OP_OFFER, DK_OP_NAME, DK_SCENE, DK_PLAYER_PITCH, DK_WEST, DK_ESCAPE, DK_CONFRONT };
+       DK_OP_OFFER, DK_OP_NAME, DK_SCENE, DK_PLAYER_PITCH, DK_WEST, DK_ESCAPE, DK_CONFRONT, DK_CENTRE, DK_FAMILY, DK_RIVAL, DK_AMBITION, DK_AGENTASK };
 
 /** An operation: a piece of work with a name, a goal, a deadline, stages you can see, and a reckoning at the end (sim_ops.cpp). */
-enum { OP_RECRUIT = 1, OP_LEAK, OP_RESCUE, OP_FLASH };
+enum { OP_RECRUIT = 1, OP_LEAK, OP_RESCUE, OP_FLASH, OP_CRASH, OP_DOUBLE };
 enum { OPS_OFFERED, OPS_ACTIVE, OPS_WON, OPS_LOST, OPS_DECLINED };
 struct Operation {
     int id = 0, kind = 0, ref = -1, ref2 = -1, state = OPS_OFFERED, start = 0, due = 0, ended = -1, stage = 0;
@@ -538,8 +569,16 @@ struct PostRec {
     template <class A> void io(A& a) { a & theatre & startDay & endDay & how & rankAtEnd & cause & exfil & spotted & recruited & agentsAtEnd & arrested & rolls & reqDone & aborts & value & score & verdict & award & agents; }
 };
 
+/** A child of the officer's (version 26). */
+struct Kid {
+    std::string name;
+    int born = 0, school = 0;                // school: 0 here with you, 1 at boarding school at home
+    bool girl = false;
+    template <class A> void io(A& a) { a & name & born & school & girl; }
+};
+
 struct GameState {
-    uint32_t version = 22;
+    uint32_t version = 28;
     std::string notes;                       // the player's notebook
     int background = 0;                      // where the officer came from (BACKGROUND_LABEL)
     int startTheatre = 0;                    // where the career was begun
@@ -563,6 +602,18 @@ struct GameState {
     int lastHomeGift = -9999, lastChiefGift = -9999;
     // --- the private purse (kept in London-1968 pounds; shown in local money)
     int purse = 30;
+    // --- a rival at the station, and Centre's inspections (version 27)
+    std::vector<MorningFigures> stats;              // one per morning, for the trend marks and the chart (version 28)
+    int ambition = -1, ambState = 0, ambDay = -1;  // the posting's ambition: which, 0 running / 1 achieved / 2 missed, when chosen
+    int ambBase = 0;                         // the counter it is measured against, as it stood when chosen
+    int nature = 0;                          // the officer's own nature (NATURE_LABEL)
+    int askNext = -1;                        // when one of your agents next comes to you with a request
+    int rivalId = -1;                        // the officer who wants your place; -2 when the rivalry is over
+    int rivalNext = -1;                      // the day of his next move
+    float rivalPull = 0;                     // his influence with the chief, 0 to 100: at 100 he is put over you, at 0 he is gone
+    int rivalWins = 0;                       // his moves you have turned against him
+    int inspectNext = -1, inspectDay = -1;   // when the next inspection is announced; the day the inspector comes
+    int inspections = 0;
     int skim = 0;                            // tenths of every agent's payment that you keep back
     int skimmed = 0;                         // what you have kept back at this station (local money)
     int goods = 0;                           // Western goods put by for taking home
@@ -642,6 +693,16 @@ struct GameState {
     // version 22: the shared world of a server, 1955-1991 - postings begin on the world's date, in any city
     bool world = false;
     int worldStartDay = 0, worldEnd = 0, worldTours = 0;
+    int extPriority = -1, extPriorityUntil = -1;      // the line the head of your side has made this month's priority (version 24)
+    int lastCentreVisit = -1, gloss = 0;              // the last summons to Moscow; rosy accounts given there (version 25)
+    // version 26: the family, the illegal, the friends
+    std::vector<Kid> kids;
+    int familyNext = -1, parentsHealth = 0, famFlags = 0, famKid = -1, wifeBack = -1;
+    bool wifeWorks = false;
+    bool illegal = false;                             // under a false identity, with no diplomatic passport
+    float legend = 0;                                 // how well the false identity holds (0-100)
+    std::string legendName, legendJob;
+    int agency = 0;                                   // 0 the KGB (and the GRU, online); 2 the friends' service (HVA)
     int deputyDay = -1;                      // the last day he planned      // what you decided in the street today, block by block (the day is replayed with it)
     float distMod[8] = {1, 1, 1, 1, 1, 1, 1, 1};   // HIDDEN - how hard the watchers are working each district, as the months go by
     int lastCarDay = -99;
@@ -717,7 +778,7 @@ struct GameState {
     template <class A> void io(A& a) {
         a & version;
         a.ver = version;
-        if (!a.writing) version = 22;          // a loaded game is saved again in the present version
+        if (!a.writing) version = 28;          // a loaded game is saved again in the present version
         a & difficulty & nextTheatre & wallDown & bugs & totExfil & tut & tutTries & tutMarks & tutMax & tutA & tutB
           & tutMeet & tutDrop & tutSignal & tutRoll & tutText & tutLog & courseReport & pool & watchers & replateDay & months & krEst
           & wx & wxNext & temp & tempNext & sunset & sunrise & forecast & game & gameNext & gameRounds & gameFound & gameDoubt & gameSuspect & gameName & gameLog
@@ -748,5 +809,10 @@ struct GameState {
                            & escapeStage & escapeTries & escapeMod & mhHint;
         if (a.ver >= 21) a & extHelp;
         if (a.ver >= 22) a & world & worldStartDay & worldEnd & worldTours;
+        if (a.ver >= 24) a & extPriority & extPriorityUntil;
+        if (a.ver >= 25) a & lastCentreVisit & gloss;
+        if (a.ver >= 26) a & kids & familyNext & parentsHealth & famFlags & famKid & wifeBack & wifeWorks & illegal & legend & legendName & legendJob & agency;
+        if (a.ver >= 27) a & rivalId & rivalNext & rivalPull & rivalWins & inspectNext & inspectDay & inspections;
+        if (a.ver >= 28) a & stats & ambition & ambState & ambDay & ambBase & askNext & nature;
     }
 };

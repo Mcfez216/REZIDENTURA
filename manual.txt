@@ -1,4 +1,4 @@
-REZIDENTURA - OFFICER'S HANDBOOK
+REZIDENTURA: OFFICER'S HANDBOOK
 First Chief Directorate, 1968-1991
 
 This handbook is on the Handbook screen of the game (F1), with a list of sections and a search. The same text is beside the program twice: as manual.txt, which any editor opens, and as "Officer's Handbook.pdf", made up as a file from the registry, to read on a second screen or to print.
@@ -7,13 +7,13 @@ This handbook is on the Handbook screen of the game (F1), with a list of section
  1. WHAT YOU ARE DOING
 ============================================================
 
-You are a case officer of the KGB's foreign intelligence service, working under diplomatic cover. Your product is secret documents, photographed by people you have recruited, delivered to Moscow, and judged there by people you will never meet.
+You are a case officer of the KGB's foreign intelligence service, working under diplomatic cover. Your product is secret documents, photographed by people you have recruited, delivered to Moscow, and graded there.
 
 The career runs from June 1968 to Moscow in August 1991: three weeks of field exercises in Moscow (if you want them), then four postings abroad, with years at Centre between them. Where you are sent depends on how the last tour went. You begin as a captain running two or three agents yourself. If you last, you end as a Rezident directing other officers who run them for you. A career can also be begun later, at any of the postings (section 42).
 
-Nothing is done by reflex. Everything is done by planning your days, reading your files, and deciding how much risk a piece of film is worth.
+Play consists of planning your days, reading your files and weighing the risk of each operation against its value.
 
-THE ONE RULE THAT GOVERNS EVERYTHING: you are never shown the truth. A man's file holds YOUR ESTIMATE of what HE CHOOSES TO SHOW. The adversary's interest in you is never displayed; you infer it from what you see in the street and from Line KR's guess on Mondays. An agent who has been caught and turned looks exactly like one who has not - except in small ways, over time. So does a colleague who reports to the other side. Finding those small ways is the game.
+HIDDEN INFORMATION. The game does not show the actual qualities of people and places. A person's file shows your estimate, based on what that person presents to you, which may differ from the facts. The level of surveillance on you is not shown either; you judge it from your detection routes and from Line KR's weekly estimate. An agent who has been turned by the other side, or a colleague who reports to them, shows only small differences in behaviour, which appear over time.
 
 ============================================================
  2. THE DESK
@@ -21,34 +21,34 @@ THE ONE RULE THAT GOVERNS EVERYTHING: you are never shown the truth. A man's fil
 
 The game opens in a small window: the launcher. From it you continue the last game, begin a new career (section 42), load a saved game, read the service records of your past careers (section 43), change the settings or open this handbook as a PDF. When a career begins, the window grows into the desk; when you go back to the title screen, it shrinks to the launcher again. The launcher is moved by dragging its top edge.
 
-The screen is your desk. Across the top, from the left: your name and post; the figures that matter, each with its icon - funds, fatigue, cover, hours of reports outstanding, and how your chief and Centre rate you; a coloured tag when something about today matters most (a decision waiting, stand-down, leave, reports in arrears); the date (hover over it for the weather and the forecast); and the buttons - End day, Skip ahead, Save and the Menu. A figure turns orange when it wants watching and red when it is hurting you. Down the left: the screens, in five groups. A red count on Centre is the number of unread cables; an orange count on Checklist is the number of things that will not wait. On the training course the instructor's card is pinned below the list. Every screen is a framed panel on the desk; what is on paper - a file, a cable, a report - is a real document, and the registers and tables beside it are the station's own.
+The screen is your desk. Across the top, from the left: your name and post; the figures that matter, each with its icon: funds, fatigue, cover, hours of reports outstanding, and how your chief and Centre rate you; a coloured tag when something about today matters most (a decision waiting, stand-down, leave, reports in arrears); the date (hover over it for the weather and the forecast); and the buttons: End day, Skip ahead, Save and the Menu. A figure turns orange when it wants watching and red when it is hurting you. Down the left: the screens, in five groups. A red count on Centre is the number of unread cables; an orange count on Checklist is the number of things that will not wait. On the training course the instructor's card is pinned below the list. Every screen is a framed panel on the desk; what is on paper (a file, a cable, a report) is a real document, and the registers and tables beside it are the station's own.
 
 Planner ............. Five weeks ahead, three blocks a day. Double-click a block to give an order. The sheet on the right is the morning brief, with the Zenit intercept; on the course it is the instructor's card instead.
 Checklist ........... What wants doing, drawn up fresh each morning from what you already know (section 41), and beside it your own notebook.
 Contacts ............ The card index on the left; the file of the one you select on the right: photograph, particulars, stamps (recruited, arrested, walk-in, officer of a foreign service, attention), assessment, handling, communications plan, production, the running log. The usual actions are buttons under the index; the rest are under "More actions". Contacts you have met only a few times are known from a surveillance photograph; agents and regular contacts have a file portrait. Hover over a name for the man's job.
-City map ............ The city: districts, parks, the river, main roads, the Embassy (red star), and every site you hold - meeting sites red, dead drops blue, signal sites green, detection routes as violet loops. Today's operational orders are pencilled in from the Embassy and numbered by block. Districts the watchers' radio named this morning are ringed in red. In Berlin the sector boundary is drawn, and our side of it shaded. Click a district or a mark to read about it.
+City map ............ The city: districts, parks, the river, main roads, the Embassy (red star), and every site you hold (meeting sites red, dead drops blue, signal sites green, detection routes as violet loops). Today's operational orders are pencilled in from the Embassy and numbered by block. Districts the watchers' radio named this morning are ringed in red. In Berlin the sector boundary is drawn, and our side of it shaded. Click a district or a mark to read about it.
 Sites ............... The register of your sites, and the card of the one selected, with a photograph of the place.
-Case board .......... A cork board on your wall: the officers of the station, your agents, the people you are developing and the places in use, each pinned up with a photograph - and string between them for everything your files say one knows of the other. Red string: he knows of it. Heavy red: he runs him. Black thread: a site in an agent's communications plan. A flag on a corner means something on that file wants looking at (hover to see what). Hover a card to follow only its strings; double-click it to open its file. An officer with string running to everything is the man to try a marked card on (section 11).
+Case board .......... A cork board on your wall: the officers of the station, your agents, the people you are developing and the places in use, each pinned up with a photograph, and string between them for everything your files say one knows of the other. Red string: he knows of it. Heavy red: he runs him. Black thread: a site in an agent's communications plan. A flag on a corner means something on that file wants looking at (hover to see what). Hover a card to follow only its strings; double-click it to open its file. An officer with string running to everything is the man to try a marked card on (section 11).
 Material ............ Every item of material (film, oral report, or tape from a listening device) and where it is in the chain; your safe, drawn with what is in it; the cipher queue; requisitions; safe flats.
-Centre .............. Requirements (left) and the register of cables (right). The cable you select is shown as the telegram form. Unread cables are in heavier type with a red dot. Routine traffic - grades of material, stores issued, the car log - is filed without being marked as new, and can be hidden. A walk-in's letter and the press cutting of an arrest are pinned to their cables.
+Centre .............. Requirements (left) and the register of cables (right). The cable you select is shown as the telegram form. Unread cables are in heavier type with a red dot. Routine traffic (grades of material, stores issued, the car log) is filed without being marked as new, and can be hidden. A walk-in's letter and the press cutting of an arrest are pinned to their cables.
 Daily report ........ What actually happened each day. Read it every day. Lines marked *** need attention. When surveillance was seen, a photograph from the street is clipped to the sheet. On the course the instructor writes his remarks under it, by hand.
-Station ............. Your own file (with the year's plan, today's weather, the next holiday, and any operational game you are playing); the officers of the station, with their file photographs - and, once you have worked for him a while, how your Rezident runs the station (section 42); your own officers and their orders.
+Station ............. Your own file (with the year's plan, today's weather, the next holiday, and any operational game you are playing); the officers of the station, with their file photographs, and, once you have worked for him a while, how your Rezident runs the station (section 42); your own officers and their orders.
 Surveillance ........ Every surveillance check you have made, beside what Zenit said that morning; below it, your card index of the watchers' cars (section 20).
 Accounts ............ Every unit of money in and out.
 Results ............. Your monthly figures for the whole career, drawn on graph paper: material graded and its worth, your standing with your chief and with Centre, agents on your books and new contacts, and Line KR's view of the interest the other side takes in you. Hover over a chart to read any month.
-Private life ........ Your family, your leave, your own money, your protector at Centre and the neighbours - and what can be done about each.
-Career .............. Your service record and decorations. After each posting the files are opened: this is where you learn what your agents really were.
+Private life ........ Your family, your leave, your own money, your protector at Centre and the neighbours, and what can be done about each.
+Career .............. Your service record and decorations. After each posting the files are opened: it shows the actual status of each of your agents.
 Handbook ............ This handbook.
 
 Any of these screens can be opened in a window of its own, and the windows put side by side or on a second monitor (section 39). The Menu button at the top right opens the settings (section 40).
 
-Every photograph in the game is drawn by the program from the game's own invented people and places. The look of the prints changes with the decade. Typed documents - files, cables, reports - are set in IBM Plex Mono; the desk itself in Oswald (titles and labels) and PT Sans (text). All have matching Latin and Cyrillic letters.
+All photographs are generated by the program. The look of the prints changes with the decade. Typed documents (files, cables, reports) are set in IBM Plex Mono; the desk itself in Oswald (titles and labels) and PT Sans (text). All have matching Latin and Cyrillic letters.
 
 END DAY (the red button, or Ctrl+Enter) carries out today's three orders, then your officers' work, then the night (agents work, drops are serviced, the lab develops, the cipher clerk sends, the adversary investigates), and deals the next morning.
 
 SKIP AHEAD (Ctrl+Shift+Enter) keeps ending days on your standing orders until something needs you: a *** line, a decision, or the morning of one of your own agreed meetings (the settings say which). It carries out whatever is in the planner on the way, so plan first.
 
-After each day a few short notices in the bottom right corner say what happened - the *** lines of the report and any cable that is not routine. Click one to go to the report or the cables. They can be turned off in the settings.
+After each day a few short notices in the bottom right corner say what happened: the *** lines of the report and any cable that is not routine. Click one to go to the report or the cables. They can be turned off in the settings.
 
 When a decision is put to you, each answer has a number: click it, or press the number.
 
@@ -78,9 +78,9 @@ Place call-out signal           +4 *
 
 Travel effort: the Embassy's own district 0; the three central districts 1; the next two 2; the two outermost 3. The Station screen lists them.
 
-FATIGUE. Above 50 your eye for surveillance begins to go; above 70 it is seriously dulled. At 92 you are ill and lose the whole day - including any meeting in it.
+FATIGUE. Above 50 your eye for surveillance begins to go; above 70 it is seriously dulled. At 92 you are ill and lose the whole day: including any meeting in it.
 
-COVER. Every weekday your cover wears a little; every block of cover work restores it. Let it fall to "thin" and the Ambassador's office complains, your chief marks you down, and the watchers - who can count the hours you spend at your desk - draw their own conclusion and follow you more.
+COVER. Every weekday your cover wears a little; every block of cover work restores it. Let it fall to "thin" and the Ambassador's office complains, your chief marks you down, and the watchers (who can count the hours you spend at your desk) draw their own conclusion and follow you more.
 
 PAPERWORK. Every act generates reports: an overt meeting 1 hour, a clandestine meeting 2 (3.5 with an oral debriefing), a recruitment approach 3 more, a recruitment proposal to Centre 3, a drop 1, monthly accounts 3 or more. More than 8 hours outstanding is "in arrears", and each week in arrears costs you with your chief. Your officers' acts add a little to your pile: you countersign.
 
@@ -90,7 +90,7 @@ PRICES rise with the years and the city. Coffee, lunch, dinner cost 1, 4 and 9 i
  4. SURVEILLANCE
 ============================================================
 
-The adversary's watchers cannot cover every Soviet official every day. How often they cover YOU depends on how interested they are in you, and that is the number you never see.
+The adversary's watchers cannot cover every Soviet official every day. How often they cover you depends on their level of interest in you. That level is hidden.
 
 On any block of any day you either have a team on you or you do not. Coverage tends to run through the day: a team on you in the afternoon is usually still there in the evening.
 
@@ -104,24 +104,24 @@ Every operational act begins with an approach, and every approach includes a che
 Your tradecraft, your knowledge of the city, your fatigue, the quality of the team and how well the site lets you see its approaches all move the odds.
 
 The check reports one of three things:
-  Nothing detected ......... which is not the same as nobody there.
+  Nothing detected ......... this does not mean there was no surveillance.
   POSSIBLE surveillance .... may be a team half-seen. May be a grey saloon going home. You get false alarms when you are clean, more of them when tired.
   SURVEILLANCE CONFIRMED ... they are there.
 
-Each order carries an abort policy: Strict (abort on any doubt), Normal (abort on confirmed), Press on regardless. An aborted meeting is not free - the agent waits for nothing and the fall-back comes into force - but it is always cheaper than the alternative.
+Each order carries an abort policy: Strict (abort on any doubt), Normal (abort on confirmed), Press on regardless. An aborted meeting is not free (the agent waits for nothing and the fall-back comes into force) but it is always cheaper than the alternative.
 
 MEETINGS AS SCENES. A long meeting with one of your agents, and every recruitment approach, stops the evening at the table (Settings: "Play my own long meetings ... as scenes"). With an agent you see his relations, his commitment, what he has come to tell you and what he is working on, and you choose how to handle him tonight:
   Reassure him ........ his nerves settle; he goes home calmer. For a frightened man.
-  Press him for more .. his tempo goes up a step - unless he is too frightened or too timid, and then he leaves angry.
+  Press him for more .. his tempo goes up a step, unless he is too frightened or too timid, and then he leaves angry.
   Praise and a bonus .. a little of your own money; relations and commitment rise.
-  Test him ............ go back over his last report. You learn more of his reliability - and a plant, or a man inventing his material, may slip. He notices, and does not like it.
-At an approach you choose the basis on the night, with your file's estimates of the man in front of you - money, ideology, ego, coercion - or decide that tonight is not the night.
+  Test him ............ go back over his last report. You learn more of his reliability, and a plant, or a man inventing his material, may slip. He notices, and does not like it.
+At an approach you choose the basis on the night, with your file's estimates of the man in front of you (money, ideology, ego, coercion) or decide that tonight is not the night.
 
-DECISIONS IN THE STREET. When a meeting or a drop of your own meets surveillance - possible or confirmed - the day stops and the choice is yours, on the spot: walk on and make it an innocent errand; go to the meeting but let nothing change hands (no film, no money, no approach); or go through with all of it. You are told what you saw, who is waiting, what you are carrying and what hangs on it, and what your standing order would have done. Then the day plays out from that moment. (Settings: "Decide in the street yourself". Turned off, the abort policy decides, as before.)
+DECISIONS IN THE STREET. When a meeting or a drop of your own meets surveillance (possible or confirmed) the day stops and the choice is yours, on the spot: walk on and make it an innocent errand; go to the meeting but let nothing change hands (no film, no money, no approach); or go through with all of it. You are told what you saw, who is waiting, what you are carrying and what hangs on it, and what your standing order would have done. Then the day plays out from that moment. (Settings: "Decide in the street yourself". Turned off, the abort policy decides, as before.)
 
-THEY LEARN YOUR HABITS. The other side's analysts keep a table of every act their teams have seen you make: the weekday, the time of day, the district. Once you have a habit, they have it too - teams are out on your usual evenings and waiting in your usual districts. A routine fades from their table in a couple of months if you break it. The Surveillance screen shows your own table for the last ninety days ("Your own pattern") with a word for how predictable it looks, and Line KR's Monday assessment remarks on it when it is obvious. Officers who keep spotting the teams on them get better teams put on them: Zenit sometimes hears the new call-signs.
+THEY LEARN YOUR HABITS. The other side's analysts keep a table of every act their teams have seen you make: the weekday, the time of day, the district. Once you have a habit, they have it too: teams are out on your usual evenings and waiting in your usual districts. A routine fades from their table in a couple of months if you break it. The Surveillance screen shows your own table for the last ninety days ("Your own pattern") with a word for how predictable it looks, and Line KR's Monday assessment remarks on it when it is obvious. Officers who keep spotting the teams on them get better teams put on them: Zenit sometimes hears the new call-signs.
 
-WATCHED. The figure at the top of the desk is Line KR's Monday estimate of how closely the other side watches you - little, at times, regularly, closely. It is an estimate, not the truth, and it changes once a week.
+WATCHED. The figure at the top of the desk is Line KR's Monday estimate of how closely the other side watches you: little, at times, regularly, closely. It is an estimate and is updated once a week.
 
 WHAT HAPPENS IF YOU ARE COVERED AND GO AHEAD. The watchers see the act. A meeting seen puts your contact into a security file; a recruited agent seen with you is under investigation from that day. A site used under observation is known to them from then on, and a dead drop seen being serviced will have men waiting beside it. Their interest in you rises.
 
@@ -129,7 +129,7 @@ A PARADOX TO LIVE WITH. A diplomat does not spend two hours changing buses. If y
 
 LUNCHES. Nobody runs a route to a restaurant, so you usually do not know whether a lunch was watched. Sometimes you notice the next table ("You had company"), and it goes in the man's file. A contact seen with you more than once is interviewed by his own security people. Some then break with you. Some do not, and you should ask yourself why.
 
-INTEREST FADES. Go quiet - cover work, no operational acts - and the watchers' interest in you falls, quickly at first if it was high. It never falls all the way: once carded as an intelligence officer you are never quite forgotten.
+INTEREST FADES. Go quiet (cover work, no operational acts) and the watchers' interest in you falls, quickly at first if it was high. Once you are identified as an intelligence officer it never returns to zero.
 
 ZENIT is the rezidentura's intercept of the watchers' radio. Each morning it gives the volume of traffic and the districts where teams were heard. It is right most of the time. It misses about one busy district in three, occasionally names a quiet one, and some mornings the receiver is out. A HEAVY day is a bad day to be operational anywhere; a named district is a bad place to be at all.
 
@@ -148,9 +148,9 @@ MEETING SITES, DEAD DROPS and SIGNAL SITES each have two qualities you only ever
 
 Casing (0-3) narrows the error on both, and a well-cased site is one where you will notice a stake-out before you walk into it. Casing a dead drop is also a reconnaissance: if men are waiting at it, a pass to look at the place is the cheapest way to find out.
 
-DETECTION ROUTES are found the same way (Scout, looking for "Detection route") and chosen on the SDR order. A route has one quality - how many natural stops and chances to look back it gives you - and you learn it by walking it (Case). A good prepared route is markedly better than improvising. But every use leaves a pattern: walk the same route more than about once a month and a team that knows it need not follow you round it. Keep two or three and rotate them.
+DETECTION ROUTES are found the same way (Scout, looking for "Detection route") and chosen on the SDR order. A route has one quality (how many natural stops and chances to look back it gives you) and you learn it by walking it (Case). A good prepared route is markedly better than improvising. But every use leaves a pattern: walk the same route more than about once a month and a team that knows it need not follow you round it. Keep two or three and rotate them.
 
-EXPOSURE. Every use of any site leaves a pattern - a long meeting most of all - and patterns fade only slowly. A site marked "Over-used" should be rested or struck off. A meeting place used too often becomes known without anyone ever following you to it.
+EXPOSURE. Every use of any site leaves a pattern (a long meeting most of all) and patterns fade only slowly. A site marked "Over-used" should be rested or struck off. A meeting place used too often becomes known without anyone ever following you to it.
 
 The sites you inherit were used by your predecessor for years. You do not know what the adversary knows about them. Scout your own, in the outer districts, at weekends, and move your agents on to them.
 
@@ -178,19 +178,19 @@ THE FILE. Nine qualities, each with your estimate and your confidence in it:
 
 Every meeting firms up two or three of these at random; long clandestine meetings teach more than lunches. "+/-" is the honest width of your ignorance.
 
-Remember what the estimate is an estimate OF. It converges on what the man presents. A provocation presents a good agent.
+Note that the estimate converges on what the person presents. A provocation is designed to present as a good agent.
 
-RELATIONS run cold - polite - friendly - warm - close. COMMITMENT runs none - slight - has done favours - compromised - fully committed. Relations make him turn up; commitment makes him say yes.
+RELATIONS run cold (polite) friendly (warm) close. COMMITMENT runs none (slight) has done favours (compromised) fully committed. Relations make him turn up; commitment makes him say yes.
 
 DEVELOPMENT, in order of escalation:
   Overt meetings ....... build relations. Safe for you; see "Lunches" above for what they can cost him.
   A small favour ....... an internal directory, an unclassified circular. The first step across the line. Refusal costs you relations; ask too early and you can lose him.
-  A gift of money ...... against a signed receipt. Builds commitment fast in a man who wants money - and the receipt is itself a hold on him. A man with no interest in money is offended.
+  A gift of money ...... against a signed receipt. Builds commitment fast in a man who wants money, and the receipt is itself a hold on him. A man with no interest in money is offended.
   Clandestine meeting .. he comes to a place you choose. He will not come unless he is already some way in.
 
-TRACE. Ask Centre what the records hold (60 cipher groups, a week or two). A clean trace does not make a man clean: the files catch perhaps one provocation in three. An adverse trace ends the matter - Centre will not sanction him.
+TRACE. Ask Centre what the records hold (60 cipher groups, a week or two). A clean trace does not make a man clean: the files catch perhaps one provocation in three. An adverse trace ends the matter: Centre will not sanction him.
 
-SANCTION. You may not recruit without Centre's sanction (200 groups, 3 hours' paperwork, one to two weeks). Centre grants it when the candidate is traced, has real access, and - above all - is sufficiently STUDIED: your confidence across the whole file must be respectable. "Insufficiently studied" means go back and study him. Pitching without sanction is possible, and is held against you.
+SANCTION. You may not recruit without Centre's sanction (200 groups, 3 hours' paperwork, one to two weeks). Centre grants it when the candidate is traced, has real access, and (above all) is sufficiently STUDIED: your confidence across the whole file must be respectable. "Insufficiently studied" means go back and study him. Pitching without sanction is possible, and is held against you.
 
 THE APPROACH. At a clandestine meeting, choose the basis: Money, Ideology, Ego, or Coercion. Success turns on the TRUE strength of that motive, on relations and on commitment. Pitch on a motive you have misjudged and you will be refused however warm the friendship. Coercion works on vulnerability and against nerve; it wins you an agent who hates you, lies more, and is frightened from the first day.
 
@@ -209,7 +209,7 @@ An agent is never met openly again. Everything is governed by his COMMUNICATIONS
   Signal site ......... where he marks "drop loaded" or DANGER, and where you can call him out.
   Radio ............... optional: a one-way broadcast schedule and one-time pads. See below.
 
-AGREED MEETINGS appear in your planner by themselves, in red, marked MEET*. Date, hour and place are fixed: he will be there, so you must be. Open the order to set the agenda. If you fail to appear, or abort on the way, the FALL-BACK applies: same hour, seven days later, at the next site in the rotation. Three failures in a row and regular contact is lost - only a call-out, a broadcast or the drop remains.
+AGREED MEETINGS appear in your planner by themselves, in red, marked MEET*. Date, hour and place are fixed: he will be there, so you must be. Open the order to set the agenda. If you fail to appear, or abort on the way, the FALL-BACK applies: same hour, seven days later, at the next site in the rotation. Three failures in a row and regular contact is lost, only a call-out, a broadcast or the drop remains.
 
 THE AGENDA of a meeting:
   Long or short ...... two hours gives an oral debriefing (a report in its own right), instruction, and calms him. Ten minutes exchanges packages and exposes you both far less.
@@ -231,7 +231,7 @@ How dangerous a given tempo is depends on the security of HIS EMPLOYER (a regist
 
 TASKING. Material in his own line against an open requirement is worth nearly twice as much as general collection. When a requirement closes, re-task him.
 
-WARNINGS. You do not see suspicion accumulate. You hear about it - if he is honest, and if he is met - in this order:
+WARNINGS. You do not see suspicion accumulate. You hear about it (if he is honest, and if he is met) in this order:
   1. new procedures in his section;
   2. "routine" questions from the security officer, or his clearance reviewed early;
   3. his desk searched, a stranger in the office, clicks on the telephone;
@@ -241,7 +241,7 @@ A frightened manner at meetings tells the same story without words.
 
 WHAT HE TELLS YOU, HE TELLS YOU AT MEETINGS. An agent run entirely by dead drop is safer to service and silent about everything else: promotion, transfer, drink, debt, fear.
 
-STRESS. Collection frightens people, some more than others. You read it in his manner: calm - tense - nervous - frightened. Long meetings with an officer he trusts bring it down. Left to rise it ends in a breakdown: he throws the camera in the river, or he walks into a police station.
+STRESS. Collection frightens people, some more than others. You read it in his manner: calm (tense) nervous (frightened). Long meetings with an officer he trusts bring it down. Left to rise it ends in a breakdown: he throws the camera in the river, or he walks into a police station.
 
 MONEY AND DISCRETION. A well-paid, indiscreet man buys a motor-car. His colleagues notice.
 
@@ -267,9 +267,32 @@ RADIO. An agent who has been issued pad sheets (draw them on the Material screen
 
 Three to five weeks from the agent's desk to a grade is normal. Miss a Thursday and add a week. The lab develops two cassettes a day for a case officer, more for a line or a station.
 
-GRADES: OF CONSIDERABLE VALUE - VALUABLE - of interest - of little interest / already known. Oral reports count for half. Grades are your standing with Centre and progress on requirements.
+GRADES, from highest to lowest: OF CONSIDERABLE VALUE, VALUABLE, of interest, of little interest, already known. Oral reports count for half. Grades are your standing with Centre and progress on requirements.
 
 A grade marked (QUERIED) carries a note that the material contradicts reliable sources and the source requires verification. Take this very seriously. It means one of two things: he is inventing material to earn his money, or somebody is writing it for him. Look at the production record in his file. A source who is too regular, too good, and never frightened deserves the same second look as one who is queried.
+
+WRITING IT UP. Material does not go to Centre bare: it goes with your report. On the Material screen, select an item that is still with you, in the lab or awaiting the pouch, and "Write it up...". On the left, what the file says of the source: what Centre has made of his earlier material, whether this is documents or only his word; on the right, the report as it will go, typed as you choose:
+  - The source, in the report: his codename only (Centre gives less weight to a man it cannot place), his access, or his name and post (more weight) and a name in a report is a name in somebody's safe, the more so if somebody at the station reads other men's reports).
+  - Your rating of the source, A to F (reliable, usually reliable, fairly reliable, not usually reliable, unreliable, cannot be judged), and of the information, 1 to 6 (confirmed by other sources down to improbable, or cannot be judged).
+  - The line you lead with: a report that leads with what its material is really about is read sooner, by the right desk.
+  - A full report (an hour and a half off your paperwork, and worth more) or a short covering note.
+When the material is graded, Centre judges your judgement as well as the material: a rating borne out counts a little in your favour; doubts about a source whose material proves false count more; and a source you called reliable whose material is false is noted against you. "Cannot be judged" is always safe, and earns nothing. Centre's comment is shown under the item. Material you do not write up goes as it always did, with the usual covering note.
+
+SOUND. The teleprinter when a cable comes in, the telephone when a decision is waiting (static, if it is surveillance), the stamp on a big moment, the typewriter when you sign a report, footsteps or the car when you set off on the city map, the clock at the end of a day, a page turned between screens, and a click on buttons. Settings: on or off, the volume, and the clicks; and the city in the background (traffic far off, rain when it rains, a tram's bell in Vienna and Berlin, horns and birds in Delhi, a church clock in London) with its own volume (amb_london.wav and the like, or amb_london_rain.wav, replace them). Every sound is made by the game itself; a file named after one of them (typewriter.wav, teleprinter.wav, stamp.wav, phone.wav, footsteps.wav, car.wav, static.wav, chime.wav, page.wav, click.wav: 16-bit PCM) in a "sounds" folder beside Rezidentura.exe plays instead. The title music ("Soviet March" by Shane Ivers, silvermansound.com, CC BY 4.0) has its own pause button and volume at the foot of the title screen.
+
+DOCUMENTS AT A SAFE FLAT. When an agent brings the files themselves to a safe flat, the agenda asks how you deal with them: every page, carefully (two cassettes, the most material, and the longest the file is out of his registry), the key pages only (one cassette, worth less, missed less), or notes in your own hand (no film at all, worth half, and the file is back before anybody looks for it).
+
+THE CENTRE VISIT. Every eighteen months or so of a tour you are called home for a week of consultations. How you give the department your account of the station (frankly, in the best light, or briefly while you cultivate the men who decide postings) goes on file; so does what you tell Directorate K. A rosy account is remembered when the tour is graded and the record does not bear it out. A doubt about a colleague who is in fact working for the other side may end his career; a doubt about one who is not costs you with the station.
+
+THE NEWSPAPER. "Newspaper" on the Daily report: the city's paper for the week (the history of the week at its head, what the adversary has let the papers print of your own business, such as an agent charged or a colleague gone home at short notice, and the weather).
+
+THE FAMILY. You have a wife with you and, perhaps, children (Private life shows them, with their ages, and your parents' health). Every few months something comes up: a child's schooling (the Embassy school, or boarding school at home, which the department likes, because a family at home is a kind of guarantee), an illness (the local hospital and its questions, or your wife flies home with the child), a teenager seen with Western records, a wife who wants work at the Embassy or has made a friend whose husband is worth knowing (or is bait), a parent's stroke and compassionate leave, an anniversary forgotten. Each moves the home, your standing and your purse.
+
+ILLEGALS. "An illegal" on the New career page (and on the online sign-up): you live under a false name with a business to run (your legend, shown on Private life) with no Embassy, no colleagues and no diplomatic passport; Centre talks to you by radio and dead drop. The other side's interest in you starts low. The legend wears under their attention and holds while you keep the business going (cover duties). If they catch you while it still holds, you are let go and Centre brings you out the same night: the legend is dead, the career goes on. If it no longer holds, you are not expelled but arrested: prison, and perhaps, years later, an exchange on a bridge.
+
+THE FRIENDS. "The friends: the Stasi's HVA" on the New career page, or "The friends (Stasi)" online: an officer of the GDR's foreign intelligence. Cables and reports use the service's own words (the Zentrale, the Residentur, the Ministry); you speak German as a German, which helps every approach in Bonn and Berlin, and the West German security service has less reason to look at you. The friends work the two Germanies (and, online, Vienna), and their war ends with their state, in October 1990.
+
+LANGUAGE. Settings -> Language -> Русский puts the interface (the menus, buttons, tabs, panel titles and the top bar) into Russian. The game's own prose (cables, reports, files) stays in English.
 
 CABLE SUMMARY. Developed material waiting for the pouch can be summarised by cipher (150 groups, 1.5 hours): graded within the week, at a discount. Worth it when a requirement is about to lapse.
 
@@ -291,14 +314,14 @@ Stores are requisitioned on the Material screen and take days: film (5 cassettes
 10. SPECIAL TASKS: SERVICE A AND LINE N
 ============================================================
 
-SERVICE A (active measures). Centre sends a text and wants it to appear in the local press or in a debate as somebody else's opinion: three placements, within a time limit. You place it through a PERSON - a contact who has done you favours, or an agent - at a meeting, by choosing "Pass Service A material" on the order. What counts is his Influence (a lobby correspondent has it; a registry clerk does not), his commitment and your relations. A man can handle one piece a month. Some take the text and nothing appears. And sometimes the piece is denounced in print as a Soviet fabrication, which draws attention to him and to you. People the adversary controls take everything you give them.
+SERVICE A (active measures). Centre sends a text and wants it to appear in the local press or in a debate as somebody else's opinion: three placements, within a time limit. You place it through a PERSON (a contact who has done you favours, or an agent) at a meeting, by choosing "Pass Service A material" on the order. What counts is his Influence (a lobby correspondent has it; a registry clerk does not), his commitment and your relations. A man can handle one piece a month. Some take the text and nothing appears. And sometimes the piece is denounced in print as a Soviet fabrication, which draws attention to him and to you. People the adversary controls take everything you give them.
 
 LINE N (support for illegals). Now and then Centre orders you to leave a sealed package for an officer of Directorate S who lives in the country as somebody else. The package comes by pouch about a week after the order. It must go into a dead drop
   - in the district Centre names,
   - that has NEVER been used,
   - that you have cased at least twice,
   - that is in no agent's plan.
-So you must find and prepare a fresh drop inside the time allowed. Use the order "Line N task". Run a route first. You will not learn the result for one to three weeks. If you were watched when you placed it, or the place was already known to the adversary - through anybody - the illegal walks into observation and years of somebody's work are lost. Centre remembers that for a long time. Afterwards the drop is Line N's and is struck off your list.
+So you must find and prepare a fresh drop inside the time allowed. Use the order "Line N task". Run a route first. You will not learn the result for one to three weeks. If you were watched when you placed it, or the place was already known to the adversary (through anybody) the illegal walks into observation and years of somebody's work are lost. Centre remembers that for a long time. Afterwards the drop is Line N's and is struck off your list.
 
 ============================================================
 11. YOUR COLLEAGUES: WHO KNOWS WHAT
@@ -316,13 +339,13 @@ Why it matters:
 
 DEFECTORS. Officers go over. When one does, everything he knew is in the adversary's hands that day: the agents he had seen are investigated or arrested, the sites watched. The history of 1968-1991 contains at least one such morning in a station where you serve.
 
-TRAITORS. Most stations are clean. Some are not, and you are not told. An officer who reports to the other side passes on what he knows, and they use it slowly, to protect him: an agent he knew of comes under investigation "from information received"; a promising contact turns into a provocation; a site becomes known. The only sign is the pattern - losses that cluster among the cases one man knew.
+TRAITORS. Most stations are clean. Some are not, and you are not told. An officer who reports to the other side passes on what he knows, and they use it slowly, to protect him: an agent he knew of comes under investigation "from information received"; a promising contact turns into a provocation; a site becomes known. The only sign is the pattern: losses that cluster among the cases one man knew.
 
 The countersurveillance team is therefore not free. It is the best protection you have in the street, and every time you use it two more people know your agent's face.
 
-THE MARKED CARD. To test a man: find a dead drop nobody else has ever heard of (never used, in no plan, known to no other officer), and give the order "Control operation", naming him as the one officer told. If a stake-out is waiting when you get there - and you notice it - it is entered in his file. It proves less than it seems: the place may have been known already, and a careful traitor does not bite every time. Twice is harder to explain than once.
+THE MARKED CARD. To test a man: find a dead drop nobody else has ever heard of (never used, in no plan, known to no other officer), and give the order "Control operation", naming him as the one officer told. If a stake-out is waiting when you get there (and you notice it) it is entered in his file. It proves less than it seems: the place may have been known already, and a careful traitor does not bite every time. Twice is harder to explain than once.
 
-DIRECTORATE K. On the Station screen you can report an officer to external counter-intelligence over the head of the station (180 groups, in your own cipher; an answer in two to four weeks; one report at a time). If you are right and they can prove it - they usually can - he is recalled, you are sent the list of what he passed, and the Chairman hears your name. Everything on that list must then be treated as controlled or compromised. If you are wrong, you have accused a comrade, your standing suffers, and he knows who did it.
+DIRECTORATE K. On the Station screen you can report an officer to external counter-intelligence over the head of the station (180 groups, in your own cipher; an answer in two to four weeks; one report at a time). If you are right and they can prove it (they usually can) he is recalled, you are sent the list of what he passed, and the Chairman hears your name. Everything on that list must then be treated as controlled or compromised. If you are wrong, you have accused a comrade, your standing suffers, and he knows who did it.
 
 AN APPROACH TO YOU. From your second posting on, the adversary may try to recruit YOU. The rules require a report to Line KR within a day. You decide.
 
@@ -343,10 +366,10 @@ Each officer does at most one thing a day, on his own judgement. It appears in t
 
 GIVING HIM A CASE. On Contacts, select the person and choose the "Case officer". A recruited agent takes a change of handler badly at first. An officer can carry five cases.
 
-WHAT HE DOES WITH AN AGENT. He keeps the agreed meetings under the existing communications plan, pays what is owed from YOUR funds, issues film and a camera from YOUR safe, gives security instruction, re-tasks the agent when a requirement closes, and empties the agent's dead drop two days after it is filled. He brings back the agent's warnings; you read them in the report. On a serious warning he puts the agent on ice and takes no film, on his own judgement - unless his orders are "Press on".
+WHAT HE DOES WITH AN AGENT. He keeps the agreed meetings under the existing communications plan, pays what is owed from YOUR funds, issues film and a camera from YOUR safe, gives security instruction, re-tasks the agent when a requirement closes, and empties the agent's dead drop two days after it is filled. He brings back the agent's warnings; you read them in the report. On a serious warning he puts the agent on ice and takes no film, on his own judgement, unless his orders are "Press on".
 To change an agent's tempo or tasking, select the agent and use "Instruct": the officer passes it on at the next meeting.
 
-WHAT HE DOES WITH A CONTACT. He lunches him every week or so and asks favours when relations allow. When he thinks the man is ripe he tells you. You request the trace and the sanction. Then either tick "authorise him to make the approach" - he will pitch on the motive he judges strongest, at the least-used meeting site - or take the case back and do it yourself.
+WHAT HE DOES WITH A CONTACT. He lunches him every week or so and asks favours when relations allow. When he thinks the man is ripe he tells you. You request the trace and the sanction. Then either tick "authorise him to make the approach" (he will pitch on the motive he judges strongest, at the least-used meeting site) or take the case back and do it yourself.
 
 HIS MISTAKES ARE YOURS. He uses his own tradecraft and his own judgement of people, and they are usually worse than yours. If he is caught in the act he is expelled, his agent is arrested, his cases revert to you, and your chief asks what you were doing. Line KR's Monday note gives its estimate of the coverage on each of your officers: stand a hot man down.
 
@@ -368,7 +391,7 @@ YOUR OWN TIME. A head of line who still runs six agents personally has no evenin
          or  Berlin ......... head of line, Karlshorst (four officers)
   August 1991, Moscow.
 
-WHERE CENTRE SENDS YOU depends on the last tour. A good London tour takes you to Vienna; a poor one, or a recall, to New Delhi. From either, a good tour takes you to Washington - unless you have ever been expelled, because the Americans do not give visas to officers whose photographs are in their files; then, or after a middling tour, you go to Berlin. For the last posting, a good tour and the rank of colonel make you Rezident in Bonn; an expulsion on your record, or a lesser tour, sends you back to Berlin. The order on posting tells you why.
+WHERE CENTRE SENDS YOU depends on the last tour. A good London tour takes you to Vienna; a poor one, or a recall, to New Delhi. From either, a good tour takes you to Washington, unless you have ever been expelled, because the Americans do not give visas to officers whose photographs are in their files; then, or after a middling tour, you go to Berlin. For the last posting, a good tour and the rank of colonel make you Rezident in Bonn; an expulsion on your record, or a lesser tour, sends you back to Berlin. The order on posting tells you why.
 
 Each city has its own adversary. Vienna is neutral ground and lightly watched, but full of people who report to somebody. New Delhi is watched lightly, full of volunteers and Western diplomats, and Centre values its product less. Washington is the capital of the main adversary and watched as nowhere else. In Berlin the Western sectors are hostile ground but the East is ours: nobody follows you on our side of the boundary (until the frontier opens), and the friends' service answers traces quickly. In Bonn you are in charge, and history arrives while you are there. The real calendar of each period runs in the background; an officer who knows his history will know which months to fear.
 
@@ -382,7 +405,7 @@ HOW A POSTING ENDS
 
 BETWEEN POSTINGS Centre evaluates the tour: the worth of the product against what the post should yield, requirements met, recruitments, the network you leave to your successor, less the agents arrested. The verdict decides promotion and decorations, and how Centre regards you when the next tour begins. You choose one course before you leave: operational tradecraft, assessment of people, or the next country's language. Your skills come with you. Your knowledge of the city, your sites, your agents and your standing with the local chief do not.
 
-Then the files are opened. The Career screen shows what each of your agents really was - genuine, a provocation from the first day, turned along the way - and whether there was a traitor in the station.
+Then the files are opened. The Career screen shows the actual status of each of your agents (genuine, a provocation from the start, or turned later) and whether there was a traitor in the station.
 
 WHAT ENDS A CAREER EARLY
   - Declared persona non grata three times: no country will accredit you.
@@ -401,7 +424,7 @@ If this is your first game, take the training course instead (tick it when you b
  2. Contacts: read both files. Your inherited agent has a camera, two cassettes, a meeting plan and a dead drop. He is owed a month's money.
  3. Planner: his agreed meeting is already there, Saturday evening, in red. Double-click it. Set the money to what he is owed. Tick security instruction. Leave the abort policy at Normal.
  4. Put a Surveillance detection route in Saturday AFTERNOON.
- 5. Material: requisition film and a camera now - you will want them for your first recruit and they take days.
+ 5. Material: requisition film and a camera now (you will want them for your first recruit and they take days).
  6. Weekdays: keep the mornings for cover. Give one afternoon to paperwork. Go to one or two functions in the evening. Take your inherited contact to lunch or dinner, and ask Centre for a trace on him.
  7. Sunday: scout one of the outer districts for a meeting site of your own.
  8. In the second week your agent services his dead drop (see the diary column). A day or two later, read his signal site; if it says "drop loaded", run a route and unload it.
@@ -415,8 +438,8 @@ Then find your own people. One inherited agent will not carry three years. And l
 
   - Never go operational tired.
   - Never do twice in a row what worked once.
-  - The route before the act, always. The team for the acts that matter - and remember who was on it.
-  - Meet rarely, drop often - but meet often enough to hear what the drop cannot tell you.
+  - The route before the act, always. The team for the acts that matter, and remember who was on it.
+  - Meet rarely, drop often) but meet often enough to hear what the drop cannot tell you.
   - Tempo down at the first warning, on ice at the second, no film at the third.
   - Pay on time.
   - A clean trace is not a clean man.
@@ -428,11 +451,11 @@ Then find your own people. One inherited agent will not carry three years. And l
 16. THE TRAINING COURSE (MOSCOW, JUNE 1968)
 ============================================================
 
-Three weeks of exercises in Moscow before London. The School is your "Embassy", lectures are your "cover duties", retired officers play the contacts and agents, and the training brigade of the Seventh Directorate plays the watchers - when it chooses, and without telling you.
+Three weeks of exercises in Moscow before London. The School is your "Embassy", lectures are your "cover duties", retired officers play the contacts and agents, and the training brigade of the Seventh Directorate plays the watchers, when it chooses, and without telling you.
 
-Each morning the instructor sets one exercise. It is on his card (Planner, right; and the small card under the list of screens) and in a cable. Give your orders, press End day, read the Daily report: he writes under it, by hand, what you did and what was really going on - who was behind you, what the place was really like, which contact was the plant. Nowhere else in the game will anybody tell you that.
+Each morning the instructor sets one exercise. It is on his card (Planner, right; and the small card under the list of screens) and in a cable. Give your orders, press End day, read the Daily report: he writes under it, by hand, what you did and what was really going on, who was behind you, what the place was really like, which contact was the plant. Nowhere else in the game will anybody tell you that.
 
-The nine exercises: finding a place; casing it; a dead drop and a signal site; a detection route (the brigade will be out); a contact (one of two is a plant - the file tells you, if you read it); preparing for a meeting; the meeting; servicing the drop; and the passing-out test. An exercise not done is set again. Marks count only for a first-time pass.
+The nine exercises: finding a place; casing it; a dead drop and a signal site; a detection route (the brigade will be out); a contact (one of two is a plant: the file tells you, if you read it); preparing for a meeting; the meeting; servicing the drop; and the passing-out test. An exercise not done is set again. Marks count only for a first-time pass.
 
 At the end comes an order to London, the passing-out report (kept on the Career screen), and the choice of one specialisation. "End the course" on the instructor's card sends you to London at once.
 
@@ -440,17 +463,17 @@ At the end comes an order to London, the passing-out report (kept on the Career 
 17. THE OTHER SIDE'S OWN PEOPLE
 ============================================================
 
-Among the contacts you meet - at receptions, through Line KR, and now and then as a walk-in - are officers of foreign services: the local security service (the people who follow you), the adversary's intelligence service, or some third country's. Their files are stamped СОТРУДНИК СПЕЦСЛУЖБЫ.
+Among the contacts you meet (at receptions, through Line KR, and now and then as a walk-in) are officers of foreign services: the local security service (the people who follow you), the adversary's intelligence service, or some third country's. Their files are stamped СОТРУДНИК СПЕЦСЛУЖБЫ.
 
-They are hard to recruit, trained, watched by their own security, and very often a provocation. But a genuine one is worth more than any other agent, because he can tell you what the other side knows: at meetings he reports "on our affairs" - which of your sites is on the watchers' list, whether men are waiting at one now, how the adversary rates you and your officers, whether a list of expulsions is being drawn up, sometimes that one of your agents is theirs, and sometimes that there is a source inside your own station and what rank he holds.
+They are hard to recruit, trained, watched by their own security, and very often a provocation. But a genuine one is worth more than any other agent, because he can tell you what the other side knows: at meetings he reports "on our affairs", which of your sites is on the watchers' list, whether men are waiting at one now, how the adversary rates you and your officers, whether a list of expulsions is being drawn up, sometimes that one of your agents is theirs, and sometimes that there is a source inside your own station and what rank he holds.
 
-A controlled one tells you things too: chosen to cost the adversary little, or to make you suspect the wrong man. Line KR's advice stands - believe nothing he says about our own affairs until something else confirms it. A person named by a source gets a note in his file and a pencilled "проверить!" (check!).
+A controlled one tells you things too: chosen to cost the adversary little, or to make you suspect the wrong man. Line KR's advice stands: believe nothing he says about our own affairs until something else confirms it. A person named by a source gets a note in his file and a pencilled "проверить!" (check!).
 
 ============================================================
 18. GETTING A MAN OUT, DEVICES, BRUSH PASSES
 ============================================================
 
-EXFILTRATION. When an agent is blown - his office is being searched, he is followed, a source says he is known - you may ask Centre to bring him out (Contacts: "Request exfiltration", 150 groups). Centre weighs what he has been worth against the cost to the route. If it agrees, a passport in another name and the route arrive in your safe in one to two weeks. Hand them over at a meeting (tick "travel documents" on the order): he leaves that night. His production ends; Centre counts a man saved, and so does the record of your tour: every agent brought out (up to three) is set against the evaluation, and the first earns a citation. If he is arrested first, the documents are wasted.
+EXFILTRATION. When an agent is blown (his office is being searched, he is followed, a source says he is known) you may ask Centre to bring him out (Contacts: "Request exfiltration", 150 groups). Centre weighs what he has been worth against the cost to the route. If it agrees, a passport in another name and the route arrive in your safe in one to two weeks. Hand them over at a meeting (tick "travel documents" on the order): he leaves that night. His production ends; Centre counts a man saved, and so does the record of your tour: every agent brought out (up to three) is set against the evaluation, and the first earns a citation. If he is arrested first, the documents are wasted.
 
 LISTENING DEVICES. Order one from the technical officer (Material: "Order a listening device"; two to three weeks). Give it to an agent at a long meeting; he places it in his own office. While it lives, a tape reaches the technical officer every week or so and goes into the chain like film. It may be found in a sweep, and the battery dies after two to four months: either way the tapes simply stop. An agent nearly caught placing it will tell you so.
 
@@ -468,13 +491,13 @@ When you begin a career you choose how hard the other side pushes back ("Opposit
 
 GETTING THERE. Every act in the street (casing, scouting, meetings, drops, signals) has a "Getting there" line on the order:
   On foot and by public transport .. the usual way. Distance costs you fatigue.
-  Embassy car ...................... saves most of the fatigue of a far district. But a car is followed in relays by several cars and is hard to shake, so you see less of what is behind you; and its diplomatic plates are known - if you are watched, the car seen parked near the place marks the place.
+  Embassy car ...................... saves most of the fatigue of a far district. But a car is followed in relays by several cars and is hard to shake, so you see less of what is behind you; and its diplomatic plates are known, if you are watched, the car seen parked near the place marks the place.
   Taxi ............................. costs fares, and saves some fatigue. Changing vehicles breaks a team's contact, so you see a little more. Some drivers report their fares to the police; in some cities more than others.
 On the Map, today's plan is pencilled in solid for the car, dash-and-dot for a taxi, and dashed on foot. A car is good for scouting a far district, where there is nothing yet to give away. Think twice before driving to a dead drop.
 
-THE WATCHERS' CARS. The other side follows you with a fleet of a dozen or so cars. When you see surveillance - or think you do - you often catch a car and its number, and it goes into your card index on the Surveillance screen: make, colour, plate, how often and where you have seen it. Some of those cars are theirs. Some belong to a dentist who happened to be going your way.
+THE WATCHERS' CARS. The other side follows you with a fleet of a dozen or so cars. When you see surveillance (or think you do) you often catch a car and its number, and it goes into your card index on the Surveillance screen: make, colour, plate, how often and where you have seen it. Some of those cars are theirs. Some belong to a dentist who happened to be going your way.
   - A car in your log whose plate you know is recognised the moment it appears. Each of today's team cars that you know makes it easier to see the team.
-  - Once a month Line KR checks one entry against what it knows: ИХ (theirs), ЧАСТНАЯ (a private car - strike it off), or СНЯТА (theirs once, but the plates have been changed or the car withdrawn).
+  - Once a month Line KR checks one entry against what it knows: ИХ (theirs), ЧАСТНАЯ (a private car) strike it off), or СНЯТА (theirs once, but the plates have been changed or the car withdrawn).
   - Every few months the watchers change the plates on some of their cars, and replace others. A log you do not keep up goes stale.
   - "Strike off" removes a card from use; "Restore" brings it back.
 The log belongs to the city: a new posting starts with an empty one.
@@ -488,10 +511,10 @@ Your agents have lives you do not control, and you usually hear of them only at 
   - trouble at home, a new partner who must not know, an inheritance that makes the money matter less;
   - illness: weeks in hospital, in which nothing is photographed;
   - retirement: access running down as he hands over his work;
-  - security interviews and clearance renewals - and in Washington, or for an officer of a service, the polygraph. A man under suspicion, or with weak nerves, may be called back for a second session;
-  - a posting abroad. When he tells you, you decide: let him go (Centre hands him to the rezidentura in that city and credits you with a source kept in good order), let him go but have him photograph all he can before he leaves, or ask him to turn it down - which he may not do, and which makes people ask why. If he leaves before you have met him, he simply goes, and Centre arranges the handover.
+  - security interviews and clearance renewals) and in Washington, or for an officer of a service, the polygraph. A man under suspicion, or with weak nerves, may be called back for a second session;
+  - a posting abroad. When he tells you, you decide: let him go (Centre hands him to the rezidentura in that city and credits you with a source kept in good order), let him go but have him photograph all he can before he leaves, or ask him to turn it down, which he may not do, and which makes people ask why. If he leaves before you have met him, he simply goes, and Centre arranges the handover.
 
-BIRTHDAYS. Everybody has one, and it is on the file (Contacts: "Born"). The diary column of the planner marks the birthdays of your agents and of the people you are developing, and the checklist reminds you ten days ahead. At any meeting, lunch or dinner within ten days of the day, the order form offers "A present for his birthday": a few pounds' worth (more on a round birthday - forty, fifty, sixty) that buys warmth, a little commitment and, for an agent, a lighter heart. Centre's case officers were told to remember the round ones; an agent met just after his fiftieth without a word about it will mention it, and the relationship cools a little. One present a year is enough.
+BIRTHDAYS. Everybody has one, and it is on the file (Contacts: "Born"). The diary column of the planner marks the birthdays of your agents and of the people you are developing, and the checklist reminds you ten days ahead. At any meeting, lunch or dinner within ten days of the day, the order form offers "A present for his birthday": a few pounds' worth, more on a round birthday (forty, fifty, sixty). It improves the relationship, raises commitment a little and, for an agent, lowers his stress. Centre's case officers were told to remember the round ones; an agent met just after his fiftieth without a word about it will mention it, and the relationship cools a little. One present a year is enough.
 
 ============================================================
 22. WEATHER, LIGHT AND THE CALENDAR
@@ -499,7 +522,7 @@ BIRTHDAYS. Everybody has one, and it is on the file (Contacts: "Born"). The diar
 
 Each city has its own climate and its own clock. The date at the top of the desk carries a small sign for the day's weather; hold the mouse over it for the temperature, sunrise, sunset and the forecast for tomorrow (which is right about three times in four). The morning brief says the same.
 
-What the weather does in the street - and it works both ways:
+What the weather does in the street, and it works both ways:
   After dark ....... in winter the evening block is in darkness. You see less behind you; the watchers lose you more often.
   Rain ............. umbrellas and turned-up collars: a little harder to see them, a little easier to lose them.
   Fog .............. much harder to see them; often they lose you altogether.
@@ -507,7 +530,7 @@ What the weather does in the street - and it works both ways:
   Heat or hard frost tire you sooner.
 Summer time comes and goes as it did in each country (Britain kept its clocks an hour ahead all year from 1968 to 1971; the Soviet Union began summer time in 1981; the Federal Republic and Austria in 1980).
 
-PUBLIC HOLIDAYS. The host country's holidays are marked in red in the planner and on the calendar: offices are closed, so agents photograph nothing and your cover work waits, and the watchers - who have holidays too - are thinner on the ground. On 7 November the Embassy holds its own reception for the anniversary of the Revolution. Every officer is there; your evening is set to it by default, and to stay away is noticed by the Rezident and the Ambassador.
+PUBLIC HOLIDAYS. The host country's holidays are marked in red in the planner and on the calendar: offices are closed, so agents photograph nothing and your cover work waits, and the watchers (who have holidays too) are thinner on the ground. On 7 November the Embassy holds its own reception for the anniversary of the Revolution. Every officer is there; your evening is set to it by default, and to stay away is noticed by the Rezident and the Ambassador.
 
 TRANSPORT STRIKES. Some years there are strikes: no buses or trains for some days. Every approach on foot is a long walk. The car or a taxi is the answer, with what that costs.
 
@@ -515,13 +538,13 @@ TRANSPORT STRIKES. Some years there are strikes: no buses or trains for some day
 23. SAFE FLATS
 ============================================================
 
-From your second posting (once you hold a senior post) you can rent a flat through a cut-out - a local who signs the lease and asks no questions (Material: "Rent a safe flat..."). Three months' rent is paid at once, and it is ready in two to four weeks; then the rent comes out of each month's advance. The rezidentura is allowed two at a time (three if you are the Rezident).
+From your second posting (once you hold a senior post) you can rent a flat through a cut-out: a local who signs the lease and asks no questions (Material: "Rent a safe flat..."). Three months' rent is paid at once, and it is ready in two to four weeks; then the rent comes out of each month's advance. The rezidentura is allowed two at a time (three if you are the Rezident).
 
 A flat is a meeting site with walls:
   - natural cover is very high, but you cannot see the street from inside: what follows you to the door, you do not see;
   - a long meeting there does not wear the place out the way a cafe table does, and instruction there goes further (about half as much again);
-  - an agent can bring the documents themselves out of his office for the evening, and you photograph them properly on the kitchen table: tick "He brings the documents themselves" on the order of an agreed meeting at the flat. It takes two of your cassettes and a long meeting, and yields far more and far better material than his own camera - but the files are missing from his office overnight, and a careful registry notices.
-  - NEIGHBOURS. Every visit is seen by somebody on the stairs. The more a flat is used, the more the neighbours and the concierge notice; a concierge who notices too much talks to the police, and the flat is known. The cut-out will tell you when the concierge starts asking questions - pay him, give the flat up, or take your chances. A flat that is not used is slowly forgotten.
+  - an agent can bring the documents themselves out of his office for the evening, and you photograph them properly on the kitchen table: tick "He brings the documents themselves" on the order of an agreed meeting at the flat. It takes two of your cassettes and a long meeting, and yields far more and far better material than his own camera, but the files are missing from his office overnight, and a careful registry notices.
+  - NEIGHBOURS. Every visit is seen by somebody on the stairs. The more a flat is used, the more the neighbours and the concierge notice; a concierge who notices too much talks to the police, and the flat is known. The cut-out will tell you when the concierge starts asking questions: pay him, give the flat up, or take your chances. A flat that is not used is slowly forgotten.
   - A flat that the watchers followed you to is very probably known.
 Put a flat in an agent's communications plan like any other meeting site. Never meet a man you are still developing there: it tells him what you are.
 
@@ -529,7 +552,7 @@ Put a flat in an agent's communications plan like any other meeting site. Never 
 24. VERIFYING YOUR AGENTS
 ============================================================
 
-When Centre queries an agent's material, or you simply have doubts, ask Centre to verify him (Contacts: "Ask Centre to verify him", 60 groups). In two or three weeks Centre's control questions arrive - things it already knows the answers to - and his next two deliveries are checked against them. The answer comes by cable and is stamped on his file:
+When Centre queries an agent's material, or you simply have doubts, ask Centre to verify him (Contacts: "Ask Centre to verify him", 60 groups). In two or three weeks Centre's control questions arrive (things it already knows the answers to) and his next two deliveries are checked against them. The answer comes by cable and is stamped on his file:
   CONSISTENT ...... his answers agree with what Centre knows.
   FALSE ........... his answers are false in particulars Centre can check: he may be the adversary's.
   INVENTED ........ his material is made up: he is a fabricator.
@@ -539,12 +562,12 @@ Verification finds most fabricators and most controlled agents, but not all of t
 25. WHEN THEY PITCH YOU: THE OPERATIONAL GAME
 ============================================================
 
-Sooner or later somebody from the other side will make you an offer. You may report it (correct), keep quiet (dangerous, if it comes out), or report it and PROPOSE TO PLAY ALONG. If Centre sanctions it, you go on meeting the man under Line KR's control, carrying material prepared by Centre - true, checkable and worthless - and every few weeks you decide what to give him and what to ask:
+Sooner or later somebody from the other side will make you an offer. You may report it (correct), keep quiet (dangerous, if it comes out), or report it and PROPOSE TO PLAY ALONG. If Centre sanctions it, you go on meeting the man under Line KR's control, carrying material prepared by Centre (true, checkable and worthless) and every few weeks you decide what to give him and what to ask:
   - Centre's material only: safe, but you learn little, and he grows impatient.
   - The better material Centre allows: he trusts you more; Centre's doubts about you grow.
-  - Press him about what they know: you learn most - who in your own station talks to them, which of your agents are theirs, which of your places they know - but he begins to wonder about you.
+  - Press him about what they know: you learn most) who in your own station talks to them, which of your agents are theirs, which of your places they know, but he begins to wonder about you.
   - Close the game.
-Everything you learn goes into the Station screen and the files concerned. If he stops believing you, the other side ends it and makes your life difficult for a while; if Centre stops believing you, Centre ends it. If the game lasts, in the end he will make you the real offer. Refusing it and closing the game is a success Centre remembers. Accepting it ends your career - the other way.
+Everything you learn goes into the Station screen and the files concerned. If he stops believing you, the other side ends it and makes your life difficult for a while; if Centre stops believing you, Centre ends it. If the game lasts, in the end he will make you the real offer. Refusing it and closing the game is a success Centre remembers. Accepting it ends your career: the other way.
 Be careful in the late game: when Centre's doubt is high, a false lead from him may name an innocent colleague.
 
 ============================================================
@@ -555,7 +578,7 @@ An agent is more than his access. Each has skills that you see in his file, and 
   Security ............ his own tradecraft: how slowly suspicion builds at his office, whether he spots trouble at a meeting.
   Photography ......... how many pages he gets through in the same ten minutes, and how many of the frames can be read.
   Elicitation ......... what his oral reports are worth: what he draws out of colleagues without asking. A man who asks a lot of questions is remembered, unless he is careful.
-  Talent-spotting ..... a spotter puts colleagues in your way - short of money, fed up, worth a lunch. The names arrive as new contacts in your card index. If the spotter is the adversary's, so are the people he finds for you.
+  Talent-spotting ..... a spotter puts colleagues in your way: short of money, fed up, worth a lunch. The names arrive as new contacts in your card index. If the spotter is the adversary's, so are the people he finds for you.
   Communications ...... how reliably and how carefully he services drops and signals and listens to the radio schedule.
 Officers of foreign services come to you with most of these skills already.
 
@@ -564,7 +587,7 @@ Officers of foreign services come to you with most of these skills already.
 ============================================================
 
 Every few weeks something comes across the desk that nobody planned: a delegation from Moscow that needs escorting for four days (no time of your own, good for your cover), a defection from the Embassy that stands every officer down for ten days, an audit of your accounts, a journalist asking for you by name, influenza, a collision in the Embassy car, a burglary at your own flat, an agent's wife who has found the money, an agent who wants more, a colleague who asks to borrow one of your sites (and who knows it afterwards), a flash requirement from Centre with a fortnight to meet it, a demonstration at the Embassy gate that ties up the police, a weekend invitation to a country house. Some ask for a decision (the СРОЧНО card); some only change the world.
-Days that belong to somebody else - a delegation, an illness - are shaded in the planner and stamped ЗАНЯТ in the header; your orders for them are not carried out, and an agent waiting for you waits in vain. A stand-down is stamped ОТБОЙ.
+Days that belong to somebody else (a delegation, an illness) are shaded in the planner and stamped ЗАНЯТ in the header; your orders for them are not carried out, and an agent waiting for you waits in vain. A stand-down is stamped ОТБОЙ.
 
 ============================================================
 28. A CITY THAT CHANGES
@@ -572,7 +595,7 @@ Days that belong to somebody else - a delegation, an illness - are shaded in the
 
 The city does not stand still for you. Month by month:
   - the watchers shift their effort from one district to another; sometimes they open a new observation post, and Line KR may hear of it;
-  - a cafe you use closes down, and somewhere new opens that might serve - uncased;
+  - a cafe you use closes down, and somewhere new opens that might serve) uncased;
   - building works start beside a dead drop or a signal site, and the place is not what your casing said it was. Case it again;
   - the traffic scheme along one of your routes changes, for better or worse.
 A site register a year old is a register of how the city used to be.
@@ -598,7 +621,7 @@ Your wife and children are at the post with you. How things are at home is shown
   - left to get worse still, it reaches the Party organisation, the Rezident, and your attestation.
 What helps: evenings at home; something bought for the family out of your own money (not more than once a fortnight); and leave.
 
-YOUR WIFE AND THE SIGNAL SITE. Wives of officers have had a short course. If things are well enough at home you may ask yours to pass one signal site on her shopping every weekday and tell you in the evening what she saw: it saves you the walk and the exposure. It costs her something each day, and if the watchers are interested in you they are interested in her - a site she visits can be marked through her.
+YOUR WIFE AND THE SIGNAL SITE. Wives of officers have had a short course. If things are well enough at home you may ask yours to pass one signal site on her shopping every weekday and tell you in the evening what she saw: it saves you the walk and the exposure. It costs her something each day, and if the watchers are interested in you they are interested in her: a site she visits can be marked through her.
 
 LEAVE. After the first eight months of a tour, thirty days in the Union are due to you once in each calendar year (Private Life: "Apply for leave", at least a fortnight ahead). While you are away nothing you ordered is carried out; agreed meetings with your own agents are moved to the week of your return; nobody empties your dead drops (hand cases to an officer, or put agents on ice, or accept what will be lying there). The Rezident will not sign leave for an officer whose standing with him is poor. When leave begins you choose how to spend it:
   - with the family: the most good at home;
@@ -616,9 +639,9 @@ Apart from the operational funds, which are the Committee's, there is your own p
   - THINGS FOR MOSCOW: a cassette recorder, a sheepskin coat, jeans. Up to six will pass the customs. At home each is worth three times what you paid: as a present to the right man, or in a commission shop. Both happen on leave;
   - in the end, the things people serve abroad for: a car, a cooperative flat, a dacha. They are what you have at the end of the career.
 
-YOUR MAN AT CENTRE. One general in the leadership of the directorate knows your name, or can be brought to know it. Calling on him during leave - and not empty-handed - raises you in his eyes; so does an ambitious plan overfulfilled, and a good tour. He forgets you slowly if you do nothing. What he does for you:
+YOUR MAN AT CENTRE. One general in the leadership of the directorate knows your name, or can be brought to know it. Calling on him during leave (and not empty-handed) raises you in his eyes; so does an ambitious plan overfulfilled, and a good tour. He forgets you slowly if you do nothing. What he does for you:
   - your record at the end of a tour is read more kindly, which decides the next posting;
-  - once in a tour, if the station moves to have you recalled, he will speak for you - and then he will think a good deal less of you;
+  - once in a tour, if the station moves to have you recalled, he will speak for you) and then he will think a good deal less of you;
   - if you are caught with your hand in the till (below), he may have the matter closed.
 Generals fall. When the General Secretary changes, or simply with age, yours may be retired, and his successor has never heard of you; if you were known as his man, that is remembered against you for a while.
 
@@ -627,9 +650,9 @@ KEEPING BACK AGENTS' MONEY. You can keep for yourself a tenth, a fifth or three 
   - an agent who is really the other side's tells them, and then they hold it against you (below);
   - an audit that compares receipts with what agents say may find it, even if you spend two days on the books first;
   - an agent you hand to another officer may tell him, and the officer will report it.
-Found out, a small sum is repaid with a reprimand and a great loss of standing. A large one is recall - unless your man at Centre speaks for you.
+Found out, a small sum is repaid with a reprimand and a great loss of standing. A large one is recall, unless your man at Centre speaks for you.
 
-WHAT THE OTHER SIDE HOLDS AGAINST YOU. If they learn that you steal, or if you walk into an acquaintance that was arranged for you, the next approach comes with an envelope of proof. You can tell Line KR everything (costly, and sometimes fatal to the posting, but it ends there); say nothing and hope they are bluffing (half the time the envelope goes to the Ambassador); or give them something small to keep it shut - which buys peace, costs one of your agents, and, if Directorate K ever hears of it, ends in a cell.
+WHAT THE OTHER SIDE HOLDS AGAINST YOU. If they learn that you steal, or if you walk into an acquaintance that was arranged for you, the next approach comes with an envelope of proof. You can tell Line KR everything (costly, and sometimes fatal to the posting, but it ends there); say nothing and hope they are bluffing (half the time the envelope goes to the Ambassador); or give them something small to keep it shut, which buys peace, costs one of your agents, and, if Directorate K ever hears of it, ends in a cell.
 
 ============================================================
 32. COMPROMISE OPERATIONS
@@ -639,19 +662,19 @@ A contact who will not come of his own accord can be given a reason (Contacts: "
   Money against signed receipts ......... works on a man who needs money.
   An arranged acquaintance, photographed  works on a man with a weakness. The most damaging when it works.
   Photographs of him taking an envelope . weak, but it rarely fails; it hurts him more the stricter his employer's security.
-Centre must sanction it (90 groups; a week or two). It is then staged at your next DINNER with him - an overt social meeting in the evening - and paid for from operational funds. Whether it works depends on what he really is, which is not always what your estimate says:
+Centre must sanction it (90 groups; a week or two). It is then staged at your next DINNER with him (an overt social meeting in the evening) and paid for from operational funds. Whether it works depends on what he really is, which is not always what your estimate says:
   - if it works, you hold material (stamped on his file), and a recruitment approach by COERCION bites far harder;
   - if it fails, usually nothing is lost but the money. Sometimes he sees what was tried: you lose him, and he may go to his security officer, with a protest to the Embassy and more attention from the watchers.
 A contact who belongs to the other side will always let you believe it worked.
-Coerced agents are what they have always been: frightened, resentful, and more likely to break.
+Coerced agents are under more stress and more likely to break.
 
 ============================================================
 33. THE NEIGHBOURS, AND OTHER MEN'S AMBITIONS
 ============================================================
 
-Under the same roof works the rezidentura of military intelligence - "the neighbours". Relations with them are shown on the Private life screen. They will claim contacts in the military and scientific lines as theirs (give the man up, fight it, or work him jointly); they will offer trades (a man they cannot use, for one of your dead drops - which they then know); and now and then one of their officers is arrested, and every Soviet official in the city is watched harder for weeks. Bad relations reach the Ambassador, and through him the Rezident.
+Under the same roof works the rezidentura of military intelligence: "the neighbours". Relations with them are shown on the Private life screen. They will claim contacts in the military and scientific lines as theirs (give the man up, fight it, or work him jointly); they will offer trades (a man they cannot use, for one of your dead drops, which they then know); and now and then one of their officers is arrested, and every Soviet official in the city is watched harder for weeks. Bad relations reach the Ambassador, and through him the Rezident.
 Inside your own station there are colleagues who would like your credit, and say so at the weekly meeting in their own way.
-New things that happen (section 27): a man who pushes an envelope into your hands outside the gate - a volunteer, or a photograph waiting to be taken; an acquaintance at a reception who is either a source or a trap; and events in the world that move people who work for conviction - Line PR tells you when the climate of opinion has changed and which of your agents to see.
+New things that happen (section 27): a man who pushes an envelope into your hands outside the gate (a volunteer, or a photograph waiting to be taken); an acquaintance at a reception who is either a source or a trap; and events in the world that move people who work for conviction: Line PR tells you when the climate of opinion has changed and which of your agents to see.
 
 ============================================================
 34. CHICKEN FEED, AND PLAYING A MAN BACK
@@ -659,21 +682,21 @@ New things that happen (section 27): a man who pushes an envelope into your hand
 
 CHICKEN FEED is true material that costs its owners nothing to lose. It is how a service makes you believe in a man it controls: his first deliveries are accurate, checkable and harmless, and only later does the false material begin. So:
   - a controlled agent's early films pass every test, including Centre's verification. A clean verification early in a case proves little;
-  - Centre's analysts sometimes say so in their evaluation: "The material is accurate, but there is nothing in it that its owners would much mind losing." One such note means little - a clerk's honest film reads the same way. Several, from a source who ought to have better, mean a great deal.
+  - Centre's analysts sometimes say so in their evaluation: "The material is accurate, but there is nothing in it that its owners would much mind losing." One such note means little) a clerk's honest film reads the same way. Several, from a source who ought to have better, mean a great deal.
 When you play an approach back at the other side (section 25), the prepared material Centre gives you is chicken feed of our own.
 
-PLAYING AN AGENT BACK. When you are sure an agent is the adversary's, you need not drop him. Propose a playback to Centre (Contacts: "Propose to play him back", 120 groups; Centre wants grounds - a failed verification, a Line KR report, an adverse trace). If it is sanctioned:
+PLAYING AN AGENT BACK. When you are sure an agent is the adversary's, you need not drop him. Propose a playback to Centre (Contacts: "Propose to play him back", 120 groups; Centre wants grounds: a failed verification, a Line KR report, an adverse trace). If it is sanctioned:
   - nothing he brings is credited: it is read for what it shows, and otherwise disregarded;
-  - at each meeting you hand him Centre's chicken feed and task him as if you believed in him. While it lasts the other side thinks it can read your diary and watches you less; Centre credits the station's counter-intelligence work; and what he has been briefed to ask tells you things - a place of yours they know, a second agent of yours who reports to them, where their watchers are thickest;
+  - at each meeting you hand him Centre's chicken feed and task him as if you believed in him. While it lasts the other side thinks it can read your diary and watches you less; Centre credits the station's counter-intelligence work; and what he has been briefed to ask tells you things: a place of yours they know, a second agent of yours who reports to them, where their watchers are thickest;
   - they can end it when they choose. Usually he simply stops coming, and they are bad-tempered for a while. Until then, every meeting with him is a meeting with a man who can have you arrested at it.
-If he was honest after all - verification is wrong about one honest agent in fifteen - you are throwing his real material in the waste-paper basket and handing him rubbish. Watch his file: a man who is "puzzled and hurt rather than watchful" is not behaving like bait.
+If he was honest after all (verification is wrong about one honest agent in fifteen) you are throwing his real material in the waste-paper basket and handing him rubbish. Watch his file: a man who is "puzzled and hurt rather than watchful" is not behaving like bait.
 
 ============================================================
 35. CONFIDENTIAL CONTACTS
 ============================================================
 
 Not everybody who talks to a Soviet diplomat is an agent, or ever will be. A politician, a journalist, a trade-union official who knows perfectly well whom he is lunching with, and lunches anyway, can be registered with Centre as a CONFIDENTIAL CONTACT (Contacts: "Register as a confidential contact", 40 groups; he must be a contact you are developing, met at least four times, on friendly terms).
-Once registered, each lunch or dinner with him yields an oral report for the pouch - opinion, gossip, who is rising - worth what his position and his influence are worth, not more often than once a fortnight. He signs nothing, is never met clandestinely, and can still be recruited properly later. Centre carries only a few on one officer's books (three, and one more for each step in seniority).
+Once registered, each lunch or dinner with him yields an oral report for the pouch (opinion, gossip, who is rising) worth what his position and his influence are worth, not more often than once a fortnight. He signs nothing, is never met clandestinely, and can still be recruited properly later. Centre carries only a few on one officer's books (three, and one more for each step in seniority).
 A confidential contact who belongs to the other side talks just as freely.
 
 WRITING UP THE NEWSPAPERS. Under pressure of the plan, officers have been known to write up three days of newspapers as the considered view of a well-placed source (Material). It counts like any other report. Centre subscribes to the same newspapers: each time you do it the chance grows that somebody there notices, and then it is on your file, and in your attestation in the words "inclined to present material from open sources as the product of his contacts".
@@ -682,11 +705,11 @@ WRITING UP THE NEWSPAPERS. Under pressure of the plan, officers have been known 
 36. THE LETTER THROUGH THE DOOR
 ============================================================
 
-Now and then somebody inside one of the adversary's secret departments offers himself without giving a name: an envelope through the letter-box at night, a sample of the real thing, and instructions - a drawing-pin pressed into a banister if we are interested, a strip of tape on a call-box in answer, a dead drop in a cinema cistern. It is either the best agent the station will ever have, or a provocation built to look exactly like one, and the letter is the same in both cases. Your Rezident will usually call it a provocation.
+Now and then somebody inside one of the adversary's secret departments offers himself without giving a name: an envelope through the letter-box at night, a sample of the real thing, and instructions (a drawing-pin pressed into a banister if we are interested, a strip of tape on a call-box in answer, a dead drop in a cinema cistern). It is either the best agent the station will ever have, or a provocation built to look exactly like one, and the letter is the same in both cases. Your Rezident will usually call it a provocation.
   Take it up .......... the man comes into your card index with his sample (which is true either way). Then treat him as what he may be: trace him, get sanction, meet him covered. If he is bait, you have been photographed placing the pin.
   Ask Centre .......... two or three weeks. Centre's analysts are right about three times in four. A man who writes such letters may not wait three weeks.
-  Do nothing .......... if it was a provocation, well done. If it was genuine you may read about it months later in the report of his trial: "the Russians never answered".
-ONE THING MORE. If there is a traitor in your own station, a genuine volunteer is given away within weeks of his letter being read - arrested "after some weeks of observation". If that happens, count who knew about the letter. It is the clearest sign of a traitor you will ever be given.
+  Do nothing .......... correct if it was a provocation. If it was genuine, you lose the source; you may see his arrest reported months later.
+ONE THING MORE. If there is a traitor in your own station, a genuine volunteer is given away within weeks of his letter being read: arrested "after some weeks of observation". If that happens, count who knew about the letter. It is the clearest sign of a traitor you will ever be given.
 
 ============================================================
 37. THE STANDING ESCAPE PLAN
@@ -696,7 +719,7 @@ Exfiltration (section 18) gets a man out tonight. A STANDING ESCAPE PLAN leaves 
   1. Ask Centre for his travel documents as for an exfiltration. He must have a signal site in his communications plan.
   2. At a long meeting, tick "rehearse it as a standing escape plan" instead of handing the documents over. They stay in your safe. An agent who knows there is a door works more calmly.
   3. If he comes to believe he is about to be arrested, he stands at his signal site in the evening with a carrier bag from a shop you have named. He goes on doing it every evening, while they close in.
-  4. Somebody of yours must walk past and see him - you (a Read Signal order), or your wife on her shopping (section 30). Whoever it is eats a bar of chocolate while passing, so that he knows he has been seen.
+  4. Somebody of yours must walk past and see him: you (a Read Signal order), or your wife on her shopping (section 30). Whoever it is eats a bar of chocolate while passing, so that he knows he has been seen.
   5. Three nights later he is at the pick-up, and it is out of your hands. Most get across. One who had been left waiting too long, or whose case officer is himself closely watched, may be taken on the way.
 If nobody passes the signal site for five days or so, he is arrested where he stands. A standing plan is a promise to read that site, every few days, for years.
 An agent who is the adversary's never uses it.
@@ -732,7 +755,7 @@ The Menu button at the top right (or F10; or Settings in the launcher) opens the
   Windows ...................... the two buttons and the tick-boxes of section 39; whether windows may leave the main one; whether their places are remembered; full screen (F11).
   Size of everything ........... 70 to 160 per cent of what the program would choose for your screen. Takes effect at the next start.
   Explanations ................. the notes that appear when the mouse rests on something.
-  'Skip ahead' ................. what stops it besides a decision: the morning of a meeting with one of your own agents; a *** line in the report; any new cable (off to begin with - there are many cables); and in any case after so many days.
+  'Skip ahead' ................. what stops it besides a decision: the morning of a meeting with one of your own agents; a *** line in the report; any new cable (off to begin with: there are many cables); and in any case after so many days.
   After End Day ................ whether the desk turns by itself to the cables or the report.
   Ask before ending a day ...... while the checklist still has something under TODAY.
   Notices ...................... the short notices after each day.
@@ -745,11 +768,15 @@ KEYS
   1 to 9, and 0 ................ the first ten screens, in the order of the list
   F1 ........................... this handbook
   F2 ........................... checklist and notebook
+  F3 ........................... the card of keyboard shortcuts
+  Ctrl+Z ....................... undo the last order given or cleared in the Planner (blocks already past are left as they are)
+  Double-click a block ......... open its order form
   F5 / F9 ...................... quick save / back to the quick save (it asks first; not in an ironman career)
   Ctrl+S ....................... save a named copy
   F10 .......................... settings
   F11 .......................... full screen
   Right-click a screen's name .. open that screen in its own window, or put it back
+  Right-click a chat line ...... report it to the world's administrator (online)
   1, 2, 3 ... .................. answer a decision
 The keys do nothing while you are typing in a box or a question is on the table.
 
@@ -757,70 +784,88 @@ The keys do nothing while you are typing in a box or a question is on the table.
 41. SMALL CONVENIENCES
 ============================================================
 
-THE CHECKLIST (F2). Drawn up fresh every morning, from what is already in your files and nowhere else - it knows nothing that you do not.
+THE GUIDE. While the training course runs, the control you need next is outlined in pulsing red, with a short instruction beside it saying exactly what to do: open the Planner, click a block, choose the order, fill in the detail, press OK, end the day. Each step clears itself when it is done. Settings: "Guide: outline the next control" turns it off. The first time you sit at the desk, a short tour points out the calendar, your funds, Centre, the Planner, Contacts, the Checklist and END DAY; "Show the tour of the desk again" in Settings repeats it.
+
+SEARCHING CABLES. The Centre screen has a search box above the list of cables: type a word (a codename, a city, "requirement") and only the cables that contain it are listed, with the number found.
+
+THE WEEK IN REVIEW. Every Monday morning a cable headed "The week in review" sums up the past seven days from your own notebook: meetings held and missed, material sent, money paid, cables received, and what is already set for the week ahead.
+
+THE CHECKLIST (F2). Rebuilt every morning from the information in your files.
   TODAY ........................ a meeting agreed for this evening; material in your hands on the day the pouch closes; a requirement about to lapse; reports so far in arrears that it is being noticed; a danger signal seen; a standing escape plan whose signal site has gone unread; a meeting or a drop today with no detection route in the block before it.
   SOON ......................... meetings in the next three days; unread cables; an agent who has missed meetings; material waiting for the pouch; a sanction that has arrived; a 'drop loaded' mark seen and the drop not yet emptied; a signal site not read for some days; a package of yours left lying in a drop; an agent who failed verification; a meeting or a drop in the next two days with no detection route before it; an agent of yours with no film left; cables held in the cipher queue for two days; fatigue, cover, funds, things at home.
   WORTH KNOWING ................ money owed to agents; an agent working without a camera; a contact friendly enough to be traced; a contact whose trace is clean and whose assessment is taking shape (time to propose him to Centre, if you mean to); a contact not seen for a month; film running short; leave; how the year's plan stands.
-PLAYING ONLINE. "Play online" on the launcher takes you to the game's one world - its address is built into the game. The first time, choose "New officer": a name, an e-mail address, your side (the KGB rezidentura, the GRU or the security service) and your city (London, Vienna, New Delhi, Washington, Berlin or Bonn). The server makes your password and shows it to you once; write it down. "Remember me on this computer" keeps it for you, so after that "Sign in" is enough. Your e-mail address goes on the world's mailing list (untick the box and it is not kept at all), and it is kept apart from your officer: not with your name, not with your password. The world holds every city at once, on one calendar: it opens in January 1955 and runs, one real day to a game week, to the end of the Soviet Union in December 1991. Your first posting begins on the world's date in the city you chose, lasts a little over three years, and leads to another city according to how it went; the great events of the Cold War reach every station. Your career is kept on the server and runs on the real clock whether you are signed in or not; while you are away the server plays it on, as the game would, and if a tour ends while you are away the personnel directorate chooses your course for you. If your career ends, "Begin a new career in the world" starts another, on today's date. When the war ends, the side with most to show for it wins, the result goes into the hall of fame (on the Honour board), and the world begins again in 1955, with everybody starting new careers. The Online screen lists the officers of the world - their side, their post, their corporation and, in your city, the district they are in; a small brass square marks an officer played by the server itself - and carries the channels: the world, your faction, your corporation, and private cables to a man you select. The head of each side (its first officer) appoints the others to posts. Corporations are founded by players and joined by invitation. On the city grid you see the officers of your own side and of your corporation; anybody else only when he is on your square or the next one.
+PLAYING ONLINE. "Play online" on the launcher takes you to the game's one world: its address is built into the game. The first time, choose "New officer": a name, an e-mail address, your side (the KGB rezidentura, the GRU or the security service) and your city (London, Vienna, New Delhi, Washington, Berlin or Bonn). The server makes your password and shows it to you once; write it down. "Remember me on this computer" keeps it for you, so after that "Sign in" is enough. Your e-mail address goes on the world's mailing list (untick the box and it is not kept at all), and it is kept apart from your officer: not with your name, not with your password. The world holds every city at once, on one calendar: it opens in January 1955 and runs, one real day to a game week, to the end of the Soviet Union in December 1991. Your first posting begins on the world's date in the city you chose, lasts a little over three years, and leads to another city according to how it went; the great events of the Cold War reach every station. Your career is kept on the server and runs on the real clock whether you are signed in or not; while you are away the server plays it on, as the game would, and if a tour ends while you are away the personnel directorate chooses your course for you. If your career ends, "Begin a new career in the world" starts another, on today's date. When the war ends, the side with most to show for it wins, the result goes into the hall of fame (on the Honour board), and the world begins again in 1955, with everybody starting new careers. The Online screen lists the officers of the world: their side, their post, their corporation and, in your city, the district they are in; a small brass square marks an officer played by the server itself, and carries the channels: the world, your faction, your corporation, and private cables to a man you select. The head of each side (its first officer) appoints the others to posts. Corporations are founded by players and joined by invitation. On the city grid you see the officers of your own side and of your corporation; anybody else only when he is on your square or the next one.
 
-A DOUBLE LIFE. When the commercial counsellor who lunches on Thursdays makes his approach, you may do what the rules forbid: say nothing, and go to the lunch. After a lunch or two comes the offer - for what your country has become, or for money in an account abroad - and a codename. Then, every month or so, an evening in a flat, played as a scene: you give them your station (its officers and its work), Moscow's cables (more of them the higher you rise), the names of your own agents, or nothing - and ask for an escape plan, and rehearse it. You choose once whether they act on what you give them (expulsions, arrests: worth more, and every one is a thread that leads back to the few who knew) or sit on it until you are out.
-  Directorate K hunts the leak. You never see the hunt; you hear of it - a friend's word over a drink, a circular about the circle of access, numbered copies. Care slows it; so do friends who vouch for you; and now and then, however careful you are, somebody in the West's own service sells you. When it closes, there is the summons to Moscow and the dacha - or a friend sent to bring you home quietly, who offers your life for a confession.
-  If you come through, you go that night. Shake the watchers (a run in the park, the crowds of a department store, the metro); stand at the corner by the bakery with the carrier bag at half past seven; wait for a man in a grey cap eating a chocolate bar. If he comes, the overnight train north, a lay-by, the boot of a car, a frontier with dogs - take the pills, or stay awake. If nobody comes, the same corner next week, or the Embassy gate. Without a rehearsed plan there is only the gate. The Private life screen keeps the account of your double life ("Thursdays"), for your eyes only.
+A DOUBLE LIFE. When the commercial counsellor who lunches on Thursdays makes his approach, you may do what the rules forbid: say nothing, and go to the lunch. After a lunch or two comes the offer (for what your country has become, or for money in an account abroad) and a codename. Then, every month or so, an evening in a flat, played as a scene: you give them your station (its officers and its work), Moscow's cables (more of them the higher you rise), the names of your own agents, or nothing, and ask for an escape plan, and rehearse it. You choose once whether they act on what you give them (expulsions, arrests: worth more, and every one is a thread that leads back to the few who knew) or sit on it until you are out.
+  Directorate K hunts the leak. The investigation is not shown directly; you learn of it through hints: a colleague's remark, a circular restricting access, numbered copies of documents. Caution slows it, as do friends who vouch for you; occasionally a source inside the Western service betrays you regardless. If the investigation succeeds, you are recalled to Moscow and detained, or a colleague is sent to bring you back and offers leniency in exchange for a confession.
+  If you come through, you go that night. Shake the watchers (a run in the park, the crowds of a department store, the metro); stand at the corner by the bakery with the carrier bag at half past seven; wait for a man in a grey cap eating a chocolate bar. If he comes, the overnight train north, a lay-by, the boot of a car, a frontier with dogs: take the pills, or stay awake. If nobody comes, the same corner next week, or the Embassy gate. Without a rehearsed plan there is only the gate. The Private life screen keeps the account of your double life ("Thursdays"), for your eyes only.
 
-FRIENDS AT THE STATION. "Drinks with him" on the Station screen: an evening with a colleague, once a week at most. Each officer's file says how close you are. Friends vouch for you when Directorate K asks about you, and tell you what is being said in the station. It is the closest of them that Moscow sends when it wants you to come home quietly.
+FRIENDS AT THE STATION. "Drinks with him" on the Station screen: an evening with a colleague, once a week at most. Each officer's file says how close you are. Friends vouch for you when Directorate K asks about you, and tell you what is being said in the station. If Moscow decides to recall you, it sends your closest friend at the station.
 
 COLLEAGUES WHO ARE OTHER PLAYERS. Nothing in a shared world needs anybody else to be signed in at the same moment.
-  Cover. Select an officer of your own side on the Online screen, choose a day of the coming week and a block, and "Ask him to cover you". If his standing order is to cover colleagues ("Cover colleagues who ask - also while I am away", on by default), he will be behind you then, whether he is playing or asleep: your check before every act in that block counts as having a countersurveillance team out. It costs him a little - an evening's fatigue and a little of the adversary's attention - and one colleague a day at most.
-  A file handed over. Choose one of your contacts or agents and "Hand the file to" a colleague of your side. He goes with his history - and with whatever he really is: a plant stays a plant. An agent arrives with a first meeting under his new case officer's plan.
-  The station safe. When an officer's tour in a city ends, his agents are left in the station safe, and the next officer of his side posted there takes them over - with their histories, their habits and their secrets. A world with three players a month apart still passes its network on.
+  Cover. Select an officer of your own side on the Online screen, choose a day of the coming week and a block, and "Ask him to cover you". If his standing order is to cover colleagues ("Cover colleagues who ask: also while I am away", on by default), he will be behind you then, whether he is playing or asleep: your check before every act in that block counts as having a countersurveillance team out. It costs him a little (an evening's fatigue and a little of the adversary's attention) and one colleague a day at most.
+  A file handed over. Choose one of your contacts or agents and "Hand the file to" a colleague of your side. His history transfers with him, and so does his actual status: a plant remains a plant. An agent arrives with a first meeting under his new case officer's plan.
+  The station safe. When an officer's tour in a city ends, his agents are left in the station safe, and the next officer of his side posted there takes them over: with their histories, their habits and their secrets. A world with three players a month apart still passes its network on.
   The gazette. "The gazette" on the Online screen: what the newspapers report (arrests, expulsions) and your own side's bulletin (promotions, new agents, operations completed, tours ended, agents taken over).
   The honour board and the month's plan. Every side has a plan for the month, set at thirty points of graded material for each of its officers. Every officer's material counts towards it; fulfilled, the whole side is thanked by its chief, and not, the whole side hears of it. The honour board lists your side's officers by what they have produced this month and in all, with each side's total beside it.
 
-THE OTHER SIDE, PLAYED. In a shared world some players are officers of the host country's SECURITY SERVICE. They have no career of the kind described in this handbook: they have a desk. On it are the diplomats of interest - every KGB and GRU player in the city - each with a measure of the evidence against him; three surveillance teams; and the reports those teams bring back.
-  A team is put on one officer for chosen blocks of today or tomorrow. In those blocks the watchers on you are THEIRS, not the game's: your detection routes and abort policies work against them exactly as against any team, and what they see - which place you went to, whom you lunched with, whom you met at a clandestine meeting, if they could identify him - goes to their desk as a report and as evidence. A place they have seen you use becomes known to them; they can stake it out, and the game's stake-outs do the rest. A man they have seen you meet can be investigated: an agent's office feels it as a fresh investigation.
-  With 100 of evidence they can have you declared persona non grata - your posting ends there. With 40 they can make you an approach: it reaches you as a decision ("Say yes. Quietly." / "Refuse, and report it"). If you say yes, nothing changes on the surface. Your handler writes to you on the private channel, money comes, and the sites and agents you hold reach his desk. If you refuse, Line KR approves, and the other side watches you all the harder. A decision nobody was there to take is taken as a refusal.
-  An officer who suspects a colleague of his own side can report him to Directorate K from the Online screen. If the colleague was turned, he is recalled - his career ends in Lefortovo - and the accuser is commended; if not, the accuser is the one who is remembered.
+THE OTHER SIDE, PLAYED. In a shared world some players are officers of the host country's SECURITY SERVICE. They have no career of the kind described in this handbook: they have a desk. On it are the diplomats of interest (every KGB and GRU player in the city) each with a measure of the evidence against him; three surveillance teams; and the reports those teams bring back.
+  A team is put on one officer for chosen blocks of today or tomorrow. In those blocks the watchers on you are THEIRS, not the game's: your detection routes and abort policies work against them exactly as against any team, and what they see (which place you went to, whom you lunched with, whom you met at a clandestine meeting, if they could identify him) goes to their desk as a report and as evidence. A place they have seen you use becomes known to them; they can stake it out, and the game's stake-outs do the rest. A man they have seen you meet can be investigated: an agent's office feels it as a fresh investigation.
+  With 100 of evidence they can have you declared persona non grata: your posting ends there. With 40 they can make you an approach: it reaches you as a decision ("Accept the approach" / "Refuse, and report the approach to Line KR"). If you say yes, nothing changes on the surface. Your handler writes to you on the private channel, money comes, and the sites and agents you hold reach his desk. If you refuse, Line KR approves, and the other side watches you all the harder. A decision nobody was there to take is taken as a refusal.
+  An officer who suspects a colleague of his own side can report him to Directorate K from the Online screen. If the colleague was turned, he is recalled (his career ends in Lefortovo) and the accuser is commended; if not, the accuser is the one who is remembered.
 
 THE WORLD'S TARGETS. Now and then word goes round the embassies of a man worth knowing. He appears in every KGB and GRU player's contacts, and Centre says so by cable. Whoever recruits him first has him: everybody else loses him ("he is already helping some other people"). The security service knows of him too, and a team on him leads, sooner or later, to whoever runs him.
 
-REAL TIME. On the New career page, "Time" offers Real time (the default) or Turn by turn. In real time one real day is one game week - the game clock runs seven times faster than the clock on your wall - and it runs whether the game is open or not. A game day lasts about three and a half real hours; a posting takes about seven real months. There is no End Day: the clock at the top of the desk shows the game time and how long until the day's report, and at midnight, game time, the day's orders are carried out and reported exactly as End Day used to. A block that has begun (morning 08:00, afternoon 12:00, evening 18:00) can no longer be changed; plan ahead. When you come back after time away, the days that passed are played out at once: your deputy keeps the routine, a decision in the street or at the table that nobody was there to take is taken as your standing orders say, and a note tells you how long you were gone. Check in a few times a day. The training course is always turn by turn; a real-time career goes on the clock in London, and each new posting starts the clock again at eight on its first morning.
+REAL TIME. On the New career page, "Time" offers Real time (the default) or Turn by turn. In real time one real day is one game week (the game clock runs seven times faster than the clock on your wall) and it runs whether the game is open or not. A game day lasts about three and a half real hours; a posting takes about seven real months. There is no End Day: the clock at the top of the desk shows the game time and how long until the day's report, and at midnight, game time, the day's orders are carried out and reported exactly as End Day used to. A block that has begun (morning 08:00, afternoon 12:00, evening 18:00) can no longer be changed; plan ahead. When you come back after time away, the days that passed are played out at once: your deputy keeps the routine, a decision in the street or at the table that nobody was there to take is taken as your standing orders say, and a note tells you how long you were gone. Check in a few times a day. The training course is always turn by turn; a real-time career goes on the clock in London, and each new posting starts the clock again at eight on its first morning.
 
-THE CITY GRID. In real time the city plan carries a grid, and you are on it - the red disc marked "you", starting at the Embassy. Click a square to choose it, double-click (or press "Go there") to set off. The journey takes game time, and therefore real minutes: on foot about six game minutes a square (under a real minute), the Embassy car or a taxi about two. On foot is slow and tiring over distance; the Embassy car is quick and its plates are known to every team; a taxi costs money. Hover a square for the time it will take. Where you stand ("Where you are", beside the map) you can:
+THE CITY GRID. In real time the city plan carries a grid, and you are on it: the red disc marked "you", starting at the Embassy. Click a square to choose it, double-click (or press "Go there") to set off. The journey takes game time, and therefore real minutes: on foot about six game minutes a square (under a real minute), the Embassy car or a taxi about two. On foot is slow and tiring over distance; the Embassy car is quick and its plates are known to every team; a taxi costs money. Hover a square for the time it will take. Where you stand ("Where you are", beside the map) you can:
   Look about you (10 min) ....... are you followed here? and is anybody waiting at one of your sites on this square?
   Sit in a cafe (1 h) ........... now and then somebody worth knowing sits down at the next table.
   Search here for a site (1 h) .. look for a meeting place, dead drop, signal site or route in this district.
   Case a site (40 min) .......... when one of your sites is on the square you are standing on.
-What you do on the spot goes into that day's report under IN THE CITY. The day's planned orders still happen as planned - the grid is for what you do in between.
+What you do on the spot goes into that day's report under IN THE CITY. The day's planned orders still happen as planned: the grid is for what you do in between.
 
-SCENARIOS. On the New career page, "Play" offers a full career - or a scenario: one posting, one operation already running, a few months, and a score out of 100 at the end, with the files opened. The man from the Admiralty (London, 1968: a recruitment against the clock); Somebody in the station (Vienna, 1973: there is a traitor - find him); Get him out (Washington, 1979: an agent the FBI is closing on); Flash (Berlin, 1979: one document, quickly). The score counts the operation first, then material, agents kept and recruited, less agents lost; being thrown out of the country ends it at once. A scenario is played in an hour or two and does not go into the service records.
+SCENARIOS. On the New career page, "Play" offers a full career, or a scenario: one posting, one operation already running, a few months, and a score out of 100 at the end, with the files opened. The man from the Admiralty (London, 1968: a recruitment against the clock); Somebody in the station (Vienna, 1973: there is a traitor; find him); Get him out (Washington, 1979: an agent the FBI is closing on); Flash (Berlin, 1979: one document, quickly). The score counts the operation first, then material, agents kept and recruited, less agents lost; being thrown out of the country ends it at once. A scenario is played in an hour or two and does not go into the service records.
 
-OPERATIONS. Every three to five months Centre (or the Rezident) offers an operation: a name, one goal, a deadline, and a reckoning. You may take it on or decline it (declining is noted, a little). While one is running it is pinned above the morning brief on the Planner with its stages - ticked off in red pencil from what your own files show - and the days left; the checklist carries the next stage. There are four kinds:
+OPERATIONS. About two weeks into a posting, and then every six to ten weeks, Centre (or the Rezident) offers an operation: a name, one goal, a deadline, and a reckoning. You may take it on or decline it (declining is noted, a little). While one is running it is pinned above the morning brief on the Planner with its stages (ticked off in red pencil from what your own files show) and the days left; the checklist carries the next stage. There are four kinds:
   RECRUIT ....... a man with real access is leaving the city: recruit him before he goes. Relations, a clean trace and Centre's sanction, then the approach.
-  FIND THE LEAK . the other side knows too much. Run a marked-card control operation, read the Case board, and before the day press "Name the traitor" and give one name - or say the leak is not in the station. A traitor named is arrested and you are commended; an innocent man named is cleared, and knows who named him.
+  FIND THE LEAK . the other side knows too much. Run a marked-card control operation, read the Case board, and before the day press "Name the traitor" and give one name, or say the leak is not in the station. A traitor named is arrested and you are commended; an innocent man named is cleared, and knows who named him.
   RESCUE ........ one of your agents is close to arrest. Ask for his travel documents, bring him to a meeting (a call-out signal or a broadcast if his next one is too far off), and send him on his way before they take him.
   FLASH ......... Moscow wants one thing from your line, quickly. Task an agent against it, and get the material to the pouch in time to be graded before the date.
-A success is stamped across the desk and brings Centre's thanks, standing and a bonus; a failure is stamped too, and costs a little. Both go into the evaluation of your tour.
-THE DEPUTY. The button "Deputy" under the planner (on, in a new career) hands the routine to your deputy. Each morning, in blocks you have left to routine and never over an order you gave, he: puts film, cameras, containers and - when the safe is nearly empty - a request for funds on order; fills in the agenda of an agreed meeting nobody has looked at (the usual agenda, below); books a detection route in the block before every meeting or drop of the coming week; gives a block to reports when they pile up, and an afternoon off when you are tired; and walks past your agents' signal sites when they are due to be read. What he did is in the morning brief and at the head of the daily report. The decisions - whom to meet, whom to pitch, what to risk - stay yours.
-THE PLANNER'S INKS. Orders you have given are written in ink; routine is left faint. Street work - meetings, drops, signals, casing and scouting - is in red pencil, detection routes in blue, agreed meetings in red ink. A meeting or a drop with no detection route in the block before it (and no countersurveillance team) is marked "!". Hold the pointer over any order for what it does.
+A success is stamped across the desk and brings a bonus and a large rise in the opinion of Centre and your chief; a failure is stamped too, and brings a large fall in both. Both go into the evaluation of your tour. Every offer says exactly how to succeed and what success and failure will bring.
+THE DOUBLE AGENT. One of the operations Centre may give you, once you run two agents or more of your own: Directorate K believes one of them has been caught and turned, and meets you on the adversary's instructions. You have 45 days to find him. Ask Centre to verify your agents (Contacts, More actions) (a controlled agent gives false answers to the control questions) and watch for one who has become calmer, more regular or more productive than before. Then terminate contact with him. Cut off the right man and the operation succeeds; cut off a genuine agent and it fails; let the deadline pass and it fails, and the controlled agent will soon lead the watchers to you at a meeting.
+A RIVAL AT THE STATION. A few weeks into a posting (not as Rezident, and not as an illegal), one of your colleagues decides that you are the man in his way. Every two to four weeks he makes a move (taking credit for your agent's material, talking to the Rezident about your security, sending his own account of the station's results to Centre) and you choose how to answer. Some answers work only if your figures, your friends at the station or Line KR's estimate bear you out. His influence with the Rezident (0 to 100) is on the At-stake list. If it reaches 100 he is put over you and your standing with the Rezident falls sharply; if it falls to 0, or you turn four of his moves against him, he is sent home and your standing rises.
+INSPECTIONS. Every four to six months Centre sends an inspector, announced by cable a week ahead. He checks that reports are not in arrears, that no agent is owed more than a month's pay, that your cover is not thin, that Centre's cables have been read, that no over-used site is still in use, and that agents' receipts match what was paid. A clean inspection is a commendation; each fault costs standing with Centre, and three or more is a formal reprimand. Money you have been keeping back from agents' payments is likely to be found, and is expensive when it is.
+CLOSE CALLS. When you confirm surveillance on the way to one of your own meetings or drops, the evening is replayed for you minute by minute when the day ends (when you left, when the team picked you up, what you saw, what you did) with what it would have cost had you gone on (or may have cost, if you did). It can be turned off in the settings.
+THE DAY IN NUMBERS. Every morning the desk keeps a note of where you stand: Centre's opinion of you, your chief's, your cover, your fatigue, Line KR's estimate, your funds and your agents. A small green or red mark beside a figure at the top of the desk shows that it has moved by three points or more over the last week (hold the pointer over it for how much). The morning brief opens with what has moved since yesterday. The Career screen has a chart of the whole posting; hold the pointer over it for the figures of any day.
+AMBITIONS. A few days into each posting the personnel directorate asks what you mean to achieve there, and offers three aims: recruit two agents; send material worth four fifths of a good tour's; fulfil four of Centre's requirements; bring two operations to a successful end; finish the tour with no agent arrested; spot twelve new contacts. You may also write nothing. The aim and your progress are on the Checklist under AT STAKE. Achieve it and Centre's opinion of you rises by 6 and your chief's by 3, and it counts in your favour when the tour is evaluated. Miss it and there is a small mark against you at the end of the tour.
+YOUR AGENTS' REQUESTS. Every month or two one of your own agents (one you have met at least twice) comes to you wanting something: more money; two months off because he is frightened; help with medicine for a sick child; or your word that he will be brought out if it goes wrong. Each answer has a price. Generosity costs money or material and makes him more committed; refusing saves both and costs his goodwill. A promise of rescue steadies him, but if he is ever arrested without being brought out, Centre hears of the promise, and your standing falls.
+EMERGENCY MEETINGS. Now and then one of your own agents puts up his emergency signal: he must see you TOMORROW EVENING at his usual meeting site. The meeting is put into your Planner for you (marked MEET*); put a detection route in the afternoon before it. Why he needs you, you learn at the meeting: urgent documents that lose their value if they wait, a belief that he is being watched, or a crisis at home. Go, and your chief's and Centre's opinion of you rise. Miss it, and both fall, and depending on the reason, the documents are worth little, he may be arrested, or he may break off contact for good.
+AT STAKE. The top of the Checklist (F2), and the first lines of the morning brief, list everything that is at stake right now, most urgent first, each with the days left: an emergency meeting, the operation under way, Centre's requirements, the coming monthly review (with the points you have so far and how many more you need; a new contact is worth 3, film sent to Centre 2, a meeting held 1.5), your chief's opinion if it is near the point of a warning or recall, close surveillance (being caught in the act means expulsion), reports in arrears, thin cover, exhaustion and the end of the tour). Click a line to go to the screen that deals with it. A deadline two days off or less also appears as a pulsing red tag at the top of the desk.
+THE DEPUTY. The button "Deputy" under the planner (on, in a new career) hands the routine to your deputy. Each morning, in blocks you have left to routine and never over an order you gave, he: puts film, cameras, containers and (when the safe is nearly empty) a request for funds on order; fills in the agenda of an agreed meeting nobody has looked at (the usual agenda, below); books a detection route in the block before every meeting or drop of the coming week; gives a block to reports when they pile up, and an afternoon off when you are tired; and walks past your agents' signal sites when they are due to be read. What he did is in the morning brief and at the head of the daily report. The decisions (whom to meet, whom to pitch, what to risk) stay yours.
+THE PLANNER'S INKS. Orders you have given are written in ink; routine is left faint. Street work (meetings, drops, signals, casing and scouting) is in red pencil, detection routes in blue, agreed meetings in red ink. A meeting or a drop with no detection route in the block before it (and no countersurveillance team) is marked "!". Hold the pointer over any order for what it does.
 THE USUAL AGENDA. The first time you open an agreed meeting, the form is filled in as an experienced officer would fill it: pay what he is owed, bring his film up to two cassettes, a camera if he has none, instruction in whatever he is weakest at, and a present if his birthday is near. Change anything you like; "Fill in the usual agenda" puts it back.
-Click a line to go to the screen where it is dealt with. It is a memory, not an adviser: it will remind you of a meeting, and never tell you whether to keep it.
+Click a line to go to the screen where it is dealt with. It lists tasks; it does not make recommendations.
 THE NOTEBOOK. The right-hand page of the same screen is yours to type on. It is kept in the saved game.
-A NOTE ON A FILE. "Add a note" on a man's file keeps a few lines of your own with it - what you mean to ask him, what did not ring true. It appears on the file under YOUR NOTE, and nobody reads it but you.
+A NOTE ON A FILE. "Add a note" on a man's file keeps a few lines of your own with it: what you mean to ask him, what did not ring true. It appears on the file under YOUR NOTE, and nobody reads it but you.
 RENAMING. "Rename" on an agent's file gives him a new working name of your choosing. He appears under it everywhere from then on; the log records the change.
 FINDING A CARD. The box above the card index (Contacts) narrows it as you type: a name, a codename, an employer, a kind of work, "agent", "contact".
-REPEATING AN ORDER. In the order form, the list beside "Enter it" enters the same order again: every day for a week, every second day for a fortnight, every third day for a month, or weekly for four or eight weeks. Copies go only where the block is free and the order is allowed there; it tells you how many it placed. An agreed meeting is never repeated - meetings are agreed with the agent, not with the planner.
+REPEATING AN ORDER. In the order form, the list beside "Enter it" enters the same order again: every day for a week, every second day for a fortnight, every third day for a month, or weekly for four or eight weeks. Copies go only where the block is free and the order is allowed there; it tells you how many it placed. An agreed meeting is never repeated: meetings are agreed with the agent, not with the planner.
 QUICK SAVE. F5 writes quicksave.rez; F9 goes back to it, after asking. The nightly autosave and the three monthly ones are separate files, so a quick save never overwrites them. All of them are ordinary saved games and appear in the Load list.
-YOUR PERSONAL FILE AS TEXT. On the Career screen, "Export as a text file" writes your whole service record - postings, attestations, decorations, and what the opened files said about each agent - to a text file beside your saved games, and opens it.
+YOUR PERSONAL FILE AS TEXT. On the Career screen, "Export as a text file" writes your whole service record (postings, attestations, decorations, and what the opened files said about each agent) to a text file beside your saved games, and opens it.
 SEARCHING THE HANDBOOK. On the Handbook screen, the list on the left jumps to a section; the box above it finds a word, and marks the lines where it occurs.
 
 ============================================================
 42. BEGINNING A CAREER
 ============================================================
 
-"New career" in the launcher asks five things.
-  Surname ...................... yours. "Another" offers a different one.
-  Begin in ..................... where the career starts. Moscow, June 1968 is the training course and then London; London, September 1968 is the whole career without the course. You can also begin at a later posting - Vienna or New Delhi in 1973, Washington or East Berlin in 1979, or Bonn in 1986 as Rezident - with the rank and the experience the earlier postings would have given you. The career goes on from there as usual, and ends, as every career does, in August 1991.
+"New career" in the launcher asks the following. "Surprise me" fills in a whole officer at random (name, starting point, background, temperament and family), which you can then change.
+  Surname ...................... yours. "Suggest another name" offers a different one.
+  Begin in ..................... where the career starts. Moscow, June 1968 is the training course and then London; London, September 1968 is the whole career without the course. You can also begin at a later posting (Vienna or New Delhi in 1973, Washington or East Berlin in 1979, or Bonn in 1986 as Rezident) with the rank and the experience the earlier postings would have given you. The career goes on from there as usual, and ends, as every career does, in August 1991.
   Background ................... what you were before. Each starts the career differently: see below.
+  Temperament .................. what kind of man you are: see below.
+  Children ..................... none, one or two, or "As it falls" to let the world number decide. You are married, and your wife goes with you. Children bring their own events (section 30).
+  Your file .................... not a choice, but the result of the others: your rank, your first posting and its date, your street craft, your judgement of people, your languages, Centre's opinion of you, the station's funds and your family, as the personnel directorate will see them on the first day. It changes as you change the choices above it.
   Opposition ................... how hard the other side pushes back (section 19).
   World number ................. leave it blank for a new world. The same number always gives the same people, the same places and the same Rezidents, so two players can play the same world, or you can play one again knowing it.
   Ironman ...................... one career, one file. There is no Save button and no quick save or quick load; the game saves itself every night and that is the only copy.
@@ -830,6 +875,13 @@ BACKGROUNDS
   Counter-intelligence ......... six years watching foreigners in Moscow. Much better tradecraft; weaker at reading people, and your English is poorer.
   Institute of Languages ....... excellent English and good German, and you read people well; your tradecraft is weaker.
   Well connected ............... a protector at Centre from the first day, and Centre reads your reports more kindly; weaker at the work itself.
+
+TEMPERAMENT
+  Steady ....................... even-tempered and dependable; no particular strength or weakness.
+  Cautious ..................... better street craft, and the other side starts every posting with less interest in you; your chief finds you slow.
+  Sociable ..................... a better judge of people and more convincing in your Embassy job; weaker street craft.
+  Ambitious .................... Centre thinks well of you from the start, but the other side starts every posting with more interest in you, and you begin tired.
+  Thrifty ...................... every station's funds go half as far again; the agents you inherit like you a little less.
 
 YOUR REZIDENT. Every Rezident runs his station in his own way, and the way decides how your monthly review reads. You are not told which kind you have; after a month or two his file on the Station screen says what you have learnt of him.
   Steady ....................... judges by results over months.
@@ -843,11 +895,54 @@ In Bonn you are the Rezident, and answer to the Department instead.
 43. SERVICE RECORDS
 ============================================================
 
-When a career ends - in August 1991 or earlier, well or badly - its record is entered in the service records, in the launcher: who you were, where you began, the postings and their verdicts, the agents recruited, and the decorations.
+When a career ends (in August 1991 or earlier, well or badly) its record is entered in the service records, in the launcher: who you were, where you began, the postings and their verdicts, the agents recruited, and the decorations.
 
 CITATIONS. Fifteen things a career can earn, from serving the full term to retiring as a general, recruiting ten agents, finishing a tour in Washington, commanding in Bonn, reaching 1991 on Unforgiving or as an ironman, or being taken in by a plant. Each is listed in the records, earned or not, with what it asks. "Every road" asks for careers with all four backgrounds.
 
-ENDINGS. A career can end seven ways: three in August 1991, depending on the rank you reached and how your postings went, and four that come sooner - a desk in the archives, the reserve, Lefortovo, and the other side. The records show which you have found.
+ENDINGS. A career can end seven ways: three in August 1991, depending on the rank you reached and how your postings went, and four that come sooner (a desk in the archives, the reserve, Lefortovo, and the other side). The records show which you have found.
 
 The records are kept in service-records.txt beside your saved games. Deleting it starts them afresh.
 
+
+============================================================
+44. GLOSSARY
+============================================================
+
+Agent ................ Someone who works for you in secret: usually by photographing documents where he works.
+Contact .............. Someone you know who does not (yet) work for you.
+Codename ............. The cover name used for an agent in cables, so that his real name never appears.
+Block ................ A third of a day: Morning, Afternoon or Evening. One order per block.
+Operational act ...... Anything that would expose an agent if it were watched: a meeting, a dead drop, a signal.
+Site ................. A place you use for this work: meeting site, dead drop, signal site, or detection route.
+Meeting site ......... Where you meet an agent face to face.
+Dead drop ............ A hiding place where one side leaves film or money and the other collects it, so the two never meet.
+Signal site .......... A place where a chalk mark or a pin says "the drop is loaded" or "danger".
+Safe flat ............ A rented flat for long indoor meetings.
+Casing ............... Examining a site carefully to judge it. Up to three casings improve your estimate.
+Natural cover ........ (A site.) How ordinary it looks for you to be there. High: you, and anything hidden there, attract little notice.
+View ................. (A site.) How well you can see people arriving or waiting there, so that you spot surveillance first.
+Cover ................ (You, top bar.) How convincing you are in your official diplomatic job. Kept up by Cover duties.
+Surveillance ......... The other side's watchers following you.
+Detection route (SDR)  A long walk planned so that anyone following you has to show himself. It protects the block straight after it.
+Abort / break off .... Not going to the site because you saw surveillance. Costs a day; being watched can cost the agent.
+Fatigue .............. 0 to 100. Above 50 you miss surveillance; at 92 you fall ill.
+Paperwork / Reports .. Hours of written reports you owe. Over 8 hours is "in arrears" and counts against you.
+Material ............. What an agent provides: film, a spoken report, or a tape.
+Pouch ................ The weekly diplomatic bag (Thursday) that carries material to Moscow.
+Grade ................ Centre's mark for material, three to five weeks after it was taken.
+Centre ............... Headquarters in Moscow.
+Rezident ............. The head of the station: your immediate chief.
+Rezidentura .......... The intelligence station inside the Embassy.
+Line KR .............. The station's counter-intelligence officer. Each Monday he estimates how closely you are watched.
+Rival ................ A colleague competing with you for promotion; his influence with the Rezident is on the At-stake list.
+Inspection ........... A visit from Centre's inspector, announced a week ahead, who checks your books and files.
+Requirement .......... A task from Centre with a deadline: material on a subject, a measure to carry out. Missing it costs standing.
+Operation ............ A larger task with a name, stages, a deadline, a bonus if it succeeds and a penalty if it fails.
+Provocation / dangle . Someone working for the other side who pretends to work for you.
+Turned (doubled) ..... An agent who has been caught by the other side and now works for them while still meeting you.
+Persona non grata .... Expelled by the host government. The posting ends at once.
+Recall ............... Sent home by your own side for poor work. The posting ends at once.
+Estimate ............. What your files say about a person or a place. It can be wrong; it improves with more meetings or casings.
+Word scale ........... very low 0-19, low 20-39, moderate 40-59, high 60-79, very high 80-100.
+Standing scale ....... very poor, poor, fair, good, excellent: the same five steps.
+At stake ............. The list at the top of the Checklist (F2) and the morning brief: every deadline and danger, with days left.

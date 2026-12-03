@@ -28,9 +28,9 @@ inline const Citation CITATIONS[N_CITATION] = {
 
 struct Ending { const char* key; const char* title; };
 inline const Ending ENDINGS[] = {
-    {"1991-general", "August 1991 - a department in the new service"},
-    {"1991-kept", "August 1991 - kept on"},
-    {"1991-retired", "August 1991 - retired to a bank in the Arbat"},
+    {"1991-general", "August 1991: a department in the new service"},
+    {"1991-kept", "August 1991: kept on"},
+    {"1991-retired", "August 1991: retired to a bank in the Arbat"},
     {"archives", "A desk in the archives"},
     {"reserve", "Transferred to the reserve"},
     {"lefortovo", "Lefortovo"},

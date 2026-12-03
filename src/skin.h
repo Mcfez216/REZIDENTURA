@@ -39,7 +39,11 @@ void gauge(ImDrawList* dl, ImVec2 a, ImVec2 b, float k, ImU32 col, float S);
 /** Letter-spaced text (for capitals). */
 void tracked(ImDrawList* dl, ImFont* f, float size, ImVec2 pos, ImU32 col, const char* text, float tracking);
 float trackedWidth(ImFont* f, float size, const char* text, float tracking);
-std::string upper(const std::string& s);              // A-Z and Cyrillic
+std::string upper(const std::string& s);
+// the interface in Russian (i18n.cpp): g_lang 1 = Russian; tr() gives the label to show
+extern int g_lang;
+const char* tr(const char* en);
+std::string tr(const std::string& en);              // A-Z and Cyrillic
 
 // ---------------------------------------------------------------------------- buttons
 enum { B_NORMAL, B_PRIMARY, B_QUIET, B_TAB };
@@ -57,3 +61,5 @@ enum {
 void icon(ImDrawList* dl, int id, ImVec2 c, float size, ImU32 col);
 
 }  // namespace skin
+using skin::tr;
+using skin::g_lang;

@@ -46,10 +46,12 @@ tells for itself whether a connection is a WebSocket or plain TCP, so nothing ch
        service: http://localhost:7468
      - service: http_status:404
    ```
-2. **Let plain http through for that hostname.** The game connects with `ws://` on port 80. If
-   *SSL/TLS -> Edge Certificates -> Always Use HTTPS* is on for the domain, Cloudflare answers the game
-   with a redirect and it cannot connect: turn it off (or, if you want it on for a website on the same
-   domain, use a rule that leaves `play.rezidentura.online` out).
+2. **Encryption.** The game connects with `wss://` on port 443 - encrypted from the player's PC to
+   Cloudflare, with Cloudflare's certificate checked by Windows - and only if that cannot be had does
+   it fall back to plain `ws://` on port 80. The admin pages' dashboard shows, for each player signed
+   in, whether his connection is *encrypted* or *plain*. Once every player shows *encrypted* you can
+   turn **SSL/TLS -> Edge Certificates -> Always Use HTTPS** on (it would stop the plain fallback, which
+   by then nobody needs). Until then leave it off.
 3. **Check it** with a browser: `http://play.rezidentura.online` should show the line *Rezidentura
    world server. Players connect from the game.* If it redirects to https, step 2 is not done; if it
    shows a Cloudflare error page, the tunnel cannot reach the server (is `rezserver` running, on port
@@ -58,9 +60,8 @@ tells for itself whether a connection is a WebSocket or plain TCP, so nothing ch
 The server can then stay closed to the internet: no port needs to be open on its firewall (the
 install script opens 7468 in `ufw` for local players; `sudo ufw delete allow 7468/tcp` closes it).
 
-Between the player and Cloudflare the connection is plain `ws://`, not encrypted. The passwords are
-made by the server and used nowhere else, so the worst a listener on the player's network could do
-is sign in as that officer; encrypted `wss://` would need TLS built into the game, and can come later.
+Between the player and Cloudflare the connection is encrypted (`wss://`, Windows' own TLS); between
+Cloudflare and your server it runs inside the tunnel.
 
 ### Plain TCP (port forwarding)
 
@@ -131,8 +132,54 @@ address and your router must forward **TCP port 7468** to the PC running the ser
 | `--tick SECS` | 300 | how often the careers of absent players are brought up to time |
 | `--lease SECS` | 60 | how long after a player disconnects before the server plays on for him |
 | `--export-mailing FILE` | | append the mailing list to FILE, empty the server's copy, and stop |
+| `--set-admin-password [PW]` | | set the admin pages' password (made and printed if not given), and stop |
+| `--admin-remote` | off | let the admin pages answer through the Cloudflare Tunnel as well |
 
 (`--city` from earlier versions is accepted and ignored: every city is open.)
+
+## The admin pages
+
+The server has its own admin site: players, bans, mutes, the mailing list, the chat, the log.
+
+1. **Set the admin password**, on the server:
+
+   ```sh
+   sudo /opt/rezidentura/rezserver --set-admin-password --data /opt/rezidentura/data
+   ```
+
+   It makes a password and prints it (or give your own: `--set-admin-password MyLongPassword`). No
+   restart is needed. Run it again whenever you want to change it.
+2. **Open the pages** in a browser on your own network: `http://<the VM's address>:7468/admin`
+   (the address `hostname -I` shows on the VM, e.g. `http://192.168.1.57:7468/admin`).
+
+They are refused to anybody who comes through Cloudflare, so the public address
+(`play.rezidentura.online`) never shows them. If you need them from outside your home, start the
+server with `--admin-remote` (add it to the `ExecStart` line in `/etc/systemd/system/rezserver.service`,
+then `sudo systemctl daemon-reload && sudo systemctl restart rezserver`) - the password still guards
+them, but think twice. Five wrong passwords from one address shut it out for ten minutes.
+
+| Page | What you can do |
+|---|---|
+| Dashboard | how many players, who is signed in now, the war's date; **announce** something on the world channel; set the **line of news** shown on every Online screen |
+| Players | every account: side, city, post, corporation, career, last seen, last address; search by name, address or corporation; tick to include the officers played by the server |
+| A player | **ban** (with a reason he is told; optionally bar his address too), **mute** on the channels for an hour, a day, a week or until further notice, **sign him out**, give him a **post**, make a **new password** (shown to you once, to pass on), **delete** the account; what he has said lately |
+| Mailing list | every address and when it signed up; **download as CSV** (for Mailchimp, Buttondown, a spreadsheet or the BCC line); remove one; empty the list |
+| Chat | the world, faction and corporation channels; **take a message down** (and restore it). Private cables between players are not shown |
+| Bans | bar an address by hand, lift a bar; the banned and the muted |
+| Reports | messages players have reported (right-click a line on the Online screen): take it down, mute the writer for a day, or dismiss |
+| Email | the account the server sends mail from (Gmail with an app password, Outlook, any SMTP); a test message; the **weekly digest** (preview, send now, or every seven days by itself; each copy has its own unsubscribe link); forgotten passwords by e-mail |
+| Statistics | players a day, new players, the most signed in at once, lines said; how many come back after their first week; sides and cities |
+| Backups | the daily copies of the data folder (the newest 14 are kept, in `data/backups`); back up now; how to restore one |
+| Log | the server's last 400 lines |
+| Hall of fame | every war fought in this world |
+
+**Mail** goes out through `curl` (installed on Ubuntu; part of Windows 10 and later). The account is
+kept in `data/smtp.conf` (readable only by the server's user): make an *app password* for it rather
+than using your main password.
+
+A banned officer cannot sign in, and his career stops while he is banned. A barred address can
+neither sign in nor join. Bans, barred addresses, taken-down messages and the line of news are kept
+in `data/accounts.tsv`, `data/bans.tsv`, `data/deleted.tsv` and `data/motd.txt`.
 
 ## Passwords, e-mail addresses and what a break-in would cost
 

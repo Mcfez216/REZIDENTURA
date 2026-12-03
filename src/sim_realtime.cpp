@@ -49,7 +49,11 @@ int Sim::defaultOption(const Decision& d) const {
     if (d.kind == DK_WEST) return d.ref == 2 ? 2 : d.ref == 3 ? 3 : d.ref == 4 ? 1 : 0;   // keep lunching; refuse an offer; pass nothing; sit on it
     if (d.kind == DK_ESCAPE) return 0;
     if (d.kind == DK_CONFRONT) return 1;
+    if (d.kind == DK_CENTRE) return 0;                // frankly
     if (d.kind == DK_OP_NAME) return n - 1;
+    if (d.kind == DK_RIVAL) return n - 1;
+    if (d.kind == DK_AMBITION) return n - 1;         // nobody filled in the form
+    if (d.kind == DK_AGENTASK) return 1;             // the deputy's middle course            // nobody there to answer him
     return 0;
 }
 
@@ -131,7 +135,7 @@ std::string Sim::actHere(int kind, int arg, int64_t nowMin) {
     rep = &day; actAs(nullptr); subj = nullptr; freeAct = true;
     Date dt = dateOf(g.day);
     int mm = (int)(nowMin % 1440);
-    say(fstr("  %02d:%02d, %s - ", mm / 60, mm % 60, T().district[dist]) + (kind == 0 ? "a look about you" : kind == 1 ? "searching the neighbourhood" : kind == 2 ? "casing" : "an hour in a cafe"));
+    say(fstr("  %02d:%02d, %s, ", mm / 60, mm % 60, T().district[dist]) + (kind == 0 ? "a look about you" : kind == 1 ? "searching the neighbourhood" : kind == 2 ? "casing" : "an hour in a cafe"));
     int minutes = 10;
     switch (kind) {
         case 0: {                                 // look about you: who is here, and are they here for you?

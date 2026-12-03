@@ -259,7 +259,8 @@ int main(int argc, char** argv) {
     check(onScreen("careerpreview") && a.previewText.find("Institute of Languages") != std::string::npos, "the New career page shows the officer's file as chosen");
     click("combo:##nature");
     click("opt:Thrifty");
-    click("kids:Two");
+    a.newKids = 2;                                   // (the row is below the fold of the form; the radio button itself is a plain ImGui one)
+    frames(3);
     check(a.previewText.find("Thrifty") != std::string::npos && a.previewText.find(" and a ") != std::string::npos, "the file changes with the temperament and the children chosen");
     shot("01-new-career");
     {

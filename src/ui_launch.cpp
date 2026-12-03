@@ -377,8 +377,28 @@ std::string App::careerPreview(uint64_t seed) {
 
 void App::launchNew() {
     if (backLink(S)) { page = 0; return; }
-    pageTitle("New career");
     float w = ImGui::GetContentRegionAvail().x, LW = 150 * S, FW = w - LW - 10 * S;
+    {
+        float y0 = ImGui::GetCursorPosY();
+        pageTitle("New career");
+        float y1 = ImGui::GetCursorPosY();
+        float bw = ImGui::CalcTextSize(tr("Surprise me")).x + ImGui::GetStyle().FramePadding.x * 2 + 4 * S;
+        ImGui::SetCursorPos(ImVec2(ImGui::GetCursorPosX() + w - bw, y0 - 4 * S));
+        if (uiBtn("Surprise me")) {                       // a whole officer, drawn at random
+            uint64_t h = (uint64_t)(ImGui::GetTime() * 1000003.0) + (uint64_t)ImGui::GetFrameCount() * 7919;
+            auto pick = [&](int n) { h = h * 6364136223846793005ull + 1442695040888963407ull; return (int)((h >> 33) % (uint64_t)n); };
+            newName = RU_LAST[pick((int)RU_LAST.size())];
+            newScenario = 0;
+            newStart = STARTS[pick(7)];
+            newBackground = pick(4);
+            newNature = pick(5);
+            newKids = pick(3);
+            newAgency = pick(5) == 0 ? 2 : 0;
+            newIllegal = newStart != TH_MOSCOW && pick(6) == 0;
+        }
+        uiRec("Surprise me");
+        ImGui::SetCursorPosY(y1);
+    }
     ImGui::BeginChild("##newform", ImVec2(w, ImGui::GetContentRegionAvail().y - 48 * S), 0, ImGuiWindowFlags_NoBackground);
     auto row = [&](const char* label) {
         ImGui::Dummy(ImVec2(1, 4 * S));
@@ -392,20 +412,6 @@ void App::launchNew() {
     uiText("##name", newName, ImVec2(220 * S, 0));
     ImGui::SameLine();
     if (uiBtn("Suggest another name")) newName = RU_LAST[(size_t)(ImGui::GetTime() * 1000) % RU_LAST.size()];
-    ImGui::SameLine();
-    if (uiBtn("Surprise me")) {                       // a whole officer, drawn at random
-        uint64_t h = (uint64_t)(ImGui::GetTime() * 1000003.0) + (uint64_t)ImGui::GetFrameCount() * 7919;
-        auto pick = [&](int n) { h = h * 6364136223846793005ull + 1442695040888963407ull; return (int)((h >> 33) % (uint64_t)n); };
-        newName = RU_LAST[pick((int)RU_LAST.size())];
-        newScenario = 0;
-        newStart = STARTS[pick(7)];
-        newBackground = pick(4);
-        newNature = pick(5);
-        newKids = pick(3);
-        newAgency = pick(5) == 0 ? 2 : 0;
-        newIllegal = newStart != TH_MOSCOW && pick(6) == 0;
-    }
-    uiRec("Surprise me");
     row("Play");
     {
         std::vector<Opt> o;
@@ -456,6 +462,30 @@ void App::launchNew() {
         hint("You are married, and your wife goes with you. Children bring their own events: schools, illnesses, a birthday you are away for. \"As it falls\" lets the world number decide.");
         ImGui::PopTextWrapPos(); ImGui::EndGroup();
     }
+    row("Your file");
+    {
+        uint64_t pseed = (uint64_t)strtoull(newSeed.c_str(), nullptr, 10);
+        std::string key = newName + "|" + std::to_string(newScenario) + "|" + std::to_string(newStart) + "|" + std::to_string(newBackground) + "|" + std::to_string(newNature)
+                          + "|" + std::to_string(newKids) + "|" + std::to_string(newAgency) + "|" + std::to_string(newIllegal) + "|" + std::to_string(newDifficulty) + "|" + std::to_string(pseed);
+        if (key != previewKey) { previewKey = key; previewText = careerPreview(pseed ? pseed : 7); }
+        ImGui::BeginGroup();
+        ImVec2 p0 = ImGui::GetCursorScreenPos();
+        ImGui::Dummy(ImVec2(1, 6 * S));
+        ImGui::Indent(10 * S);
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + FW - 20 * S);
+        ImGui::PushFont(F.small);
+        ImGui::TextColored(rgb4(skin::K_TEXT), "%s", previewText.c_str());
+        ImGui::PopFont();
+        ImGui::PopTextWrapPos();
+        ImGui::Unindent(10 * S);
+        ImGui::Dummy(ImVec2(FW, 6 * S));
+        ImGui::EndGroup();
+        ImVec2 p1 = ImGui::GetItemRectMax();
+        ImGui::GetWindowDrawList()->AddRect(p0, ImVec2(p0.x + FW, p1.y), rgb(skin::K_BRASS_LO), 0, 0, 1);
+        uiRec("careerpreview");
+        ImGui::SetCursorPosX(LW);
+        ImGui::BeginGroup(); hint("Your officer as Centre's personnel directorate sees him on the first day. It changes as you change the choices above."); ImGui::EndGroup();
+    }
     row("Service");
     {
         ImGui::RadioButton(tr("The KGB (First Chief Directorate)"), &newAgency, 0); uiRec("agency:kgb");
@@ -500,30 +530,6 @@ void App::launchNew() {
     }
     ImGui::SameLine();
     hint("The same number gives the same people, places and Rezidents.");
-    row("Your file");
-    {
-        uint64_t pseed = (uint64_t)strtoull(newSeed.c_str(), nullptr, 10);
-        std::string key = newName + "|" + std::to_string(newScenario) + "|" + std::to_string(newStart) + "|" + std::to_string(newBackground) + "|" + std::to_string(newNature)
-                          + "|" + std::to_string(newKids) + "|" + std::to_string(newAgency) + "|" + std::to_string(newIllegal) + "|" + std::to_string(newDifficulty) + "|" + std::to_string(pseed);
-        if (key != previewKey) { previewKey = key; previewText = careerPreview(pseed ? pseed : 7); }
-        ImGui::BeginGroup();
-        ImVec2 p0 = ImGui::GetCursorScreenPos();
-        ImGui::Dummy(ImVec2(1, 6 * S));
-        ImGui::Indent(10 * S);
-        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + FW - 20 * S);
-        ImGui::PushFont(F.small);
-        ImGui::TextColored(rgb4(skin::K_TEXT), "%s", previewText.c_str());
-        ImGui::PopFont();
-        ImGui::PopTextWrapPos();
-        ImGui::Unindent(10 * S);
-        ImGui::Dummy(ImVec2(FW, 6 * S));
-        ImGui::EndGroup();
-        ImVec2 p1 = ImGui::GetItemRectMax();
-        ImGui::GetWindowDrawList()->AddRect(p0, ImVec2(p0.x + FW, p1.y), rgb(skin::K_BRASS_LO), 0, 0, 1);
-        uiRec("careerpreview");
-        ImGui::SetCursorPosX(LW);
-        ImGui::BeginGroup(); hint("Your officer as Centre's personnel directorate sees him on the first day. It changes as you change the choices above."); ImGui::EndGroup();
-    }
     row("Rules");
     uiCheck("Ironman", &newIronman);
     ImGui::SetCursorPosX(LW);

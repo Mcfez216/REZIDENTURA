@@ -349,6 +349,32 @@ static void pageTitle(const char* t) {
     ImGui::Dummy(ImVec2(1, F.uiTitle->FontSize + 6 * scale));
 }
 
+/** The first page of the officer's personnel file, worked out from the choices on the New career page by starting the career in private. */
+std::string App::careerPreview(uint64_t seed) {
+    Sim t;
+    Sim::CareerOpts o;
+    o.start = newStart; o.background = newBackground; o.difficulty = newDifficulty; o.scenario = newScenario;
+    o.agency = newAgency; o.illegal = newIllegal; o.nature = newNature; o.kids = newKids;
+    if (o.agency == 2 && o.start != TH_MOSCOW && o.start != TH_BONN && o.start != TH_BERLIN1 && o.start != TH_BERLIN2 && !o.scenario) o.start = TH_BERLIN1;
+    t.newCareer(seed, newName.empty() ? std::string("Sokolov") : newName, o);
+    const GameState& g = t.g;
+    const Theatre& th = t.T();
+    static const char* const SKILL[] = {"raw", "fair", "good", "strong", "outstanding"};
+    std::string out = std::string(RANK[g.rank]) + " " + g.officer + (g.agency == 2 ? ", Main Directorate A (HVA)" : ", First Chief Directorate") + ". "
+                      + BACKGROUND_LABEL[g.background] + "; " + NATURE_LABEL[g.nature] + ".\n";
+    out += std::string(th.training ? "First: the training course in Moscow, from " : "First posting: ") + (th.training ? "" : std::string(th.city) + ", from ") + fmtDay(g.day)
+           + (g.illegal ? ", as an illegal under the name " + g.legendName : std::string("")) + ".\n";
+    out += "Street craft: " + word(g.you.tradecraft, SKILL, 5) + ".   Judging people: " + word(g.assessment + 10, SKILL, 5)
+           + ".   English: " + word(g.langs[0], SKILL, 5) + ".   German: " + word(g.langs[1], SKILL, 5) + ".\n";
+    out += "Centre's opinion of you: " + word(g.standCentre, W_STAND, 5) + ".   Station funds: " + (std::string(th.currency) == "pounds" ? fstr("\xC2\xA3%d", g.funds) : std::string(th.currency) == "dollars" ? fstr("$%d", g.funds) : fstr("%d %s", g.funds, th.currency)) + ".\n";
+    out += "Family: your wife";
+    if (g.kids.empty()) out += ", no children";
+    else for (size_t i = 0; i < g.kids.size(); i++)
+        out += std::string(i + 1 == g.kids.size() ? " and " : ", ") + (g.kids[i].girl ? "a daughter, " : "a son, ") + g.kids[i].name + fstr(" (%d)", t.kidAge(g.kids[i]));
+    out += ".";
+    return out;
+}
+
 void App::launchNew() {
     if (backLink(S)) { page = 0; return; }
     pageTitle("New career");
@@ -366,6 +392,20 @@ void App::launchNew() {
     uiText("##name", newName, ImVec2(220 * S, 0));
     ImGui::SameLine();
     if (uiBtn("Suggest another name")) newName = RU_LAST[(size_t)(ImGui::GetTime() * 1000) % RU_LAST.size()];
+    ImGui::SameLine();
+    if (uiBtn("Surprise me")) {                       // a whole officer, drawn at random
+        uint64_t h = (uint64_t)(ImGui::GetTime() * 1000003.0) + (uint64_t)ImGui::GetFrameCount() * 7919;
+        auto pick = [&](int n) { h = h * 6364136223846793005ull + 1442695040888963407ull; return (int)((h >> 33) % (uint64_t)n); };
+        newName = RU_LAST[pick((int)RU_LAST.size())];
+        newScenario = 0;
+        newStart = STARTS[pick(7)];
+        newBackground = pick(4);
+        newNature = pick(5);
+        newKids = pick(3);
+        newAgency = pick(5) == 0 ? 2 : 0;
+        newIllegal = newStart != TH_MOSCOW && pick(6) == 0;
+    }
+    uiRec("Surprise me");
     row("Play");
     {
         std::vector<Opt> o;
@@ -393,6 +433,28 @@ void App::launchNew() {
         uiCombo("##background", newBackground, o, FW);
         ImGui::SetCursorPosX(LW);
         ImGui::BeginGroup(); hint(BACKGROUND_TEXT[newBackground]); ImGui::EndGroup();
+    }
+    row("Temperament");
+    {
+        std::vector<Opt> o;
+        for (int i = 0; i < 5; i++) o.push_back({NATURE_LABEL[i], i});
+        uiCombo("##nature", newNature, o, FW);
+        ImGui::SetCursorPosX(LW);
+        ImGui::BeginGroup(); ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + FW); hint(NATURE_TEXT[newNature]); ImGui::PopTextWrapPos(); ImGui::EndGroup();
+    }
+    row("Children");
+    {
+        static const char* const KIDS[] = {"As it falls", "None", "One", "Two"};
+        for (int i = 0; i < 4; i++) {
+            if (i) ImGui::SameLine();
+            int v = newKids + 1;
+            if (ImGui::RadioButton(tr(KIDS[i]), &v, i)) newKids = v - 1;
+            uiRec(std::string("kids:") + KIDS[i]);
+        }
+        ImGui::SetCursorPosX(LW);
+        ImGui::BeginGroup(); ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + FW);
+        hint("You are married, and your wife goes with you. Children bring their own events: schools, illnesses, a birthday you are away for. \"As it falls\" lets the world number decide.");
+        ImGui::PopTextWrapPos(); ImGui::EndGroup();
     }
     row("Service");
     {
@@ -438,6 +500,30 @@ void App::launchNew() {
     }
     ImGui::SameLine();
     hint("The same number gives the same people, places and Rezidents.");
+    row("Your file");
+    {
+        uint64_t pseed = (uint64_t)strtoull(newSeed.c_str(), nullptr, 10);
+        std::string key = newName + "|" + std::to_string(newScenario) + "|" + std::to_string(newStart) + "|" + std::to_string(newBackground) + "|" + std::to_string(newNature)
+                          + "|" + std::to_string(newKids) + "|" + std::to_string(newAgency) + "|" + std::to_string(newIllegal) + "|" + std::to_string(newDifficulty) + "|" + std::to_string(pseed);
+        if (key != previewKey) { previewKey = key; previewText = careerPreview(pseed ? pseed : 7); }
+        ImGui::BeginGroup();
+        ImVec2 p0 = ImGui::GetCursorScreenPos();
+        ImGui::Dummy(ImVec2(1, 6 * S));
+        ImGui::Indent(10 * S);
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + FW - 20 * S);
+        ImGui::PushFont(F.small);
+        ImGui::TextColored(rgb4(skin::K_TEXT), "%s", previewText.c_str());
+        ImGui::PopFont();
+        ImGui::PopTextWrapPos();
+        ImGui::Unindent(10 * S);
+        ImGui::Dummy(ImVec2(FW, 6 * S));
+        ImGui::EndGroup();
+        ImVec2 p1 = ImGui::GetItemRectMax();
+        ImGui::GetWindowDrawList()->AddRect(p0, ImVec2(p0.x + FW, p1.y), rgb(skin::K_BRASS_LO), 0, 0, 1);
+        uiRec("careerpreview");
+        ImGui::SetCursorPosX(LW);
+        ImGui::BeginGroup(); hint("Your officer as Centre's personnel directorate sees him on the first day. It changes as you change the choices above."); ImGui::EndGroup();
+    }
     row("Rules");
     uiCheck("Ironman", &newIronman);
     ImGui::SetCursorPosX(LW);
@@ -452,7 +538,7 @@ void App::launchNew() {
         if (seed == 0) seed = (uint64_t)(ImGui::GetTime() * 1000003.0) % 1000000 + (uint64_t)ImGui::GetFrameCount() % 997 + 1;
         Sim::CareerOpts o;
         o.start = newStart; o.background = newBackground; o.difficulty = newDifficulty; o.ironman = newIronman; o.scenario = newScenario;
-        o.agency = newAgency; o.illegal = newIllegal;
+        o.agency = newAgency; o.illegal = newIllegal; o.nature = newNature; o.kids = newKids;
         if (o.agency == 2 && o.start != TH_MOSCOW && o.start != TH_BONN && o.start != TH_BERLIN1 && o.start != TH_BERLIN2 && !o.scenario) o.start = TH_BERLIN1;      // the friends work the Germanies
         sim.newCareer(seed, newName.empty() ? std::string("Sokolov") : newName, o);
         sim.g.wantRealtime = newRealtime;

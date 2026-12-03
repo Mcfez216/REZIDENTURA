@@ -859,10 +859,13 @@ SEARCHING THE HANDBOOK. On the Handbook screen, the list on the left jumps to a 
 42. BEGINNING A CAREER
 ============================================================
 
-"New career" in the launcher asks five things.
-  Surname ...................... yours. "Another" offers a different one.
+"New career" in the launcher asks the following. "Surprise me" fills in a whole officer at random (name, starting point, background, temperament and family), which you can then change.
+  Surname ...................... yours. "Suggest another name" offers a different one.
   Begin in ..................... where the career starts. Moscow, June 1968 is the training course and then London; London, September 1968 is the whole career without the course. You can also begin at a later posting (Vienna or New Delhi in 1973, Washington or East Berlin in 1979, or Bonn in 1986 as Rezident) with the rank and the experience the earlier postings would have given you. The career goes on from there as usual, and ends, as every career does, in August 1991.
   Background ................... what you were before. Each starts the career differently: see below.
+  Temperament .................. what kind of man you are: see below.
+  Children ..................... none, one or two, or "As it falls" to let the world number decide. You are married, and your wife goes with you. Children bring their own events (section 30).
+  Your file .................... not a choice, but the result of the others: your rank, your first posting and its date, your street craft, your judgement of people, your languages, Centre's opinion of you, the station's funds and your family, as the personnel directorate will see them on the first day. It changes as you change the choices above it.
   Opposition ................... how hard the other side pushes back (section 19).
   World number ................. leave it blank for a new world. The same number always gives the same people, the same places and the same Rezidents, so two players can play the same world, or you can play one again knowing it.
   Ironman ...................... one career, one file. There is no Save button and no quick save or quick load; the game saves itself every night and that is the only copy.
@@ -872,6 +875,13 @@ BACKGROUNDS
   Counter-intelligence ......... six years watching foreigners in Moscow. Much better tradecraft; weaker at reading people, and your English is poorer.
   Institute of Languages ....... excellent English and good German, and you read people well; your tradecraft is weaker.
   Well connected ............... a protector at Centre from the first day, and Centre reads your reports more kindly; weaker at the work itself.
+
+TEMPERAMENT
+  Steady ....................... even-tempered and dependable; no particular strength or weakness.
+  Cautious ..................... better street craft, and the other side starts every posting with less interest in you; your chief finds you slow.
+  Sociable ..................... a better judge of people and more convincing in your Embassy job; weaker street craft.
+  Ambitious .................... Centre thinks well of you from the start, but the other side starts every posting with more interest in you, and you begin tired.
+  Thrifty ...................... every station's funds go half as far again; the agents you inherit like you a little less.
 
 YOUR REZIDENT. Every Rezident runs his station in his own way, and the way decides how your monthly review reads. You are not told which kind you have; after a month or two his file on the Station screen says what you have learnt of him.
   Steady ....................... judges by results over months.

@@ -230,12 +230,20 @@ void Sim::newCareer(uint64_t seed, const std::string& officerName_, const Career
         g.langs[l] = std::max(g.langs[l], 55.f + 6 * slot);
     }
     g.illegal = opt.illegal && !scen;
+    g.nature = std::max(0, std::min(4, opt.nature));
     g.agency = opt.agency == 2 ? 2 : 0;
     if (g.agency == 2) { g.langs[1] = std::max(g.langs[1], 92.f); }      // a German among Germans
     startPosting(start, true);
     afterPosting();
-    familySetup();
+    familySetup(opt.kids);
     if (g.background == 3) g.standCentre = clampf(g.standCentre + 8, 0, 100);
+    switch (g.nature) {                          // what stays with him (the posting-by-posting part is in startPosting)
+        case 1: g.you.tradecraft += 8; g.standRez = clampf(g.standRez - 5, 0, 100); break;
+        case 2: g.assessment += 8; g.cover = clampf(g.cover + 10, 0, 100); g.you.tradecraft -= 5; break;
+        case 3: g.standCentre = clampf(g.standCentre + 6, 0, 100); g.fatigue = 25; break;
+        case 4: for (auto& p : g.persons) if (p.stage == AGENT) p.rapport = clampf(p.rapport - 4, 0, 100); break;
+        default: break;
+    }
     if (scen) scenarioSetup(scen);
 }
 
@@ -343,11 +351,11 @@ void Sim::startPosting(int theatre, bool first) {
     g.game = 0;
     g.totSpotted = g.totRecruited = g.totRolls = g.totReqDone = g.totArrested = g.totAborts = g.totExfil = 0; g.totValue = 0;
     g.you.street = 8;
-    g.you.heat = g.you.peakHeat = clampf(t.heat0 + g.blown * t.blownHeat, 0, 80);
+    g.you.heat = g.you.peakHeat = clampf(t.heat0 + g.blown * t.blownHeat + (g.nature == 1 ? -4.f : g.nature == 3 ? 5.f : 0.f), 0, 80);
     g.fatigue = 10; g.cover = 70; g.standRez = 50; g.paperwork = 2; g.overdueDays = 0;
     if (first) g.standCentre = 45;
     g.funds = 0;
-    money((int)std::lround(P(120) * (1 + 0.5f * t.subs)), "Balance taken over from your predecessor");
+    money((int)std::lround(P(120) * (1 + 0.5f * t.subs) * (g.nature == 4 ? 1.5f : 1.f)), "Balance taken over from your predecessor");
     g.film = 6 + 2 * t.role; g.cameras = t.role > 0 ? 1 : 0; g.containers = 3; g.pads = t.role > 0 ? 2 : 0; g.lineNPkgs = 0;
     g.stationFilm = 40; g.stationCameras = 2 + t.role; g.stationPads = 6; g.resupplyOrdered = false;
     g.secBonusUntil = -1; g.ryanPolicy = -1; g.krPending = false; g.warnedLow = false;

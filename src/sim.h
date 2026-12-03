@@ -134,7 +134,9 @@ public:
     struct CareerOpts { int start = TH_MOSCOW; int background = 0; int difficulty = 1; bool ironman = false; int scenario = 0;
                         int worldDay = 0, worldEnd = 0;
                         bool illegal = false;           // under a false identity: no Embassy, no colleagues, no immunity
-                        int agency = 0; };              // 2: an officer of the friends' service (the HVA of the GDR)      // worldDay > 0: a career in a server's shared world, 1955-1991
+                        int agency = 0;
+                        int nature = 0;                 // NATURE_LABEL
+                        int kids = -1; };               // -1: as the world number decides              // 2: an officer of the friends' service (the HVA of the GDR)      // worldDay > 0: a career in a server's shared world, 1955-1991
     static const int WORLD_TOUR = 3 * 365 + 60;   // a tour in the shared world: a little over three years
     static int worldCity(int theatre, int day);    // Berlin is the Karlshorst of 1979 or of 1986 according to the date
     void newCareer(uint64_t seed, const std::string& officer, const CareerOpts& o);
@@ -200,7 +202,7 @@ public:
     void weekReview();
     // the family, the illegal, the friends (sim_family.cpp)
     std::string agencyText(const std::string& s) const;
-    void familySetup();
+    void familySetup(int kids = -1);
     void familyDawn();
     void familyDecide(int ref, int option);
     std::string familyText() const;

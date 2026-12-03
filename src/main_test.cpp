@@ -255,10 +255,26 @@ int main(int argc, char** argv) {
     click("opt:" + std::string("Moscow, June 1968: the training course"));
     click("combo:##background");
     click("opt:Institute of Languages");
+    // the officer's nature and family, and the file that shows what they come to
+    check(onScreen("careerpreview") && a.previewText.find("Institute of Languages") != std::string::npos, "the New career page shows the officer's file as chosen");
+    click("combo:##nature");
+    click("opt:Thrifty");
+    click("kids:Two");
+    check(a.previewText.find("Thrifty") != std::string::npos && a.previewText.find(" and a ") != std::string::npos, "the file changes with the temperament and the children chosen");
     shot("01-new-career");
+    {
+        std::string keepName = a.newName;
+        click("Surprise me");
+        frames(2);
+        check(onScreen("careerpreview") && !a.previewText.empty(), "'Surprise me' draws a whole officer at random");
+        // back to the choices the rest of the test expects
+        a.newScenario = 0; a.newStart = TH_MOSCOW; a.newBackground = 2; a.newNature = 4; a.newKids = 2; a.newAgency = 0; a.newIllegal = false; a.newName = keepName;
+        frames(2);
+    }
     click("Begin career");
     check(a.inGame && s.g.phase == PH_PLAY && s.training(), "a new career with the course starts in Moscow");
     check(s.g.background == 2 && s.g.langs[0] >= 80, "the background chosen is the background played");
+    check(s.g.nature == 4 && s.g.kids.size() == 2, "the temperament and the children chosen are the ones played");
     // ---- careers begun later: the rank, the posting, and some weeks of play
     for (int th : {TH_VIENNA, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN}) {
         Sim::CareerOpts o;

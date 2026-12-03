@@ -5,7 +5,7 @@
 //   ui_tabs.cpp  the desk screens: planner, files, map, sites, material, Centre, report ...
 //   ui_extra.cpp the conveniences: windows lifted off the desk, settings, keys, the checklist and notebook, the handbook
 #pragma once
-#define REZ_VERSION "1.6"
+#define REZ_VERSION "1.7"
 #include "gfx.h"
 #include "skin.h"
 #include "sim.h"
@@ -249,6 +249,9 @@ private:
     std::string peekLine1, peekLine2;
     std::string newName = "Sokolov", newSeed;
     int newStart = 0, newBackground = 0, newScenario = 0;
+    int newNature = 0, newKids = -1;             // the officer's nature; children (-1: as the world number decides)
+    std::string previewKey, previewText;         // the personnel file shown on the New career page, made again when a choice changes
+    std::string careerPreview(uint64_t seed);
     bool newRealtime = true;
     int newAgency = 0;                        // 0 the KGB, 2 the friends (HVA)
     bool newIllegal = false;                  // an illegal: no Embassy, no immunity

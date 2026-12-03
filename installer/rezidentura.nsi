@@ -11,7 +11,7 @@ Target amd64-unicode                ; the game is 64-bit only, and so is its ins
 !include "FileFunc.nsh"
 
 !define APP        "Rezidentura"
-!define VERSION    "1.6.0"
+!define VERSION    "1.7.0"
 !define PUBLISHER  "Rezidentura"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP}"
 
@@ -26,7 +26,7 @@ BrandingText "${APP} ${VERSION}"
 ShowInstDetails nevershow
 ShowUninstDetails nevershow
 
-VIProductVersion "1.6.0.0"
+VIProductVersion "1.7.0.0"
 VIAddVersionKey /LANG=1033 "ProductName" "${APP}"
 VIAddVersionKey /LANG=1033 "FileDescription" "${APP} Setup"
 VIAddVersionKey /LANG=1033 "FileVersion" "${VERSION}"

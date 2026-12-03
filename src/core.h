@@ -192,6 +192,14 @@ inline const char* BACKGROUND_TEXT[] = {
     "Six years in the Second Chief Directorate, keeping foreigners in Moscow under observation. Strong at detecting surveillance; weaker at winning people's confidence.",
     "The Maurice Thorez Institute of Foreign Languages, then interpreting for official delegations. Excellent languages and a good judge of people; little experience of street work.",
     "Your father-in-law sits on a Central Committee commission. Centre receives your reports favourably and doors open for you; the operational work itself you will learn on the job."};
+// The officer's own nature, chosen at the start of a career (version 28).
+inline const char* NATURE_LABEL[] = {"Steady", "Cautious", "Sociable", "Ambitious", "Thrifty"};
+inline const char* NATURE_TEXT[] = {
+    "Even-tempered and dependable. No particular strength or weakness.",
+    "Checks everything twice. Better at spotting surveillance, and the other side starts with less interest in you; your chief finds you slow.",
+    "At ease at any reception. A better judge of people and convincing in your Embassy job; careless about the street.",
+    "Wants to be noticed in Moscow. Centre thinks well of you from the start, and so does the other side: the watchers start with more interest in you, and you begin tired.",
+    "Counts every kopeck. The station's funds go further (you start with half as much again); Centre's accountants like you, your agents less so."};
 // How a Rezident runs his station. You learn which kind you have by working for him.
 inline const char* TEMPER_LABEL[] = {"steady", "a careerist", "cautious", "an old hand", "a stickler"};
 inline const char* TEMPER_TEXT[] = {
@@ -598,6 +606,7 @@ struct GameState {
     std::vector<MorningFigures> stats;              // one per morning, for the trend marks and the chart (version 28)
     int ambition = -1, ambState = 0, ambDay = -1;  // the posting's ambition: which, 0 running / 1 achieved / 2 missed, when chosen
     int ambBase = 0;                         // the counter it is measured against, as it stood when chosen
+    int nature = 0;                          // the officer's own nature (NATURE_LABEL)
     int askNext = -1;                        // when one of your agents next comes to you with a request
     int rivalId = -1;                        // the officer who wants your place; -2 when the rivalry is over
     int rivalNext = -1;                      // the day of his next move
@@ -804,6 +813,6 @@ struct GameState {
         if (a.ver >= 25) a & lastCentreVisit & gloss;
         if (a.ver >= 26) a & kids & familyNext & parentsHealth & famFlags & famKid & wifeBack & wifeWorks & illegal & legend & legendName & legendJob & agency;
         if (a.ver >= 27) a & rivalId & rivalNext & rivalPull & rivalWins & inspectNext & inspectDay & inspections;
-        if (a.ver >= 28) a & stats & ambition & ambState & ambDay & ambBase & askNext;
+        if (a.ver >= 28) a & stats & ambition & ambState & ambDay & ambBase & askNext & nature;
     }
 };

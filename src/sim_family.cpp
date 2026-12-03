@@ -38,9 +38,9 @@ std::string Sim::agencyText(const std::string& s) const {
 }
 
 // ============================================================================ the family
-void Sim::familySetup() {
+void Sim::familySetup(int kids) {
     g.kids.clear();
-    int n = (int)(g.seed % 3);                   // none, one or two
+    int n = kids >= 0 ? std::min(kids, 3) : (int)(g.seed % 3);      // none, one or two (or as chosen)
     bool de = g.agency == 2;
     for (int i = 0; i < n; i++) {
         Kid k;

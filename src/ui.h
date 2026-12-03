@@ -244,7 +244,8 @@ private:
     void tabNotes();
     void rotateBackups();
 
-    // the launcher (ui_launch.cpp)
+public:
+    // the launcher (ui_launch.cpp): the New career choices are public, so that the tests can set them
     bool peekDone = false, peekOk = false, lastInGame = false;
     std::string peekLine1, peekLine2;
     std::string newName = "Sokolov", newSeed;
@@ -256,6 +257,7 @@ private:
     int newAgency = 0;                        // 0 the KGB, 2 the friends (HVA)
     bool newIllegal = false;                  // an illegal: no Embassy, no immunity
     bool newIronman = false;
+private:
     std::vector<std::string> loadInfo;
     std::vector<Record> archive;
     bool archiveRead = false;

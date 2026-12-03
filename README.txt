@@ -246,6 +246,8 @@ TO CHANGE THE GAME
     src\ui_tabs.cpp ..... the desk screens, the map and the documents (Dear ImGui).
     src\main_win32.cpp .. the Windows window and DirectX 11.
     src\rezidentura.rc .. the icon (rezidentura.ico) and version information.
+    server\package\ .... the server-only download: install.sh, uninstall.sh, README-SERVER.txt
+                          (tools/make_server_package.sh builds it).
     installer\ ......... the installer script (NSIS 3) and its pictures. build.bat builds the
                           installer too if NSIS (nsis.sourceforge.io) is installed.
     src\ui_extra.cpp .... windows lifted off the desk, settings, keys, checklist, handbook screen.

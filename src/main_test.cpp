@@ -1430,6 +1430,13 @@ int main(int argc, char** argv) {
         frames(2);
         click("New career");
         click("agency:hva");
+        {   // every choice on the page stays inside the launcher window, wrapping to a new line if need be
+            float lw = App::rects.count("careerpreview") ? App::rects["careerpreview"][2] + 1 : app->launcherSize().x;   // the form's right edge
+            bool inside = true; std::string out;
+            for (const char* k : {"agency:kgb", "agency:hva", "kids:Two", "Unforgiving", "Turn by turn"})
+                if (App::rects.count(k) && App::rects[k][2] > lw) { inside = false; out += std::string(" ") + k; }
+            check(inside, "the New career choices fit the window" + out);
+        }
         click("illegal");                          // (off by default)
         shot("54-new-career-hva-illegal");
         Sim::CareerOpts o;

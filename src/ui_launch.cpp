@@ -322,6 +322,15 @@ void App::launchHome() {
     if (menuRow("Quit", "Quit", nullptr, w, S, true, IC_QUIT)) wantQuit = true;
 }
 
+// Puts the next radio button or checkbox on the same line if it fits, else starts a new line at x.
+static void flowNext(const char* label, float x) {
+    ImGuiStyle& st = ImGui::GetStyle();
+    float w = ImGui::GetFrameHeight() + st.ItemInnerSpacing.x + ImGui::CalcTextSize(tr(label)).x;
+    float lastEnd = ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x + ImGui::GetScrollX();
+    if (lastEnd + st.ItemSpacing.x + w <= ImGui::GetWindowContentRegionMax().x) ImGui::SameLine();
+    else ImGui::SetCursorPosX(x);
+}
+
 static bool backLink(float S) {
     using namespace skin;
     const char* id = "\xE2\x80\xB9 Back";
@@ -452,7 +461,7 @@ void App::launchNew() {
     {
         static const char* const KIDS[] = {"As it falls", "None", "One", "Two"};
         for (int i = 0; i < 4; i++) {
-            if (i) ImGui::SameLine();
+            if (i) flowNext(KIDS[i], LW);
             int v = newKids + 1;
             if (ImGui::RadioButton(tr(KIDS[i]), &v, i)) newKids = v - 1;
             uiRec(std::string("kids:") + KIDS[i]);
@@ -489,7 +498,7 @@ void App::launchNew() {
     row("Service");
     {
         ImGui::RadioButton(tr("The KGB (First Chief Directorate)"), &newAgency, 0); uiRec("agency:kgb");
-        ImGui::SameLine();
+        flowNext("East German intelligence (Stasi HVA)", LW);
         ImGui::RadioButton(tr("East German intelligence (Stasi HVA)"), &newAgency, 2); uiRec("agency:hva");
         ImGui::SetCursorPosX(LW);
         uiCheck("An illegal: a false name and a business, no Embassy, no colleagues, no diplomatic passport", &newIllegal); uiRec("illegal");
@@ -503,7 +512,7 @@ void App::launchNew() {
     {
         int rt = newRealtime ? 1 : 0;
         ImGui::RadioButton(tr("Real time"), &rt, 1); uiRec("Real time");
-        ImGui::SameLine();
+        flowNext("Turn by turn", LW);
         ImGui::RadioButton(tr("Turn by turn"), &rt, 0); uiRec("Turn by turn");
         newRealtime = rt == 1;
         ImGui::SetCursorPosX(LW);
@@ -514,8 +523,8 @@ void App::launchNew() {
     }
     row("Opposition");
     for (int i = 0; i < 3; i++) {
-        if (i) ImGui::SameLine();
-        ImGui::RadioButton(DIFF_LABEL[i], &newDifficulty, i);
+        if (i) flowNext(DIFF_LABEL[i], LW);
+        ImGui::RadioButton(tr(DIFF_LABEL[i]), &newDifficulty, i);
         uiRec(DIFF_LABEL[i]);
     }
     ImGui::SetCursorPosX(LW);
@@ -723,11 +732,11 @@ void App::launchOnline() {
         hint("Your address is kept on the mailing list and nowhere else, not with your officer, not with your name. Untick the box and it is not kept at all.");
         row("Your side");
         ImGui::RadioButton(tr("KGB rezidentura"), &on.faction, 0); uiRec("KGB rezidentura");
-        ImGui::SameLine();
+        flowNext("GRU", LW);
         ImGui::RadioButton(tr("GRU"), &on.faction, 1); uiRec("GRU");
-        ImGui::SameLine();
+        flowNext("Security service", LW);
         ImGui::RadioButton(tr("Security service"), &on.faction, 2); uiRec("Security service");
-        ImGui::SameLine();
+        flowNext("East German intelligence (Stasi)", LW);
         ImGui::RadioButton(tr("East German intelligence (Stasi)"), &on.faction, 3); uiRec("Stasi");
         if (on.faction != 2) { ImGui::SetCursorPosX(LW); uiCheck("As an illegal: a false name, no Embassy, arrest if caught", &on.illegal); uiRec("online:illegal"); }
         row("Your city");

@@ -190,7 +190,13 @@ static bool clickRaw(const std::string& key, bool dbl) {
 static bool onScreen(const std::string& key) { frames(2); return App::rects.count(key) > 0; }
 static void play(int days, bool careful = true) {
     Bot bot(app->sim, careful);
-    for (int i = 0; i < days && app->sim.g.phase == PH_PLAY; i++) { int d0 = app->sim.g.day; bot.plan(); if (app->sim.g.day == d0) app->sim.endDay(); }
+    for (int i = 0; i < days && app->sim.g.phase == PH_PLAY; i++) {
+        int d0 = app->sim.g.day; bot.plan(); if (app->sim.g.day == d0) app->sim.endDay();
+        // the test player answers his own aims and his agents' requests as they come (they are tested on their own)
+        for (size_t k = 0; k < app->sim.g.decisions.size();)
+            if (app->sim.g.decisions[k].kind == DK_AMBITION || app->sim.g.decisions[k].kind == DK_AGENTASK) app->sim.decide(app->sim.g.decisions[k].id, 1);
+            else k++;
+    }
 }
 
 int main(int argc, char** argv) {

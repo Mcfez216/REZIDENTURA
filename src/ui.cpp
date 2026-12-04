@@ -130,12 +130,15 @@ void App::soundWatch() {
     if (lastSim == &g) {
         if (unread > lastUnread) sfx(g.illegal && haveSound("morse") ? "morse" : "teleprinter");     // an illegal's traffic comes by radio
         if (dec > lastDec) {
-            bool watched = false;
-            for (auto& d : g.decisions) if (d.kind == DK_STREET && d.title.find("SURVEILLANCE") != std::string::npos) watched = true;
-            sfx(watched ? "static" : "phone");
+            bool watched = false, door = false;
+            for (auto& d : g.decisions) {
+                if (d.kind == DK_STREET && d.title.find("SURVEILLANCE") != std::string::npos) watched = true;
+                if (d.kind == DK_SCENE) { const Site* st = sim.site(sim.order(g.day, std::max(0, std::min(2, d.ref))).site); if (st && st->flat) door = true; }
+            }
+            sfx(watched ? "static" : door ? "knock" : "phone");     // a meeting at the safe flat begins with a knock at the door
         }
-        if (g.day > lastDay && lastDay >= 0) sfx("chime");
-        if (tab != lastTab) sfx("page");
+        if (g.day > lastDay && lastDay >= 0) sfx(g.illegal ? "numbers" : "chime");      // an illegal's evening: the broadcast from Centre
+        if (tab != lastTab) sfx(tab == T_CENTRE && unread > 0 ? "cipher" : "page");     // traffic waiting: the cipher clerk is at work
         if (go >= 0 && go != lastGo) sfx(go == 0 ? "footsteps" : "car");
     }
     if (moment.t0 != lastMoment && moment.t0 > 0 && ImGui::GetTime() - moment.t0 < 0.3) sfx("stamp");
@@ -1689,7 +1692,7 @@ void App::popups() {
     ImGui::SetNextWindowPos(centre, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
     std::string decTitle = g.decisions.size() > 1 ? fstr("A decision: 1 of %d", (int)g.decisions.size()) : std::string("A decision");
     if (uiModal("Decision", nullptr, ImGuiWindowFlags_AlwaysAutoResize, decTitle.c_str())) {
-        if (g.decisions.empty()) ImGui::CloseCurrentPopup();
+        if (g.decisions.empty() || !inGame || g.phase != PH_PLAY) ImGui::CloseCurrentPopup();     // (back at the title screen, it waits for the game)
         else {
             Decision d = g.decisions[0];
             if (d.kind == DK_SCENE) {              // the man across the table

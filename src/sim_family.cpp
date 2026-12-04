@@ -213,6 +213,7 @@ void Sim::illegalSetup() {
 }
 /** Caught: not an expulsion, an arrest. */
 void Sim::illegalCaught(const std::string& text) {
+    if (interroStart(1, "ARRESTED", text)) return;           // questioned first; the court comes after (sim_service.cpp)
     int years = 4 + r().n(7);
     bool swapped = pct(55);
     std::string end = "You were arrested. The legend held for a day; then they had your real name, from somewhere.\n\n" + text +

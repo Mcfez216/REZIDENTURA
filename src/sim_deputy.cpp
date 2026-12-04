@@ -73,7 +73,7 @@ void Sim::deputyPlan() {
         }
         return -1;
     };
-    if (g.paperwork > 6) {
+    if (g.paperwork > 5) {                       // keep well clear of the 8-hour arrears line
         int b = freeBlock(false);
         if (b >= 0) { Order o; o.type = O_OFFICE; setOrder(g.day, b, o); did.push_back(fstr("%.0f hours of reports written up", std::min(g.paperwork, 4.5f))); }
     }

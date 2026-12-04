@@ -136,7 +136,7 @@ public:
                         bool illegal = false;           // under a false identity: no Embassy, no colleagues, no immunity
                         int agency = 0;
                         int nature = 0;                 // NATURE_LABEL
-                        int kids = -1; };               // -1: as the world number decides              // 2: an officer of the friends' service (the HVA of the GDR)      // worldDay > 0: a career in a server's shared world, 1955-1991
+                        int kids = -1; };               // -1: as the world number decides              // 2: an officer of the East German service (the HVA of the GDR)      // worldDay > 0: a career in a server's shared world, 1955-1991
     static const int WORLD_TOUR = 3 * 365 + 60;   // a tour in the shared world: a little over three years
     static int worldCity(int theatre, int day);    // Berlin is the Karlshorst of 1979 or of 1986 according to the date
     void newCareer(uint64_t seed, const std::string& officer, const CareerOpts& o);
@@ -279,6 +279,30 @@ public:
     std::string wittingText(const std::vector<int>& w);
     int unread() const;
 
+    // the service around you (sim_service.cpp)
+    int centreLine(int day) const;
+    int centreLineSector(int day) const;
+    void centreLineDawn();
+    std::string centreLineBrief() const;
+    std::string betrayal(const HistT& h);
+    void betrayedDecide(const Decision& d, int option);
+    void betrayalDawn();
+    void awardDeed(int bit, const std::string& ru, const std::string& gdr, const std::string& citation);
+    void deedsDawn();
+    std::string promotionCitation() const;
+    void lineNStart();
+    void lineNDawn();
+    void lineNDecide(const Decision& d, int option);
+    void lineNArrested();
+    std::string lineNEnd(float& score);
+    std::string lineNBrief() const;
+    bool interroStart(int kind, const std::string& title, const std::string& text);
+    void interroAsk();
+    void interroDecide(const Decision& d, int option);
+    void interroFinish();
+    void serviceDawn();
+    int irScoreAdj = 0;                       // how the debrief went, while the recall is being written up
+    void endPosting(int how, const std::string& title, const std::string& text);
 private:
     void addMolehunt(float x);
     void westStart();
@@ -425,7 +449,6 @@ private:
     Requirement* nextRequirement();
     std::string officerName();
     void startPosting(int theatre, bool first);
-    void endPosting(int how, const std::string& title, const std::string& text);
     void finishCareer(const std::string& title, const std::string& text);
     void casingEstimate(Site& s);
 

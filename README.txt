@@ -211,6 +211,14 @@ THE DESK
     posting, with a reward for reaching it, and agents who come to you with requests of their own.
   - More ways to begin: a temperament (steady, cautious, sociable, ambitious or thrifty), how many
     children, a "Surprise me" button, and your personnel file previewed as you choose.
+  - History that reaches the desk: Centre's line changes with the leadership (military in 1981,
+    scientific and technical in 1985, political in 1988), defectors who know your agents' names,
+    and the London expulsions of 1985.
+  - An illegal of your own to support through the tour (Line N): his tasks, his danger, his rescue.
+  - Questioned on recall by Directorate K, or, as an illegal, by the other side.
+  - Decorations for deeds as they happen, citations on promotions, and a ribbon bar on the Career screen.
+  - A small photograph beside each name on the card index.
+  - More sounds: a knock at the door, the cipher machine, the clock tower, a numbers station.
   - A glossary (Handbook, section 44) and KEY TERMS on every exercise card of the training course.
   - A guide that outlines the next button to press during the training course, and a short
     tour of the desk; a search box for cables; a "week in review" cable every Monday.

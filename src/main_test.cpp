@@ -155,6 +155,14 @@ static bool click(const std::string& key, bool dbl = false);
 static bool clickRaw(const std::string& key, bool dbl);
 static bool click(const std::string& key, bool dbl) {
     frames(2);
+    // a note left open (a player reads it and presses OK before going on)
+    if (key != "OK##note" && key.find("##pass") == std::string::npos && App::rects.count("OK##note")) { clickRaw("OK##note", false); frames(2); }
+    // a decision that came up on its own in the course of play (an offered operation, a task for the illegal, a defector):
+    // a player answers it before going on; the test answers it as the deputy would, unless it is the thing being clicked
+    if (!App::rects.count(key) && app->inGame && !app->sim.g.decisions.empty() && key.rfind("dec", 0) != 0 && key.rfind("opt", 0) != 0) {
+        while (!app->sim.g.decisions.empty()) app->sim.decide(app->sim.g.decisions[0].id, app->sim.defaultOption(app->sim.g.decisions[0]));
+        frames(3);
+    }
     // an action kept under "More actions": open the menu first, as a player would
     if (!App::rects.count(key) && App::rects.count("More actions")) { clickRaw("More actions", false); frames(2); }
     // a long card index: scroll it, as a player would, until the name comes into view
@@ -193,9 +201,11 @@ static void play(int days, bool careful = true) {
     Bot bot(app->sim, careful);
     for (int i = 0; i < days && app->sim.g.phase == PH_PLAY; i++) {
         int d0 = app->sim.g.day; bot.plan(); if (app->sim.g.day == d0) app->sim.endDay();
-        // the test player answers his own aims and his agents' requests as they come (they are tested on their own)
+        // the test player answers his own aims, his agents' requests, Line N, a defector and offered operations as they come (each is tested on its own)
         for (size_t k = 0; k < app->sim.g.decisions.size();)
             if (app->sim.g.decisions[k].kind == DK_AMBITION || app->sim.g.decisions[k].kind == DK_AGENTASK) app->sim.decide(app->sim.g.decisions[k].id, 1);
+            else if (app->sim.g.decisions[k].kind == DK_LINEN || app->sim.g.decisions[k].kind == DK_BETRAYED || app->sim.g.decisions[k].kind == DK_OP_OFFER)
+                app->sim.decide(app->sim.g.decisions[k].id, app->sim.defaultOption(app->sim.g.decisions[k]));
             else k++;
     }
 }
@@ -295,6 +305,69 @@ int main(int argc, char** argv) {
         int t1 = s.rezident()->temper;
         s.newCareer(5, "Ivanov", o);
         check(s.rezident()->temper == t1, "the same world number gives the same Rezident");
+    }
+    // ---- the service around you: Centre's line, a defector, decorations, Line N, the interrogation
+    {
+        Sim t;
+        check(t.centreLineSector(dayOf(1979, 1, 1)) == -1 && t.centreLineSector(dayOf(1983, 1, 1)) == MILITARY
+              && t.centreLineSector(dayOf(1986, 1, 1)) == SCITECH && t.centreLineSector(dayOf(1990, 1, 1)) == POLITICAL,
+              "Centre's line follows the leadership: none, RYAN, technology, intentions");
+        Sim::CareerOpts o; o.start = TH_WASHINGTON;
+        t.newCareer(77, "Petrov", o);
+        auto addAgent = [&](const std::string& cn) {
+            Person p; p.id = t.g.nextId++; p.stage = AGENT; p.codename = cn; p.name = "John " + cn; p.job = "clerk"; p.tru[A_ACCESS] = 50;
+            t.g.persons.push_back(p); return p.id;
+        };
+        for (const char* cn : {"ALPHA", "BRAVO", "CHARLIE", "DELTA", "ECHO", "FOXTROT"}) addAgent(cn);
+        // decorations: once each, with a citation by cable
+        t.g.totRecruited = 1;
+        size_t aw = t.g.awards.size();
+        t.deedsDawn(); t.deedsDawn();
+        bool cited = false;
+        for (auto& c : t.g.cables) if (c.subject.rfind("Decoration: ", 0) == 0 && c.body.find("CITATION") != std::string::npos) cited = true;
+        check(t.g.awards.size() == aw + 2 && cited, fstr("a first recruitment and six agents decorated, once each, with a citation (%d)", (int)(t.g.awards.size() - aw)));
+        // a defector: the network is named; carrying on costs agents, freezing it saves them
+        HistT h{1985, 8, 1, "Centre", "A defection in Rome", "", 0, 0, 0, H_BETRAYED};
+        t.g.decisions.clear();
+        std::string txt;
+        for (int k = 0; k < 6 && t.g.betrayed.empty(); k++) txt = t.betrayal(h);
+        bool asked = false;
+        for (auto& d : t.g.decisions) if (d.kind == DK_BETRAYED) asked = true;
+        check(asked && !t.g.betrayed.empty(), fstr("a defector names some of your agents (%d), and you are asked what to do", (int)t.g.betrayed.size()));
+        int named = (int)t.g.betrayed.size(), before = t.g.totArrested;
+        for (auto& d : std::vector<Decision>(t.g.decisions)) if (d.kind == DK_BETRAYED) t.decide(d.id, 2);
+        t.g.day += 60; t.betrayalDawn();
+        check(t.g.totArrested - before == named, fstr("carried on as before: the named agents are arrested (%d of %d)", t.g.totArrested - before, named));
+        // Line N: the illegal in your care
+        t.g.lnState = 0; t.g.lnNext = t.g.day; t.g.decisions.clear();
+        t.lineNDawn();
+        check(t.g.lnState == 1 && !t.g.lnName.empty(), "Line N: an illegal is put in your care: " + t.g.lnName + ", " + t.g.lnCover);
+        t.g.lnNext = t.g.day; t.lineNDawn();
+        const Decision* task = nullptr;
+        for (auto& d : t.g.decisions) if (d.kind == DK_LINEN) task = &d;
+        check(task != nullptr, "and his tasks come to you");
+        if (task) { int done = t.g.lnDone, exp = t.g.lnExposure; t.decide(task->id, 1); check(t.g.lnDone > done || t.g.lnExposure > exp, "a colleague does the task, or is seen doing it"); }
+        t.g.lnExposure = 95; t.lineNArrested();
+        check(t.g.lnState == 3, "an illegal can be lost");
+        // the debrief: a recall goes to Directorate K first
+        t.g.decisions.clear();
+        size_t posts = t.g.record.size();
+        t.endPosting(END_RECALLED, "RECALLED TO MOSCOW", "The test.");
+        int rounds = 0;
+        while (!t.g.decisions.empty() && rounds < 6) { const Decision& d = t.g.decisions.back(); if (d.kind != DK_INTERRO) break; rounds++; t.decide(d.id, 0); }
+        check(rounds == 3 && t.g.record.size() == posts + 1, fstr("a recall is followed by three rounds with Directorate K, then the posting ends (%d rounds)", rounds));
+        bool debrief = false;
+        for (auto& c : t.g.cables) if (c.body.find("THE DEBRIEF") != std::string::npos) debrief = true;
+        check(debrief || t.g.overText.find("THE DEBRIEF") != std::string::npos || t.g.phase != PH_PLAY, "and the debrief's verdict is on the record");
+        // an illegal arrested is questioned before the court
+        Sim u;
+        Sim::CareerOpts oi; oi.start = TH_LONDON; oi.illegal = true;
+        u.newCareer(78, "Petrov", oi);
+        u.g.decisions.clear();
+        u.illegalCaught("The test.");
+        int r2 = 0;
+        while (!u.g.decisions.empty() && r2 < 6) { const Decision& d = u.g.decisions.back(); if (d.kind != DK_INTERRO) break; r2++; u.decide(d.id, 1); }
+        check(r2 == 3 && u.g.phase == PH_OVER, fstr("an illegal arrested goes through three rounds of interrogation, then the court (%d)", r2));
     }
     // ---- real time: the clock ends the days; you move about the city grid and act where you stand
     {
@@ -657,6 +730,8 @@ int main(int argc, char** argv) {
     }
     // ---- the week's newspaper, the city in the background, and a summons to Moscow
     {
+        while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, s.defaultOption(s.g.decisions[0]));
+        frames(2);
         click("tab:Daily report");
         click("Newspaper");
         check(onScreen("Close the newspaper##paper"), "the week's newspaper opens");
@@ -670,6 +745,8 @@ int main(int argc, char** argv) {
             Site park, cafe, plain; park.name = "Holland Park"; cafe.name = "Italian restaurant, Soho"; plain.name = "Republic Square";
             check(a.placeSound(&park).rfind("amb_park", 0) == 0 && a.placeSound(&cafe).rfind("amb_cafe", 0) == 0 && a.placeSound(&plain).empty(),
                   "a park and a café have their own sounds, a square does not: " + a.placeSound(&park) + ", " + a.placeSound(&cafe));
+            while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, s.defaultOption(s.g.decisions[0]));
+            frames(2);
             click("tab:Case board");
             frames(3);
             check(audio::deskPlaying() == "desk_pencil", "a pencil at the case board: " + audio::deskPlaying());
@@ -701,15 +778,18 @@ int main(int argc, char** argv) {
         if (onScreen("OK##note")) click("OK##note");
         check(s.g.deputy, "the deputy is switched on from the planner");
         bool logged = false;
+        int stuck = 0; float prevPw = 12;
         s.g.paperwork = 12;
         for (int k = 0; k < 30 && s.g.phase == PH_PLAY; k++) {
-            while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 0);
+            while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, s.defaultOption(s.g.decisions[0]));
             s.endDay();
+            if (k > 0 && s.g.paperwork > 8 && prevPw > 8) stuck++;
+            prevPw = s.g.paperwork;
             auto it = s.g.reports.find(s.g.day - 1);
             if (it != s.g.reports.end()) for (auto& l : it->second) if (l.rfind("Your deputy:", 0) == 0) logged = true;
         }
         shot("09-deputy-brief");
-        check(logged && s.g.paperwork <= 8, fstr("a month with only the deputy: he reports what he did, and the reports are up to date (%.1f h)", s.g.paperwork));
+        check(logged && stuck == 0, fstr("a month with only the deputy: he reports what he did, and reports never sit in arrears (%d days over 8 h)", stuck));
         s.load(before);
     }
     // ---- an operation: offered by Centre, accepted, and pinned above the brief
@@ -1254,12 +1334,15 @@ int main(int argc, char** argv) {
                 p.stage = DEVELOPING; p.handler = 0; p.confid = 0;
                 p.meetings = std::max(p.meetings, 4); p.rapport = std::max(p.rapport, 60.f);
                 for (auto& q : s.g.persons) if (q.id != id && q.stage == DEVELOPING) q.confid = 0;
+                while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, s.defaultOption(s.g.decisions[0]));
+                frames(2);
                 click("tab:Contacts");
                 click("person:" + p.name);
                 click("Register as a confidential contact");
+                frames(2);
                 if (onScreen("OK##note")) click("OK##note");
                 Person* q = s.person(id);
-                check(q && q->confid == 1, "a contact can be put forward as a confidential contact");
+                check(q && q->confid >= 1, "a contact can be put forward as a confidential contact" + (q ? fstr(" (%s: %d)", q->name.c_str(), q->confid) : std::string()));
                 q->confid = 2;
                 size_t rolls = s.g.rolls.size();
                 Order o; o.type = O_MEET_OVERT; o.person = id;

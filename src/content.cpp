@@ -132,7 +132,9 @@ static Theatre london() {
         {1970, 8, 13, "Embassy bulletin", "Moscow Treaty", "The treaty between the USSR and the Federal Republic of Germany was signed in Moscow yesterday. Centre requires British reactions.", 0, 0, 0, H_NONE},
         {1971, 2, 15, "Embassy bulletin", "Decimal currency", "From today the British use a decimal currency. The accounts section asks officers not to submit claims in shillings.", 0, 0, 0, H_NONE},
         {1971, 9, 3, "Rezident", "MOST URGENT: all officers", "", 0.15f, 0, 12, H_DEFECTION},
-        {1971, 9, 24, "Rezident", "The expulsions", "", 0.75f, 0, 0, H_FOOT}};
+        {1971, 9, 24, "Rezident", "The expulsions", "", 0.75f, 0, 0, H_FOOT},
+        {1985, 8, 1, "Centre", "A defection in Rome", "A senior officer of the First Chief Directorate, deputy head of the department for the United States and Canada, has failed to return from a walk in Rome and must be presumed to be in the hands of the Americans. Every station that dealt with his department will review what he could have known.", 0, 0, 0, H_NONE},
+        {1985, 9, 12, "Centre", "The London expulsions", "", 0.3f, 0, 10, H_BETRAYED}};
     t.local = "The local surveillance service is stretched but it is not blind. Read the Zenit summary every morning.";
     t.tour = "";
     t.slot = 0; t.cityRu = "ЛОНДОН";
@@ -354,7 +356,8 @@ static Theatre washington() {
         {1983, 3, 23, "Embassy bulletin", "The 'Star Wars' speech", "The President has announced a programme to build a defence against ballistic missiles based in space. Centre's requirements will follow within days and will be of the first priority.", 0, 0, 0, H_NONE},
         {1983, 9, 1, "Rezident", "The Korean airliner", "A South Korean airliner has been destroyed in Soviet airspace off Sakhalin. Demonstrations outside the Embassy; Aeroflot landing rights withdrawn. The Bureau will use the mood. Reduce operational acts to those that cannot wait.", 0.15f, 0.3f, 4, H_NONE},
         {1983, 11, 7, "Centre", "FLASH: RYAN", "", 0, 0, 0, H_ABLE},
-        {1984, 2, 9, "Centre", "Death of Yu. V. Andropov", "The General Secretary is dead. Work continues under the existing instructions.", 0, 0, 0, H_NONE}};
+        {1984, 2, 9, "Centre", "Death of Yu. V. Andropov", "The General Secretary is dead. Work continues under the existing instructions.", 0, 0, 0, H_NONE},
+        {1985, 8, 1, "Centre", "A defection in Rome", "", 0.2f, 0, 8, H_BETRAYED}};
     t.local = "This is the capital of the main adversary. The Bureau has more watchers than we have officers, radio cars on every avenue, and a lookout post opposite our gate. You may not travel more than twenty-five miles from the White House without notifying the State Department. Assume coverage until you have proved otherwise, and then go on assuming it.";
     t.tour = "CENTRE, 1977-1979\n\nTwo years in the First Department (North America) as a desk officer for the Washington rezidentura: you drafted the requirements that other men ran risks to meet, and graded what they sent. You also sat on two commissions of inquiry into failed operations, and saw how blame is distributed.\n\nIn 1979 the department's chief put your name forward for Washington, as head of a line.";
     t.slot = 2; t.cityRu = "ВАШИНГТОН";
@@ -819,6 +822,7 @@ const std::vector<HistT> WORLD_HIST = {
     {1983, 11, 7, "Centre", "FLASH: a NATO exercise", "NATO has begun a command-post exercise rehearsing the release of nuclear weapons. Centre is concerned that it may be cover for the real thing. All stations to report any unusual activity at once: lights, movements, alerts.", 0.05f, 0.2f, 2, H_NONE},
     {1984, 2, 9, "TASS", "Yu. V. Andropov", "The General Secretary has died. K. U. Chernenko is elected in his place.", 0, 0, 0, H_NONE},
     {1985, 3, 11, "TASS", "A new General Secretary", "K. U. Chernenko has died. M. S. Gorbachev, fifty-four, is elected General Secretary. The adversary's analysts are already writing about a 'new generation'.", 0, 0, 0, H_NONE},
+    {1985, 8, 1, "Centre", "A defection in Rome", "A senior officer of the First Chief Directorate, deputy head of the department for the United States and Canada, has failed to return from a walk in Rome and must be presumed to be in the hands of the Americans. Every station that dealt with his department will review what he could have known.", 0, 0, 0, H_NONE},
     {1985, 9, 12, "Centre", "The London expulsions", "The British have expelled twenty-five officials of the London residency, on information from a defector from the residency itself. Every station is to review what he could have known about it.", 0.08f, 0.2f, 3, H_NONE},
     {1986, 4, 28, "Embassy bulletin", "Chernobyl", "The Swedes report radiation over Scandinavia. Moscow will confirm an accident at a power station in the Ukraine. Expect a hostile press and very many questions you cannot answer.", 0.03f, 0.1f, 1, H_NONE},
     {1986, 10, 11, "Embassy bulletin", "Reykjavik", "The General Secretary and the American President are meeting at Reykjavik. There is talk of abolishing nuclear weapons altogether. Neither side's services expect it to happen.", 0, -0.1f, 0, H_NONE},

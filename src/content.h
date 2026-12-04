@@ -15,7 +15,7 @@ struct SpyT { const char* job; const char* employer; int lo, hi; int service; };
 
 struct Pt { float x, y; };                  // a point on the city map, 0..1 across and down
 
-enum { H_NONE, H_DEFECTION, H_FOOT, H_RYAN, H_ABLE, H_ORPHANS, H_WALL, H_QUIET, H_UNIFY, H_JANATA };
+enum { H_NONE, H_DEFECTION, H_FOOT, H_RYAN, H_ABLE, H_ORPHANS, H_WALL, H_QUIET, H_UNIFY, H_JANATA, H_BETRAYED };
 struct HistT { int y, m, d; const char* from; const char* title; const char* text; float a4Base; float a4Now; float heat; int code; };
 //            a4Base = lasting change in the watchers' effort, a4Now = change for the next few days, heat = change in their interest in YOU
 

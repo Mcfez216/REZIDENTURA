@@ -543,8 +543,14 @@ void App::tabContacts() {
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
                     ImGui::PushID(p.id);
+                    {   // a small photograph: the file's own, once you have met him; the watchers' snapshot before that
+                        float th = ImGui::GetTextLineHeight() * 1.5f;
+                        bool face = p.stage == AGENT || p.stage == ARRESTED || p.meetings >= 3;
+                        ImGui::Image(face ? facePhoto(p) : candidPhoto(p), ImVec2(face ? th * 0.75f : th * 1.33f, th));
+                        ImGui::SameLine(0, 6 * S);
+                    }
                     ImGui::PushStyleColor(ImGuiCol_Text, k == 2 ? rgb4(C_INK_FADED) : (k == 0 ? rgb4(C_RED) : rgb4(C_INK)));
-                    if (ImGui::Selectable(p.full().c_str(), selPerson == p.id, ImGuiSelectableFlags_SpanAllColumns)) selPerson = p.id;
+                    if (ImGui::Selectable(p.full().c_str(), selPerson == p.id, ImGuiSelectableFlags_SpanAllColumns, ImVec2(0, ImGui::GetTextLineHeight() * 1.5f))) selPerson = p.id;
                     ImGui::PopStyleColor();
                     uiRec("person:" + p.name);
                     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s, %s", p.job.c_str(), p.employer.c_str());
@@ -2212,6 +2218,25 @@ void App::tabAccounts() {
 }
 
 // ============================================================================ CAREER, MANUAL
+/** A decoration's ribbon, in its colours (near enough), for the ribbon bar. */
+static void ribbon(ImDrawList* dl, ImVec2 a, ImVec2 b, const std::string& aw) {
+    struct R { const char* key; unsigned base; unsigned stripe; int stripes; };
+    static const R RS[] = {
+        {"Red Banner", 0xB81D23, 0xF2F2F2, 2}, {"Red Star", 0x7A1418, 0x9A9A9A, 1}, {"Impeccable", 0x2D4F8E, 0xC9B458, 2},
+        {"Military Merit", 0x8C8C8C, 0xD8B23A, 2}, {"Distinction", 0x2F6B3A, 0xE0D7B8, 1}, {"Badge of Honour", 0xD88AA0, 0xF2F2F2, 2},
+        {"Honoured", 0x26417A, 0xB81D23, 1}, {"commendation", 0x6E4B2A, 0xC9B458, 1}, {"Commended", 0x6E4B2A, 0xC9B458, 1},
+        {"People and Fatherland", 0x1A1A1A, 0xD8B23A, 2}, {"Patriotic", 0xB81D23, 0xD8B23A, 2}, {"National People's Army", 0x6B6B3A, 0xD8B23A, 1}};
+    R r{"", 0x7A5A2A, 0xC9B458, 1};
+    for (auto& x : RS) if (aw.find(x.key) != std::string::npos) { r = x; break; }
+    dl->AddRectFilled(a, b, rgb(r.base));
+    float w = b.x - a.x;
+    for (int k = 0; k < r.stripes; k++) {
+        float cx = r.stripes == 1 ? a.x + w / 2 : a.x + w * (k == 0 ? 0.3f : 0.7f);
+        dl->AddRectFilled(ImVec2(cx - w * 0.05f, a.y), ImVec2(cx + w * 0.05f, b.y), rgb(r.stripe));
+    }
+    dl->AddRect(a, b, rgb(0, 0.5f), 0, 0, 1);
+}
+
 void App::tabCareer() {
     GameState& g = sim.g;
     ImVec2 avail = ImGui::GetContentRegionAvail();
@@ -2326,6 +2351,29 @@ void App::tabCareer() {
         const char* t = "no decorations yet";
         float tw = F.small->CalcTextSizeA(F.small->FontSize, FLT_MAX, 0, t).x;
         dl->AddText(F.small, F.small->FontSize, ImVec2(a.x + (sideW - tw) / 2, y + 20 * S), rgb(0xF0E2C0, 0.6f), t);
+    }
+    if (g.awards.size() > 3) {
+        // more than the board holds as medals: the ribbon bar, worn on the tunic, five to a row; the latest three written out below
+        float rw = 34 * S, rh = 12 * S, gap = 3 * S;
+        int perRow = 5, n = (int)g.awards.size();
+        float rowW = perRow * rw + (perRow - 1) * gap;
+        for (int i = 0; i < n; i++) {
+            int row = i / perRow, col = i % perRow, inRow = std::min(perRow, n - row * perRow);
+            float x0 = a.x + (sideW - (inRow * rw + (inRow - 1) * gap)) / 2 + col * (rw + gap);
+            ImVec2 r0(x0, y + row * (rh + gap)), r1 = r0 + ImVec2(rw, rh);
+            ribbon(dl, r0, r1, g.awards[(size_t)i]);
+            if (ImGui::IsMouseHoveringRect(r0, r1)) ImGui::SetTooltip("%s", g.awards[(size_t)i].c_str());
+        }
+        (void)rowW;
+        y += ((n + perRow - 1) / perRow) * (rh + gap) + 10 * S;
+        ImGui::SetCursorScreenPos(ImVec2(a.x + 14 * S, y));
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + sideW - 28 * S);
+        ImGui::PushFont(F.uiSmall);
+        for (size_t i = g.awards.size() >= 3 ? g.awards.size() - 3 : 0; i < g.awards.size() && ImGui::GetCursorScreenPos().y < vb.y - 30 * S; i++)
+            ImGui::TextColored(rgb4(0xF0E2C0), "%s", g.awards[i].c_str());
+        ImGui::PopFont();
+        ImGui::PopTextWrapPos();
+        y = vb.y;                                            // (the medals below are not drawn)
     }
     for (size_t i = 0; i < g.awards.size() && y < vb.y - 90 * S; i++) {
         const std::string& aw = g.awards[i];

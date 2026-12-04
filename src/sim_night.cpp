@@ -622,7 +622,8 @@ void Sim::grade(Roll& x) {
     }
     std::string judged;
     judgeWriteUp(x, pts, judged);
-    if (g.extPriority == x.sector && g.day <= g.extPriorityUntil) { pts *= 1.2f; judged += " (This month's priority line for your side.)"; }                 // how you wrote it up: its weight, and Centre's view of your judgement
+    if (g.extPriority == x.sector && g.day <= g.extPriorityUntil) { pts *= 1.2f; judged += " (This month's priority line for your side.)"; }
+    if (centreLineSector(g.day) == x.sector) { pts *= 1.15f; judged += " (In Centre's present line.)"; }                 // how you wrote it up: its weight, and Centre's view of your judgement
     x.grade = gr + (note.empty() ? "" : " (queried)");
     if (p && p->verify == 2) verifyRoll(*p, x);
     x.state = R_GRADED; x.stateDay = g.day;
@@ -742,10 +743,11 @@ void Sim::dawn() {
     if (g.game == 2) gameRound();
     if (g.rank < std::min(3, T().slot + 1) && g.standCentre >= 72 && g.day - g.postStart > 365) {
         g.rank++;
-        cable("Centre", "Promotion", std::string("By order of the Chairman of the Committee you are promoted to the rank of ") + RANK[g.rank] + ".\n\nCENTRE");
+        cable("Centre", "Promotion", std::string("By order of the Chairman of the Committee you are promoted to the rank of ") + RANK[g.rank] + ".\n\n" + promotionCitation() + "\n\nCENTRE");
     }
     g.standRez = clampf(g.standRez, 0, 100); g.standCentre = clampf(g.standCentre, 0, 100);
-    statDawn(); ambitionDawn(); agentAskDawn();
+    statDawn(); ambitionDawn(); agentAskDawn(); serviceDawn();
+    if (g.phase != PH_PLAY) return;
     // --- the morning brief
     std::string sb = "MORNING BRIEF: " + fmtDay(g.day) + "\n\n";
     {
@@ -759,6 +761,10 @@ void Sim::dawn() {
         if (!at.empty()) sb += "AT STAKE (full list on the Checklist, F2):\n" + at + "\n";
     }
     sb += sinceYesterday();
+    {
+        std::string svc = centreLineBrief() + lineNBrief();
+        if (!svc.empty()) sb += "\n" + svc;
+    }
     sb += std::string("ZENIT (intercept of the ") + T().watchers + " radio net):\n";
     if (pct(5)) { sb += "  No summary today: receiver fault.\n"; g.zenit[g.day] = "no summary"; }
     else {
@@ -1252,6 +1258,11 @@ void Sim::history(const Date& d) {
                        "Put your agents on ice or run them with the greatest care.\n\nACTING REZIDENT";
                 break;
             }
+            case H_BETRAYED: {
+                text = betrayal(h);
+                if (g.phase != PH_PLAY) return;                  // expelled
+                break;
+            }
             case H_RYAN:
                 text = "At the all-union conference the Chairman announced that the principal task of the service is now to detect preparations by the main adversary for a surprise nuclear missile attack. "
                        "The operation is called RYAN.\n\nEvery rezidentura in a NATO capital will report on a list of indicators every fortnight: lights at night in government buildings, movements of officials, "
@@ -1287,7 +1298,7 @@ void Sim::history(const Date& d) {
             case H_UNIFY:
                 g.wallDown = true;
                 text = "The GDR ceased to exist at midnight. From today the security services of the Federal Republic have authority in what was its capital, and the East German service is being wound up by the people it worked against. "
-                       "Its officers are being questioned, and some of them are answering.\n\nKarlshorst is an island. Treat every district of the city as hostile ground, and every source ever known to the friends as named.";
+                       "Its officers are being questioned, and some of them are answering.\n\nKarlshorst is an island. Treat every district of the city as hostile ground, and every source ever known to the Stasi as named.";
                 break;
             case H_JANATA: {
                 bool forecast = false;

@@ -10,7 +10,10 @@ SHORT SOUNDS (.wav, 16-bit PCM, mono or stereo, any sample rate)
   stamp.wav        a big moment is stamped
   footsteps.wav    you set off on foot on the city map
   car.wav          you set off by car or taxi
-  chime.wav        a day ends (none here: the game makes it)
+  chime.wav        a day ends: the clock tower (none here: the game makes it)
+  numbers.wav      a day ends, for an illegal: the numbers station (none here: the game makes it)
+  knock.wav        a meeting at a safe flat: the knock at the door (none here: the game makes it)
+  cipher.wav       the Centre screen opened with traffic waiting: the cipher machine (none here: the game makes it)
   page.wav         you turn to another screen
   click.wav        a button
 

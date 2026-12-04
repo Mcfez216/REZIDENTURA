@@ -21,7 +21,7 @@ bool Sim::load(const std::vector<uint8_t>& data) {
     a.writing = false; a.buf = data; a.pos = 4;
     GameState t;
     a & t;
-    if (!a.ok || a.ver < 22 || a.ver > 28 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
+    if (!a.ok || a.ver < 22 || a.ver > 29 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
     g = t;
     if (g.patronName.empty()) g.patronName = RU_LAST[(size_t)(g.seed % RU_LAST.size())];     // a save from before version 1.2
     if (a.ver < 9) g.planYear = dateOf(g.day).y;                                             // no plan until next January
@@ -337,6 +337,7 @@ void Sim::startPosting(int theatre, bool first) {
     g.ops.clear(); g.lastOpDay = g.day; g.opsWon = g.opsLost = 0;
     g.rivalId = -1; g.rivalNext = -1; g.rivalPull = 0; g.rivalWins = 0; g.inspectNext = g.day + 70 + r().n(50); g.inspectDay = -1;
     g.ambition = -1; g.ambState = 0; g.ambDay = -1; g.ambBase = 0; g.askNext = -1;
+    lineNStart();
     g.zenit.clear(); g.krLog.clear(); g.usedReqTemplates.clear(); g.histDone.clear(); g.usedNames.clear();
     g.mSpotted = g.mMeetings = g.mAborts = g.mRolls = 0; g.mValue = 0;
     makePool(); g.krEst = -1;
@@ -502,6 +503,8 @@ std::string Sim::summary() {
 
 void Sim::endPosting(int how, const std::string& title, const std::string& text) {
     if (g.scenario) { scenarioFinish(false, title + "\n\n" + text); return; }
+    if (g.irRound > 0 && !g.irDone) return;                  // the interrogation first; the posting ends when it is over
+    if (how == END_RECALLED && !g.illegal && interroStart(2, title, text)) return;
     if (g.illegal && (how == END_PNG || how == END_EXPELLED)) {
         // an illegal is not expelled: if his legend still holds they let him go, and Centre brings him out that night; if not, he is arrested
         if (g.legend >= 50) {
@@ -540,11 +543,13 @@ void Sim::endPosting(int how, const std::string& title, const std::string& text)
     g.gloss = 0; g.lastCentreVisit = -1;
     std::string ambNote = t.training ? std::string() : ambitionEnd(how, score);
     if (how == END_RECALLED) score -= 35;
+    score += irScoreAdj;
+    std::string lnNote = t.training ? std::string() : lineNEnd(score);
     if (g.ryanPolicy == 0) score += 4;
     score = clampf(score, 0, 100);
     rec.score = score;
     rec.verdict = score >= 72 ? "Outstanding" : score >= 50 ? "Good" : score >= 30 ? "Satisfactory" : "Unsatisfactory";
-    std::string notes = ambNote;
+    std::string notes = ambNote + lnNote;
     if (glossed) notes += "The department compared your account of the station in Moscow with the record, and noted the difference.\n";
     int before = g.rank;
     if (score >= 50 && g.rank < (g.world ? 3 : std::min(3, t.slot + 1))) g.rank++;
@@ -659,6 +664,9 @@ void Sim::decide(int decisionId, int option) {
             break;
         case DK_AMBITION: ambitionDecide(d, option); break;
         case DK_AGENTASK: agentAskDecide(d, option); break;
+        case DK_BETRAYED: betrayedDecide(d, option); break;
+        case DK_LINEN: lineNDecide(d, option); break;
+        case DK_INTERRO: interroDecide(d, option); break;
         case DK_RIVAL:
             rivalDecide(d, option);
             break;

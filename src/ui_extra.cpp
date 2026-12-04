@@ -595,6 +595,8 @@ void App::pushToasts(int fromDay, size_t cablesBefore) {
         for (size_t i = cablesBefore; i < sim.g.cables.size(); i++) {
             const Cable& cb = sim.g.cables[i];
             if (cb.subject == "Promotion") c.push_back({7, "ПОВЫШЕН В ЗВАНИИ", "PROMOTED", 0xA8801Cu});
+            else if (cb.subject.rfind("Decoration: ", 0) == 0) c.push_back({7, "НАГРАЖДЁН", "DECORATED", 0xA8801Cu});
+            else if (cb.subject.rfind("Line N: the arrest", 0) == 0) c.push_back({6, "ПРОВАЛ", "ILLEGAL ARRESTED", 0x3A1410u});
             else if (cb.subject.rfind("Operation ", 0) == 0 && hasTxt(cb.subject, "COMPLETED")) c.push_back({8, "ОПЕРАЦИЯ ЗАВЕРШЕНА", "OPERATION COMPLETE", 0x2F6B3Au});
             else if (cb.subject.rfind("Operation ", 0) == 0 && hasTxt(cb.subject, "FAILED")) c.push_back({8, "ПРОВАЛ", "OPERATION FAILED", 0x3A1410u});
             else if (cb.subject == "Inspection: passed") c.push_back({6, "ПРОВЕРКА ПРОЙДЕНА", "INSPECTION PASSED", 0x2F6B3Au});

@@ -126,6 +126,20 @@ static std::vector<float> make(const std::string& n) {
             b[i] += env * 0.25f * y * (0.6f + 0.4f * std::sin(6.2831853f * 7 * i / RATE));
             if ((nseed & 0x3FF) == 0) b[i] += 0.6f * noise();       // the crackle
         }
+    } else if (n == "knock") {                               // three on the door of the flat, then one more
+        len(1.4);
+        for (double t0 : {0.05, 0.28, 0.51, 1.05}) { addHit(b, t0, 0.05, 0.8f, 0.1f, 140); addTone(b, t0, 0.12, 95, 0.5f, 30); }
+    } else if (n == "cipher") {                              // the cipher machine in the secure room: rotors stepping, a motor
+        len(1.6);
+        for (int i = 0; i < (int)b.size(); i++) b[i] += 0.04f * std::sin(6.2831853f * 100 * i / RATE) * std::min(1.f, (b.size() - i) / 3000.f);
+        for (int k = 0; k < 26; k++) { addHit(b, 0.04 + k * 0.055, 0.02, 0.35f, 0.8f, 1400 + 90 * (k % 4)); if (k % 5 == 4) addHit(b, 0.06 + k * 0.055, 0.04, 0.5f, 0.2f, 300); }
+    } else if (n == "numbers") {                             // a numbers station: the interval signal, then the groups
+        len(3.2);
+        const float tune[] = {523.3f, 659.3f, 587.3f, 784.f, 523.3f};
+        for (int k = 0; k < 5; k++) addTone(b, k * 0.26, 0.24, tune[k], 0.22f, 3);
+        for (int k = 0; k < 10; k++) addTone(b, 1.5 + k * 0.16, 0.08, k % 5 == 4 ? 880.f : 1000.f, 0.18f, 2);
+        float y = 0;
+        for (int i = 0; i < (int)b.size(); i++) { y += 0.3f * (noise() - y); b[i] += 0.03f * y; }       // the hiss of short wave
     } else if (n == "chime") { len(2.2); addTone(b, 0, 2.2, 659.3f, 0.35f, 2.2f); addTone(b, 0.55, 1.65, 523.3f, 0.35f, 2.2f); }
     else if (n == "page") {
         len(0.3);
@@ -349,6 +363,20 @@ static std::vector<float> make(const std::string& n) {
             b[i] += env * 0.25f * y * (0.6f + 0.4f * std::sin(6.2831853f * 7 * i / RATE));
             if ((nseed & 0x3FF) == 0) b[i] += 0.6f * noise();       // the crackle
         }
+    } else if (n == "knock") {                               // three on the door of the flat, then one more
+        len(1.4);
+        for (double t0 : {0.05, 0.28, 0.51, 1.05}) { addHit(b, t0, 0.05, 0.8f, 0.1f, 140); addTone(b, t0, 0.12, 95, 0.5f, 30); }
+    } else if (n == "cipher") {                              // the cipher machine in the secure room: rotors stepping, a motor
+        len(1.6);
+        for (int i = 0; i < (int)b.size(); i++) b[i] += 0.04f * std::sin(6.2831853f * 100 * i / RATE) * std::min(1.f, (b.size() - i) / 3000.f);
+        for (int k = 0; k < 26; k++) { addHit(b, 0.04 + k * 0.055, 0.02, 0.35f, 0.8f, 1400 + 90 * (k % 4)); if (k % 5 == 4) addHit(b, 0.06 + k * 0.055, 0.04, 0.5f, 0.2f, 300); }
+    } else if (n == "numbers") {                             // a numbers station: the interval signal, then the groups
+        len(3.2);
+        const float tune[] = {523.3f, 659.3f, 587.3f, 784.f, 523.3f};
+        for (int k = 0; k < 5; k++) addTone(b, k * 0.26, 0.24, tune[k], 0.22f, 3);
+        for (int k = 0; k < 10; k++) addTone(b, 1.5 + k * 0.16, 0.08, k % 5 == 4 ? 880.f : 1000.f, 0.18f, 2);
+        float y = 0;
+        for (int i = 0; i < (int)b.size(); i++) { y += 0.3f * (noise() - y); b[i] += 0.03f * y; }       // the hiss of short wave
     } else if (n == "chime") { len(2.2); addTone(b, 0, 2.2, 659.3f, 0.35f, 2.2f); addTone(b, 0.55, 1.65, 523.3f, 0.35f, 2.2f); }
     else if (n == "page") {
         len(0.3);

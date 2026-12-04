@@ -562,7 +562,15 @@ static void harvest(Account& a, Sim& s) {
             if (t.key != p.worldKey || !t.takenBy.empty()) continue;
             t.takenBy = a.name; t.takenPerson = p.id;
             dirtyTg = true;
-            for (auto& kv : accounts) if (kv.second.name != a.name && kv.second.sentTargets.count(t.key)) pushEvent(kv.second.name, {"TAKEN", t.key});
+            static const char* const SIDE[] = {"the KGB", "the GRU", "the security service", "the friends (the HVA)"};
+            std::string side = SIDE[std::max(0, std::min(3, a.faction))];
+            std::set<int> rivals;
+            for (auto& kv : accounts)
+                if (kv.second.name != a.name && kv.second.sentTargets.count(t.key)) {
+                    pushEvent(kv.second.name, {"TAKEN", t.key, side});
+                    if (kv.second.faction != a.faction) rivals.insert(kv.second.faction);
+                }
+            for (int f : rivals) gaz(f, std::string(SIDE[std::max(0, std::min(3, a.faction))]) + " got to " + t.name + " in " + THEATRES[t.theatre].city + " before any of ours did.");
             post("server", "faction:" + std::to_string(a.faction), a.name + " has recruited " + t.name + ".");
         }
     }
@@ -635,6 +643,11 @@ static void harvest(Account& a, Sim& s) {
             if (p.stage == ARRESTED && !a.arrestedSeen.count(p.id)) {
                 a.arrestedSeen.insert(p.id);
                 gaz(-1, "NEWSPAPERS: " + p.name + fstr(", %d, ", p.age) + p.job + ", " + p.employer + ", has been charged under the Official Secrets Act.");
+                // the wire services carry it to every other capital's papers
+                std::string story = p.name + fstr(", %d, ", p.age) + p.job + " at " + p.employer + ", has been arrested and charged with passing secrets to the Soviet Union.";
+                for (auto& kv : accounts)
+                    if (kv.second.name != a.name && isOfficer(kv.second) && kv.second.saveVer > 0)
+                        pushEvent(kv.second.name, {"NEWS", THEATRES[s.g.theatre].city, story});
             }
         // his tour is over: what he leaves in the safe goes to the next officer of his side posted here
         if (a.lastPhase == PH_PLAY && s.g.phase != PH_PLAY) {

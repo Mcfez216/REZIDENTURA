@@ -21,7 +21,7 @@ bool Sim::load(const std::vector<uint8_t>& data) {
     a.writing = false; a.buf = data; a.pos = 4;
     GameState t;
     a & t;
-    if (!a.ok || a.ver < 22 || a.ver > 29 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
+    if (!a.ok || a.ver < 22 || a.ver > 30 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
     g = t;
     if (g.patronName.empty()) g.patronName = RU_LAST[(size_t)(g.seed % RU_LAST.size())];     // a save from before version 1.2
     if (a.ver < 9) g.planYear = dateOf(g.day).y;                                             // no plan until next January
@@ -338,6 +338,8 @@ void Sim::startPosting(int theatre, bool first) {
     g.rivalId = -1; g.rivalNext = -1; g.rivalPull = 0; g.rivalWins = 0; g.inspectNext = g.day + 70 + r().n(50); g.inspectDay = -1;
     g.ambition = -1; g.ambState = 0; g.ambDay = -1; g.ambBase = 0; g.askNext = -1;
     lineNStart();
+    if (!training()) moment(MO_POSTING, std::string("Arrived in ") + T().city + (g.illegal ? " as an illegal" : std::string(" as ") + T().cover));
+    g.momCable = 0; g.moleNext = -1; g.moleSuspect = -1; g.moleTipDay = -1; g.moleTipSite = -1; g.gateNext = -1; g.famNext = -1; g.extraDay = -1;
     g.zenit.clear(); g.krLog.clear(); g.usedReqTemplates.clear(); g.histDone.clear(); g.usedNames.clear();
     g.mSpotted = g.mMeetings = g.mAborts = g.mRolls = 0; g.mValue = 0;
     makePool(); g.krEst = -1;
@@ -545,6 +547,8 @@ void Sim::endPosting(int how, const std::string& title, const std::string& text)
     if (how == END_RECALLED) score -= 35;
     score += irScoreAdj;
     std::string lnNote = t.training ? std::string() : lineNEnd(score);
+    alumniLeave();
+    if (!t.training) moment(how == END_TOUR ? MO_POSTING : MO_EXPULSION, std::string("Left ") + t.city + ": " + title);
     if (g.ryanPolicy == 0) score += 4;
     score = clampf(score, 0, 100);
     rec.score = score;
@@ -594,6 +598,8 @@ void Sim::endPosting(int how, const std::string& title, const std::string& text)
                 "The Main Directorate was given the spring to wind itself up, and used it to destroy what it could of its own files; the card index of its agents in the West went east, and came back, years later, with an American label.\n\n"
                 "On the 3rd of October 1990 the state you served joined the one you had worked against. Your rank, your pension and your past became questions for a West German court. "
                 + std::string(g.rank >= 3 ? "Some of the men you had run went to prison, and the prosecutors asked you to help them. You did not." : "You found work with an insurance company, and learned not to say what you had done before."));
+        } else if (coupStart(eval, fate, how)) {
+            return;
         } else
         finishCareer("MOSCOW, AUGUST 1991",
             eval + "\n------------------------------------------------------------\nMOSCOW, AUGUST 1991\n\n"            + std::string(how == END_TOUR ? "You came home in July." : "You had been home for some time, at a desk.") + " On the morning of the 19th of August there were tanks on the Garden Ring, and the Chairman of the Committee was a member of the State Committee for the State of Emergency. "
@@ -667,6 +673,11 @@ void Sim::decide(int decisionId, int option) {
         case DK_BETRAYED: betrayedDecide(d, option); break;
         case DK_LINEN: lineNDecide(d, option); break;
         case DK_INTERRO: interroDecide(d, option); break;
+        case DK_COUP: coupDecide(d, option); break;
+        case DK_MOLE: moleDecide(d, option); break;
+        case DK_GATE: gateDecide(d, option); break;
+        case DK_AGFAM: agFamDecide(d, option); break;
+        case DK_ALUMNUS: alumniDecide(d, option); break;
         case DK_RIVAL:
             rivalDecide(d, option);
             break;

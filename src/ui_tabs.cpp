@@ -974,6 +974,47 @@ void App::drawMap(ImVec2 a, ImVec2 b) {
     dl->AddTriangle(na + ImVec2(0, -18 * S), na + ImVec2(-7 * S, 10 * S), na + ImVec2(0, 4 * S), rgb(C_INK), 1);
     dl->AddText(F.stamp, F.stamp->FontSize * 0.8f, na + ImVec2(-5 * S, -36 * S), rgb(C_INK), "С");
     stamp(dl, P(0, 0) + ImVec2(150 * S, 34 * S), "ДЛЯ СЛУЖЕБНОГО ПОЛЬЗОВАНИЯ", rgb(C_RED, 0.75f), -4, F.stamp, 18 * S, 0);
+    // the weather over the plan: snow lying and falling, rain (the monsoon in Delhi), fog
+    if (!sim.training()) {
+        float tm = (float)ImGui::GetTime();
+        int mon = dateOf(g.day).m;
+        bool monsoon = g.theatre == TH_DELHI && mon >= 6 && mon <= 9;
+        uint32_t h = 2166136261u;
+        auto rnd01 = [&h]() { h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15; return (h & 0xFFFF) / 65535.f; };
+        if (g.wx == WX_SNOW || (g.temp <= -2 && mon != 0 && (mon <= 3 || mon == 12))) {
+            dl->AddRectFilled(a, b, IM_COL32(170, 190, 215, g.wx == WX_SNOW ? 70 : 45));          // the cold light of snow
+            for (int i = 0; i < 900; i++) {                                                         // snow lying in drifts
+                float u = rnd01(), v = rnd01();
+                dl->AddCircleFilled(P(u, v), (2.5f + rnd01() * 5.f) * S, IM_COL32(255, 255, 255, 85));
+            }
+        }
+        if (g.wx == WX_SNOW)
+            for (int i = 0; i < 260; i++) {
+                float u = rnd01(), sp = 0.03f + rnd01() * 0.04f, ph = rnd01();
+                float v = std::fmod(ph + tm * sp, 1.f);
+                float x = u + std::sin(tm * 0.8f + i) * 0.006f;
+                float r = (1.6f + rnd01() * 2.2f) * S;
+                dl->AddCircleFilled(P(x, v), r + 1.f * S, IM_COL32(120, 135, 155, 90));     // a grey edge, so a flake shows on white paper
+                dl->AddCircleFilled(P(x, v), r, IM_COL32(255, 255, 255, 240));
+            }
+        if (g.wx == WX_RAIN || monsoon) {
+            bool heavy = monsoon;
+            if (heavy) dl->AddRectFilled(a, b, IM_COL32(60, 90, 110, 34));
+            int n = heavy ? 260 : 120;
+            for (int i = 0; i < n; i++) {
+                float u = rnd01(), sp = 0.35f + rnd01() * 0.3f, ph = rnd01();
+                float v = std::fmod(ph + tm * sp, 1.1f) - 0.05f;
+                ImVec2 p0 = P(u, v), p1 = p0 + ImVec2(-4 * S, (heavy ? 18 : 12) * S);
+                dl->AddLine(p0, p1, IM_COL32(70, 90, 120, heavy ? 120 : 85), 1.f * S);
+            }
+            if (heavy) dl->AddText(F.uiBold, F.uiBold->FontSize, ImVec2(a.x + 16 * S, b.y - 30 * S), IM_COL32(40, 60, 80, 220), "MONSOON: the streets flood by afternoon");
+        }
+        if (g.wx == WX_FOG)
+            for (int k = 0; k < 5; k++) {
+                float y0 = std::fmod(k * 0.23f + tm * 0.004f, 1.f);
+                dl->AddRectFilledMultiColor(P(0, y0), P(1, std::min(1.f, y0 + 0.25f)), IM_COL32(235, 235, 230, 0), IM_COL32(235, 235, 230, 0), IM_COL32(235, 235, 230, 90), IM_COL32(235, 235, 230, 90));
+            }
+    }
     dl->PopClipRect();
     // clicking: the nearest site, else the nearest district
     ImGui::SetCursorScreenPos(a);
@@ -1001,7 +1042,7 @@ void App::drawMap(ImVec2 a, ImVec2 b) {
             int fx = g.goX >= 0 ? g.goX : g.posX, fy = g.goX >= 0 ? g.goY : g.posY;
             static const char* const HOW[] = {"On foot", "Embassy car", "Taxi"};
             int mins = sim.travelMinutes(fx, fy, hx, hy, mapMode);
-            travel = fstr("\n\n%s: %d min game time (%d min %02d s real)\nDouble-click to go there; click to choose it.", HOW[mapMode], mins, mins * 60 / Sim::RT_SPEED / 60, mins * 60 / Sim::RT_SPEED % 60)
+            travel = fstr("\n\n%s: %d min game time (%d min %02d s real)\nDouble-click to go there; click to choose it.", HOW[mapMode], mins, mins * 60 / sim.rtSpeed() / 60, mins * 60 / sim.rtSpeed() % 60)
                      + std::string("\nDistrict: ") + t.district[sim.cellDistrict(hx, hy)];
         }
         if (best) ImGui::SetTooltip("%s\n%s%s", best->flat ? "Safe flat" : SITETYPE_LABEL[best->type], best->name.c_str(), travel.c_str());
@@ -2346,6 +2387,9 @@ void App::tabCareer() {
         if (f && openFile) { f.close(); openFile(path); }
     }
     if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("Writes the service record, attestations, private life and notebook to a text file\nin the saved-games folder: to keep, or to show somebody.");
+    ImGui::SetCursorScreenPos(ImVec2(a.x + 12 * S, b.y - 80 * S));
+    if (uiBtn("The career album", ImVec2(sideW - 24 * S, 0))) openAlbum = true;
+    if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("A page for each posting (the city, your agents' faces, the decorations)\nand the timeline of the whole career, to save or print.");
     float y = a.y + oy + 288 * S;
     if (g.awards.empty()) {
         const char* t = "no decorations yet";
@@ -2613,4 +2657,108 @@ void App::tabBoard() {
     ImGui::SetCursorScreenPos(o0);
     ImGui::Dummy(ImVec2(W, H));
     ImGui::EndChild();
+}
+
+// ============================================================================ the career album
+/** A page for each posting (the city, the faces of the agents you left there, the decorations of those years), and the timeline of the career. */
+void App::albumPopup() {
+    if (openAlbum && inGame) ImGui::OpenPopup("The career album");
+    openAlbum = false;
+    ImVec2 centre = ImGui::GetMainViewport()->GetCenter();
+    ImGui::SetNextWindowPos(centre, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(std::min(1120 * S, ImGui::GetMainViewport()->WorkSize.x - 40 * S), std::min(760 * S, ImGui::GetMainViewport()->WorkSize.y - 40 * S)), ImGuiCond_Appearing);
+    if (!uiModal("The career album", nullptr, 0, "The career album")) return;
+    if (!inGame) { ImGui::CloseCurrentPopup(); uiEndModal(); return; }
+    GameState& g = sim.g;
+    struct Page { int theatre, from, to; std::string verdict, award; bool now; };
+    std::vector<Page> pages;
+    for (auto& r : g.record) if (!THEATRES[r.theatre].training) pages.push_back({r.theatre, r.startDay, r.endDay, r.verdict, r.award, false});
+    if (g.phase == PH_PLAY && !sim.training()) pages.push_back({g.theatre, g.postStart, g.day, "serving", "", true});
+    float h = ImGui::GetContentRegionAvail().y - 44 * S;
+    float leftW = std::floor(ImGui::GetContentRegionAvail().x * 0.60f);
+    ImGui::BeginChild("##albumPages", ImVec2(leftW, h));
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    if (pages.empty()) { ImGui::TextWrapped("Nothing here yet: the album begins with your first posting."); }
+    for (size_t pi = 0; pi < pages.size(); pi++) {
+        const Page& pg = pages[pi];
+        const Theatre& t = THEATRES[pg.theatre];
+        ImVec2 a = ImGui::GetCursorScreenPos();
+        float W = ImGui::GetContentRegionAvail().x - 6 * S, H = 236 * S;
+        ImVec2 b = a + ImVec2(W, H);
+        sheet(dl, a, b, rgb(0x2B2420), S, false);                       // the black page of an album
+        int y0 = dateOf(pg.from).y, y1 = dateOf(pg.to).y;
+        int era = y0 < 1971 ? art::ERA_60S : y0 < 1981 ? art::ERA_70S : art::ERA_80S;
+        // the city: one picture, a little crooked, held by photo corners
+        uint32_t seed = hsh((uint32_t)g.seed, (uint32_t)pg.theatre * 31u + 9u);
+        ImTextureID city = tex(fstr("alb:%llu:%d", (unsigned long long)g.seed, pg.theatre), [seed, era] { return art::street(seed, art::SC_CANDID, era, 352, 264); });
+        ImVec2 pp = a + ImVec2(16 * S, 18 * S), ps(200 * S, 150 * S);
+        photo(dl, city, pp, ps, pi % 2 ? 1.8f : -1.6f, S, true);
+        std::string cap = std::string(t.city) + fstr(", %d", y0) + (y1 != y0 ? fstr("-%d", y1) : std::string());
+        dl->AddText(F.bold, F.bold->FontSize, pp + ImVec2(0, ps.y + 14 * S), rgb(0xF0E2C0), cap.c_str());
+        dl->AddText(F.small, F.small->FontSize, pp + ImVec2(0, ps.y + 16 * S + F.bold->FontSize), rgb(0xF0E2C0, 0.7f),
+                    (std::string(t.cover) + (pg.verdict.empty() ? "" : ": " + pg.verdict)).c_str());
+        // the agents left there: their faces in a row, with their codenames
+        float fx = pp.x + ps.x + 30 * S, fy = a.y + 18 * S;
+        int n = 0;
+        auto face = [&](const std::string& nm, const std::string& code, bool female, int age, const char* tag) {
+            if (n >= 6) return;
+            art::Face f;
+            f.seed = hsh((uint32_t)g.seed, (uint32_t)std::hash<std::string>()(nm));
+            f.female = female; f.age = age; f.era = era;
+            if (pg.theatre == TH_DELHI) f.skin = 0.55f;
+            ImTextureID tx = tex(fstr("alf:%llu:%u", (unsigned long long)g.seed, f.seed), [f] { return art::portrait(f, 120, 160); });
+            ImVec2 q = ImVec2(fx + (n % 3) * 92 * S, fy + (n / 3) * 108 * S);
+            photo(dl, tx, q, ImVec2(66 * S, 88 * S), (n % 2 ? 1.f : -1.f) * 1.5f, S, true);
+            std::string lab = code.empty() ? nm : code;
+            dl->AddText(F.tiny, F.tiny->FontSize, q + ImVec2(0, 90 * S), rgb(0xF0E2C0), lab.c_str());
+            if (tag) dl->AddText(F.tiny, F.tiny->FontSize, q + ImVec2(0, 90 * S + F.tiny->FontSize), rgb(C_RED, 0.9f), tag);
+            n++;
+        };
+        if (pg.now) {
+            for (auto& p : g.persons) if (p.stage == AGENT) face(p.name, p.codename, p.female, p.age, nullptr);
+        } else {
+            static const char* const FATE[] = {nullptr, "arrested", "went over", "asked for you", "retired"};
+            for (auto& al : g.alumni)
+                if (al.theatre == pg.theatre && al.left >= pg.from && al.left <= pg.to + 2)
+                    face(al.name, al.codename, al.female, 40, FATE[std::max(0, std::min(4, al.fate))]);
+        }
+        if (n == 0) dl->AddText(F.small, F.small->FontSize, ImVec2(fx, fy + 30 * S), rgb(0xF0E2C0, 0.55f), "No agents of yours were left here.");
+        // the decorations of those years
+        float rx = fx, ry = b.y - 30 * S;
+        int k = 0;
+        for (auto& aw : g.awards) {
+            int yr = atoi(aw.c_str());
+            if (yr < y0 || yr > y1) continue;
+            ImVec2 r0(rx + k * 44 * S, ry), r1 = r0 + ImVec2(38 * S, 14 * S);
+            ribbon(dl, r0, r1, aw);
+            if (ImGui::IsMouseHoveringRect(r0, r1)) ImGui::SetTooltip("%s", aw.c_str());
+            if (++k >= 10) break;
+        }
+        if (!pg.award.empty() && k == 0) dl->AddText(F.tiny, F.tiny->FontSize, ImVec2(rx, ry), rgb(C_GOLD), pg.award.c_str());
+        ImGui::Dummy(ImVec2(W, H + 12 * S));
+    }
+    ImGui::EndChild();
+    ImGui::SameLine();
+    ImGui::BeginChild("##albumTimeline", ImVec2(0, h), true);
+    ImGui::PushFont(F.body);
+    ImGui::PushTextWrapPos(0);
+    ImGui::TextUnformatted(sim.careerTimeline().c_str());
+    ImGui::PopTextWrapPos();
+    ImGui::PopFont();
+    ImGui::EndChild();
+    if (uiBtn("Save the timeline to print##album", ImVec2(220 * S, 0))) {
+        std::string nm2;
+        for (char ch : g.officer) if (isalnum((unsigned char)ch)) nm2 += ch;
+        std::string path = saveDir + "/Career of " + nm2 + ".txt";
+        std::error_code ec;
+        std::filesystem::create_directories(std::filesystem::u8path(saveDir), ec);
+        std::ofstream f(std::filesystem::u8path(path), std::ios::binary);
+        if (f) { std::string t = sim.careerTimeline(); f.write(t.data(), (std::streamsize)t.size()); }
+        note = f ? "The timeline of your career is written to:\n" + path : std::string("The file could not be written.");
+        if (f && openFile) { f.close(); openFile(path); }
+    }
+    ImGui::SameLine();
+    if (uiBtn("Close the album##album", ImVec2(130 * S, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) ImGui::CloseCurrentPopup();
+    uiRec("album");
+    uiEndModal();
 }

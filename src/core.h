@@ -513,7 +513,7 @@ struct Decision {
 };
 enum { DK_APPROACH = 1, DK_RYAN, DK_ORPHANS, DK_POSTED, DK_GAME, DK_GAME_OFFER, DK_EVENT, DK_PLAN, DK_LEAVE, DK_WIFE, DK_WALKIN, DK_SUMMONS, DK_STREET,
        DK_OP_OFFER, DK_OP_NAME, DK_SCENE, DK_PLAYER_PITCH, DK_WEST, DK_ESCAPE, DK_CONFRONT, DK_CENTRE, DK_FAMILY, DK_RIVAL, DK_AMBITION, DK_AGENTASK,
-       DK_BETRAYED, DK_LINEN, DK_INTERRO };
+       DK_BETRAYED, DK_LINEN, DK_INTERRO, DK_COUP, DK_MOLE, DK_GATE, DK_AGFAM, DK_ALUMNUS };
 
 /** An operation: a piece of work with a name, a goal, a deadline, stages you can see, and a reckoning at the end (sim_ops.cpp). */
 enum { OP_RECRUIT = 1, OP_LEAK, OP_RESCUE, OP_FLASH, OP_CRASH, OP_DOUBLE };
@@ -571,6 +571,23 @@ struct PostRec {
 };
 
 /** A child of the officer's (version 26). */
+/** An agent you left behind at the end of a posting: he goes on living, and may come back into your life (version 30). */
+struct Alumnus {
+    std::string name, codename, job, city;
+    int theatre = 0, left = 0;               // where, and the day you left him
+    int fate = 0, fateDay = -1;              // 0 quiet, 1 arrested, 2 went over to the other side, 3 asked for you, 4 retired in peace
+    bool plant = false;                      // HIDDEN - he was the adversary's all along
+    bool female = false;
+    template <class A> void io(A& a) { a & name & codename & job & city & theatre & left & fate & fateDay & plant & female; }
+};
+/** A line on the timeline of a career (version 30). */
+struct Moment {
+    int day = 0, kind = 0;                   // MO_*
+    std::string text;
+    template <class A> void io(A& a) { a & day & kind & text; }
+};
+enum { MO_POSTING, MO_DECORATION, MO_RECRUIT, MO_ARREST, MO_EXPULSION, MO_HISTORY, MO_PROMOTION, MO_OTHER };
+
 struct Kid {
     std::string name;
     int born = 0, school = 0;                // school: 0 here with you, 1 at boarding school at home
@@ -579,7 +596,7 @@ struct Kid {
 };
 
 struct GameState {
-    uint32_t version = 29;
+    uint32_t version = 30;
     std::string notes;                       // the player's notebook
     int background = 0;                      // where the officer came from (BACKGROUND_LABEL)
     int startTheatre = 0;                    // where the career was begun
@@ -618,6 +635,23 @@ struct GameState {
     int irKind = 0, irRound = 0, irScore = 0, irGave = 0, irLied = 0;   // the interrogation: 1 by the adversary, 2 by Directorate K at home
     bool irDone = false;                     // the posting may now end as it was going to
     std::string irTitle, irText;             // how it was going to end
+    // --- version 30: the end of the story, people from your past, and what the newspapers make of it
+    std::vector<Alumnus> alumni;             // agents left behind, across the whole career
+    int alNext = -1;                         // when one of them next comes back into your life
+    std::vector<Moment> moments;             // the career's timeline
+    int momCable = 0;                        // cables already read for the timeline
+    int coupChoice = -1;                     // August 1991: 0 waited, 1 the Committee, 2 the White House, 3 burned the files
+    std::string coupText;                    // the evaluation the ending will follow
+    int moleNext = -1, moleSuspect = -1, moleTipSite = -1, moleTipDay = -1;   // signs of a traitor at the station, and the test you set him
+    int gateNext = -1;                       // a stranger at the Embassy gate
+    int famNext = -1;                        // trouble in an agent's family
+    int extraDay = -1;                       // a special edition of the newspaper
+    std::string extraHead, extraBody;
+    int shockSector = -1, shockUntil = -1;   // a crisis that sets Centre's first priority for a while
+    int shocksDone = 0;                      // bits: which crises have been announced this career
+    std::vector<std::string> wire;           // arrests in other capitals, from the wire services (online): "city\nstory"
+    std::vector<int> wireDay;
+    int rtPace = 0;                          // real time: 0 several times a day, 1 once a day (the deputy minds the routine while you are away), 2 unhurried
     int rivalId = -1;                        // the officer who wants your place; -2 when the rivalry is over
     int rivalNext = -1;                      // the day of his next move
     float rivalPull = 0;                     // his influence with the chief, 0 to 100: at 100 he is put over you, at 0 he is gone
@@ -788,7 +822,7 @@ struct GameState {
     template <class A> void io(A& a) {
         a & version;
         a.ver = version;
-        if (!a.writing) version = 29;          // a loaded game is saved again in the present version
+        if (!a.writing) version = 30;          // a loaded game is saved again in the present version
         a & difficulty & nextTheatre & wallDown & bugs & totExfil & tut & tutTries & tutMarks & tutMax & tutA & tutB
           & tutMeet & tutDrop & tutSignal & tutRoll & tutText & tutLog & courseReport & pool & watchers & replateDay & months & krEst
           & wx & wxNext & temp & tempNext & sunset & sunrise & forecast & game & gameNext & gameRounds & gameFound & gameDoubt & gameSuspect & gameName & gameLog
@@ -826,5 +860,7 @@ struct GameState {
         if (a.ver >= 28) a & stats & ambition & ambState & ambDay & ambBase & askNext & nature;
         if (a.ver >= 29) a & deeds & betrayed & betrayedDay & lnState & lnName & lnCover & lnTrust & lnExposure & lnNext & lnDone & lnMissed
                            & irKind & irRound & irScore & irGave & irLied & irDone & irTitle & irText;
+        if (a.ver >= 30) a & alumni & alNext & moments & momCable & coupChoice & coupText & moleNext & moleSuspect & moleTipSite & moleTipDay & gateNext & famNext
+                           & extraDay & extraHead & extraBody & shockSector & shockUntil & shocksDone & rtPace & wire & wireDay;
     }
 };

@@ -52,6 +52,10 @@ std::string Sim::centreLineBrief() const {
 // ============================================================================ a defector who knew your agents
 std::string Sim::betrayal(const HistT& h) {
     bool london = g.theatre == TH_LONDON;
+    if (london) extra("RUSSIANS EXPELLED: DEFECTOR NAMES 25", "Twenty-five Soviet officials were ordered to leave the country last night after a senior KGB officer who had worked secretly for Britain for many years was brought out of Moscow. "
+                      "The Foreign Secretary told the House that the expelled men had been \"engaged in activities incompatible with their status\".", "", "");
+    else extra("SOVIET OFFICIAL DEFECTS", "A senior official of the Soviet security service has defected to the West, according to reports from Rome. American officials would neither confirm nor deny that he is now in the United States.",
+               "SOWJETISCHER GEHEIMDIENSTLER ÜBERGELAUFEN", "Ein hoher Offizier des sowjetischen Geheimdienstes ist nach Berichten aus Rom in den Westen übergelaufen. Amerikanische Stellen wollten nicht bestätigen, dass er sich in den Vereinigten Staaten aufhält.");
     if (london && !g.illegal) {
         float chance = clampf(6 + g.you.heat * 0.5f, 8, 70);
         if (pct(chance)) {
@@ -281,6 +285,8 @@ void Sim::lineNDecide(const Decision& d, int option) {
 
 void Sim::lineNArrested() {
     g.lnState = 3;
+    extra("THE MAN WHO WASN'T THERE", "Neighbours of " + g.lnCover + " arrested on espionage charges this week described him as quiet, helpful and always in work. Police say he was a Soviet intelligence officer living under a false name, and that a radio was found under the floor.",
+          "DER MANN, DEN ES NICHT GAB", "Nachbarn des diese Woche wegen Spionage verhafteten Mannes beschreiben ihn als ruhig und hilfsbereit. Nach Angaben der Polizei handelt es sich um einen sowjetischen Agenten unter falschem Namen; unter dem Fußboden fand man ein Funkgerät.");
     g.standCentre = clampf(g.standCentre - 10, 0, 100);
     g.you.heat = clampf(g.you.heat + 12, 0, 100);
     cable("Centre", "Line N: the arrest of " + g.lnName,
@@ -419,6 +425,7 @@ void Sim::interroFinish() {
 
 // ============================================================================ each morning
 void Sim::serviceDawn() {
+    moreDawn();
     centreLineDawn();
     betrayalDawn();
     deedsDawn();

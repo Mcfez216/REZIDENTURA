@@ -186,7 +186,7 @@ NEW IN 1.5
   - Begin a career at any posting (London 1968 to Bonn 1986), with one of four backgrounds,
     and play it as an ironman career if you like.
   - Every Rezident runs his station his own way) and you have to find out which.
-  - Service records across careers: fifteen citations to earn and seven endings to find.
+  - Service records across careers: fifteen citations to earn and ten endings to find.
   - Short notices after each day; routine cables filed quietly; numbered answers to decisions.
 
 THE DESK
@@ -218,6 +218,19 @@ THE DESK
   - Questioned on recall by Directorate K, or, as an illegal, by the other side.
   - Decorations for deeds as they happen, citations on promotions, and a ribbon bar on the Career screen.
   - A small photograph beside each name on the card index.
+  - August 1991 as your last decision: sit it out, sign the Committee's list, stand at the White House,
+    or burn your agents' files. Ten endings in all.
+  - Signs of a traitor at the station, and the choice to report him, test him, or say nothing.
+  - A stranger at the Embassy gate; trouble in your agents' families; the agents you left behind coming
+    back years later.
+  - Crises that set Centre's priority for a few months: Prague, Afghanistan, Poland, the Korean airliner,
+    the NATO exercise, Chernobyl, the open frontier.
+  - Special editions of the newspaper for big events, in the city's own style; online, arrests in other
+    players' cities in your paper, and word of which service got to a target first.
+  - The career album: a page per posting with your agents' faces and ribbons, and a printable timeline.
+  - Rain, fog, snow and the monsoon on the city plan.
+  - A pace for real-time careers: several times a day, once a day (your deputy minds the station while
+    you are away), or unhurried.
   - More sounds: a knock at the door, the cipher machine, the clock tower, a numbers station.
   - A glossary (Handbook, section 44) and KEY TERMS on every exercise card of the training course.
   - A guide that outlines the next button to press during the training course, and a short

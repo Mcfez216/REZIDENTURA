@@ -302,6 +302,26 @@ public:
     void interroFinish();
     void serviceDawn();
     int irScoreAdj = 0;                       // how the debrief went, while the recall is being written up
+    // sim_more.cpp: the coup, the traitor's traces, the gate, agents' families, old agents, special editions, the timeline, crises
+    bool coupStart(const std::string& eval, const std::string& fate, int how);
+    void coupDecide(const Decision& d, int option);
+    void moleDawn();
+    void moleDecide(const Decision& d, int option);
+    void gateDawn();
+    void gateDecide(const Decision& d, int option);
+    void agFamDawn();
+    void agFamDecide(const Decision& d, int option);
+    void alumniLeave();                       // at the end of a posting: the agents you leave behind
+    void alumniDawn();
+    void alumniDecide(const Decision& d, int option);
+    void extra(const std::string& enHead, const std::string& enBody, const std::string& deHead, const std::string& deBody);
+    void moment(int kind, const std::string& text);
+    void momentsDawn();
+    void shockDawn();
+    int shockSector(int day) const { return day <= g.shockUntil ? g.shockSector : -1; }
+    void moreDawn();
+    std::string careerTimeline() const;      // the whole career, for the album and for printing
+    int rtSpeed() const { return g.rtPace == 2 ? 3 : RT_SPEED; }
     void endPosting(int how, const std::string& title, const std::string& text);
 private:
     void addMolehunt(float x);

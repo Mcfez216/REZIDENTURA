@@ -9,8 +9,20 @@
 // THE NEWSPAPER. Each Sunday the city's paper: the week's history at its head (the theatre's own and the world's), and
 // what the adversary has let the newspapers print about your own business - an arrest, an expulsion.
 #include "sim.h"
+static std::string upperS(std::string s) { for (auto& c : s) c = (char)toupper((unsigned char)c); return s; }
 
 static const char* const PAPER[] = {"Pravda (airmail edition)", "The London Evening Post", "Wiener Tagesblatt", "The Delhi Herald", "The Washington Courier", "Berliner Abendblatt", "Bonner Rundschau", "Berliner Abendblatt"};
+static std::string paperPrice(int th, int y) {
+    switch (th) {
+        case TH_LONDON: return y < 1971 ? "Price fourpence" : "Price 3p";
+        case TH_VIENNA: return "Preis S 4,-";
+        case TH_DELHI: return "Price 25 Paise";
+        case TH_WASHINGTON: return "Price 25 cents";
+        case TH_BERLIN1: case TH_BERLIN2: return "Preis 50 Pf";
+        case TH_BONN: return "Preis 1,20 DM";
+        default: return "Цена 3 коп.";
+    }
+}
 
 void Sim::centreDawn() {
     if (training() || g.scenario || g.phase != PH_PLAY) return;
@@ -90,6 +102,8 @@ std::vector<std::string> Sim::newspaper() const {
     for (auto& o : g.officers)
         if (o.gone && o.lastAct >= g.day - 21 && o.role != ROLE_REZIDENT)
             stories.push_back("DIPLOMAT LEAVES\nA member of the Soviet mission, " + o.name + ", has left the country at short notice. The ministry declined to comment on reports that his departure was requested.");
+    bool special = g.extraDay >= 0 && g.day - g.extraDay < 7 && !g.extraHead.empty();
+    if (special) { if (!head.empty()) stories.insert(stories.begin(), upperS(head) + "\n" + body); head = "\x01" + g.extraHead; body = g.extraBody; }
     if (head.empty() && !stories.empty()) { head = stories[0].substr(0, stories[0].find('\n')); body = stories[0].substr(stories[0].find('\n') + 1); stories.erase(stories.begin()); }
     if (head.empty()) {
         static const char* const QUIET[][2] = {
@@ -100,9 +114,16 @@ std::vector<std::string> Sim::newspaper() const {
         int k = (int)((uint32_t)(g.day / 7 * 2654435761u) % 4);
         head = QUIET[k][0]; body = QUIET[k][1];
     }
-    v.push_back(fmtDay(g.day - (d.dow + 1) % 7));          // the Sunday edition
+    v.push_back((special ? fmtDay(g.extraDay) : fmtDay(g.day - (d.dow + 1) % 7)) + "   -   " + paperPrice(g.theatre, d.y));          // the Sunday edition, or the special one
     v.push_back(head);
     v.push_back(body);
+    for (size_t i = 0; i < g.wire.size(); i++)
+        if (g.wireDay[i] >= g.day - 14) {
+            size_t nl = g.wire[i].find('\n');
+            std::string city = g.wire[i].substr(0, nl), story = nl == std::string::npos ? std::string() : g.wire[i].substr(nl + 1);
+            if (city != T().city) stories.push_back("SPY CHARGED IN " + upperS(city) + "\n" + story + " (From our correspondent.)");
+        }
+    if (stories.size() > 3) stories.resize(3);
     for (auto& s : stories) v.push_back(s);
     v.push_back(std::string("WEATHER\n") + (g.forecast.empty() ? std::string("Changeable.") : g.forecast));
     return v;

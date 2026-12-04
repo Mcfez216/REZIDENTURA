@@ -521,6 +521,23 @@ void App::launchNew() {
                          : "The classic game: the world waits while you plan, and moves when you press End Day.");
         ImGui::PopTextWrapPos(); ImGui::EndGroup();
     }
+    if (newRealtime) {
+        row("Pace");
+        static const char* const PACE[] = {"Several times a day", "Once a day", "Unhurried"};
+        static const char* const PACE_HINT[] = {
+            "One real day is a game week. Decisions wait for you while you are here; when you are away a sensible default is taken.",
+            "One real day is a game week, and your deputy keeps the routine (reports, routes, signal sites, rest) whenever you are away. Check in once a day to plan and decide.",
+            "One real day is three game days: a posting takes about a year and a half. For a slow game in odd moments."};
+        for (int i = 0; i < 3; i++) {
+            if (i) flowNext(PACE[i], LW);
+            ImGui::RadioButton(tr(PACE[i]), &newRtPace, i);
+            uiRec(PACE[i]);
+        }
+        ImGui::SetCursorPosX(LW);
+        ImGui::BeginGroup(); ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + FW);
+        hint(PACE_HINT[std::max(0, std::min(2, newRtPace))]);
+        ImGui::PopTextWrapPos(); ImGui::EndGroup();
+    }
     row("Opposition");
     for (int i = 0; i < 3; i++) {
         if (i) flowNext(DIFF_LABEL[i], LW);
@@ -557,6 +574,7 @@ void App::launchNew() {
         if (o.agency == 2 && o.start != TH_MOSCOW && o.start != TH_BONN && o.start != TH_BERLIN1 && o.start != TH_BERLIN2 && !o.scenario) o.start = TH_BERLIN1;      // the friends work the Germanies
         sim.newCareer(seed, newName.empty() ? std::string("Sokolov") : newName, o);
         sim.g.wantRealtime = newRealtime;
+        sim.g.rtPace = newRealtime ? newRtPace : 0;
         if (newRealtime && !sim.training()) sim.startRealtime(nowReal());
         inGame = true;
         page = 0;

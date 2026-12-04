@@ -623,7 +623,8 @@ void Sim::grade(Roll& x) {
     std::string judged;
     judgeWriteUp(x, pts, judged);
     if (g.extPriority == x.sector && g.day <= g.extPriorityUntil) { pts *= 1.2f; judged += " (This month's priority line for your side.)"; }
-    if (centreLineSector(g.day) == x.sector) { pts *= 1.15f; judged += " (In Centre's present line.)"; }                 // how you wrote it up: its weight, and Centre's view of your judgement
+    if (centreLineSector(g.day) == x.sector) { pts *= 1.15f; judged += " (In Centre's present line.)"; }
+    if (shockSector(g.day) == x.sector) { pts *= 1.15f; judged += " (What Centre needs in the present crisis.)"; }                 // how you wrote it up: its weight, and Centre's view of your judgement
     x.grade = gr + (note.empty() ? "" : " (queried)");
     if (p && p->verify == 2) verifyRoll(*p, x);
     x.state = R_GRADED; x.stateDay = g.day;
@@ -1245,6 +1246,7 @@ void Sim::history(const Date& d) {
                 break;
             }
             case H_FOOT: {
+                extra("105 RUSSIANS TO GO", "The Government has expelled ninety Soviet officials and barred fifteen more from returning, after a defector gave details of espionage by the Soviet Embassy and trade delegation. It is the largest expulsion of diplomats ever made by any country.", "", "");
                 float chance = clampf(8 + g.you.heat * 0.9f, 10, 92);
                 if (pct(chance)) {
                     endPosting(END_EXPELLED, "EXPELLED: 24 SEPTEMBER 1971",

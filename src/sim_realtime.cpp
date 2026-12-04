@@ -22,7 +22,7 @@ static std::string upper(std::string s) { for (auto& c : s) c = (char)toupper((u
 // ============================================================================ the clock
 int64_t Sim::gameMinuteAt(int64_t unixNow) const {
     if (!g.realtime) return (int64_t)g.day * 1440 + 8 * 60;
-    return g.rtMin0 + (unixNow - g.rtStart) * RT_SPEED / 60;
+    return g.rtMin0 + (unixNow - g.rtStart) * rtSpeed() / 60;
 }
 int Sim::blockAt(int64_t gameMin) { int m = (int)(((gameMin % 1440) + 1440) % 1440); return m < 12 * 60 ? 0 : m < 18 * 60 ? 1 : 2; }
 
@@ -55,7 +55,10 @@ int Sim::defaultOption(const Decision& d) const {
     if (d.kind == DK_AMBITION) return n - 1;         // nobody filled in the form
     if (d.kind == DK_BETRAYED) return 0;              // the deputy freezes the network: the safe course
     if (d.kind == DK_LINEN) return 1;                 // a colleague goes; a danger signal is answered "sit tight"
-    if (d.kind == DK_INTERRO) return 0;               // nobody there to choose: the man says the obvious thing
+    if (d.kind == DK_INTERRO) return 0;
+    if (d.kind == DK_COUP) return 0;                   // the officer who is not there sits it out
+    if (d.kind == DK_MOLE || d.kind == DK_GATE || d.kind == DK_AGFAM) return 2;   // the careful course
+    if (d.kind == DK_ALUMNUS) return 0;               // nobody there to choose: the man says the obvious thing
     if (d.kind == DK_AGENTASK) return 1;             // the deputy's middle course            // nobody there to answer him
     return 0;
 }
@@ -220,7 +223,10 @@ int Sim::catchUp(int64_t unixNow, bool present, bool street, bool scenes, int& a
         askInStreet = street && !away;
         askScenes = scenes && !away;
         attention = false;
+        bool lend = away && g.rtPace == 1 && !g.deputy;      // "once a day": the deputy minds the routine while you are away
+        if (lend) g.deputy = true;
         endDay();
+        if (lend) g.deputy = false;
     }
     return g.day - day0;
 }

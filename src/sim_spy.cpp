@@ -1,6 +1,7 @@
 // sim_spy.cpp - officers of foreign services as recruits, what they tell you about your own affairs,
 // getting an agent out of the country, and listening devices.
 #include "sim.h"
+static std::string upperS(std::string s) { for (auto& c : s) c = (char)toupper((unsigned char)c); return s; }
 
 static bool has(const std::vector<int>& v, int x) { return std::find(v.begin(), v.end(), x) != v.end(); }
 
@@ -216,6 +217,8 @@ void Sim::arrest(Person& p, const std::string& how) {
             p.file.push_back(pad(fmtShort(g.day), 11) + "His family told Centre's people of the promise you made him. It was not kept.");
             break;
         }
+    extra(upperS(p.job) + " HELD IN SPY CASE", p.name + fstr(", %d, ", p.age) + p.job + " at " + p.employer + ", was arrested yesterday and charged under the secrets laws. Police said he had passed documents to \"a foreign power\" over a long period. Diplomatic sources named the Soviet Embassy.",
+          "SPIONAGEVERDACHT: FESTNAHME", p.name + fstr(", %d, ", p.age) + p.job + " bei " + p.employer + ", wurde gestern wegen des Verdachts der Spionage festgenommen. Er soll über längere Zeit Unterlagen an eine fremde Macht weitergegeben haben. In Diplomatenkreisen ist von der sowjetischen Botschaft die Rede.");
     Person* keep = subj; subj = &p;
     cable(T().chief, "Arrest of " + p.codename,
           "The newspapers report that " + p.name + fstr(", %d, ", p.age) + p.job + ", has been arrested and charged with espionage.\n\n"

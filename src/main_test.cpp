@@ -157,6 +157,8 @@ static bool click(const std::string& key, bool dbl) {
     frames(2);
     // a note left open (a player reads it and presses OK before going on)
     if (key != "OK##note" && key.find("##pass") == std::string::npos && App::rects.count("OK##note")) { clickRaw("OK##note", false); frames(2); }
+    // a special edition of the newspaper that opened by itself: read, and closed
+    if (key.find("##paper") == std::string::npos && App::rects.count("Close the newspaper##paper")) { clickRaw("Close the newspaper##paper", false); frames(2); }
     // a decision that came up on its own in the course of play (an offered operation, a task for the illegal, a defector):
     // a player answers it before going on; the test answers it as the deputy would, unless it is the thing being clicked
     if (!App::rects.count(key) && app->inGame && !app->sim.g.decisions.empty() && key.rfind("dec", 0) != 0 && key.rfind("opt", 0) != 0) {
@@ -368,6 +370,109 @@ int main(int argc, char** argv) {
         int r2 = 0;
         while (!u.g.decisions.empty() && r2 < 6) { const Decision& d = u.g.decisions.back(); if (d.kind != DK_INTERRO) break; r2++; u.decide(d.id, 1); }
         check(r2 == 3 && u.g.phase == PH_OVER, fstr("an illegal arrested goes through three rounds of interrogation, then the court (%d)", r2));
+    }
+    // ---- the long memory: traitor's traces, the gate, agents' families, old agents, special editions, crises, August 1991
+    {
+        Sim w;
+        Sim::CareerOpts o; o.start = TH_WASHINGTON;
+        w.newCareer(91, "Orlov", o);
+        w.g.decisions.clear();
+        auto addAgent = [&](const std::string& cn) {
+            Person p; p.id = w.g.nextId++; p.stage = AGENT; p.codename = cn; p.name = "Paul " + cn; p.job = "analyst"; p.employer = "the Pentagon"; p.age = 44; p.tru[A_ACCESS] = 50; p.salary = 200;
+            w.g.persons.push_back(p); return p.id;
+        };
+        int a1 = addAgent("KESTREL"); addAgent("HERON"); addAgent("PLOVER");
+        check(w.rtSpeed() == Sim::RT_SPEED, "real time: the usual pace is a game week to a real day");
+        w.g.rtPace = 2;
+        check(w.rtSpeed() == 3, "and the unhurried pace is three game days to a real day");
+        w.g.rtPace = 0;
+        // a crisis sets Centre's priority
+        w.g.day = dayOf(1979, 12, 28);
+        w.shockDawn();
+        bool crisis = false;
+        for (auto& c : w.g.cables) if (c.subject == "Crisis: Afghanistan") crisis = true;
+        check(crisis && w.shockSector(w.g.day) == MILITARY, "Afghanistan: Centre wants military material first for a while");
+        // the traitor's traces
+        Officer* mole = nullptr;
+        for (auto& x : w.g.officers) if (x.role != ROLE_REZIDENT && x.role != ROLE_KR) { mole = &x; break; }
+        check(mole != nullptr, "there is a colleague at the station");
+        if (mole) {
+            mole->mole = true; mole->moleDay = 0;
+            if (Person* p = w.person(a1)) { p->suspicion = 70; p->witting.push_back(mole->id); }
+            w.g.moleNext = w.g.day;
+            w.moleDawn();
+            const Decision* md = nullptr;
+            for (auto& d : w.g.decisions) if (d.kind == DK_MOLE) md = &d;
+            check(md != nullptr, "an agent under suspicion that a colleague knew of: something wrong at the station");
+            if (md) {
+                int sus = md->ref;
+                w.decide(md->id, 1);
+                check(w.g.moleTipDay > w.g.day, "the test is set: a drop mentioned to him alone");
+                w.g.day += 15; w.moleDawn();
+                bool answered = false;
+                for (auto& c : w.g.cables) if (c.subject == "The test") answered = true;
+                check(answered && (sus != mole->id || mole->gone), sus == mole->id ? "the test catches the traitor" : "the test clears an innocent man");
+            }
+        }
+        // the stranger at the gate
+        w.g.decisions.clear();
+        w.g.gateNext = w.g.day; w.gateDawn();
+        Decision* gd = nullptr;
+        for (auto& d : w.g.decisions) if (d.kind == DK_GATE) gd = &d;
+        check(gd != nullptr, "a man at the Embassy gate");
+        if (gd) {
+            gd->ref = 0;
+            size_t n = w.g.persons.size();
+            w.decide(gd->id, 0);
+            check(w.g.persons.size() == n + 1, "a genuine walk-in taken in goes into the card index");
+        }
+        // an agent's family
+        w.g.decisions.clear();
+        w.g.famNext = w.g.day; w.agFamDawn();
+        Decision* fd = nullptr;
+        for (auto& d : w.g.decisions) if (d.kind == DK_AGFAM) fd = &d;
+        check(fd != nullptr, "trouble in an agent's family comes to you");
+        if (fd) {
+            int pid = fd->ref / 4;
+            w.decide(fd->id, 2);
+            bool filed = false;
+            if (Person* p = w.person(pid)) for (auto& l : p->file) if (l.find("Family trouble") != std::string::npos) filed = true;
+            check(filed, "and what you did about it goes on his file");
+        }
+        // a special edition, and the wire from another capital
+        w.g.lnState = 1; w.g.lnName = "SAVA"; w.g.lnCover = "a watch repairer"; w.lineNArrested();
+        auto np = w.newspaper();
+        check(w.g.extraDay == w.g.day && np.size() > 2 && !np[2].empty() && np[2][0] == '\x01', "an illegal's arrest makes a special edition of the newspaper");
+        w.applyExternal(w.g.extSeq + 1, {"NEWS", "Bonn", "Hans Muller, 51, a clerk at the Chancellery, has been arrested."});
+        np = w.newspaper();
+        bool wire = false;
+        for (auto& x : np) if (x.find("SPY CHARGED IN BONN") != std::string::npos) wire = true;
+        check(wire, "an arrest in another player's city is in your newspaper too");
+        // the timeline
+        w.momentsDawn();
+        std::string tl = w.careerTimeline();
+        check(tl.find("Arrived in Washington") != std::string::npos && tl.find("Line N: the arrest") != std::string::npos, "the timeline keeps the arrival and the arrest");
+        // old agents come back into your life
+        w.alumniLeave();
+        check(w.g.alumni.size() >= 2, fstr("the agents left behind are remembered (%d)", (int)w.g.alumni.size()));
+        int changed = 0;
+        for (int k = 0; k < 30 && !changed; k++) {
+            w.g.day += 400; w.g.alNext = w.g.day; w.g.decisions.clear();
+            w.alumniDawn();
+            for (auto& al : w.g.alumni) if (al.fate != 0) changed++;
+        }
+        check(changed > 0, "and years later one of them comes back into your life");
+        // August 1991
+        Sim c;
+        Sim::CareerOpts ob; ob.start = TH_BONN;
+        c.newCareer(92, "Orlov", ob);
+        c.g.decisions.clear();
+        c.endPosting(END_TOUR, "TOUR COMPLETED", "The test.");
+        const Decision* cd = nullptr;
+        for (auto& d : c.g.decisions) if (d.kind == DK_COUP) cd = &d;
+        check(cd != nullptr && c.g.phase == PH_PLAY, "August 1991 is a decision of your own");
+        if (cd) c.decide(cd->id, 2);
+        check(c.g.phase == PH_OVER && c.g.overTitle == "THE WHITE HOUSE" && c.endingKey() == "1991-whitehouse", "at the White House: an ending of its own (" + c.g.overTitle + ")");
     }
     // ---- real time: the clock ends the days; you move about the city grid and act where you stand
     {
@@ -907,6 +1012,25 @@ int main(int argc, char** argv) {
         frames(4);
         shot("10-posting-chart");
         check(onScreen("trendchart") || s.g.stats.size() < 2, "the Career screen shows the chart of the posting");
+        // the career album: a page per posting and the timeline
+        click("The career album");
+        frames(4);
+        shot("10-career-album");
+        check(onScreen("album"), "the career album opens from the Career screen");
+        if (onScreen("Close the album##album")) click("Close the album##album");
+        frames(2);
+        // a special edition opens by itself; snow on the city plan
+        s.extra("TEST HEADLINE", "A test story.", "TEST", "Test.");
+        frames(4);
+        shot("10-special-edition");
+        check(onScreen("Close the newspaper##paper"), "a special edition of the newspaper opens by itself");
+        if (onScreen("Close the newspaper##paper")) click("Close the newspaper##paper");
+        int wx = s.g.wx;
+        s.g.wx = WX_SNOW;
+        a.tab = App::T_MAP;
+        frames(4);
+        shot("10-snow-on-the-map");
+        s.g.wx = wx;
         a.tab = App::T_PLAN;
         s.load(before);
     }
@@ -1022,13 +1146,20 @@ int main(int argc, char** argv) {
         Bot cb(s, true);
         bool got = false;
         std::string text;
-        for (int k = 0; k < 250 && s.g.phase == PH_PLAY && !got; k++) {
-            while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, s.defaultOption(s.g.decisions[0]));
-            s.g.you.heat = std::max(s.g.you.heat, 60.f);
-            int d0 = s.g.day; cb.plan(); if (s.g.day == d0) s.endDay();
-            if (!s.closeCalls.empty()) { got = true; text = s.closeCalls[0]; }
+        // a run of bad luck can cost every agent before a close call comes: then go back and try the months again
+        for (int attempt = 0; attempt < 4 && !got; attempt++) {
+            if (attempt) { s.load(before); s.askInStreet = false; s.askScenes = false; for (int j = 0; j < attempt * 13; j++) s.g.rng.pct(50); }
+            for (int k = 0; k < 250 && s.g.phase == PH_PLAY && !got; k++) {
+                while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, s.defaultOption(s.g.decisions[0]));
+                s.g.you.heat = std::max(s.g.you.heat, 60.f);
+                int d0 = s.g.day; cb.plan(); if (s.g.day == d0) s.endDay();
+                if (!s.closeCalls.empty()) { got = true; text = s.closeCalls[0]; }
+                bool any = false;
+                for (auto& p : s.g.persons) if (p.stage == AGENT) any = true;
+                if (!any) break;
+            }
         }
-        check(got && text.find("CLOSE CALL") == 0 && text.find("You see them:") != std::string::npos, "a close call with surveillance is told as a replay");
+        check(got && text.find("CLOSE CALL") == 0 && text.find("You see them:") != std::string::npos, fstr("a close call with surveillance is told as a replay (phase %d, day %d, %d agents)", (int)s.g.phase, s.g.day - s.g.postStart, [&] { int n = 0; for (auto& p : s.g.persons) if (p.stage == AGENT) n++; return n; }()));
         if (got) {
             a.cfg.closeCalls = true;
             frames(4);

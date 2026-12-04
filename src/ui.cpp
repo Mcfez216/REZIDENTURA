@@ -589,6 +589,8 @@ void App::overScreen() {
         if (uiPrimary("Begin a new career in the world")) { on.forceNew = true; onlineEnterWorld({}, on.saveVer); }
         ImGui::SameLine();
     }
+    if (uiBtn("The career album")) openAlbum = true;
+    ImGui::SameLine();
     if (uiBtn("Return to the title screen")) inGame = false;
     ImGui::SameLine();
     if (uiBtn("Quit")) wantQuit = true;
@@ -754,7 +756,7 @@ void App::header(ImVec2 a, ImVec2 b) {
         int64_t nm = nowGameMin();
         int mm = (int)(((nm % 1440) + 1440) % 1440);
         std::string clock = fstr("%02d:%02d", mm / 60, mm % 60);
-        int64_t left = std::max<int64_t>(0, ((int64_t)(g.day + 1) * 1440 - nm) * 60 / Sim::RT_SPEED);     // real seconds to midnight, game time
+        int64_t left = std::max<int64_t>(0, ((int64_t)(g.day + 1) * 1440 - nm) * 60 / sim.rtSpeed());     // real seconds to midnight, game time
         std::string sub = !g.decisions.empty() ? std::string("a decision is waiting") : fstr("report in %dh %02dm", (int)(left / 3600), (int)(left % 3600 / 60));
         dl->AddText(F.figure, F.figure->FontSize * 1.25f, ca + ImVec2(14 * S, (bh - F.figure->FontSize * 1.25f) / 2), rgb(0xF2D58A), clock.c_str());
         dl->AddText(F.uiSmall, F.uiSmall->FontSize, ca + ImVec2(100 * S, bh / 2 - F.uiSmall->FontSize - 1 * S), rgb(K_DIM), BLOCK_LABEL[Sim::blockAt(nm)]);
@@ -1446,12 +1448,14 @@ void App::popups() {
         ImGui::PopTextWrapPos();
         ImGui::PopFont();
         ImGui::Dummy(ImVec2(1, 8 * S));
-        if (uiBtn("Close##cc", ImVec2(110 * S, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) { closeCallText.clear(); ImGui::CloseCurrentPopup(); }
+        if (uiBtn("Close##cc", ImVec2(110 * S, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false) || !inGame) { closeCallText.clear(); ImGui::CloseCurrentPopup(); }
         uiRec("closecall");
         uiEndModal();
     } else closeCallText.clear();
 
+    albumPopup();
     // ---- the week's newspaper
+    if (inGame && sim.g.phase == PH_PLAY && sim.g.extraDay >= 0 && sim.g.extraDay != extraSeen && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId)) { extraSeen = sim.g.extraDay; openPaper = true; }
     if (openPaper) { ImGui::OpenPopup("The newspaper"); openPaper = false; }
     ImGui::SetNextWindowPos(centre, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
     ImGui::SetNextWindowSize(ImVec2(std::min(900 * S, ImGui::GetMainViewport()->WorkSize.x - 40 * S), std::min(680 * S, ImGui::GetMainViewport()->WorkSize.y - 40 * S)), ImGuiCond_Appearing);
@@ -1472,11 +1476,21 @@ void App::popups() {
             centred(F.bold, 34 * S, np[0], rgb(0x111111));
             y += 10 * S;
             dl->AddLine(ImVec2(x0, y), ImVec2(x1, y), rgb(0x111111), 2 * S); y += 4 * S;
-            centred(F.small, F.small->FontSize, np[1] + "   -   Price one shilling" , rgb(0x333333));
+            centred(F.small, F.small->FontSize, np[1], rgb(0x333333));
             y += 4 * S;
             dl->AddLine(ImVec2(x0, y), ImVec2(x1, y), rgb(0x111111), 1 * S); y += 14 * S;
             // the headline across the page, its story in two columns under it
             std::string head = np[2];
+            if (!head.empty() && head[0] == '\x01') {          // a special edition: the band across the top of the page
+                head = head.substr(1);
+                int th = sim.g.theatre;
+                bool de = th == TH_VIENNA || th == TH_BERLIN1 || th == TH_BONN || th == TH_BERLIN2;
+                const char* band = de ? "SONDERAUSGABE" : th == TH_DELHI ? "STOP PRESS: SPECIAL EDITION" : th == TH_WASHINGTON ? "EXTRA" : th == TH_MOSCOW ? "ЭКСТРЕННЫЙ ВЫПУСК" : "LATE NIGHT FINAL: SPECIAL EDITION";
+                ImVec2 bs = F.bold->CalcTextSizeA(18 * S, FLT_MAX, 0, band);
+                dl->AddRectFilled(ImVec2(x0, y - 4 * S), ImVec2(x1, y + bs.y + 4 * S), rgb(0x9A1B1B));
+                dl->AddText(F.bold, 18 * S, ImVec2(x0 + (W2 - bs.x) / 2, y), rgb(0xFFFFFF), band);
+                y += bs.y + 14 * S;
+            }
             for (auto& ch : head) ch = (char)toupper((unsigned char)ch);
             ImVec2 hs = F.bold->CalcTextSizeA(26 * S, FLT_MAX, W2, head.c_str());
             dl->AddText(F.bold, 26 * S, ImVec2(x0, y), rgb(0x111111), head.c_str(), nullptr, W2);
@@ -1510,7 +1524,7 @@ void App::popups() {
         }
         popInk();
         ImGui::Dummy(sz);
-        if (uiBtn("Close the newspaper##paper", ImVec2(130 * S, 0))) ImGui::CloseCurrentPopup();
+        if (uiBtn("Close the newspaper##paper", ImVec2(130 * S, 0)) || !inGame) ImGui::CloseCurrentPopup();
         uiEndModal();
     }
 

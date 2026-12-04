@@ -550,6 +550,9 @@ std::string Sim::endingKey() const {
     if (t == "LEFORTOVO") return "lefortovo";
     if (t == "A DESK IN THE ARCHIVES") return "archives";
     if (t == "TRANSFERRED TO THE RESERVE") return "reserve";
+    if (t == "THE STATE COMMITTEE") return "1991-committee";
+    if (t == "THE WHITE HOUSE") return "1991-whitehouse";
+    if (t == "THE FILES BURNED") return "1991-burned";
     if (t == "MOSCOW, AUGUST 1991") {
         float avg = 0;
         for (auto& x : g.record) avg += x.score;
@@ -561,7 +564,7 @@ std::string Sim::endingKey() const {
 
 std::vector<int> Sim::careerCitations() const {
     std::vector<int> v;
-    bool full = g.overTitle == "MOSCOW, AUGUST 1991";
+    bool full = g.overTitle == "MOSCOW, AUGUST 1991" || g.overTitle == "THE STATE COMMITTEE" || g.overTitle == "THE WHITE HOUSE" || g.overTitle == "THE FILES BURNED";
     int recruited = 0;
     bool banner = false, network = false, nobody = false, wash = false, bonn = false, png = false, taken = false, clean = true, out = false;
     for (auto& r : g.record) {

@@ -76,7 +76,7 @@ void App::whereYouAre() {
         int fx = g.goX >= 0 ? g.goX : g.posX, fy = g.goX >= 0 ? g.goY : g.posY;
         int mins = sim.travelMinutes(fx, fy, selCellX, selCellY, mapMode);
         ImGui::Dummy(ImVec2(1, 4 * S));
-        line(fstr("Chosen: a square in %s (%d min game time, %d min real).", t.district[sim.cellDistrict(selCellX, selCellY)], mins, std::max(1, mins * 60 / Sim::RT_SPEED / 60)), rgb(C_INK));
+        line(fstr("Chosen: a square in %s (%d min game time, %d min real).", t.district[sim.cellDistrict(selCellX, selCellY)], mins, std::max(1, mins * 60 / sim.rtSpeed() / 60)), rgb(C_INK));
         ImGui::BeginDisabled(g.goX >= 0 || busy || (selCellX == g.posX && selCellY == g.posY));
         if (uiBtn("Go there")) { std::string e = sim.moveTo(selCellX, selCellY, mapMode, nm); if (!e.empty()) note = e; }
         ImGui::EndDisabled();

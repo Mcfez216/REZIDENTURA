@@ -119,9 +119,16 @@ std::string Sim::applyExternal(int64_t seq, const std::vector<std::string>& ev) 
         for (auto& p : g.persons)
             if (p.worldKey == fld(ev, 1) && p.live() && p.stage != AGENT) {
                 p.stage = BROKEN;
-                file(p, "Told you, embarrassed, that he is already 'helping some other people'. Somebody got there first.");
-                cable("Centre", "Target lost: " + p.name, p.name + " has been recruited by another service. Contact is to be dropped.\n\nCENTRE");
+                std::string who = fld(ev, 2);
+                file(p, "Told you, embarrassed, that he is already 'helping some other people'. " + (who.empty() ? std::string("Somebody") : who.substr(0, 1) == "t" ? "T" + who.substr(1) : who) + " got there first.");
+                cable("Centre", "Target lost: " + p.name, p.name + " has been recruited by " + (who.empty() ? std::string("another service") : who) + ". Contact is to be dropped.\n\nCENTRE");
             }
+        return "";
+    }
+    if (k == "NEWS") {                            // an arrest in another capital, as the wire services carry it
+        g.wire.push_back(fld(ev, 1) + "\n" + fld(ev, 2));
+        g.wireDay.push_back(g.day);
+        while (g.wire.size() > 12) { g.wire.erase(g.wire.begin()); g.wireDay.erase(g.wireDay.begin()); }
         return "";
     }
     if (k == "MONEY") {

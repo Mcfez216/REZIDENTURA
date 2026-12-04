@@ -213,6 +213,9 @@ private:
     bool openFlat = false;
     bool openWrite = false;
     bool openPaper = false;                   // the week's newspaper
+    int extraSeen = -1;                       // the special edition last opened by itself
+    bool openAlbum = false;                   // the career album
+    void albumPopup();
     int wRoll = -1, wSrc = 1, wRel = 5, wCred = 5, wLead = -1;
     bool wFull = true;
     int flatDistrict = -1;
@@ -257,6 +260,7 @@ public:
     std::string previewKey, previewText;         // the personnel file shown on the New career page, made again when a choice changes
     std::string careerPreview(uint64_t seed);
     bool newRealtime = true;
+    int newRtPace = 0;                        // real time: several times a day, once a day, unhurried
     int newAgency = 0;                        // 0 the KGB, 2 the friends (HVA)
     bool newIllegal = false;                  // an illegal: no Embassy, no immunity
     bool newIronman = false;

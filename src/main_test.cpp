@@ -504,7 +504,11 @@ int main(int argc, char** argv) {
         click(std::string("opt:") + OTYPE_LABEL[O_SCOUT]);
         frames(2);
         check(cur() == "combo:##district", "then at the district: " + cur());
-        a.orderBeingEdited().district = 4; a.orderBeingEdited().siteType = ST_MEET;     // (as if chosen from the two lists)
+        a.orderBeingEdited().district = 4; a.orderBeingEdited().siteType = ST_DROP;     // (as if chosen from the list; the wrong kind of site)
+        frames(2);
+        check(cur() == "combo:##kind", "then, the district set, at \"Looking for\": " + cur());
+        shot("02-guide-looking-for");
+        a.orderBeingEdited().siteType = ST_MEET;
         frames(2);
         check(cur() == "OK", "then at OK: " + cur());
         click("OK");

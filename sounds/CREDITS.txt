@@ -13,5 +13,12 @@ Sound recordings supplied for Rezidentura by its author, cut, levelled and loope
                      from "City Park Ambience" 1 to 3
   typewriter, teleprinter, phone, static, stamp, footsteps, car, page, click (.wav)
                      the author's own collection
+  amb_london_rain    from "the rain and the city traffic" (sachintempini, Pixabay, 190469)
+  amb_vienna_rain    from "light rain" (liecio, Pixabay, 109591)
+  amb_berlin_rain    from "city rain" (freesound_community, Pixabay, 17985)
+  amb_bonn_rain      from "rain in the city 2, water drops" (sspsurvival, Pixabay, 8978)
+  amb_washington_rain from "city traffic in the rain" (freesound_community, Pixabay, 72651)
+  amb_delhi_rain     from "heavy rain with thundering in city" (Pixabay, 199194)
+  amb_moscow_rain    from "rain on city deck" (freesound_community, Pixabay, 53170)
 
 Pixabay recordings are used under the Pixabay Content License.

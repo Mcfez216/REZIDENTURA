@@ -16,7 +16,9 @@ SHORT SOUNDS (.wav, 16-bit PCM, mono or stereo, any sample rate)
 
 BACKGROUND (.mp3 or .wav, looped quietly under everything)
   amb_london, amb_vienna, amb_delhi, amb_washington, amb_berlin, amb_bonn, amb_moscow
-                   the city outside, at the desk (amb_london_rain and the like for wet weather: the game makes those)
+                   the city outside, at the desk
+  amb_london_rain, amb_vienna_rain ... amb_moscow_rain
+                   the same in rain or snow
   amb_park, amb_park_2, amb_park_3
                    at a meeting, or standing on the city map, at a site in a park or a garden
   amb_cafe, amb_cafe_2

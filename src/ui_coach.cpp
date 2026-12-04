@@ -29,13 +29,15 @@ std::vector<App::CoachStep> App::coachSteps() {
     auto isOrder = [this, &g](int row, int block, int type) { return sim.isSet(g.day + row, block) && sim.order(g.day + row, block).type == type; };
     auto day = [](int row) { return std::string(row == 0 ? "today's" : "tomorrow's"); };
     // one order, step by step: the Planner, the block, the activity, its details, OK
-    auto order = [&](int row, int block, int type, const char* detailKey, const std::string& detail, std::function<bool()> detailDone) {
+    auto order = [&](int row, int block, int type, const char* detailKey, const std::string& detail, std::function<bool()> detailDone,
+                     const char* detail2Key = nullptr, const std::string& detail2 = "", std::function<bool()> detail2Done = nullptr) {
         auto set = [=]() { return isOrder(row, block, type); };
         auto editing = [=]() { return orderOpen && edDay == g.day + row && edBlock == block; };
         v.push_back({"tab:Planner", "Open the Planner (the first tab on the left).", [=]() { return set() || tab == T_PLAN || orderOpen; }});
         v.push_back({fstr("plan:%d:%d", row, block), "Double-click " + day(row) + " " + BLOCK_NAME[block] + " block to open its order form.", [=]() { return set() || editing(); }});
         v.push_back({"combo:##type", std::string("Set the Activity to \"") + OTYPE_LABEL[type] + "\".", [=]() { return set() || (editing() && ed.type == type); }});
         if (detailKey) v.push_back({detailKey, detail, [=]() { return set() || (editing() && detailDone()); }});
+        if (detail2Key) v.push_back({detail2Key, detail2, [=]() { return set() || (editing() && detailDone() && detail2Done()); }});
         v.push_back({"OK", "Press OK to give the order.", set});
     };
     auto endDay = [&](const std::string& why) { v.push_back({"END DAY >", why.empty() ? "Press End day. The day plays out, and the instructor marks the exercise in the Daily report." : why, []() { return false; }}); };
@@ -43,8 +45,8 @@ std::vector<App::CoachStep> App::coachSteps() {
         const Theatre& t = sim.T();
         switch (g.tut) {
             case 1:
-                order(0, 1, O_SCOUT, "combo:##district", "Set the District to " + std::string(t.district[4]) + " and \"Looking for\" to Meeting site.",
-                      [this]() { return ed.district == 4 && ed.siteType == ST_MEET; });
+                order(0, 1, O_SCOUT, "combo:##district", "Set the District to " + std::string(t.district[4]) + ".", [this]() { return ed.district == 4; },
+                      "combo:##kind", "Set \"Looking for\" to Meeting site.", [this]() { return ed.siteType == ST_MEET; });
                 endDay("");
                 break;
             case 2:
@@ -52,8 +54,10 @@ std::vector<App::CoachStep> App::coachSteps() {
                 endDay("");
                 break;
             case 3:
-                order(0, 0, O_SCOUT, "combo:##district", "Set the District to " + std::string(t.district[6]) + " and \"Looking for\" to Dead drop.", [this]() { return ed.district == 6 && ed.siteType == ST_DROP; });
-                order(0, 1, O_SCOUT, "combo:##district", "Set the District to " + std::string(t.district[1]) + " and \"Looking for\" to Signal site.", [this]() { return ed.district == 1 && ed.siteType == ST_SIGNAL; });
+                order(0, 0, O_SCOUT, "combo:##district", "Set the District to " + std::string(t.district[6]) + ".", [this]() { return ed.district == 6; },
+                  "combo:##kind", "Set \"Looking for\" to Dead drop.", [this]() { return ed.siteType == ST_DROP; });
+                order(0, 1, O_SCOUT, "combo:##district", "Set the District to " + std::string(t.district[1]) + ".", [this]() { return ed.district == 1; },
+                  "combo:##kind", "Set \"Looking for\" to Signal site.", [this]() { return ed.siteType == ST_SIGNAL; });
                 endDay("Press End day. Two acts in a day tire you: watch Fatigue in the top bar.");
                 break;
             case 4:
@@ -160,18 +164,32 @@ void App::coachDraw() {
     float bh = ts.y + 54 * S + (course ? 0 : 30 * S);
     ImVec2 pos;
     bool listOpen = comboOpenFrame >= ImGui::GetFrameCount() - 1;
-    if (visible) {
+    int side = 0;                                            // the box beside the control: 1 on its right, -1 on its left; 0 below or above it
+    ImGuiWindow* form = ImGui::GetTopMostPopupModal();
+    if (visible && form) {
+        // in a form, beside the control and never under it, so that the next field down stays in view
+        float right = vp->WorkPos.x + vp->WorkSize.x - 10 * S, left = vp->WorkPos.x + 10 * S;
+        if (b.x + 16 * S + bw <= right) { side = 1; pos.x = b.x + 16 * S; }
+        else if (form->Pos.x - 16 * S - bw >= left) { side = -1; pos.x = form->Pos.x - 16 * S - bw; }
+        else if (a.x - 16 * S - bw >= left) { side = -1; pos.x = a.x - 16 * S - bw; }
+        if (side) pos.y = std::max(vp->WorkPos.y + 10 * S, std::min((a.y + b.y) / 2 - 28 * S, vp->WorkPos.y + vp->WorkSize.y - bh - 10 * S));
+    }
+    if (side) {}
+    else if (visible) {
         pos = ImVec2(std::min(a.x, vp->WorkPos.x + vp->WorkSize.x - bw - 10 * S), b.y + 12 * S);
         if (listOpen || pos.y + bh > vp->WorkPos.y + vp->WorkSize.y - 10 * S) pos.y = a.y - bh - 12 * S;     // above it: an open list hangs below
         pos.x = std::max(pos.x, vp->WorkPos.x + 10 * S);
     } else pos = ImVec2(vp->WorkPos.x + (vp->WorkSize.x - bw) / 2, vp->WorkPos.y + 80 * S);
-    bool modal = ImGui::GetTopMostPopupModal() != nullptr;
+    bool modal = form != nullptr;
     if (modal || course) {
         // drawn over everything, even an open form; it asks nothing of the mouse
         fg->AddRectFilled(pos + ImVec2(3 * S, 4 * S), pos + ImVec2(bw, bh) + ImVec2(3 * S, 4 * S), rgb(0, 0.5f), 6 * S);
         fg->AddRectFilled(pos, pos + ImVec2(bw, bh), rgb(0x2A2117), 6 * S);
         fg->AddRect(pos, pos + ImVec2(bw, bh), rgb(0xE8B44A, 0.6f + 0.4f * pulse), 6 * S, 0, 2 * S);
-        if (visible) {      // a small pointer towards the control
+        if (visible && side) {      // a small pointer towards the control, from the side of the box
+            float py = std::min(std::max((a.y + b.y) / 2, pos.y + 14 * S), pos.y + bh - 14 * S), ex = side > 0 ? pos.x : pos.x + bw;
+            fg->AddTriangleFilled(ImVec2(ex, py - 8 * S), ImVec2(ex, py + 8 * S), ImVec2(ex - side * 9 * S, py), rgb(0xE8B44A, 0.6f + 0.4f * pulse));
+        } else if (visible) {      // a small pointer towards the control
             float px = std::min(std::max((a.x + b.x) / 2, pos.x + 20 * S), pos.x + bw - 20 * S);
             bool below = pos.y > b.y;
             ImVec2 tip(px, below ? pos.y - 9 * S : pos.y + bh + 9 * S);

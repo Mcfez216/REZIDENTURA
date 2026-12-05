@@ -101,7 +101,7 @@ void App::soundWatch() {
     if (g_uiClicked && cfg.sfxClicks) sfx("click");
     g_uiClicked = false;
     {   // the city, under everything at the desk
-        static const char* const CITY[] = {"moscow", "london", "vienna", "delhi", "washington", "berlin", "bonn", "berlin", "berlin"};
+        static const char* const CITY[] = {"moscow", "london", "vienna", "delhi", "washington", "berlin", "bonn", "berlin", "berlin", "vienna", "london"};
         bool amb = inGame && cfg.ambOn && sim.g.phase == PH_PLAY && !on.ciMode;
         std::string key = amb ? std::string("amb_") + CITY[std::max(0, std::min(N_THEATRE - 1, sim.g.theatre))] + (sim.g.wx == WX_RAIN || sim.g.wx == WX_SNOW ? "_rain" : "") : std::string();
         if (amb) {
@@ -446,6 +446,15 @@ void App::theme() {
     c[ImGuiCol_DockingPreview] = rgb4(K_BRASS, 0.35f); c[ImGuiCol_DockingEmptyBg] = rgb4(K_DESK);
     c[ImGuiCol_ResizeGrip] = rgb4(K_BRASS_LO, 0.6f); c[ImGuiCol_ResizeGripHovered] = rgb4(K_BRASS); c[ImGuiCol_ResizeGripActive] = rgb4(K_BRASS_HI);
     c[ImGuiCol_MenuBarBg] = rgb4(K_BAR); c[ImGuiCol_PlotLines] = rgb4(K_BRASS); c[ImGuiCol_PlotHistogram] = rgb4(K_BRASS);
+    if (cfg.contrast) {                         // readability: text near white, borders and frames that stand out from the panel
+        c[ImGuiCol_Text] = rgb4(0xFFF6E4); c[ImGuiCol_TextDisabled] = rgb4(0xC9B89A);
+        c[ImGuiCol_Border] = rgb4(K_BRASS_HI); c[ImGuiCol_FrameBg] = rgb4(0x0A0806);
+        c[ImGuiCol_Button] = rgb4(0x4E4134); c[ImGuiCol_ButtonHovered] = rgb4(0x6A5642);
+        st.FrameBorderSize = 1.5f; st.DisabledAlpha = 0.65f;
+    }
+    if (cfg.palette == 1) {                     // no red for selection: a deep blue that reads for every eye
+        c[ImGuiCol_Header] = rgb4(0x1F4E8C, 0.70f); c[ImGuiCol_HeaderActive] = rgb4(0x2A5FA6, 0.9f);
+    }
     st.ScaleAllSizes(S);
 }
 
@@ -480,6 +489,11 @@ void App::resetSelection() {
 // ============================================================================ the frame
 void App::frame() {
     gfx::access.palette = cfg.palette; gfx::access.contrast = cfg.contrast; gfx::access.plain = cfg.plain;
+    ImGui::GetIO().FontGlobalScale = cfg.textPct / 100.f;
+    {   // the controls themselves: brighter frames and text for high contrast, blue rather than red highlights for colour-blind eyes
+        int want = cfg.palette * 2 + (cfg.contrast ? 1 : 0);
+        if (want != cfg.themeFor) { cfg.themeFor = want; theme(); }
+    }
     audio::music(musicPath, cfg.musicOn && (!inGame || cfg.musicInGame), cfg.musicVol);
     soundWatch();
     onlinePoll();
@@ -542,11 +556,59 @@ void App::interludeScreen() {
         for (char ch : l) if (islower((unsigned char)ch)) { caps = false; break; }
         if (caps) f = F.bold;
     }, 11);
+    if (!g.deskTruth.empty()) {                // the weeks at a desk in Centre while the papers are prepared
+        ImGui::Dummy(ImVec2(1, 10 * S));
+        if (deskJump) { ImGui::SetScrollHereY(0.0f); deskJump = false; }
+        ImGui::PushFont(F.bold); ImGui::TextColored(rgb4(C_INK), "%s", skin::tr("THE DESK: THREE CASES FROM OTHER STATIONS")); ImGui::PopFont();
+        ImGui::PushFont(F.body);
+        ImGui::PushStyleColor(ImGuiCol_Text, rgb4(C_INK));
+        ImGui::PushStyleColor(ImGuiCol_FrameBg, rgb4(0xE4D8BC)); ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, rgb4(0xD6C7A4)); ImGui::PushStyleColor(ImGuiCol_FrameBgActive, rgb4(0xC9B88F));
+        ImGui::PushStyleColor(ImGuiCol_CheckMark, rgb4(C_RED)); ImGui::PushStyleColor(ImGuiCol_Border, rgb4(C_INK, 0.55f));
+        ImGui::PushTextWrapPos(ImGui::GetContentRegionAvail().x + ImGui::GetCursorPosX() - 10 * S);
+        ImGui::TextUnformatted("While your papers are prepared you sit at a desk in the department. Three files are put in front of you: say of each source whether he is what he seems.");
+        for (size_t i = 0; i < g.deskTruth.size(); i++) {
+            std::vector<std::string> parts;
+            { std::string t = g.deskText[i]; size_t a = 0, b; while ((b = t.find('|', a)) != std::string::npos) { parts.push_back(t.substr(a, b - a)); a = b + 1; } parts.push_back(t.substr(a)); }
+            if (parts.size() < 3) continue;
+            ImGui::Dummy(ImVec2(1, 4 * S));
+            ImGui::PushFont(F.bold); ImGui::TextUnformatted((parts[0] + ", " + parts[1]).c_str()); ImGui::PopFont();
+            ImGui::TextUnformatted(parts[2].c_str());
+            for (int v = 0; v < 3; v++) {
+                if (v) ImGui::SameLine();
+                ImGui::PushID((int)i * 10 + v);
+                if (ImGui::RadioButton(skin::tr(DESK_VERDICT[v]), g.deskRate[i] == v)) sim.deskRateCase((int)i, v);
+                uiRec(fstr("desk:%d:%d", (int)i, v));
+                ImGui::PopID();
+            }
+        }
+        ImGui::Dummy(ImVec2(1, 6 * S));
+        ImGui::PushFont(F.bold); ImGui::TextUnformatted(skin::tr("THE MEMORANDUM")); ImGui::PopFont();
+        ImGui::TextUnformatted(("Two camps in the department want your signature on a memorandum about the future of the service. One is your patron's"
+                                + (g.patronName.empty() ? std::string("") : " (" + g.patronName + ")") + "; the other is rising.").c_str());
+        static const char* const SIDE[] = {"Sign your patron's memorandum", "Sign the other camp's", "Sign nothing"};
+        for (int v = 0; v < 3; v++) {
+            if (v) ImGui::SameLine();
+            if (ImGui::RadioButton(skin::tr(SIDE[v]), g.deskSide == v)) sim.deskSign(v);
+            uiRec(fstr("desk:side%d", v));
+        }
+        ImGui::PopTextWrapPos();
+        ImGui::PopStyleColor(6);
+        ImGui::PopFont();
+    }
     ImGui::EndChild();
     seal(dl, ImVec2(pb.x - 120 * S, pb.y - optH - 64 * S), 60 * S, "КОМИТЕТ ГОСУДАРСТВЕННОЙ БЕЗОПАСНОСТИ * ДЛЯ ПАКЕТОВ * ", "", rgb(C_VIOLET, 0.70f), -12);
     pencil(dl, ImVec2(pb.x - 300 * S, pb.y - optH - 60 * S), "Ознакомлен", rgb(C_PENCIL_BLUE, 0.9f), -4);
     float by = pb.y - optH;
     dl->AddLine(ImVec2(pa.x + 30 * S, by - 6 * S), ImVec2(pb.x - 30 * S, by - 6 * S), rgb(C_RULE, 0.6f), 1);
+    if (!g.deskTruth.empty()) {                 // the desk is further down the page: a way to it, and how far you have got
+        int rated = 0;
+        for (int v : g.deskRate) if (v >= 0) rated++;
+        std::string lab = fstr("The desk at Centre: %d of 3 judged", rated) + (g.deskSide >= 0 ? ", memorandum done" : "") + "##deskjump";
+        ImVec2 tsz = ImGui::CalcTextSize(lab.substr(0, lab.find("##")).c_str());
+        ImGui::SetCursorScreenPos(ImVec2(pb.x - 40 * S - tsz.x - 24 * S, by + 4 * S));
+        if (uiBtn(lab.c_str())) deskJump = true;
+        uiRec("desk:jump");
+    }
     for (size_t i = 0; i < g.interludeOpts.size(); i++) {
         ImGui::SetCursorScreenPos(ImVec2(pa.x + 34 * S, by + 4 * S + i * (lineH() + 4 * S)));
         if (uiBtn(g.interludeOpts[i].c_str())) {
@@ -1457,6 +1519,7 @@ void App::popups() {
     albumPopup();
     darkroomPopup();
     padPopup();
+    numbersPopup();
     // ---- the week's newspaper
     if (inGame && sim.g.phase == PH_PLAY && sim.g.extraDay >= 0 && sim.g.extraDay != extraSeen && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId)) { extraSeen = sim.g.extraDay; openPaper = true; }
     if (openPaper) { ImGui::OpenPopup("The newspaper"); openPaper = false; }
@@ -1488,7 +1551,7 @@ void App::popups() {
                 head = head.substr(1);
                 int th = sim.g.theatre;
                 bool de = th == TH_VIENNA || th == TH_BERLIN1 || th == TH_BONN || th == TH_BERLIN2;
-                const char* band = de ? "SONDERAUSGABE" : th == TH_DELHI ? "STOP PRESS: SPECIAL EDITION" : th == TH_WASHINGTON ? "EXTRA" : th == TH_MOSCOW ? "ЭКСТРЕННЫЙ ВЫПУСК" : "LATE NIGHT FINAL: SPECIAL EDITION";
+                const char* band = de ? "SONDERAUSGABE" : th == TH_DELHI ? "STOP PRESS: SPECIAL EDITION" : th == TH_WASHINGTON ? "EXTRA" : th == TH_MOSCOW ? "ЭКСТРЕННЫЙ ВЫПУСК" : th == TH_ROME ? "EDIZIONE STRAORDINARIA" : th == TH_PARIS ? "ÉDITION SPÉCIALE" : "LATE NIGHT FINAL: SPECIAL EDITION";
                 ImVec2 bs = F.bold->CalcTextSizeA(18 * S, FLT_MAX, 0, band);
                 dl->AddRectFilled(ImVec2(x0, y - 4 * S), ImVec2(x1, y + bs.y + 4 * S), rgb(0x9A1B1B));
                 dl->AddText(F.bold, 18 * S, ImVec2(x0 + (W2 - bs.x) / 2, y), rgb(0xFFFFFF), band);
@@ -1728,6 +1791,7 @@ void App::popups() {
                 ImVec2 pp = ImGui::GetCursorScreenPos() + ImVec2((PW - pw) / 2, 8 * S);
                 photo(pdl, scenePhoto(d.id, art::SC_WATCHERS), pp, ImVec2(pw, pw * 0.75f), -1.5f, S, false);
                 ImGui::Dummy(ImVec2(PW, pw * 0.75f + 22 * S));
+                if (sim.g.streetReal >= 0) spotPanel(d, PW);
             }
             ImGui::PushFont(F.uiTitle);
             ImGui::TextColored(rgb4(skin::K_BRASS_HI), "%s", d.title.c_str());

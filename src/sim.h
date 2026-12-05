@@ -34,7 +34,11 @@ extern const char* W_RAPPORT[5];
 extern const char* W_COMMIT[5];
 extern const char* W_LEVEL[5];
 extern const char* W_STAND[5];
-extern const char* const RADIO_MODE_LABEL[3];   // what the radio post on the roof listens to (sim_life2.cpp)
+extern const char* const RADIO_MODE_LABEL[3];
+struct NumEntry { const char* group; const char* text; };
+constexpr int N_NUMBOOK = 6;
+extern const NumEntry NUMBOOK[N_NUMBOOK];       // the illegal's codebook: what a group from the broadcast means (sim_life3.cpp)
+extern const char* const DESK_VERDICT[3];   // what the radio post on the roof listens to (sim_life2.cpp)
 
 /** A short scenario: one posting, one operation, a few months, and a graded result (sim_ops.cpp). */
 struct ScenarioDef { const char* name; const char* blurb; int theatre; int opKind; };
@@ -348,6 +352,23 @@ public:
     std::string darkroom(Roll& x, int score);  // you develop it yourself: score 0..100 from the enlarger
     bool canPad() const;
     std::string cipherByHand(int score);      // you encipher the head of the queue yourself: score 0..100 from the pad
+    // sim_life3.cpp: the personal column, the numbers station, the desk at Centre, your wife's friend, the body in the street
+    void life3Posting();
+    void life3Dawn();
+    std::string adBlocked(const Person& p) const;
+    std::string placeAd(Person& p);
+    std::vector<std::string> adsInPaper() const;
+    void adsDawn();
+    void numbersDawn();
+    std::string numbersAnswer(int code);      // what you decoded the broadcast to mean (an index into NUMBOOK)
+    void deskStart();
+    void deskRateCase(int i, int verdict);    // 0 genuine, 1 doubtful, 2 fabricated
+    void deskSign(int side);                  // 0 your patron's line, 1 the other camp's, 2 nothing
+    std::string deskFinish();
+    void wifeFriendDawn();
+    void wifeFriendDecide(const Decision& d, int option);
+    float fieldPenalty() const;
+    void talkTooMuch();
     void endPosting(int how, const std::string& title, const std::string& text);
 private:
     void addMolehunt(float x);
@@ -365,7 +386,7 @@ private:
     void scenarioFinish(bool forced, const std::string& why);
     void opEnd(Operation& o, bool won, const std::string& why);
     void opDecide(const Decision& d, int option);
-    struct StreetHalt { int block; std::string title, text; std::vector<std::string> opts; int kind = DK_STREET; };
+    struct StreetHalt { int block; std::string title, text; std::vector<std::string> opts; int kind = DK_STREET; int real = -1; };
     void scene(Order& o, Person& p, int b);
     void endDayInner();
     std::string streetStakes(const Order& o, Site* st);

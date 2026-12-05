@@ -96,7 +96,7 @@ void Sim::opOffer(int kind) {
                 file(*best, "Pointed out by Centre as a target of the first importance. You are to arrange to meet him.");
             }
             o.ref = best->id;
-            o.due = g.day + 100 + r().n(30);
+            o.due = g.day + 135 + r().n(40);       // a recruitment takes months: time to develop him, trace him and get the sanction
             o.title = "Recruit " + best->name;
             o.brief = gx(best, best->name + ", " + best->job + ", " + best->employer + ", is to be posted out of " + T().city + " on " + fmtDay(o.due)
                       + ". What he sees now, nobody we have sees. Centre wants him recruited before he goes.");
@@ -138,7 +138,7 @@ void Sim::opOffer(int kind) {
             static const char* const WHAT[N_SECTOR] = {"the Cabinet's real position at next month's NATO ministerial meeting", "the deployment schedule of the new submarine squadron",
                                                        "the test results of the new airborne radar", "the names of the officers on the Soviet desk of the security service"};
             Requirement q;
-            q.id = g.nextReqNo++; q.kind = RK_COLLECT; q.sector = a->sector; q.issued = g.day; q.due = g.day + 60; q.priority = 1; q.need = 32;
+            q.id = g.nextReqNo++; q.kind = RK_COLLECT; q.sector = a->sector; q.issued = g.day; q.due = g.day + 75; q.priority = 1; q.need = 28;
             q.title = std::string("FLASH: ") + WHAT[a->sector];
             q.text = "Required at short notice for a meeting of the leadership. Documents, not opinions.";
             g.reqs.push_back(q);
@@ -265,8 +265,9 @@ void Sim::opEnd(Operation& o, bool won, const std::string& why) {
               + "It has been entered on your file.\n\n" + upperStr(from));
     } else {
         g.opsLost++;
-        g.standCentre = clampf(g.standCentre - 8, 0, 100);
-        g.standRez = clampf(g.standRez - 6, 0, 100);
+        bool hardTask = o.kind == OP_RECRUIT || o.kind == OP_FLASH;    // Centre knows these were long shots
+        g.standCentre = clampf(g.standCentre - (hardTask ? 5 : 8), 0, 100);
+        g.standRez = clampf(g.standRez - (hardTask ? 4 : 6), 0, 100);
         cable(from, "Operation " + o.name + ": FAILED", why + "\n\nOperation " + o.name + " (" + o.title + ") is closed as a failure. It is entered on your file, and the opinion of Centre and of your chief has fallen.\n\n" + upperStr(from));
     }
     subj = keep;

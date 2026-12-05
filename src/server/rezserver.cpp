@@ -104,8 +104,9 @@ static bool adminRemote = false;
 struct Note { int id = 0, faction = 0, theatre = 0; int64_t time = 0; std::string by, text; };
 static std::vector<Note> notes;                         // the station noticeboard: kept from one war to the next
 static int nextNote = 1;
-struct Joint { int id = 0, personId = -1, state = 0; int64_t created = 0; std::string a, b, personName; };   // state: 0 offered, 1 running, 2 won, 3 lost, 4 declined
+struct Joint { int id = 0, personId = -1, state = 0; int64_t created = 0; std::string a, b, personName; int base = 0; };   // personId DF_JOINT: a defector received by b   // state: 0 offered, 1 running, 2 won, 3 lost, 4 declined
 static std::vector<Joint> joints;
+static const int DF_JOINT = -100;                      // a joint whose "person" is the Western defector a is bringing out, received by b in another city
 static int nextJoint = 1;
 struct Priority { int sector = -1, until = -1; std::string by; };
 static Priority prio[4];                                // each side's priority line for the month, set by its head
@@ -117,7 +118,7 @@ static std::map<std::string, DayStat> stats;            // by real date: who sig
 static int64_t lastBackup = 0;
 static std::string today() { time_t t = (time_t)net::unixNow(); char b[16]; strftime(b, sizeof b, "%Y-%m-%d", localtime(&t)); return b; }                        // --admin-remote: the admin pages answer through the tunnel too                 // each side's account of the whole war: material, and the security service's catches
 static std::vector<std::vector<std::string>> hall;       // the hall of fame: one line for every war fought in this world
-static const int CITIES[] = {TH_LONDON, TH_VIENNA, TH_HELSINKI, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN};
+static const int CITIES[] = {TH_LONDON, TH_VIENNA, TH_HELSINKI, TH_ROME, TH_DELHI, TH_WASHINGTON, TH_PARIS, TH_BERLIN1, TH_BONN};
 static int cityKey(int th) { return th == TH_BERLIN2 ? TH_BERLIN1 : th; }    // Karlshorst is one city, whichever decade
 static bool sameCity(int a, int b) { return a >= 0 && b >= 0 && cityKey(a) == cityKey(b); }
 static int worldFromDay() { return dayOf(WORLD_FROM_Y, WORLD_FROM_M, WORLD_FROM_D); }
@@ -233,7 +234,7 @@ static void saveNotesJoints() {
     for (auto& n : notes) s += net::join({"N", std::to_string(n.id), std::to_string(n.time), std::to_string(n.faction), std::to_string(n.theatre), n.by, n.text}) + "\n";
     writeAtomic(fs::path(dataDir) / "notes.tsv", s);
     std::string j = "# joint operations: id state created a b personId personName; priorities: faction sector until by\n";
-    for (auto& x : joints) j += net::join({"J", std::to_string(x.id), std::to_string(x.state), std::to_string(x.created), x.a, x.b, std::to_string(x.personId), x.personName}) + "\n";
+    for (auto& x : joints) j += net::join({"J", std::to_string(x.id), std::to_string(x.state), std::to_string(x.created), x.a, x.b, std::to_string(x.personId), x.personName, std::to_string(x.base)}) + "\n";
     for (int f = 0; f < 4; f++) j += net::join({"P", std::to_string(f), std::to_string(prio[f].sector), std::to_string(prio[f].until), prio[f].by}) + "\n";
     writeAtomic(fs::path(dataDir) / "joints.tsv", j);
 }
@@ -243,7 +244,7 @@ static void loadNotesJoints() {
         notes.push_back(n); nextNote = std::max(nextNote, n.id + 1);
     }
     for (auto& r : readTsv(fs::path(dataDir) / "joints.tsv")) {
-        if (r.size() >= 8 && r[0] == "J") { Joint x; x.id = atoi(r[1].c_str()); x.state = atoi(r[2].c_str()); x.created = atoll(r[3].c_str()); x.a = r[4]; x.b = r[5]; x.personId = atoi(r[6].c_str()); x.personName = r[7]; joints.push_back(x); nextJoint = std::max(nextJoint, x.id + 1); }
+        if (r.size() >= 8 && r[0] == "J") { Joint x; x.id = atoi(r[1].c_str()); x.state = atoi(r[2].c_str()); x.created = atoll(r[3].c_str()); x.a = r[4]; x.b = r[5]; x.personId = atoi(r[6].c_str()); x.personName = r[7]; if (r.size() >= 9) x.base = atoi(r[8].c_str()); joints.push_back(x); nextJoint = std::max(nextJoint, x.id + 1); }
         else if (r.size() >= 5 && r[0] == "P") { int f = atoi(r[1].c_str()) & 3; prio[f].sector = atoi(r[2].c_str()); prio[f].until = atoi(r[3].c_str()); prio[f].by = r[4]; }
     }
 }
@@ -601,8 +602,26 @@ static void harvest(Account& a, Sim& s) {
         }
     }
     // ---- joint operations he leads: won when the man is recruited, lost if he is lost
+    for (auto& j : joints) {                        // a defector brought out with a colleague at the other end
+        if (j.state != 1 || j.personId != DF_JOINT || lower(j.a) != lower(a.name)) continue;
+        if ((s.g.dfStage == 2 || s.g.dfStage == 3) && !s.g.dfHelper.empty()) continue;      // still on his way
+        if ((s.g.dfStage == 2 || s.g.dfStage == 3) && net::unixNow() - j.created < 3600) continue;      // the reception is not yet in his save
+        bool won = s.g.dfDone > j.base;
+        j.state = won ? 2 : 3;
+        std::string txt = won ? j.personName + " is in Moscow. The route ran from " + j.a + "'s city to " + j.b + "'s, and the credit is shared."
+                              : "The attempt to bring out " + j.personName + " is over, and he did not arrive.";
+        pushEvent(j.a, {"JOINTEND", std::to_string(j.id), txt});
+        pushEvent(j.b, {"JOINTEND", std::to_string(j.id), txt});
+        if (won) {
+            pushEvent(j.a, {"STANDING", "5", "Centre notes the reception arranged with " + j.b + "."});
+            pushEvent(j.b, {"STANDING", "6", "Centre notes your part in receiving " + j.personName + "."});
+            if (Account* b = acc(j.b)) { b->monthValue += 20; b->careerValue += 20; plans[b->faction].progress += 20; eraScore[b->faction] += 20; dirtySoc = true; }
+            gaz(a.faction, "An officer of the West has come over, by a route that ran through two of our stations.");
+        }
+        saveNotesJoints();
+    }
     for (auto& j : joints) {
-        if (j.state != 1 || lower(j.a) != lower(a.name)) continue;
+        if (j.state != 1 || j.personId == DF_JOINT || lower(j.a) != lower(a.name)) continue;
         const Person* jp = nullptr;
         for (auto& p : s.g.persons) if (p.id == j.personId && p.jointId == j.id) jp = &p;
         bool won = jp && jp->stage == AGENT, lost = !jp || !jp->live();
@@ -964,6 +983,20 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
         saveNotesJoints();
         post("server", "to:" + t->name, me->name + " asks you to work " + pname + " with him, as a joint operation. Accept or decline on the Online screen (Joint operations).");
         ok({std::to_string(j.id)});
+    } else if (cmd == "DEFECTOR_ASK") {
+        // the defector you are bringing out: a colleague of your side in ANOTHER city receives him at the other end
+        Account* t = acc(arg(1));
+        if (!isOfficer(*me) || !t || t == me || t->faction != me->faction || !isOfficer(*t) || t->saveVer == 0) { err("Only a colleague of your own side, with a career, can receive him."); return; }
+        if (sameCity(t->theatre, me->theatre)) { err("The other end of the route must be in another city."); return; }
+        Sim ms;
+        std::vector<uint8_t> md;
+        if (!readSave(me->name, md) || !ms.load(md) || (ms.g.dfStage != 2 && ms.g.dfStage != 3)) { err("You have no defector on his way out (your last saved game)."); return; }
+        for (auto& j : joints) if ((j.state == 0 || j.state == 1) && j.personId == DF_JOINT && lower(j.a) == lower(me->name)) { err("You have already asked a colleague."); return; }
+        Joint j; j.id = nextJoint++; j.a = me->name; j.b = t->name; j.personId = DF_JOINT; j.personName = ms.g.dfName; j.created = now; j.base = ms.g.dfDone;
+        joints.push_back(j);
+        saveNotesJoints();
+        post("server", "to:" + t->name, me->name + " is bringing out a Western officer who has asked to come over, and asks you to receive him at your end. Accept or decline on the Online screen (Joint operations).");
+        ok({std::to_string(j.id)});
     } else if (cmd == "JOINTS") {
         std::vector<std::string> v;
         for (auto& j : joints) if (lower(j.a) == lower(me->name) || lower(j.b) == lower(me->name))
@@ -973,7 +1006,13 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
         int id = atoi(arg(1).c_str());
         for (auto& j : joints) if (j.id == id && lower(j.b) == lower(me->name) && j.state == 0) {
             if (cmd == "JOINT_DECLINE") { j.state = 4; post("server", "to:" + j.a, me->name + " declines the joint operation against " + j.personName + "."); }
-            else {
+            else if (j.personId == DF_JOINT) {
+                j.state = 1;
+                Account* aa = acc(j.a);
+                pushEvent(j.a, {"DFHELP", std::to_string(j.id), j.b, THEATRES[std::max(0, std::min((int)THEATRES.size() - 1, me->theatre))].city});
+                pushEvent(j.b, {"DFHELPB", std::to_string(j.id), j.a, aa ? THEATRES[std::max(0, std::min((int)THEATRES.size() - 1, aa->theatre))].city : "his city"});
+                gaz(me->faction, j.b + " is preparing a reception for somebody.");
+            } else {
                 j.state = 1;
                 pushEvent(j.a, {"JOINT", std::to_string(j.id), std::to_string(j.personId), j.b});
                 pushEvent(j.b, {"JOINTB", std::to_string(j.id), j.a, j.personName});

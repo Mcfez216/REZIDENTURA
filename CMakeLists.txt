@@ -6,7 +6,7 @@ project(Rezidentura CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-set(SIM src/content.cpp src/sim_day.cpp src/sim_night.cpp src/sim_career.cpp src/sim_spy.cpp src/sim_tutorial.cpp src/sim_life.cpp src/sim_world.cpp src/sim_events.cpp src/sim_office.cpp src/sim_trade.cpp src/sim_text.cpp src/sim_deputy.cpp src/sim_ops.cpp src/sim_scene.cpp src/sim_realtime.cpp src/sim_world2.cpp src/sim_west.cpp src/sim_report.cpp src/sim_centre.cpp src/sim_family.cpp src/sim_rivals.cpp src/sim_ambition.cpp src/sim_service.cpp src/sim_more.cpp src/sim_life2.cpp)
+set(SIM src/content.cpp src/sim_day.cpp src/sim_night.cpp src/sim_career.cpp src/sim_spy.cpp src/sim_tutorial.cpp src/sim_life.cpp src/sim_world.cpp src/sim_events.cpp src/sim_office.cpp src/sim_trade.cpp src/sim_text.cpp src/sim_deputy.cpp src/sim_ops.cpp src/sim_scene.cpp src/sim_realtime.cpp src/sim_world2.cpp src/sim_west.cpp src/sim_report.cpp src/sim_centre.cpp src/sim_family.cpp src/sim_rivals.cpp src/sim_ambition.cpp src/sim_service.cpp src/sim_more.cpp src/sim_life2.cpp src/sim_life3.cpp)
 set(UI src/art.cpp src/gfx.cpp src/skin.cpp src/i18n.cpp src/ui.cpp src/ui_tabs.cpp src/ui_extra.cpp src/ui_launch.cpp src/ui_realtime.cpp src/ui_online.cpp src/ui_coach.cpp src/audio.cpp src/net.cpp src/tls.cpp)
 set(IMGUI third_party/imgui/imgui.cpp third_party/imgui/imgui_draw.cpp third_party/imgui/imgui_tables.cpp third_party/imgui/imgui_widgets.cpp)
 include_directories(src third_party/imgui third_party/imgui/backends)

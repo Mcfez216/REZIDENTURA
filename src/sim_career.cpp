@@ -21,7 +21,7 @@ bool Sim::load(const std::vector<uint8_t>& data) {
     a.writing = false; a.buf = data; a.pos = 4;
     GameState t;
     a & t;
-    if (!a.ok || a.ver < 22 || a.ver > 31 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
+    if (!a.ok || a.ver < 22 || a.ver > 32 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
     g = t;
     if (g.patronName.empty()) g.patronName = RU_LAST[(size_t)(g.seed % RU_LAST.size())];     // a save from before version 1.2
     if (a.ver < 9) g.planYear = dateOf(g.day).y;                                             // no plan until next January
@@ -255,6 +255,10 @@ int Sim::pickNext(float score, std::string& why) {
     int slot = T().slot;
     bool known = g.blown > 0;
     if (slot <= 0) {
+        if (score >= 45 && g.recalls == 0 && pct(30)) {
+            why = "Centre was satisfied with London. The Fifth Department asks for you in Rome: the largest Communist party in the West, the Vatican, and NATO's southern command, all in one city.";
+            return TH_ROME;
+        }
         if (score >= 45 && g.recalls == 0 && pct(40)) {
             why = "Centre was satisfied with London. The Third Department keeps you in the North: Helsinki, the biggest station in Scandinavia, where the European security conference will bring every Western foreign ministry to one city.";
             return TH_HELSINKI;
@@ -270,6 +274,10 @@ int Sim::pickNext(float score, std::string& why) {
         if (known) {
             why = "The Americans do not grant visas to officers whose photographs are in their files. Washington is closed to you. The Fourth Department takes you for Berlin, where nobody needs a visa to work against the West.";
             return TH_BERLIN1;
+        }
+        if (score >= 50 && pct(35)) {
+            why = "Your tour has been noticed. The Fifth Department wants a head of the scientific and technical line in Paris, where the French will sell almost anything the Americans have not forbidden.";
+            return TH_PARIS;
         }
         if (score >= 50) {
             why = "Your tour has been noticed in the First Department. The main adversary's capital is the post every officer of your generation wants.";
@@ -297,7 +305,7 @@ int Sim::worldCity(int theatre, int day) {
 
 /** In the shared world any city can come next: a good tour moves you up, a known face keeps you out of some. */
 int Sim::pickNextWorld(float score, std::string& why) {
-    static const int CITY[] = {TH_LONDON, TH_VIENNA, TH_HELSINKI, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN};
+    static const int CITY[] = {TH_LONDON, TH_VIENNA, TH_HELSINKI, TH_ROME, TH_DELHI, TH_WASHINGTON, TH_PARIS, TH_BERLIN1, TH_BONN};
     int slot = T().slot, best = -1, bestV = -999;
     bool known = g.blown > 0;
     for (int c : CITY) {
@@ -305,7 +313,7 @@ int Sim::pickNextWorld(float score, std::string& why) {
         if (th == g.theatre || (THEATRES[g.theatre].slot == THEATRES[th].slot && THEATRES[g.theatre].city == THEATRES[th].city)) continue;
         int sl = THEATRES[th].slot;
         int v = (score >= 50 ? sl * 10 : -std::abs(sl - slot) * 10) + r().n(12);
-        if (known && (th == TH_WASHINGTON || th == TH_BONN || th == TH_LONDON)) v -= 40;
+        if (known && (th == TH_WASHINGTON || th == TH_BONN || th == TH_LONDON || th == TH_PARIS)) v -= 40;
         if (sl > slot + 1) v -= 25;
         if (v > bestV) { bestV = v; best = th; }
     }
@@ -344,6 +352,7 @@ void Sim::startPosting(int theatre, bool first) {
     lineNStart();
     if (!training()) moment(MO_POSTING, std::string("Arrived in ") + T().city + (g.illegal ? " as an illegal" : std::string(" as ") + T().cover));
     life2Posting();
+    life3Posting();
     g.momCable = 0; g.moleNext = -1; g.moleSuspect = -1; g.moleTipDay = -1; g.moleTipSite = -1; g.gateNext = -1; g.famNext = -1; g.extraDay = -1;
     g.zenit.clear(); g.krLog.clear(); g.usedReqTemplates.clear(); g.histDone.clear(); g.usedNames.clear();
     g.mSpotted = g.mMeetings = g.mAborts = g.mRolls = 0; g.mValue = 0;
@@ -624,6 +633,7 @@ void Sim::endPosting(int how, const std::string& title, const std::string& text)
         g.interludeOpts = {"Advanced operational course at the Red Banner Institute (tradecraft)",
                            "Faculty of agent psychology (assessment of people)",
                            std::string("Language immersion: ") + (nx.lang == 0 ? "English" : "German")};
+        deskStart();
     }
 }
 
@@ -656,8 +666,10 @@ void Sim::chooseInterlude(int option) {
     else g.langs[nx.lang] = std::min(95.f, g.langs[nx.lang] + 18);
     if (g.langs[nx.lang] < 35) g.langs[nx.lang] = 35;      // nobody is posted without the working minimum
     g.nextTheatre = -1;
+    std::string desk = deskFinish();
     startPosting(next, fromCourse);
     afterPosting();
+    if (!desk.empty()) cable("Centre", "Your weeks at the desk", desk + "\n\nCENTRE");
 }
 
 // ============================================================================ decisions
@@ -686,6 +698,7 @@ void Sim::decide(int decisionId, int option) {
         case DK_HONEY: honeyDecide(d, option); break;
         case DK_HEALTH: healthDecide(option); break;
         case DK_DEFECT: defectorDecide(d, option); break;
+        case DK_WIFEFRIEND: wifeFriendDecide(d, option); break;
         case DK_RIVAL:
             rivalDecide(d, option);
             break;

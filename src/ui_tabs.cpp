@@ -586,6 +586,17 @@ void App::tabContacts() {
                     }});
             }
             if (sel->stage == AGENT && !sim.training()) {
+                if (sel->handler == 0 && !g.illegal)
+                    acts.push_back({"Small advertisement...", false, [this, id] {
+                        Person* q = sim.person(id);
+                        if (!q) return;
+                        std::string why = sim.adBlocked(*q);
+                        if (!why.empty()) { note = why; return; }
+                        confirmText = gx(q, "Call " + q->label() + " to his meeting site with an advertisement in the personal column?\n\n"
+                                            "He looks at the column every morning. If he sees the wording you agreed, he is at the site three evenings later. It costs little and needs no radio. "
+                                            "The column is also read by the other side, and the more often you use it this posting, the likelier they notice.");
+                        confirmAction = [this, id]() { if (Person* r = sim.person(id)) note = sim.placeAd(*r); };
+                    }});
                 if (sel->verify == 0 || sel->verify == 3)
                     acts.push_back({"Ask Centre to verify him", false, [this, id] {
                         Person* q = sim.person(id);
@@ -1664,6 +1675,12 @@ void App::tabCentre() {
         if (uiBtn("Mark all as read")) for (auto& c : g.cables) c.read = true;
         ImGui::SameLine(0, 16 * S);
         uiCheck("Show routine traffic", &showRoutine);
+        if (g.illegal && g.numCode >= 0) {
+            ImGui::SameLine(0, 16 * S);
+            if (uiPrimary("Last night's broadcast...")) { openNums = true; numIn[0] = 0; }
+            uiRec("nums:open");
+            if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("Centre's numbers station read out a group for you. Take it off with tonight's pad sheet and do what the codebook says, by %s.", fmtDay(g.numDay).c_str());
+        }
         if (sim.canPad()) {
             ImGui::SameLine(0, 16 * S);
             if (uiBtn("Encipher a cable yourself...")) openPad = true;
@@ -1841,15 +1858,33 @@ void App::tabStation() {
             ImGui::GetWindowDrawList()->AddLine(r0 + ImVec2(0, 3 * S), r0 + ImVec2(ImGui::GetContentRegionAvail().x, 3 * S), rgb(C_RULE), 1);
             ImGui::Dummy(ImVec2(1, 8 * S));
         }
+        if (o && !sim.training() && !g.illegal) {      // the radio post and the next date stay in sight, in one line, while a file is open
+            ImGui::PushFont(F.ui);
+            std::vector<Opt> rm;
+            for (int i = 0; i < 3; i++) rm.push_back({skin::tr(RADIO_MODE_LABEL[i]), i});
+            int mode = g.radioMode;
+            ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(skin::tr("Radio post")); ImGui::SameLine(110 * S);
+            if (uiCombo("##radio1", mode, rm, 260 * S)) note = sim.setRadioMode(mode);
+            uiRec("radio:mode");
+            auto hol = sim.holidaysAhead(75);
+            ImGui::SameLine(0, 14 * S);
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextColored(rgb4(C_INK_FADED), "%s", !sim.radioWorking() ? ("stood down until " + fmtShort(g.radioOff)).c_str()
+                                                       : hol.empty() ? "no dates in the next ten weeks" : ("next: " + fmtShort(hol[0].first) + "  " + hol[0].second).c_str());
+            ImGui::PopFont();
+            ImVec2 r1 = ImGui::GetCursorScreenPos();
+            ImGui::GetWindowDrawList()->AddLine(r1 + ImVec2(0, 3 * S), r1 + ImVec2(ImGui::GetContentRegionAvail().x, 3 * S), rgb(C_RULE), 1);
+            ImGui::Dummy(ImVec2(1, 8 * S));
+        }
         if (!o) {
             if (!sim.training() && !g.illegal) {
                 // ---- the radio post on the roof, and the Embassy calendar
-                ImGui::PushFont(F.uiBold); ImGui::TextUnformatted("THE RADIO POST ON THE ROOF"); ImGui::PopFont();
+                ImGui::PushFont(F.uiBold); ImGui::TextUnformatted(skin::tr("THE RADIO POST ON THE ROOF")); ImGui::PopFont();
                 ImGui::PushFont(F.ui);
                 std::vector<Opt> rm;
-                for (int i = 0; i < 3; i++) rm.push_back({RADIO_MODE_LABEL[i], i});
+                for (int i = 0; i < 3; i++) rm.push_back({skin::tr(RADIO_MODE_LABEL[i]), i});
                 int mode = g.radioMode;
-                ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted("Listening to"); ImGui::SameLine(110 * S);
+                ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(skin::tr("Listening to")); ImGui::SameLine(110 * S);
                 if (uiCombo("##radio", mode, rm, std::min(300 * S, ImGui::GetContentRegionAvail().x))) note = sim.setRadioMode(mode);
                 uiRec("radio:mode");
                 ImGui::PushStyleColor(ImGuiCol_Text, rgb4(C_INK_FADED));
@@ -1862,7 +1897,7 @@ void App::tabStation() {
                 ImGui::PopTextWrapPos();
                 ImGui::PopStyleColor();
                 ImGui::Dummy(ImVec2(1, 6 * S));
-                ImGui::PushFont(F.uiBold); ImGui::TextUnformatted("THE EMBASSY CALENDAR"); ImGui::PopFont();
+                ImGui::PushFont(F.uiBold); ImGui::TextUnformatted(skin::tr("THE EMBASSY CALENDAR")); ImGui::PopFont();
                 auto hol = sim.holidaysAhead(75);
                 if (hol.empty()) ImGui::TextUnformatted("Nothing in the next ten weeks.");
                 for (auto& h : hol) ImGui::TextUnformatted((pad(fmtShort(h.first), 12) + h.second).c_str());
@@ -2004,7 +2039,7 @@ void App::vehicleCards(float w, float height) {
         carSketch(dl, p + ImVec2(cw * 0.36f, 30 * S), cw * 0.56f, rgb(carColour(v.colour), v.struck ? 0.35f : 0.9f), era(), (uint32_t)v.id);
         // the number plate, in the local style
         int th = g.theatre;
-        bool dark = th == TH_LONDON || th == TH_MOSCOW || th == TH_DELHI || th == TH_VIENNA || th == TH_HELSINKI;
+        bool dark = th == TH_LONDON || th == TH_MOSCOW || th == TH_DELHI || th == TH_VIENNA || th == TH_HELSINKI || th == TH_ROME;
         ImVec2 pa = p + ImVec2(cw * 0.66f, 14 * S);
         ImVec2 ts = F.bold->CalcTextSizeA(F.small->FontSize, FLT_MAX, 0, v.plate.c_str());
         ImVec2 pb = pa + ImVec2(ts.x + 10 * S, ts.y + 4 * S);
@@ -2877,10 +2912,10 @@ void App::padPopup() {
     ImGui::SetNextWindowPos(centre, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
     ImGui::SetNextWindowSize(ImVec2(600 * S, 430 * S), ImGuiCond_Appearing);
     if (!uiModal("The one-time pad", nullptr, 0, "The one-time pad")) return;
-    if (!inGame || sim.g.outQ.empty()) { ImGui::CloseCurrentPopup(); uiEndModal(); return; }
+    if (!inGame || (sim.g.outQ.empty() && !sim.training())) { ImGui::CloseCurrentPopup(); uiEndModal(); return; }
     float W = ImGui::GetContentRegionAvail().x;
     ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + W);
-    ImGui::TextUnformatted(("The first cable in the queue: \"" + sim.g.outQ.front().subject + fstr("\", %d groups. ", sim.g.outQ.front().groups)
+    ImGui::TextUnformatted(((sim.g.outQ.empty() ? std::string("An exercise cable from the instructor's folder. ") : "The first cable in the queue: \"" + sim.g.outQ.front().subject + fstr("\", %d groups. ", sim.g.outQ.front().groups))
                             + "These are its first four groups. Add the pad's figures to the text's, one figure at a time, without carrying: 7 and 5 make 2, 9 and 9 make 8.").c_str());
     ImGui::PopTextWrapPos();
     ImGui::Dummy(ImVec2(1, 8 * S));
@@ -2919,4 +2954,113 @@ void App::padPopup() {
     ImGui::SameLine();
     if (uiBtn("Leave it to the cipher clerk##padno")) ImGui::CloseCurrentPopup();
     uiEndModal();
+}
+
+// ============================================================================ the numbers station: an illegal's evening
+void App::numbersPopup() {
+    if (openNums && inGame) ImGui::OpenPopup("The broadcast");
+    openNums = false;
+    ImVec2 centre = ImGui::GetMainViewport()->GetCenter();
+    ImGui::SetNextWindowPos(centre, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(620 * S, 470 * S), ImGuiCond_Appearing);
+    if (!uiModal("The broadcast", nullptr, 0, "The broadcast")) return;
+    GameState& g = sim.g;
+    if (!inGame || g.numCode < 0 || g.numGroups.size() < 4 || g.numKey.size() < 4) { ImGui::CloseCurrentPopup(); uiEndModal(); return; }
+    float W = ImGui::GetContentRegionAvail().x;
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + W);
+    ImGui::TextUnformatted(("At 23:40 the woman's voice read out your call sign three times, then a group of four figures, twice. Subtract tonight's pad sheet from it, figure by figure, without borrowing: "
+                            "3 take away 7 is 6. Then look the group up in the codebook, and do what it says by " + fmtDay(g.numDay) + ".").c_str());
+    ImGui::PopTextWrapPos();
+    ImGui::Dummy(ImVec2(1, 8 * S));
+    auto row = [&](const char* label, const std::string& v) {
+        ImGui::PushFont(F.ui); ImGui::TextUnformatted(label); ImGui::PopFont();
+        ImGui::SameLine(130 * S);
+        std::string sp;
+        for (char c : v) { sp += c; sp += "  "; }
+        ImGui::PushFont(F.bold); ImGui::TextUnformatted(sp.c_str()); ImGui::PopFont();
+    };
+    row(skin::tr("Heard"), g.numGroups);
+    row(skin::tr("Pad sheet"), g.numKey);
+    ImGui::PushFont(F.ui); ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(skin::tr("Your working")); ImGui::PopFont();
+    ImGui::SameLine(130 * S);
+    ImGui::SetNextItemWidth(90 * S);
+    ImGui::InputText("##numwork", numIn, 5, ImGuiInputTextFlags_CharsDecimal);
+    uiRec("nums:work");
+    ImGui::Dummy(ImVec2(1, 6 * S));
+    ImGui::PushFont(F.uiBold); ImGui::TextUnformatted(skin::tr("THE CODEBOOK")); ImGui::PopFont();
+    for (int i = 0; i < N_NUMBOOK; i++) {
+        bool mine = std::string(numIn) == NUMBOOK[i].group;
+        ImGui::PushID(i);
+        if ((mine ? uiPrimary(fstr("%s   %s", NUMBOOK[i].group, NUMBOOK[i].text).c_str(), ImVec2(W, 0)) : uiBtn(fstr("%s   %s", NUMBOOK[i].group, NUMBOOK[i].text).c_str(), ImVec2(W, 0)))) {
+            note = sim.numbersAnswer(i);
+            sfx("morse");
+            ImGui::CloseCurrentPopup();
+        }
+        uiRec(fstr("nums:%d", i));
+        ImGui::PopID();
+    }
+    ImGui::Dummy(ImVec2(1, 6 * S));
+    if (uiBtn("Not tonight##numno")) ImGui::CloseCurrentPopup();
+    uiEndModal();
+}
+
+// ============================================================================ watcher-spotting: faces seen twice
+/** On a street decision: eight faces from the walk, the first four on the way out, the last four near the site. If the
+ *  watchers are really there, one of the four near the site was also among the first four. */
+void App::spotPanel(const Decision& d, float PW) {
+    GameState& g = sim.g;
+    if (spotDecision != d.id) { spotDecision = d.id; spotPick = -2; }
+    uint32_t base = hsh((uint32_t)g.seed, (uint32_t)d.id * 977u + 13u);
+    bool real = g.streetReal == 1;
+    int from = (int)(base % 4), to = (int)((base >> 4) % 4);
+    static const char* const WHERE1[] = {"the tram stop", "the tobacconist's", "the bridge", "the café window"};
+    static const char* const WHERE2[] = {"the kiosk", "the bus shelter", "the corner", "the park gate"};
+    auto faceTex = [&](int slot) -> ImTextureID {
+        uint32_t s = hsh(base, (uint32_t)(slot + 1) * 7919u);
+        if (real && slot == 4 + to) s = hsh(base, (uint32_t)(from + 1) * 7919u);
+        art::Face f; f.seed = s; f.female = (s >> 7) % 5 == 0; f.age = 26 + (int)((s >> 11) % 30); f.era = era();
+        return tex(fstr("spot:%u", s), [f] { return art::portrait(f, 120, 160); });
+    };
+    ImGui::PushFont(F.uiMed);
+    ImGui::TextColored(rgb4(skin::K_BRASS_HI), "%s", skin::tr("Faces on the way"));
+    ImGui::PopFont();
+    ImGui::PushTextWrapPos(PW);
+    ImGui::TextDisabled("%s", "The top row you passed on the way out; the bottom row is around you now. Pick the face you have seen before, or say you have seen none twice.");
+    ImGui::PopTextWrapPos();
+    float tw = std::min((PW - 3 * 8 * S) / 4, 74 * S), th = tw * 4 / 3;
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    for (int r = 0; r < 2; r++) {
+        for (int i = 0; i < 4; i++) {
+            if (i) ImGui::SameLine(0, 8 * S);
+            int slot = r * 4 + i;
+            ImGui::BeginGroup();
+            ImVec2 p = ImGui::GetCursorScreenPos();
+            ImGui::PushID(slot + 4000);
+            bool clicked = ImGui::InvisibleButton("face", ImVec2(tw, th));
+            ImGui::PopID();
+            if (r == 1) uiRec(fstr("spot:%d", i));
+            dl->AddImage(faceTex(slot), p, p + ImVec2(tw, th));
+            bool picked = r == 1 && spotPick == i;
+            dl->AddRect(p, p + ImVec2(tw, th), rgb(picked ? skin::K_BRASS_HI : skin::K_BRASS_LO), 0, 0, picked ? 2.5f * S : 1);
+            ImGui::PushFont(F.uiSmall);
+            ImGui::TextDisabled("%s", r == 0 ? WHERE1[i] : WHERE2[i]);
+            ImGui::PopFont();
+            ImGui::EndGroup();
+            if (clicked && r == 1 && spotPick == -2) spotPick = i;
+        }
+    }
+    if (spotPick == -2) {
+        if (uiBtn("None of them twice")) spotPick = -1;
+        uiRec("spot:none");
+    } else {
+        std::string verdict;
+        if (spotPick >= 0 && real && spotPick == to) verdict = std::string("Yes. The face at ") + WHERE2[to] + " was at " + WHERE1[from] + " twenty minutes ago. They are there.";
+        else if (spotPick >= 0) verdict = "You look again, and you are not sure. A grey coat is a grey coat.";
+        else if (!real) verdict = "Strangers, all of them. It may be nerves.";
+        else verdict = "Nobody you have seen before. Which proves less than you would like.";
+        ImGui::PushTextWrapPos(PW);
+        ImGui::TextColored(rgb4(skin::K_TEXT), "%s", verdict.c_str());
+        ImGui::PopTextWrapPos();
+    }
+    ImGui::Dummy(ImVec2(1, 6 * S));
 }

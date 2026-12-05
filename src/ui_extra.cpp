@@ -61,6 +61,7 @@ void App::loadSettings() {
         else if (k == "toasts") cfg.toasts = b();
         else if (k == "palette") cfg.palette = atoi(v.c_str()) == 1 ? 1 : 0;
         else if (k == "contrast") cfg.contrast = b();
+        else if (k == "textPct") cfg.textPct = std::max(85, std::min(140, atoi(v.c_str())));
         else if (k == "plain") cfg.plain = b();
         else if (k == "popped" && cfg.rememberWindows) for (int i = 0; i < N_TAB && i < (int)v.size(); i++) popped[i] = v[(size_t)i] == '1';
     }
@@ -75,7 +76,7 @@ void App::saveSettings() {
     for (int i = 0; i < N_TAB; i++) pop += popped[i] ? '1' : '0';
     f << "multiMonitor=" << cfg.multiMonitor << "\nrememberWindows=" << cfg.rememberWindows << "\nuiScale=" << cfg.uiScale << "\nfullscreen=" << cfg.fullscreen
       << "\nmonthlyBackups=" << cfg.monthlyBackups << "\nrunStopMeeting=" << cfg.runStopMeeting << "\nrunStopCable=" << cfg.runStopCable << "\nrunStopAlert=" << cfg.runStopAlert
-      << "\nrunMaxDays=" << cfg.runMaxDays << "\njumpAfterDay=" << cfg.jumpAfterDay << "\nmusicOn=" << cfg.musicOn << "\nmusicLevel=" << cfg.musicVol << "\nmusicInGame=" << cfg.musicInGame << "\nsfxOn=" << cfg.sfxOn << "\nsfxVol=" << cfg.sfxVol << "\nsfxClicks=" << cfg.sfxClicks << "\nlang=" << cfg.lang << "\ncoach=" << cfg.coach << "\ntourDone=" << cfg.tourDone << "\nambOn=" << cfg.ambOn << "\nambVol=" << cfg.ambVol << "\ntooltips=" << cfg.tooltips << "\nconfirmEndDay=" << cfg.confirmEndDay << "\nstreetChoices=" << cfg.streetChoices << "\ncloseCalls=" << cfg.closeCalls << "\nscenes=" << cfg.scenes << "\ntoasts=" << cfg.toasts << "\npalette=" << cfg.palette << "\ncontrast=" << cfg.contrast << "\nplain=" << cfg.plain << "\npopped=" << pop << "\n";
+      << "\nrunMaxDays=" << cfg.runMaxDays << "\njumpAfterDay=" << cfg.jumpAfterDay << "\nmusicOn=" << cfg.musicOn << "\nmusicLevel=" << cfg.musicVol << "\nmusicInGame=" << cfg.musicInGame << "\nsfxOn=" << cfg.sfxOn << "\nsfxVol=" << cfg.sfxVol << "\nsfxClicks=" << cfg.sfxClicks << "\nlang=" << cfg.lang << "\ncoach=" << cfg.coach << "\ntourDone=" << cfg.tourDone << "\nambOn=" << cfg.ambOn << "\nambVol=" << cfg.ambVol << "\ntooltips=" << cfg.tooltips << "\nconfirmEndDay=" << cfg.confirmEndDay << "\nstreetChoices=" << cfg.streetChoices << "\ncloseCalls=" << cfg.closeCalls << "\nscenes=" << cfg.scenes << "\ntoasts=" << cfg.toasts << "\npalette=" << cfg.palette << "\ncontrast=" << cfg.contrast << "\nplain=" << cfg.plain << "\ntextPct=" << cfg.textPct << "\npopped=" << pop << "\n";
 }
 
 /** Keep the autosaves of the last three months: autosave-1 is the newest. */
@@ -344,7 +345,10 @@ void App::settingsPopup(ImVec2 centre) {
     uiRec("a11y:contrast");
     changed |= uiCheck("Plain paper: no grain, wear, film or weather drawn over the desk", &cfg.plain);
     uiRec("a11y:plain");
-    hint("For larger text, change the interface size above; it takes effect the next time the game is started.");
+    ImGui::SetNextItemWidth(260 * S);
+    changed |= ImGui::SliderInt("Text size (menus, lists, buttons and decisions)", &cfg.textPct, 85, 140, "%d%%");
+    uiRec("a11y:text");
+    hint("The text size changes at once. The papers on the desk keep their own type; for everything larger, change the size of everything above (next start).");
 
     head("КЛАВИШИ", "Keys");
     ImGui::PushFont(F.ui);

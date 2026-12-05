@@ -30,7 +30,13 @@ const Climate& climate(int th) {
                                  {.45f, .40f, .42f, .40f, .42f, .42f, .42f, .40f, .38f, .40f, .45f, .47f}, {.10f, .08f, .05f, .03f, .02f, .02f, .02f, .03f, .07f, .12f, .14f, .12f}};
     static const Climate HELSINKI = {60.17f, 12 * 60 + 20, {-6, -7, -3, 3, 10, 15, 17, 16, 11, 6, 1, -3},
                                      {.45f, .38f, .32f, .30f, .30f, .35f, .40f, .45f, .42f, .45f, .50f, .50f}, {.06f, .05f, .05f, .05f, .04f, .03f, .03f, .04f, .06f, .08f, .09f, .07f}};
+    static const Climate ROME = {41.9f, 12 * 60 + 10, {8, 9, 11, 14, 18, 22, 25, 25, 22, 17, 12, 9},
+                                 {.30f, .28f, .26f, .28f, .22f, .14f, .08f, .10f, .20f, .30f, .36f, .34f}, {.06f, .05f, .03f, .02f, .01f, .01f, .01f, .01f, .02f, .04f, .06f, .07f}};
+    static const Climate PARIS = {48.86f, 12 * 60 + 50, {4, 5, 8, 11, 15, 18, 20, 20, 17, 12, 7, 5},
+                                  {.40f, .36f, .36f, .36f, .38f, .32f, .30f, .30f, .32f, .38f, .40f, .42f}, {.09f, .07f, .05f, .03f, .02f, .02f, .02f, .03f, .05f, .08f, .10f, .10f}};
     switch (th) {
+        case TH_ROME: return ROME;
+        case TH_PARIS: return PARIS;
         case TH_HELSINKI: return HELSINKI;
         case TH_MOSCOW: return MOSCOW;
         case TH_LONDON: return LONDON;
@@ -49,6 +55,8 @@ bool summerTime(int th, Date d) {
         case TH_WASHINGTON: return d.m >= 5 && d.m <= 10;
         case TH_DELHI: return false;
         case TH_HELSINKI: return d.y >= 1981 && d.m >= 4 && d.m <= 9;
+        case TH_ROME: return d.m >= 6 && d.m <= 9;
+        case TH_PARIS: return d.y >= 1976 && d.m >= 4 && d.m <= 9;
         default: return d.y >= 1980 && d.m >= 4 && d.m <= 9;            // Austria and the Federal Republic from 1980
     }
 }
@@ -148,6 +156,32 @@ std::string Sim::holiday(int day) const {
             if (is(12, 8)) return "Immaculate Conception";
             if (is(12, 25)) return "Christmas Day";
             if (is(12, 26)) return "St Stephen's Day";
+            return "";
+        case TH_ROME:
+            if (is(1, 1)) return "New Year";
+            if (y < 1977 && is(1, 6)) return "Epiphany";
+            if (day == e + 1) return "Easter Monday";
+            if (is(4, 25)) return "Liberation Day";
+            if (is(5, 1)) return "Labour Day";
+            if (y < 1977 && is(6, 2)) return "Republic Day";
+            if (is(8, 15)) return "Ferragosto";
+            if (is(11, 1)) return "All Saints";
+            if (is(12, 8)) return "Immaculate Conception";
+            if (is(12, 25)) return "Christmas Day";
+            if (is(12, 26)) return "St Stephen's Day";
+            return "";
+        case TH_PARIS:
+            if (is(1, 1)) return "New Year";
+            if (day == e + 1) return "Easter Monday";
+            if (is(5, 1)) return "Labour Day";
+            if (y >= 1982 && is(5, 8)) return "Victory in Europe Day";
+            if (day == e + 39) return "Ascension";
+            if (day == e + 50) return "Whit Monday";
+            if (is(7, 14)) return "Bastille Day";
+            if (is(8, 15)) return "Assumption";
+            if (is(11, 1)) return "All Saints";
+            if (is(11, 11)) return "Armistice Day";
+            if (is(12, 25)) return "Christmas Day";
             return "";
         case TH_HELSINKI: {
             if (is(1, 1)) return "New Year";

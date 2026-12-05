@@ -208,8 +208,8 @@ void App::onlinePoll() {
                     });
                     return;
                 }
-                static const int CITY[] = {TH_LONDON, TH_VIENNA, TH_HELSINKI, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN};
-                std::vector<std::string> req = on.reg ? std::vector<std::string>{"REGISTER", on.user, on.emailBuf, on.mailing ? "1" : "0", std::to_string(on.faction), std::to_string(CITY[std::max(0, std::min(6, on.cityIdx))])}
+                static const int CITY[] = {TH_LONDON, TH_VIENNA, TH_HELSINKI, TH_ROME, TH_DELHI, TH_WASHINGTON, TH_PARIS, TH_BERLIN1, TH_BONN};
+                std::vector<std::string> req = on.reg ? std::vector<std::string>{"REGISTER", on.user, on.emailBuf, on.mailing ? "1" : "0", std::to_string(on.faction), std::to_string(CITY[std::max(0, std::min(8, on.cityIdx))])}
                                                       : std::vector<std::string>{"LOGIN", on.user, on.pass};
                 onlineSend(req, [this](const std::vector<std::string>& r2) {
                     if (r2.size() < 8 || r2[0] != "OK") { std::string why = r2.size() > 2 ? r2[2] : "no answer"; onlineDrop(why); return; }
@@ -568,6 +568,26 @@ void App::tabOnline() {
                         if (size_t sp = col.find("  ("); sp != std::string::npos) col = col.substr(0, sp);
                         Person* jp = sim.person(on.jointPerson);
                         if (jp) onlineSend({"JOINT_OFFER", col, std::to_string(jp->id), jp->name + ", " + jp->job}, [this](const std::vector<std::string>& r) { note = r.size() > 2 && r[0] == "ERR" ? r[2] : std::string("Asked. You will hear."); on.lastNotes = -99; });
+                    }
+                }
+            }
+            if (!on.ciMode && inGame && (sim.g.dfStage == 2 || sim.g.dfStage == 3) && sim.g.dfHelper.empty()) {
+                // the Western officer you are bringing out: a colleague in another city can be the other end of the route
+                ImGui::Dummy(ImVec2(1, 8 * S));
+                ImGui::PushFont(F.uiBold); text("A DEFECTOR ON HIS WAY OUT", rgb(C_INK)); ImGui::PopFont();
+                text("Ask a colleague of your side in another city to receive " + sim.g.dfName + " at the far end of the route. With a reception ready the attempt is likelier to succeed, and if he arrives the credit is shared.", rgb(C_INK_FADED));
+                std::vector<Opt> cs;
+                for (auto& w : on.who) if (w.size() > 5 && w[0] != on.user && atoi(w[1].c_str()) == on.faction && on.faction != 2 && Sim::worldCity(atoi(w[5].c_str()), sim.g.day) != Sim::worldCity(sim.g.theatre, sim.g.day))
+                    cs.push_back({w[0] + "  (" + THEATRES[std::max(0, std::min((int)THEATRES.size() - 1, Sim::worldCity(atoi(w[5].c_str()), sim.g.day)))].city + ")", (int)cs.size()});
+                if (cs.empty()) text("There is no colleague of your side in another city.", rgb(C_INK_FADED));
+                else {
+                    if (on.dfCol < 0 || on.dfCol >= (int)cs.size()) on.dfCol = 0;
+                    uiCombo("##dfc", on.dfCol, cs, 360 * S);
+                    if (uiPrimary("Ask him to receive the defector")) {
+                        std::string col = cs[(size_t)on.dfCol].label;
+                        if (size_t sp = col.find("  ("); sp != std::string::npos) col = col.substr(0, sp);
+                        onlineUpload();                // the server reads the defector from your saved game: send it first
+                        onlineSend({"DEFECTOR_ASK", col}, [this](const std::vector<std::string>& r) { note = r.size() > 2 && r[0] == "ERR" ? r[2] : std::string("Asked. You will hear."); on.lastNotes = -99; });
                     }
                 }
             }

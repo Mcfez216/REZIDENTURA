@@ -6,6 +6,7 @@
 #include "imgui_internal.h"
 #include "ui.h"
 #include "audio.h"
+#include "records.h"
 #include <set>
 #include <chrono>
 #include <cstdio>
@@ -579,7 +580,7 @@ int main(int argc, char** argv) {
         // saved and loaded
         std::vector<uint8_t> b = w.save();
         Sim w2;
-        check(w2.load(b) && w2.g.radioMode == w.g.radioMode && w2.g.health == w.g.health && w2.g.honeyStage == w.g.honeyStage && w2.g.dfDone == w.g.dfDone, "all of it is kept in the saved game (version 31)");
+        check(w2.load(b) && w2.g.radioMode == w.g.radioMode && w2.g.health == w.g.health && w2.g.honeyStage == w.g.honeyStage && w2.g.dfDone == w.g.dfDone, "all of it is kept in the saved game");
         // Helsinki
         Sim h;
         Sim::CareerOpts oh; oh.start = TH_HELSINKI;
@@ -600,6 +601,108 @@ int main(int argc, char** argv) {
             if (l.g.nextTheatre == TH_VIENNA) vie++;
         }
         check(hel > 0 || vie == 0, fstr("after a good London tour, Helsinki or Vienna (%d to Helsinki, %d to Vienna)", hel, vie));
+    }
+    // ---- batch 5: Rome and Paris, the personal column, the numbers station, the desk at Centre, your wife's friend, the body, the records
+    {
+        for (int th : {TH_ROME, TH_PARIS}) {
+            Sim r; Sim::CareerOpts orp; orp.start = th;
+            r.newCareer(300 + th, "Orlov", orp);
+            for (int k = 0; k < 15; k++) { while (!r.g.decisions.empty()) r.decide(r.g.decisions[0].id, 0); r.endDay(); }
+            std::vector<uint8_t> rb = r.save();
+            Sim r2;
+            check(r.g.phase == PH_PLAY && r.g.theatre == th && r2.load(rb) && r2.g.theatre == th, std::string("fifteen days in ") + r.T().city + ", saved and loaded (version 32)");
+            check(r.newspaper().size() > 3 && r.newspaper()[0] != std::string(), std::string("the city's own newspaper: ") + r.newspaper()[0]);
+        }
+        Sim w; Sim::CareerOpts ow; ow.start = TH_LONDON;
+        w.newCareer(77, "Orlov", ow);
+        w.g.decisions.clear();
+        // the personal column
+        Person* ag = nullptr;
+        for (auto& p : w.g.persons) if (p.live()) { ag = &p; break; }
+        Site* ms = nullptr;
+        for (auto& x : w.g.sites) if (!x.retired) { ms = &x; break; }
+        check(ag && ms, "a contact and a site to call him to");
+        if (ag && ms) {
+            ag->stage = AGENT; ag->handler = 0; ag->meetSites = {ms->id}; ag->diligence = 100; ag->stress = 0; ag->nextMeet = -1;
+            w.g.funds = std::max(w.g.funds, 1000);
+            check(w.adBlocked(*ag).empty(), "an agent of your own, with a meeting site, can be called by advertisement");
+            std::string ad = w.placeAd(*ag);
+            check(!w.g.adText.empty() && !w.adBlocked(*ag).empty(), "the advertisement is placed, and not twice: " + ad.substr(0, 50));
+            w.g.day += 1;
+            bool inPaper = false;
+            for (auto& l : w.newspaper()) if (l.rfind("PERSONAL", 0) == 0) inPaper = true;
+            check(inPaper, "it is in the personal column of the paper");
+            w.g.day += 1; w.adsDawn();
+            check(ag->nextMeet > w.g.day && ag->callout && (w.g.feats & FEAT_ADS), "he read it, and will be at the site: contact restored");
+        }
+        // the body in the street, and at the bar
+        w.g.drink = 90; w.g.health = 30;
+        check(w.fieldPenalty() > 10, fstr("a drinker with a weak heart sees less in the street (%.0f points)", w.fieldPenalty()));
+        w.g.drink = 15; w.g.health = 85;
+        check(w.fieldPenalty() == 0, "a sober, healthy officer loses nothing");
+        // your wife's friend
+        const Decision* wd = nullptr;
+        for (int k = 0; k < 40 && !wd; k++) {
+            w.g.decisions.clear(); w.g.wifeHere = true; w.g.wsStage = 0; w.g.wsNext = w.g.day; w.wifeFriendDawn();
+            for (auto& d : w.g.decisions) if (d.kind == DK_WIFEFRIEND) wd = &d;
+        }
+        check(wd != nullptr && wd->ref == 1 && !w.g.wsName.empty(), "your wife has a new friend: " + w.g.wsName);
+        if (wd) {
+            w.decide(wd->id, 1);
+            check(w.g.wsStage == 2 && w.g.wsDay > w.g.day, "reported to Line KR, who give your wife a part to play");
+            for (int k = 0; k < 6 && w.g.wsStage == 2; k++) {
+                w.g.home = 100; w.g.day = std::max(w.g.day, w.g.wsDay); w.wifeFriendDawn();
+                const Decision* rd = nullptr;
+                for (auto& d : w.g.decisions) if (d.kind == DK_WIFEFRIEND) rd = &d;
+                if (rd) w.decide(rd->id, 0);
+            }
+            check(w.g.wsStage == 9, (w.g.feats & FEAT_WIFE) ? "played back to the end: the other side's file on you is partly written by Line KR" : "the game with the friend is over (she saw through it)");
+        }
+        // the desk at Centre between postings
+        w.g.decisions.clear();
+        w.g.standCentre = 80; w.g.standRez = 80; w.g.totValue = 3000;
+        w.endPosting(END_TOUR, "TOUR COMPLETED", "The test.");
+        check(w.g.phase == PH_INTERLUDE && w.g.deskTruth.size() == 3 && w.g.deskText.size() == 3, "between postings, three cases on a desk at Centre");
+        if (w.g.phase == PH_INTERLUDE && w.g.deskTruth.size() == 3) {
+            for (int i = 0; i < 3; i++) w.deskRateCase(i, w.g.deskTruth[i]);
+            w.deskSign(2);
+            float sc = w.g.standCentre;
+            w.chooseInterlude(0);
+            bool told = false;
+            for (auto& cb : w.g.cables) if (cb.subject == "Your weeks at the desk") told = true;
+            check(w.g.phase == PH_PLAY && (w.g.feats & FEAT_DESK) && w.g.standCentre != sc && told && w.g.deskTruth.empty(), "all three judged right: the department asks for you by name");
+        }
+        // the records
+        w.g.dfDone = 1; w.g.darkroomBest = 95; w.g.padsDone = 20; w.g.feats |= FEAT_HONEY;
+        auto cites = w.careerCitations();
+        auto has = [&](int c) { return std::find(cites.begin(), cites.end(), c) != cites.end(); };
+        check(has(CI_ADS) && has(CI_DESK) && has(CI_DEFECTOR) && has(CI_STEADY) && has(CI_CIPHER) && has(CI_HONEY), fstr("the deeds of this career are in its citations (%d)", (int)cites.size()));
+        std::string line = w.archiveLine();
+        check(line.find(std::to_string(CI_DESK)) != std::string::npos, "and in its line of the service records");
+        // the numbers station, for an illegal
+        Sim il; Sim::CareerOpts oi; oi.start = TH_LONDON; oi.illegal = true;
+        il.newCareer(88, "Orlov", oi);
+        il.g.decisions.clear();
+        il.g.numNext = il.g.day; il.numbersDawn();
+        check(il.g.numCode >= 0 && il.g.numGroups.size() == 4 && il.g.numKey.size() == 4, "a group for you in the night's broadcast: " + il.g.numGroups);
+        if (il.g.numCode >= 0) {
+            std::string plain;
+            for (int i = 0; i < 4; i++) plain += (char)('0' + (il.g.numGroups[i] - il.g.numKey[i] + 10) % 10);
+            int idx = -1;
+            for (int i = 0; i < N_NUMBOOK; i++) if (plain == NUMBOOK[i].group) idx = i;
+            check(idx == il.g.numCode, "taken off with the pad, it is a group in the codebook: " + plain);
+            std::string res = il.numbersAnswer(idx);
+            check(il.g.numDone == 1 && il.g.numCode < 0, "done as Centre meant: " + res.substr(0, 50));
+            il.g.numNext = il.g.day; il.numbersDawn();
+            il.g.day = il.g.numDay + 1; il.numbersDawn();
+            check(il.g.numMissed == 1, "a broadcast left unanswered is noticed");
+        }
+        // practice on the course
+        Sim c; Sim::CareerOpts oc2; oc2.start = TH_MOSCOW;
+        c.newCareer(55, "Orlov", oc2);
+        check(c.training() && c.canPad(), "on the course the pad can be practised");
+        std::string cr = c.cipherByHand(90);
+        check(cr.find("instructor") != std::string::npos, "and the instructor marks it: " + cr.substr(0, 60));
     }
     // ---- real time: the clock ends the days; you move about the city grid and act where you stand
     {
@@ -1363,6 +1466,9 @@ int main(int argc, char** argv) {
             bool pitch = false;
             for (auto& d : s.g.decisions) if (d.kind == DK_SCENE && d.opts.size() == 5) pitch = true;
             a.cfg.scenes = true;
+            frames(2);
+            if (onScreen("Close the newspaper##paper")) { click("Close the newspaper##paper"); frames(2); }     // a special edition may be lying on top
+            if (!onScreen("decision:2")) { click("tab:Station"); frames(2); }
             shot(pitch ? "09-scene-pitch" : "09-scene-agent");
             click("decision:2");
             auto it = s.g.reports.find(d0);
@@ -1390,7 +1496,12 @@ int main(int argc, char** argv) {
         if (met) {
             int d0 = s.g.day;
             a.cfg.streetChoices = true;
+            frames(6);
+            if (!onScreen("spot:0")) { click("tab:Station"); frames(4); }
+            check(s.g.streetReal >= 0 && onScreen("spot:0"), fstr("the faces on the way are laid out under the street photograph (watchers %s)", s.g.streetReal == 1 ? "really there" : "imagined"));
+            click("spot:0");
             shot("09-street");
+            check(a.spotPick == 0, "a face is picked, and the verdict given");
             click("decision:0");
             auto it = s.g.reports.find(d0);
             bool walked = false;
@@ -1526,7 +1637,14 @@ int main(int argc, char** argv) {
     check(s.g.phase == PH_INTERLUDE || s.g.phase == PH_OVER, "the London posting comes to an end");
     for (int posting = 1; posting < 4 && s.g.phase == PH_INTERLUDE; posting++) {
         s.g.png = s.g.recalls = s.g.poorPostings = 0;      // the test wants to see every posting
-        if (posting == 1) shot("31-order");
+        if (posting == 1) {
+            frames(40);
+            check(s.g.deskTruth.size() == 3, "the order comes with three cases to judge at a desk in Centre");
+            if (onScreen("desk:jump")) { click("desk:jump"); frames(4); }
+            if (onScreen("desk:0:1")) { click("desk:0:1"); check(s.g.deskRate.size() == 3 && s.g.deskRate[0] == 1, "a case is judged on the order's page"); }
+            else check(true, "(the desk lies below the fold of the order)");
+            shot("31-order");
+        }
         click(s.g.interludeOpts[0]);
         check(s.g.phase == PH_PLAY && s.T().slot == posting, std::string("interlude choice starts the next posting: ") + s.T().city);
         click("cable:0");

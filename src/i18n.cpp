@@ -35,7 +35,7 @@ static const std::unordered_map<std::string, const char*>& dict() {
         {"Remember me on this computer", "Запомнить на этом компьютере"}, {"Forgotten your password?", "Забыли пароль?"}, {"Never mind", "Неважно"},
         {"Send me a new password", "Прислать новый пароль"}, {"Send me news of the world (the mailing list)", "Присылать новости мира (рассылка)"},
         {"KGB rezidentura", "Резидентура КГБ"}, {"GRU", "ГРУ"}, {"Security service", "Контрразведка"}, {"East German intelligence (Stasi)", "Друзья (Штази)"},
-        {"London", "Лондон"}, {"Vienna", "Вена"}, {"Helsinki", "Хельсинки"}, {"New Delhi", "Нью-Дели"}, {"Washington", "Вашингтон"}, {"Berlin", "Берлин"}, {"Bonn", "Бонн"},
+        {"London", "Лондон"}, {"Vienna", "Вена"}, {"Helsinki", "Хельсинки"}, {"Rome", "Рим"}, {"Paris", "Париж"}, {"New Delhi", "Нью-Дели"}, {"Washington", "Вашингтон"}, {"Berlin", "Берлин"}, {"Bonn", "Бонн"},
         {"Pause music", "Пауза"}, {"Play music", "Музыка"},
         // common buttons
         {"OK", "Хорошо"}, {"Yes", "Да"}, {"No", "Нет"}, {"Cancel", "Отмена"}, {"Close", "Закрыть"}, {"Done", "Готово"}, {"Save", "Сохранить"}, {"Send", "Отправить"},
@@ -99,6 +99,23 @@ static const std::unordered_map<std::string, const char*>& dict() {
         {"Next", "Далее"}, {"Skip the tour", "Пропустить обзор"}, {"Finish the tour", "Завершить обзор"},
         {"Keyboard shortcuts", "Клавиши"}, {"Keyboard shortcuts  (F3)", "Клавиши  (F3)"},
         // decisions and notes
+        // the officer's own hands, health, the radio post, the calendar, readability (batch 4)
+        {"See the Embassy doctor", "К врачу посольства"}, {"Develop it yourself...", "Проявить самому..."}, {"Encipher a cable yourself...", "Зашифровать телеграмму самому..."},
+        {"Hand it to the radio room", "Отдать в радиорубку"}, {"Leave it to the cipher clerk", "Оставить шифровальщику"}, {"Into the stop bath", "В стоп-ванну"},
+        {"Leave it to the technical officer", "Оставить технику"}, {"The darkroom", "Фотолаборатория"}, {"The one-time pad", "Шифроблокнот"},
+        {"THE RADIO POST ON THE ROOF", "РАДИОПОСТ НА КРЫШЕ"}, {"THE EMBASSY CALENDAR", "КАЛЕНДАРЬ ПОСОЛЬСТВА"}, {"Listening to", "Слушает"}, {"Radio post", "Радиопост"},
+        {"The watchers' radio nets", "Радиосети наружки"}, {"The police and the army", "Полиция и армия"}, {"The government's telex lines", "Правительственный телекс"},
+        {"Colours for colour-blind eyes (good news in blue, bad news in orange, instead of green and red)", "Цвета для дальтоников (хорошее синим, плохое оранжевым)"},
+        {"High contrast: faded ink and pencil drawn dark", "Высокий контраст: бледные чернила и карандаш темнее"},
+        {"Plain paper: no grain, wear, film or weather drawn over the desk", "Чистая бумага: без зерна, потёртостей и погоды"},
+        {"Text size (menus, lists, buttons and decisions)", "Размер текста (меню, списки, кнопки, решения)"},
+        // the personal column, the broadcast, the desk at Centre, the faces in the street (batch 5)
+        {"Small advertisement...", "Объявление в газете..."}, {"Last night's broadcast...", "Ночная радиопередача..."}, {"The broadcast", "Радиопередача"},
+        {"Not tonight", "Не сегодня"}, {"Faces on the way", "Лица по дороге"}, {"None of them twice", "Никого дважды"},
+        {"Genuine", "Подлинный"}, {"Doubtful", "Сомнительный"}, {"Fabricated", "Выдумщик"},
+        {"Sign your patron's memorandum", "Подписать записку покровителя"}, {"Sign the other camp's", "Подписать записку другого лагеря"}, {"Sign nothing", "Ничего не подписывать"},
+        {"THE DESK: THREE CASES FROM OTHER STATIONS", "ЗА СТОЛОМ: ТРИ ДЕЛА ИЗ ДРУГИХ РЕЗИДЕНТУР"}, {"THE MEMORANDUM", "ЗАПИСКА"}, {"THE CODEBOOK", "КОДОВАЯ ТАБЛИЦА"},
+        {"Heard", "Принято"}, {"Pad sheet", "Лист блокнота"}, {"Your working", "Расчёт"},
         {"A decision", "Решение"}, {"Note", "Записка"}, {"Writing it up", "Отчёт в Центр"}, {"The week's newspaper", "Газета недели"}, {"Save to a file", "Сохранить в файл"},
     };
     return D;

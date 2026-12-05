@@ -32,6 +32,7 @@ void Sim::endDay() {
         closeCalls.clear();
         rep = nullptr; subj = nullptr; actAs(nullptr);
         addDecision(h.kind, h.block, h.title, h.text, h.opts);
+        if (h.kind == DK_STREET) g.streetReal = h.real;
         attention = true;
     }
 }

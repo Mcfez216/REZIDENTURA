@@ -20,7 +20,7 @@ struct HistT { int y, m, d; const char* from; const char* title; const char* tex
 //            a4Base = lasting change in the watchers' effort, a4Now = change for the next few days, heat = change in their interest in YOU
 
 // The postings. The career has four slots; which posting fills slots 1-3 depends on how the last tour went.
-enum { TH_MOSCOW, TH_LONDON, TH_VIENNA, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN, TH_BERLIN2, TH_HELSINKI, N_THEATRE };
+enum { TH_MOSCOW, TH_LONDON, TH_VIENNA, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN, TH_BERLIN2, TH_HELSINKI, TH_ROME, TH_PARIS, N_THEATRE };
 
 struct Theatre {
     int slot = 0;                           // -1 the training course, 0..3 the four postings of the career

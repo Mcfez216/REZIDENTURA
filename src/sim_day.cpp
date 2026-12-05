@@ -617,6 +617,7 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     if (!cs && me() && o.person >= 0) if (Person* jp = person(o.person)) if (!jp->jointWith.empty()) { cs = true; helper = jp->jointWith; }   // the joint operation's partner is behind you
     float fat = fatigueNow();
     float fatPen = fat > 70 ? 15 : (fat > 50 ? 6 : 0);
+    if (me()) fatPen += fieldPenalty();          // drink and illness slow the eyes
     float det = (longSdr ? 66 : 36) + (A->tradecraft - 50) * 0.5f + A->street * 0.25f - q * 0.3f - fatPen
                 + (cs ? 25 : 0) + (g.secBonusUntil >= g.day ? 10 : 0) + (st ? (st->sight - 50) * 0.15f : 0);
     if (longSdr && me()) {
@@ -685,6 +686,7 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
         if (f < 0) {
             StreetHalt h;
             h.block = b;
+            h.real = cov ? 1 : 0;
             Person* p = person(o.person);
             std::string where = st ? st->name : std::string(T().district[district]);
             std::string up = where;
@@ -855,6 +857,7 @@ void Sim::resolve(const Order& o, int b) {
         case O_FUNCTION: {
             g.fatigue += 6; g.cover = std::min(100.f, g.cover + 0.8f); g.paperwork += 0.5f;
             drinkUp(2.5f);
+            talkTooMuch();
             money(-std::min(g.funds, P(3)), std::string("Function: fares, drinks (") + SECTOR_SHORT[o.sector] + " circle)");
             if (A->covered[b]) heat(-0.2f);
             if (pct(20 + lang() * 0.2f)) {

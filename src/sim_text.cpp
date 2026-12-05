@@ -595,6 +595,18 @@ std::vector<int> Sim::careerCitations() const {
     if (taken) v.push_back(CI_TAKEN);
     if (out || g.totExfil > 0) v.push_back(CI_BROUGHT_OUT);
     if (full && THEATRES[g.startTheatre].slot >= 1) v.push_back(CI_LATE);
+    bool rome = false, paris = false;
+    for (auto& r : g.record) { if (r.theatre == TH_ROME) rome = true; if (r.theatre == TH_PARIS) paris = true; }
+    if (g.feats & FEAT_HONEY) v.push_back(CI_HONEY);
+    if (g.dfDone > 0) v.push_back(CI_DEFECTOR);
+    if (g.darkroomBest >= 90) v.push_back(CI_STEADY);
+    if (g.padsDone >= 20) v.push_back(CI_CIPHER);
+    if (g.feats & FEAT_ADS) v.push_back(CI_ADS);
+    if (g.numDone >= 10) v.push_back(CI_NUMBERS);
+    if (g.feats & FEAT_DESK) v.push_back(CI_DESK);
+    if (g.feats & FEAT_WIFE) v.push_back(CI_WIFE);
+    if (rome && paris) v.push_back(CI_LATIN);
+    if (full && g.drink < 15) v.push_back(CI_SOBER);
     return v;
 }
 

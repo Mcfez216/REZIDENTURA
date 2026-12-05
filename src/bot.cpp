@@ -18,6 +18,8 @@ int main(int argc, char** argv) {
     int reached[N_THEATRE] = {}, n91 = 0, saveFail = 0;
     double score[N_THEATRE] = {}, value[N_THEATRE] = {}, recruited[N_THEATRE] = {}, arrested[N_THEATRE] = {};
     long streetAsked = 0, opsW = 0, opsL = 0, scenes = 0, writeUps = 0;
+    long opK[8][2] = {};
+    auto opTally = [&](const GameState& g) { for (auto& o : g.ops) if (o.kind >= 0 && o.kind < 8 && (o.state == OPS_WON || o.state == OPS_LOST)) opK[o.kind][o.state == OPS_WON ? 0 : 1]++; };
     int how[N_THEATRE][4] = {}, cnt[N_THEATRE] = {}, moleCaught = 0, moles = 0, cause[N_THEATRE][8] = {}, exfil = 0, courses = 0, coursePass = 0;
     double days[N_THEATRE] = {};
     std::map<std::string, int> endings, judged;
@@ -25,8 +27,8 @@ int main(int argc, char** argv) {
         Sim s;
         if (world) {                             // a career in the shared world: begun in some year after 1955, in any city
             Sim::CareerOpts o;
-            static const int CITY[] = {TH_LONDON, TH_VIENNA, TH_HELSINKI, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN};
-            o.start = CITY[seed % 7];
+            static const int CITY[] = {TH_LONDON, TH_VIENNA, TH_HELSINKI, TH_ROME, TH_DELHI, TH_WASHINGTON, TH_PARIS, TH_BERLIN1, TH_BONN};
+            o.start = CITY[seed % 9];
             o.worldDay = dayOf(1955 + (int)(seed * 7 % 30), 1 + (int)(seed % 12), 3);
             o.worldEnd = dayOf(1991, 12, 25);
             s.newCareer(seed, "Testov", o);
@@ -42,7 +44,7 @@ int main(int argc, char** argv) {
         Bot bot(s, careful);
         int guard = 0, checked = 0;
         while (s.g.phase != PH_OVER && guard++ < (world ? 16000 : 12000)) {
-            if (s.g.phase == PH_INTERLUDE) { opsW += s.g.opsWon; opsL += s.g.opsLost; if (immortal) { s.g.png = 0; s.g.recalls = 0; s.g.poorPostings = 0; } s.chooseInterlude((int)(seed % 3)); continue; }
+            if (s.g.phase == PH_INTERLUDE) { opsW += s.g.opsWon; opsL += s.g.opsLost; opTally(s.g); if (immortal) { s.g.png = 0; s.g.recalls = 0; s.g.poorPostings = 0; } s.chooseInterlude((int)(seed % 3)); continue; }
             int dPlan = s.g.day;
             for (auto& d : s.g.decisions) if (d.kind == DK_STREET) streetAsked++; else if (d.kind == DK_SCENE) scenes++;
             if (seed % 2 == 0)                               // half the careers write their material up, rating every source B2
@@ -83,7 +85,7 @@ int main(int argc, char** argv) {
                 static bool reg = false; if (!reg) { reg = true; static auto* pacc = &acc; atexit([]() { for (auto& kv : *pacc) if (kv.second.second > 30) printf("   heat %+8.0f over %6d days (%+.2f/day)  %s\n", kv.second.first, kv.second.second, kv.second.first / kv.second.second, kv.first.c_str()); }); } }
             if (s.g.funds < 0 || s.g.fatigue != s.g.fatigue || s.g.standCentre != s.g.standCentre) { printf("BAD STATE seed %llu day %d\n", (unsigned long long)seed, s.g.day); break; }
         }
-        opsW += s.g.opsWon; opsL += s.g.opsLost;
+        opsW += s.g.opsWon; opsL += s.g.opsLost; opTally(s.g);
         for (auto& rcd : s.g.record) {
             int t = rcd.theatre;
             reached[t]++; score[t] += rcd.score; value[t] += rcd.value; recruited[t] += rcd.recruited; arrested[t] += rcd.arrested; how[t][rcd.how]++; cnt[t]++; cause[t][rcd.cause & 7]++; days[t] += rcd.endDay - rcd.startDay;
@@ -104,6 +106,10 @@ int main(int argc, char** argv) {
     printf("  traitors in stations: %d, removed before the end of the tour: %d\n", moles, moleCaught);
     printf("  exfiltrated agents: %d   courses taken: %d, completed: %d\n", exfil, courses, coursePass);
     printf("  decisions taken in the street: %ld   meetings played as scenes: %ld   operations won %ld, lost %ld\n", streetAsked, scenes, opsW, opsL);
+    { static const char* const OK[] = {"", "recruit", "leak", "rescue", "flash", "crash", "double"};
+      printf("  operations by kind (won/lost):");
+      for (int k = 1; k <= 6; k++) printf("  %s %ld/%ld", OK[k], opK[k][0], opK[k][1]);
+      printf("\n"); }
     printf("  material written up: %ld\n", writeUps);
     for (auto& j : judged) printf("    Centre on the write-up: %-60s %d\n", j.first.c_str(), j.second);
     printf("  save/load failures: %d\n", saveFail);

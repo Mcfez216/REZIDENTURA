@@ -11,7 +11,7 @@
 #include "sim.h"
 static std::string upperS(std::string s) { for (auto& c : s) c = (char)toupper((unsigned char)c); return s; }
 
-static const char* const PAPER[] = {"Pravda (airmail edition)", "The London Evening Post", "Wiener Tagesblatt", "The Delhi Herald", "The Washington Courier", "Berliner Abendblatt", "Bonner Rundschau", "Berliner Abendblatt", "The Helsinki Evening Courier"};
+static const char* const PAPER[] = {"Pravda (airmail edition)", "The London Evening Post", "Wiener Tagesblatt", "The Delhi Herald", "The Washington Courier", "Berliner Abendblatt", "Bonner Rundschau", "Berliner Abendblatt", "The Helsinki Evening Courier", "Il Corriere della Capitale", "Le Courrier de Paris"};
 static std::string paperPrice(int th, int y) {
     switch (th) {
         case TH_LONDON: return y < 1971 ? "Price fourpence" : "Price 3p";
@@ -21,6 +21,8 @@ static std::string paperPrice(int th, int y) {
         case TH_BERLIN1: case TH_BERLIN2: return "Preis 50 Pf";
         case TH_BONN: return "Preis 1,20 DM";
         case TH_HELSINKI: return "Hinta 60 p";
+        case TH_ROME: return y < 1976 ? "Lire 150" : "Lire 250";
+        case TH_PARIS: return "Prix 3,50 F";
         default: return "Цена 3 коп.";
     }
 }
@@ -126,6 +128,12 @@ std::vector<std::string> Sim::newspaper() const {
         }
     if (stories.size() > 3) stories.resize(3);
     for (auto& s : stories) v.push_back(s);
+    auto ads = adsInPaper();
+    if (!ads.empty()) {
+        std::string col = "PERSONAL";
+        for (auto& a : ads) col += "\n" + a;
+        v.push_back(col);
+    }
     v.push_back(std::string("WEATHER\n") + (g.forecast.empty() ? std::string("Changeable.") : g.forecast));
     return v;
 }

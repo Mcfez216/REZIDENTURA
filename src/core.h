@@ -514,7 +514,8 @@ struct Decision {
 enum { DK_APPROACH = 1, DK_RYAN, DK_ORPHANS, DK_POSTED, DK_GAME, DK_GAME_OFFER, DK_EVENT, DK_PLAN, DK_LEAVE, DK_WIFE, DK_WALKIN, DK_SUMMONS, DK_STREET,
        DK_OP_OFFER, DK_OP_NAME, DK_SCENE, DK_PLAYER_PITCH, DK_WEST, DK_ESCAPE, DK_CONFRONT, DK_CENTRE, DK_FAMILY, DK_RIVAL, DK_AMBITION, DK_AGENTASK,
        DK_BETRAYED, DK_LINEN, DK_INTERRO, DK_COUP, DK_MOLE, DK_GATE, DK_AGFAM, DK_ALUMNUS,
-       DK_HONEY, DK_HEALTH, DK_DEFECT };
+       DK_HONEY, DK_HEALTH, DK_DEFECT, DK_WIFEFRIEND };
+enum { FEAT_ADS = 1, FEAT_DESK = 2, FEAT_WIFE = 4, FEAT_HONEY = 8 };
 
 /** An operation: a piece of work with a name, a goal, a deadline, stages you can see, and a reckoning at the end (sim_ops.cpp). */
 enum { OP_RECRUIT = 1, OP_LEAK, OP_RESCUE, OP_FLASH, OP_CRASH, OP_DOUBLE };
@@ -597,7 +598,7 @@ struct Kid {
 };
 
 struct GameState {
-    uint32_t version = 31;
+    uint32_t version = 32;
     std::string notes;                       // the player's notebook
     int background = 0;                      // where the officer came from (BACKGROUND_LABEL)
     int startTheatre = 0;                    // where the career was begun
@@ -664,6 +665,20 @@ struct GameState {
     int radioMode = 0, radioOff = -1;        // what the post on the roof listens to (RADIO_MODE_LABEL); stood down until
     std::vector<std::string> radioLog;
     int darkroomBest = 0, padsDone = 0, padDay = -1;   // the officer's own hand at the enlarger and at the cipher pad
+    // --- version 32: small advertisements, the numbers station, the desk at Centre, your wife's friend, deeds for the records
+    std::vector<int> adPerson, adDay;        // advertisements in the personal column: for whom, and the day it appears
+    std::vector<std::string> adText;
+    int adsPlaced = 0;                       // this posting: the more you use the column, the more somebody else reads it
+    int numNext = -1, numCode = -1, numDay = -1, numDone = 0, numMissed = 0;   // the broadcast for an illegal: when, which instruction, by when
+    std::string numGroups, numKey;           // what was heard, and the sheet of the pad that unlocks it
+    std::vector<int> deskTruth, deskRate;    // the desk at Centre between postings: three cases, and your verdict on each
+    std::vector<std::string> deskText;       // "codename|city|evidence"
+    int deskSide = -1;                       // the memorandum: 0 your patron's line, 1 the other camp's, 2 signed nothing
+    int wsStage = 0, wsNext = -1, wsDay = -1, wsScore = 0;   // the friend your wife has made: 0 none, 1 met, 2 Line KR's game, 3 your own game, 9 over
+    std::string wsName;
+    int feats = 0;                           // deeds for the service records (FEAT_*)
+    int streetReal = -1;                     // the street decision now open: 1 the watchers are really there, 0 nerves
+    std::string dfHelper;                    // online: a colleague in another city who will receive the defector you are bringing out
     int rivalId = -1;                        // the officer who wants your place; -2 when the rivalry is over
     int rivalNext = -1;                      // the day of his next move
     float rivalPull = 0;                     // his influence with the chief, 0 to 100: at 100 he is put over you, at 0 he is gone
@@ -834,7 +849,7 @@ struct GameState {
     template <class A> void io(A& a) {
         a & version;
         a.ver = version;
-        if (!a.writing) version = 31;          // a loaded game is saved again in the present version
+        if (!a.writing) version = 32;          // a loaded game is saved again in the present version
         a & difficulty & nextTheatre & wallDown & bugs & totExfil & tut & tutTries & tutMarks & tutMax & tutA & tutB
           & tutMeet & tutDrop & tutSignal & tutRoll & tutText & tutLog & courseReport & pool & watchers & replateDay & months & krEst
           & wx & wxNext & temp & tempNext & sunset & sunrise & forecast & game & gameNext & gameRounds & gameFound & gameDoubt & gameSuspect & gameName & gameLog
@@ -876,5 +891,7 @@ struct GameState {
                            & extraDay & extraHead & extraBody & shockSector & shockUntil & shocksDone & rtPace & wire & wireDay;
         if (a.ver >= 31) a & honeyStage & honeyNext & honeyDay & honeyName & health & drink & ailments & healthNext & dfStage & dfNext & dfDay & dfHide & dfVerdict & dfDone
                            & dfGenuine & dfName & dfService & radioMode & radioOff & radioLog & darkroomBest & padsDone & padDay;
+        if (a.ver >= 32) a & adPerson & adDay & adText & adsPlaced & numNext & numCode & numDay & numDone & numMissed & numGroups & numKey
+                           & deskTruth & deskRate & deskText & deskSide & wsStage & wsNext & wsDay & wsScore & wsName & feats & streetReal & dfHelper;
     }
 };

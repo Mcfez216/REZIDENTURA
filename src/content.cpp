@@ -1,4 +1,4 @@
-// content.cpp - the postings of the career: London, Vienna, Helsinki, New Delhi, Washington, Berlin, Bonn.
+// content.cpp - the postings of the career: London, Vienna, Helsinki, Rome, New Delhi, Washington, Paris, Berlin, Bonn.
 // All people and agents are invented. Places and the historical backdrop are real.
 // To add content (jobs, names, requirements, districts, events) this is the only file you need to edit.
 #include "content.h"
@@ -882,7 +882,208 @@ static Theatre helsinki() {
     return t;
 }
 
-const std::vector<Theatre> THEATRES = {moscow(), london(), vienna(), delhi(), washington(), berlin1(), bonn(), berlin2(), helsinki()};
+// ============================================================================ ROME 1973-1977
+static Theatre rome() {
+    Theatre t{};
+    t.city = "Rome"; t.country = "Italy";
+    t.cover = "Second Secretary (Cultural)"; t.embassy = "Embassy of the USSR, Via Gaeta 5, Rome";
+    t.adversary = "the Defence Information Service and the Americans"; t.watchers = "SID"; t.currency = "lire"; t.chief = "Rezident";
+    t.lang = 0;
+    t.sy = 1973; t.sm = 9; t.sd = 3; t.ey = 1977; t.em = 6; t.ed = 30;
+    t.role = 1; t.subs = 1; t.colleagues = 9;
+    t.price = 1.6f; t.a4Base = 0.65f; t.heat0 = 10; t.blownHeat = 6; t.dangle = 0.16f; t.walkIn = 0.35f; t.valuePar = 1650;
+    fill(t.district, {"Castro Pretorio", "Centro Storico", "Prati", "Trastevere", "Parioli", "EUR", "San Lorenzo", "Monte Mario"});
+    fill(t.dist, {0, 1, 1, 2, 1, 3, 1, 2});
+    fill(t.density, {0.22f, 0.18f, 0.12f, 0.06f, 0.10f, 0.05f, 0.05f, 0.04f});
+    streets(t, {"Via Gaeta", "Via Volturno", "Via Marsala", "Via del Corso", "Via dei Coronari", "Via della Scrofa",
+                "Via Cola di Rienzo", "Via Crescenzio", "Viale Giulio Cesare", "Viale di Trastevere", "Via della Lungaretta", "Via Garibaldi",
+                "Viale Parioli", "Via Antonelli", "Via Bertoloni", "Viale Europa", "Viale America", "Via Cristoforo Colombo",
+                "Via dei Volsci", "Via Tiburtina", "Via dei Sabelli", "Via Trionfale", "Via Camilluccia", "Via della Balduina"});
+    fill(t.park, {"the Baths of Diocletian gardens", "the Pincio terrace", "the Castel Sant'Angelo gardens", "the Gianicolo walk", "the Villa Ada park", "the EUR lake park", "the Verano cemetery", "the Monte Mario reserve"});
+    fill(t.station, {"Termini station", "the Piazza Venezia bus stop", "the Piazza Risorgimento tram stop", "the Trastevere station", "the Piazza Ungheria tram stop",
+                     "the EUR Fermi metro station", "the Piazzale del Verano tram stop", "the Monte Mario station"});
+    t.venue = {"Bar Fontana", "Trattoria da Nino", "Caffè Sorrentino", "Osteria del Ponte", "Bar Vittoria", "Pasticceria Martelli",
+               "Trattoria Il Leone", "Caffè delle Logge", "Osteria Romana", "Bar dello Sport"};
+    t.meetT = {"%P, %S", "trattoria, %S", "church steps, %S", "cinema foyer, %S", "hotel bar, %S", "garden walk, %K"};
+    t.dropT = {"loose brick, wall of the lane off %S", "behind the fountain basin, %K", "behind the radiator, stairwell by %T",
+               "magnetic container under the bus-stop bench, %S", "drainpipe bracket, courtyard off %S", "hollow in the old pine, %K"};
+    t.signalT = {"chalk mark, church door, %S", "drawing-pin, bench in %K", "strip of tape, railing outside %T", "chalk mark, kiosk, %S"};
+    t.male = {"Giuseppe", "Giovanni", "Antonio", "Mario", "Luigi", "Francesco", "Angelo", "Vincenzo", "Pietro", "Salvatore", "Carlo", "Franco",
+              "Domenico", "Bruno", "Paolo", "Michele", "Giorgio", "Aldo", "Sergio", "Luciano", "Roberto", "Enzo", "Massimo", "Renato",
+              "Gianni", "James", "Robert", "William", "Klaus", "Henri"};
+    t.female = {"Maria", "Anna", "Giuseppina", "Rosa", "Angela", "Giovanna", "Teresa", "Lucia", "Carmela", "Franca"};
+    t.last = {"Rossi", "Russo", "Ferrari", "Esposito", "Bianchi", "Romano", "Colombo", "Ricci", "Marino", "Greco", "Bruno", "Gallo",
+              "Conti", "De Luca", "Mancini", "Costa", "Giordano", "Rizzo", "Lombardi", "Moretti", "Barbieri", "Fontana", "Santoro",
+              "Mariani", "Rinaldi", "Caruso", "Ferrara", "Galli", "Martini", "Leone", "Longo", "Gentile", "Martinelli", "Vitale",
+              "Lombardo", "Serra", "Coppola", "Harrington", "Whitcombe", "Kessler"};
+    t.jobs[POLITICAL] = {
+        {"Official", "the Italian Foreign Ministry at the Farnesina", 45, 72, 40, 30, false},
+        {"Second secretary", "the embassy of a NATO state", 50, 78, 60, 20, false},
+        {"Party functionary", "a governing party's foreign section", 30, 60, 12, 65, false},
+        {"Political correspondent", "a Rome daily", 25, 50, 8, 85, false},
+        {"Aide", "a minister's private office", 50, 80, 50, 40, false},
+        {"Secretary to the ambassador", "a Western embassy", 55, 85, 58, 5, false},
+        {"Official", "the Vatican Secretariat of State", 45, 75, 50, 30, true},
+        {"Stringer", "an American news agency", 20, 45, 6, 75, false}};
+    t.jobs[MILITARY] = {
+        {"Staff officer", "the Italian Defence General Staff", 50, 80, 60, 5, true},
+        {"Clerk", "the defence attaché's office of a NATO embassy", 50, 80, 66, 5, false},
+        {"Officer", "the NATO Defence College", 55, 85, 62, 5, true},
+        {"Engineer", "a helicopter and missile works", 40, 70, 40, 5, true},
+        {"Signals sergeant", "an American naval communications station", 45, 75, 60, 5, true},
+        {"Analyst", "the military section of a Western embassy", 50, 78, 62, 10, false}};
+    t.jobs[SCITECH] = {
+        {"Engineer", "an Italian electronics and computer firm", 45, 75, 30, 10, false},
+        {"Physicist", "the national nuclear energy committee", 45, 75, 40, 15, false},
+        {"Sales manager", "a trading company in the East-West trade", 40, 70, 15, 25, false},
+        {"Researcher", "the national research council", 35, 65, 20, 20, false},
+        {"Export clerk", "a forwarding agent at Fiumicino", 40, 70, 12, 5, false},
+        {"Engineer", "an aerospace company", 45, 75, 40, 10, true}};
+    t.jobs[SECURITY] = {
+        {"Officer", "the Defence Information Service", 55, 82, 60, 5, true},
+        {"Commissario", "the political office of the police headquarters", 50, 78, 50, 5, true},
+        {"Local security guard", "the United States Embassy", 45, 72, 58, 5, true},
+        {"Clerk", "the aliens' office of the police", 40, 65, 40, 5, false},
+        {"Carabiniere", "the guard at a NATO headquarters", 40, 65, 45, 5, true},
+        {"Private investigator", "self-employed (ex-carabiniere)", 25, 50, 5, 15, true}};
+    t.reqs = {
+        {POLITICAL, "The Italian Communists and the government", "Christian Democrat intentions towards the Communist Party; American pressure against its entry into government.", 0, 180, 0, RK_COLLECT},
+        {SECURITY, "The American station", "Identification of officers of the main adversary's station in Rome, their cover posts and their Italian contacts.", 0, 160, 0, RK_COLLECT},
+        {MILITARY, "NATO in the Mediterranean", "Plans and exercises of the Southern Command and the Sixth Fleet; the use of Italian bases.", 1, 220, 0, RK_COLLECT},
+        {POLITICAL, "The Vatican's Eastern policy", "The Holy See's contacts with the churches of the socialist countries; its channels to the dissidents.", 2, 140, 0, RK_COLLECT},
+        {POLITICAL, "Service A: the strategy of tension", "ACTIVE MEASURE. Place material in the Italian press on the links of the bombings to Western services. Three placements required.", 3, 3, 300, RK_ACTIVE},
+        {SCITECH, "Computers through Italian firms", "Channels for acquiring CoCom-listed equipment through Italian electronics and trading firms.", 4, 220, 0, RK_COLLECT},
+        {SECURITY, "SID's methods", "Organisation and working methods of the military security service's surveillance groups in Rome.", 5, 130, 0, RK_COLLECT},
+        {MILITARY, "The NATO Defence College", "Course papers, staff and students of the NATO Defence College; their later posts.", 8, 200, 0, RK_COLLECT},
+        {POLITICAL, "Italian Middle East policy", "Italy's dealings with the Arab states over oil, and with the Palestinians.", 10, 120, 180, RK_COLLECT},
+        {SCITECH, "Helicopters and missiles", "Designs and export contracts of the Italian helicopter and missile industry.", 14, 200, 0, RK_COLLECT},
+        {POLITICAL, "The 1976 election", "Assessments of the Western embassies of a Communist result in the general election; contingency plans.", 30, 150, 120, RK_COLLECT},
+        {POLITICAL, "The new American administration", "Reporting of the Western embassies on the intentions of the incoming administration in Washington.", 38, 140, 150, RK_COLLECT}};
+    t.hist = {
+        {1973, 10, 17, "Embassy bulletin", "The oil embargo", "The Arab oil producers have announced cuts and an embargo. Italy buys its oil from the Arabs, and its ministers are suddenly very interested in Moscow.", 0, 0, 0, H_NONE},
+        {1974, 5, 28, "Embassy bulletin", "A bomb in Brescia", "A bomb at a demonstration in Brescia has killed eight people. The police and the services are on the streets in every city, and their eyes are on the left.", 0, 0.4f, 0, H_NONE},
+        {1974, 8, 4, "Embassy bulletin", "The Italicus express", "A bomb on the Rome-Munich express has killed twelve. The press asks who is behind the bombings; some of the answers are useful to us.", 0, 0.3f, 0, H_NONE},
+        {1976, 6, 21, "Embassy bulletin", "The election", "The Communist Party has won a third of the vote, its best result. The Americans are alarmed; the Christian Democrats are counting. Centre wants every Western assessment.", 0, 0, 0, H_NONE},
+        {1976, 9, 9, "Embassy bulletin", "Death of Mao", "Mao Tse-tung is dead. Centre requires everything obtainable on the succession from the Chinese mission.", 0, 0, 0, H_NONE},
+        {1977, 1, 20, "Embassy bulletin", "New administration in Washington", "The new American President speaks of human rights. The Western missions here are waiting for instructions; so are we.", 0, 0, 0, H_NONE}};
+    t.local = "Rome is three capitals: the Italian government, the Vatican, and NATO's southern half. The Italian services are divided, the Communist Party is the largest in the West, and every second man you meet has a cousin in a ministry. "
+              "Do not confuse warmth with trust. The Americans are everywhere here, and some of the Italians who are kindest to you are theirs.";
+    t.tour = "CENTRE, 1972-1973\n\nTwenty months at Yasenevo: a desk in the Fifth Department (France, Italy, Benelux), reading other officers' cables, and a course at the Red Banner Institute.\n\n"
+             "Your London file was well regarded. In the summer of 1973 the personnel directorate offered you Rome: a large station, a friendly country, and a long way from the cold.";
+    t.slot = 1; t.cityRu = "РИМ";
+    fill(t.at, {Pt{0.62f, 0.42f}, Pt{0.48f, 0.47f}, Pt{0.38f, 0.33f}, Pt{0.42f, 0.62f}, Pt{0.56f, 0.20f}, Pt{0.50f, 0.92f}, Pt{0.72f, 0.48f}, Pt{0.20f, 0.24f}});
+    t.river = {{0.40f, 0.0f}, {0.46f, 0.14f}, {0.42f, 0.28f}, {0.44f, 0.40f}, {0.40f, 0.52f}, {0.44f, 0.64f}, {0.38f, 0.78f}, {0.30f, 1.0f}};
+    t.spies = {
+        {"Officer, counter-espionage section", "the Defence Information Service", 60, 85, SVC_SECURITY},
+        {"Watcher, surveillance group", "the Defence Information Service", 45, 68, SVC_SECURITY},
+        {"Second secretary (a station officer)", "the United States Embassy", 70, 93, SVC_ADVERSARY},
+        {"First secretary (a station officer)", "the British Embassy", 65, 88, SVC_ADVERSARY},
+        {"Monsignore (who reports to the Americans)", "the Vatican Secretariat of State", 55, 80, SVC_THIRD},
+        {"Correspondent (an officer of the Federal Intelligence Service)", "a West German newspaper", 55, 80, SVC_THIRD}};
+    return t;
+}
+
+// ============================================================================ PARIS 1979-1984
+static Theatre paris() {
+    Theatre t{};
+    t.city = "Paris"; t.country = "France";
+    t.cover = "First Secretary (Economic)"; t.embassy = "Embassy of the USSR, 40-50 Boulevard Lannes, Paris XVIe";
+    t.adversary = "the DST"; t.watchers = "DST"; t.currency = "francs"; t.chief = "Rezident";
+    t.lang = 0;
+    t.sy = 1979; t.sm = 10; t.sd = 1; t.ey = 1984; t.em = 6; t.ed = 29;
+    t.role = 2; t.subs = 3; t.colleagues = 8;
+    t.price = 2.6f; t.a4Base = 0.95f; t.heat0 = 18; t.blownHeat = 8; t.dangle = 0.15f; t.walkIn = 0.40f; t.valuePar = 2100;
+    fill(t.district, {"Passy", "Champs-Élysées", "Saint-Germain", "Latin Quarter", "the Marais", "La Défense", "Neuilly", "Montparnasse"});
+    fill(t.dist, {0, 1, 1, 2, 2, 2, 1, 2});
+    fill(t.density, {0.30f, 0.24f, 0.14f, 0.10f, 0.08f, 0.10f, 0.12f, 0.07f});
+    streets(t, {"Boulevard Lannes", "Avenue Henri-Martin", "Rue de la Pompe", "Avenue George-V", "Rue de Berri", "Rue Marbeuf",
+                "Boulevard Saint-Germain", "Rue du Bac", "Rue de Grenelle", "Rue Mouffetard", "Rue Saint-Jacques", "Boulevard Saint-Michel",
+                "Rue des Rosiers", "Rue de Turenne", "Rue Vieille-du-Temple", "Esplanade de la Défense", "Cours Michelet", "Boulevard Circulaire",
+                "Avenue Charles-de-Gaulle", "Boulevard Bineau", "Rue de Longchamp", "Boulevard du Montparnasse", "Rue de Rennes", "Rue de la Gaîté"});
+    fill(t.park, {"the Bois de Boulogne", "the Tuileries gardens", "the Luxembourg gardens", "the Jardin des Plantes", "the Place des Vosges", "the Parc André-Malraux", "the Île de la Jatte", "the Montparnasse cemetery"});
+    fill(t.station, {"the Porte Dauphine métro", "the George-V métro", "the Saint-Germain-des-Prés métro", "the Maubert-Mutualité métro", "the Saint-Paul métro",
+                     "the La Défense RER station", "the Pont de Neuilly métro", "the Montparnasse station"});
+    t.venue = {"Café du Commerce", "Brasserie Lorraine", "Café de la Paix du Midi", "Bistrot des Amis", "Le Petit Zinc", "Café Mirabeau",
+               "Brasserie du Port", "Le Relais d'Auteuil", "Café des Arts", "Le Bougnat"};
+    t.meetT = {"%P, %S", "brasserie, %S", "bookshop, %S", "cinema foyer, %S", "hotel bar, %S", "park walk, %K"};
+    t.dropT = {"loose stone, cemetery wall off %S", "behind the bench, %K", "behind the radiator, stairwell by %T",
+               "magnetic container under the métro railing, %S", "cellar grating, courtyard off %S", "hollow under the chestnut root, %K"};
+    t.signalT = {"chalk mark, Morris column, %S", "drawing-pin, bench in %K", "strip of tape, railing outside %T", "chalk mark, telephone box, %S"};
+    t.male = {"Jean", "Pierre", "Michel", "André", "Philippe", "Jacques", "Bernard", "Alain", "Claude", "Daniel", "Gérard", "François",
+              "Christian", "Patrick", "Jean-Pierre", "Marcel", "Henri", "Louis", "Yves", "Serge", "Roger", "Robert", "Georges", "Guy",
+              "Didier", "James", "Robert", "Klaus", "Paolo", "Hans"};
+    t.female = {"Marie", "Monique", "Françoise", "Nicole", "Catherine", "Sylvie", "Isabelle", "Jacqueline", "Martine", "Anne"};
+    t.last = {"Martin", "Bernard", "Dubois", "Thomas", "Robert", "Richard", "Petit", "Durand", "Leroy", "Moreau", "Simon", "Laurent",
+              "Lefebvre", "Michel", "Garcia", "David", "Bertrand", "Roux", "Vincent", "Fournier", "Morel", "Girard", "André", "Lefèvre",
+              "Mercier", "Dupont", "Lambert", "Bonnet", "François", "Martinez", "Legrand", "Garnier", "Faure", "Rousseau", "Blanc",
+              "Guérin", "Muller", "Harrington", "Whitcombe", "Kessler"};
+    t.jobs[POLITICAL] = {
+        {"Counsellor", "the French Foreign Ministry at the Quai d'Orsay", 50, 78, 50, 30, false},
+        {"Second secretary", "the embassy of a NATO state", 50, 78, 60, 20, false},
+        {"Adviser", "the private office of a minister", 50, 80, 50, 45, false},
+        {"Political editor", "a Paris weekly", 25, 50, 8, 85, false},
+        {"Official", "the OECD secretariat", 40, 68, 30, 20, false},
+        {"Secretary to the ambassador", "a Western embassy", 55, 85, 58, 5, false},
+        {"Party official", "a party of the governing coalition", 30, 60, 12, 65, false},
+        {"Stringer", "a news agency", 20, 45, 6, 75, false}};
+    t.jobs[MILITARY] = {
+        {"Staff officer", "the French General Staff", 55, 82, 65, 5, true},
+        {"Engineer", "the defence procurement directorate", 50, 80, 60, 5, false},
+        {"Clerk", "the defence attaché's office of a NATO embassy", 50, 80, 66, 5, false},
+        {"Engineer", "an aircraft and missile company", 45, 75, 45, 5, true},
+        {"Officer", "the nuclear forces staff", 60, 88, 75, 5, true},
+        {"Analyst", "the military section of a Western embassy", 50, 78, 62, 10, false}};
+    t.jobs[SCITECH] = {
+        {"Engineer", "a French computer firm", 45, 75, 35, 10, false},
+        {"Physicist", "the Atomic Energy Commission", 50, 80, 50, 15, false},
+        {"Engineer", "a telecommunications laboratory", 45, 75, 35, 10, false},
+        {"Sales manager", "a firm in the East-West trade", 40, 70, 15, 25, false},
+        {"Researcher", "an aerospace laboratory", 45, 75, 40, 15, false},
+        {"Export clerk", "a forwarding agent at Roissy", 40, 70, 12, 5, false},
+        {"Engineer", "a machine-tool manufacturer", 35, 62, 20, 10, true}};
+    t.jobs[SECURITY] = {
+        {"Inspector", "the DST", 55, 82, 65, 5, true},
+        {"Inspector", "the General Intelligence directorate of the police", 45, 72, 45, 5, true},
+        {"Local security guard", "the United States Embassy", 45, 72, 58, 5, true},
+        {"Clerk", "the aliens' office of the Prefecture", 40, 65, 40, 5, false},
+        {"Gendarme", "the guard at a defence establishment", 40, 65, 45, 5, true},
+        {"Private detective", "self-employed (ex-police)", 25, 50, 5, 15, true}};
+    t.reqs = {
+        {SCITECH, "Western technology through France", "Documentation and samples of computers, components and machine tools on the CoCom lists; French firms willing to supply.", 0, 240, 0, RK_COLLECT},
+        {SECURITY, "The DST", "Organisation, officers and methods of the DST's Soviet section; its liaison with the Americans.", 0, 160, 0, RK_COLLECT},
+        {MILITARY, "The French nuclear forces", "Targeting, readiness and modernisation of the French strategic and tactical nuclear forces.", 1, 240, 0, RK_COLLECT},
+        {POLITICAL, "The presidential election", "The chances and intentions of the candidates in the 1981 election; the Socialists' plans for the Communists.", 6, 160, 0, RK_COLLECT},
+        {POLITICAL, "Service A: the missiles in Europe", "ACTIVE MEASURE. Place material in the French press against the deployment of American missiles in Europe. Three placements required.", 8, 3, 300, RK_ACTIVE},
+        {SCITECH, "Aerospace", "Designs and test results of French military aircraft, engines and missiles.", 10, 220, 0, RK_COLLECT},
+        {POLITICAL, "Communist ministers", "What the Socialist government tells its Communist ministers, and what it keeps from them; American reactions.", 20, 140, 180, RK_COLLECT},
+        {MILITARY, "NATO and the missiles", "France's real position on the deployment of Pershing and cruise missiles; its contacts with NATO's military command.", 24, 200, 0, RK_COLLECT},
+        {SECURITY, "The expulsions", "Who in the French services knew what about this station before the expulsions; the source of their information.", 42, 150, 0, RK_COLLECT}};
+    t.hist = {
+        {1979, 12, 27, "Embassy bulletin", "Afghanistan", "Our forces have entered Afghanistan. The French press is furious; the Communist Party approves, and loses friends by it.", 0.05f, 0.1f, 2, H_NONE},
+        {1981, 5, 10, "Embassy bulletin", "A Socialist President", "François Mitterrand has been elected President. There will be Communist ministers in the government, and the Americans are alarmed. The DST will want to prove it is still reliable.", 0.08f, 0, 2, H_NONE},
+        {1981, 6, 23, "Embassy bulletin", "Communist ministers", "Four Communists have joined the government. The Americans are being told, privately, that nothing will reach them. Centre would like to know whether that is true.", 0.05f, 0, 0, H_NONE},
+        {1982, 11, 10, "Centre", "Death of L. I. Brezhnev", "The General Secretary is dead. Comrade Yu. V. Andropov succeeds him. Expect your reporting to be read at the very top.", 0, 0, 0, H_NONE},
+        {1983, 4, 5, "Centre", "The expulsions", "The French government has expelled forty-seven Soviet officials at once, on information it has had from somewhere for some time. The station is half what it was this morning. Every officer who remains is to assume that he is known.", 0.25f, 0.4f, 6, H_NONE},
+        {1983, 9, 1, "Rezident", "The Korean airliner", "A South Korean airliner has been destroyed in Soviet airspace. Demonstrations outside the Embassy. Reduce operational acts to those that cannot wait.", 0.12f, 0.3f, 4, H_NONE},
+        {1984, 2, 9, "Centre", "Death of Yu. V. Andropov", "The General Secretary is dead. Work continues under the existing instructions.", 0, 0, 0, H_NONE}};
+    t.local = "Paris is the best city in the West to work in, and the DST knows it. They are few, clever, and patient, and since the new President they have something to prove. "
+              "The French will sell us almost anything the Americans have not forbidden them to, and some things they have. Watch the Boulevard Lannes: they do.";
+    t.tour = "CENTRE, 1977-1979\n\nTwo years in the Fifth Department as deputy head of the French section: you read the Paris station's cables, wrote its requirements, and sat on the commission that graded its scientific and technical take.\n\n"
+             "In 1979 the department's chief put your name forward for Paris, as head of the scientific and technical line.";
+    t.slot = 2; t.cityRu = "ПАРИЖ";
+    fill(t.at, {Pt{0.18f, 0.52f}, Pt{0.38f, 0.40f}, Pt{0.52f, 0.58f}, Pt{0.62f, 0.66f}, Pt{0.72f, 0.48f}, Pt{0.06f, 0.24f}, Pt{0.16f, 0.30f}, Pt{0.50f, 0.78f}});
+    t.river = {{1.0f, 0.68f}, {0.84f, 0.60f}, {0.70f, 0.56f}, {0.56f, 0.50f}, {0.42f, 0.50f}, {0.30f, 0.56f}, {0.24f, 0.68f}, {0.14f, 0.62f}, {0.10f, 0.40f}, {0.04f, 0.30f}, {0.0f, 0.24f}};
+    t.spies = {
+        {"Inspector, Soviet section", "the DST", 65, 90, SVC_SECURITY},
+        {"Watcher, surveillance group", "the DST", 45, 70, SVC_SECURITY},
+        {"Second secretary (a station officer)", "the United States Embassy", 70, 93, SVC_ADVERSARY},
+        {"Officer", "the foreign intelligence service (SDECE)", 65, 90, SVC_THIRD},
+        {"First secretary (a station officer)", "the British Embassy", 65, 88, SVC_ADVERSARY},
+        {"Correspondent (an officer of the Federal Intelligence Service)", "a West German newspaper", 55, 80, SVC_THIRD}};
+    return t;
+}
+
+const std::vector<Theatre> THEATRES = {moscow(), london(), vienna(), delhi(), washington(), berlin1(), bonn(), berlin2(), helsinki(), rome(), paris()};
 
 // ============================================================================ THE WORLD, 1955-1991
 // On a world server the posting begins on the world's date, in any city, and these reach every station - unless the

@@ -175,6 +175,19 @@ std::string Sim::applyExternal(int64_t seq, const std::vector<std::string>& ev) 
         g.fatigue = clampf(g.fatigue + 3, 0, 100);
         return "";
     }
+    if (k == "DFHELP") {                          // a colleague in another city will receive the defector you are getting out
+        if (g.dfStage != 2 && g.dfStage != 3) return "";
+        g.dfHelper = fld(ev, 2);
+        cable("Centre", "The reception of " + g.dfName, g.dfHelper + " in " + fld(ev, 3) + " has the other end of the route ready: a car at the frontier, a flat, a doctor, and an aircraft that does not ask questions. "
+              "Whichever way you send " + g.dfName + ", he is expected. If he arrives, the credit is shared.\n\nCENTRE");
+        return "";
+    }
+    if (k == "DFHELPB") {                         // you are the other end of a colleague's route
+        cable("Centre", "A reception", "You are to receive a man " + fld(ev, 2) + " is bringing out of " + fld(ev, 3) + ": a Western officer who has asked to come over. A car, a flat, a doctor, and a seat on the next aircraft. "
+              "Say nothing about him to anybody at your station.\n\nCENTRE");
+        g.fatigue = clampf(g.fatigue + 4, 0, 100); g.paperwork += 1;
+        return "";
+    }
     if (k == "JOINTEND") {                        // it is over, one way or the other
         int jid = atoi(fld(ev, 1).c_str());
         for (auto& p : g.persons) if (p.jointId == jid) { p.jointWith.clear(); p.jointId = 0; }

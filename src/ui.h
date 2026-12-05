@@ -48,6 +48,8 @@ struct Settings {
     int palette = 0;                          // 0 the usual inks, 1 for colour-blind eyes (blue and vermilion)
     bool contrast = false;                    // faded ink drawn dark
     bool plain = false;                       // plain paper: no grain, wear, film or weather drawn over the desk
+    int textPct = 100;                        // the size of the interface's text, at once (FontGlobalScale): 85-140
+    int themeFor = -1;                        // the readability settings the colours of the controls were last made for
 };
 
 /** One finished career, as read back from service-records.txt. */
@@ -168,7 +170,7 @@ struct App {
         char emailBuf[128] = "";
         std::vector<std::vector<std::string>> hall, notes, joints;
         std::string noteInput;
-        int depositAmt = 50, payAmt = 20, jointPerson = -1, jointCol = -1;
+        int depositAmt = 50, payAmt = 20, jointPerson = -1, jointCol = -1, dfCol = -1;
         double lastNotes = -99;
     } on;
     std::string passShow;                      // a password just made by the server: the note offers to copy it or save it
@@ -229,6 +231,12 @@ public:                                   // (the tests fill in the pad and pick
     char padIn[4][8] = {};
     void darkroomPopup();
     void padPopup();
+    void numbersPopup();                      // an illegal takes Centre's broadcast off with the pad
+    bool openNums = false;
+    bool deskJump = false;                    // the order's page: scroll down to the desk at Centre
+    char numIn[8] = {};
+    int spotDecision = -1, spotPick = -2;     // watcher-spotting on a street decision: which decision, and which face you picked (-1 none of them)
+    void spotPanel(const Decision& d, float PW);
     int wRoll = -1, wSrc = 1, wRel = 5, wCred = 5, wLead = -1;
     bool wFull = true;
     int flatDistrict = -1;

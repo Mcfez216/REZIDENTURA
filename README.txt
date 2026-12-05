@@ -24,8 +24,8 @@ TO PLAY WITHOUT INSTALLING
 THE CAREER
   June 1968  Moscow ......... the training course (optional)
   1968-1971  London ......... case officer
-  1973-1977  Vienna, Helsinki or New Delhi  senior case officer
-  1979-1984  Washington or East Berlin .. head of line
+  1973-1977  Vienna, Helsinki, Rome or New Delhi  senior case officer
+  1979-1984  Washington, Paris or East Berlin .. head of line
   1986-1991  Bonn or East Berlin ........ Rezident / head of line
   August 1991, Moscow.
   Where you go next depends on how the last tour went. Being expelled ends a posting, not
@@ -239,7 +239,18 @@ THE DESK
   - The radio post on the roof: the watchers' nets, the police and army, or the telex lines.
   - The Embassy calendar: New Year, May Day, Victory Day, the Revolution, the host's own day.
   - The darkroom and the one-time pad: develop film and encipher cables with your own hands.
-  - Readability settings: colours for colour-blind eyes, high contrast, plain paper.
+  - Readability settings: colours for colour-blind eyes, high contrast, plain paper, and a text size
+    that changes at once.
+  - Rome (1973-1977) and Paris (1979-1984): two more postings, each with its own paper, cars and calendar.
+  - The personal column: call an agent to his meeting with a small advertisement in the paper.
+  - The numbers station: as an illegal, take Centre's broadcast off with the pad and do what it says.
+  - The desk at Centre between postings: three sources to judge, and a memorandum to sign or not.
+  - Your wife's new friend, who asks about your work, and the part Line KR gives your wife to play.
+  - Faces on the way: on a street decision, spot the face you have seen twice.
+  - Drink and illness in the field: slower eyes in the street, and too much said at receptions.
+  - Ten new citations in the service records for the officer's own deeds.
+  - Online: a defector brought out by two stations, with a colleague in another city at the far end.
+  - Balance: recruitment and flash operations get more time, and cost less when they fail.
   - A glossary (Handbook, section 45) and KEY TERMS on every exercise card of the training course.
   - A guide that outlines the next button to press during the training course, and a short
     tour of the desk; a search box for cables; a "week in review" cable every Monday.

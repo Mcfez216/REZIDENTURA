@@ -10,7 +10,7 @@ static bool german2(int theatre) { return theatre == TH_VIENNA || theatre == TH_
 // ============================================================================ new posting
 void Sim::life2Posting() {
     g.honeyStage = 0; g.honeyNext = -1; g.honeyDay = -1; g.honeyName.clear();
-    g.dfStage = 0; g.dfNext = -1; g.dfDay = -1; g.dfHide = 0; g.dfVerdict = -1;
+    g.dfStage = 0; g.dfNext = -1; g.dfDay = -1; g.dfHide = 0; g.dfVerdict = -1; g.dfHelper.clear();
     g.radioOff = -1; g.radioLog.clear();
     if (g.radioMode < 0 || g.radioMode > 2) g.radioMode = 0;
 }
@@ -140,7 +140,7 @@ void Sim::honeyDecide(const Decision& d, int option) {
     if (d.ref == 1) {
         if (option == 0) { g.honeyStage = 0; res = "You swim at another baths now, at another hour. She was at the next reception, and did not look at you."; }
         else if (option == 1) {
-            g.honeyStage = 9; g.paperwork += 2; g.standRez = clampf(g.standRez + 2, 0, 100);
+            g.honeyStage = 9; g.paperwork += 2; g.standRez = clampf(g.standRez + 2, 0, 100); g.feats |= FEAT_HONEY;
             cable("Line KR", "Your report of the interpreter " + g.honeyName, "Noted, and correctly done. She is known to us: twice before, with two of our people in other cities, and the second did not report it. "
                   "You will avoid her. You will tell your wife nothing that you would not tell us.\n\nLINE KR");
             res = "Line KR took a statement and thanked you, which they do not often do.";
@@ -161,6 +161,7 @@ void Sim::honeyDecide(const Decision& d, int option) {
     } else if (d.ref == 3) {
         g.honeyStage = 9;
         bool game = option == 1 && g.game == 0;
+        if (option <= 1) g.feats |= FEAT_HONEY;
         if (option == 0 || (option == 1 && !game)) {
             g.standRez = clampf(g.standRez - 6, 0, 100); g.standCentre = clampf(g.standCentre - 4, 0, 100); g.paperwork += 5;
             if (g.wifeHere) g.home = clampf(g.home - 15, 0, 100);
@@ -206,6 +207,8 @@ static const char* dfService(int theatre) {
         case TH_BONN: return "the Federal Intelligence Service (BND)";
         case TH_BERLIN1: case TH_BERLIN2: return "the Federal Office for the Protection of the Constitution";
         case TH_HELSINKI: return "the CIA station at the American Embassy";
+        case TH_PARIS: return "the DST";
+        case TH_ROME: return "the CIA station at the Via Veneto";
         default: return "the CIA";
     }
 }
@@ -277,6 +280,8 @@ void Sim::defectorDecide(const Decision& d, int option) {
         if (g.dfHide == 1 && option == 1) chance += 6;
         if (T().friends) chance += 10;
         if (option == 2) chance += (int)((g.gru - 50) * 0.3f);
+        if (!g.dfHelper.empty()) chance += 15;                       // a colleague at the other end has the reception ready
+        g.dfHelper.clear();
         chance += (int)((g.standRez - 50) * 0.1f);
         bool out = pct((float)chance);
         g.dfStage = 0;
@@ -402,6 +407,8 @@ const HostDay HOSTDAYS[] = {
     {TH_DELHI, 1, 26, "Republic Day: the parade on Rajpath, and the reception"},
     {TH_BERLIN1, 10, 7, "The GDR's Republic Day: the reception at the Palace"},
     {TH_BERLIN2, 10, 7, "The GDR's Republic Day: the reception at the Palace"},
+    {TH_ROME, 6, 2, "Italy's Republic Day: the President's garden party at the Quirinale"},
+    {TH_PARIS, 7, 14, "Bastille Day: the parade, and the President's garden party at the Elysée"},
     {TH_HELSINKI, 12, 6, "Finland's Independence Day: the reception at the Presidential Palace"},
 };
 }
@@ -476,7 +483,7 @@ void Sim::life2Dawn() {
 
 // ============================================================================ the darkroom and the pad: the officer's own hands
 bool Sim::canDarkroom(const Roll& x) const {
-    return !training() && !x.oral && !x.tech && (x.state == R_YOU || x.state == R_LAB);
+    return !x.oral && !x.tech && (x.state == R_YOU || x.state == R_LAB);     // on the course too: the instructor watches
 }
 
 std::string Sim::darkroom(Roll& x, int score) {
@@ -490,13 +497,25 @@ std::string Sim::darkroom(Roll& x, int score) {
     else if (score >= 50) res = "Good enough: the text is legible, and Centre will read it.";
     else if (score >= 25) { x.value *= 0.85f; res = "Some frames are thin and grey. The text can be read, with a glass, by somebody patient."; }
     else { x.value *= 0.5f; res = "The film is fogged on half its length. What is left is in the pouch, with an apology."; }
+    if (training()) {
+        if (score >= 80) g.you.tradecraft = std::min(92.f, g.you.tradecraft + 0.5f);
+        return fstr("Exercise film developed in the School's darkroom (%d/100). ", score) + res + " The instructor: \""
+               + (score >= 80 ? "That is how it is done. You will not always have a technician." : score >= 50 ? "Adequate. Watch the temperature of the developer." : "In the field that film would have been the agent's life. Again.") + "\"";
+    }
     return fstr("Material No. %d developed in the station's darkroom (%d/100). ", x.id, score) + res;
 }
 
-bool Sim::canPad() const { return !training() && !g.outQ.empty() && g.padDay != g.day; }
+bool Sim::canPad() const { return (training() || !g.outQ.empty()) && g.padDay != g.day; }
 
 std::string Sim::cipherByHand(int score) {
-    if (training()) return "Not on the course.";
+    if (training()) {                                 // on the course the cable is an exercise, and the instructor marks it
+        if (g.padDay == g.day) return "One exercise a day. The instructor has other students.";
+        g.padDay = g.day;
+        score = std::max(0, std::min(100, score));
+        if (score >= 85) g.you.tradecraft = std::min(92.f, g.you.tradecraft + 0.5f);
+        return fstr("Exercise cable enciphered by hand (%d/100). The instructor: \"", score)
+               + (score >= 85 ? std::string("Clean. The cipher clerks will love you, and they love nobody.") : score >= 50 ? std::string("Two groups wrong. At the station that is a cable Centre cannot read.") : std::string("Subtract, do not add. Without carrying. Again, tomorrow.")) + "\"";
+    }
     if (g.outQ.empty()) return "The cipher queue is empty.";
     if (g.padDay == g.day) return "You have already sat with the pad today. The cipher clerk would like his room back.";
     g.padDay = g.day;

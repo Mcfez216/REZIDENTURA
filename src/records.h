@@ -5,7 +5,8 @@
 struct Citation { const char* title; const char* text; };
 enum {
     CI_FULL, CI_GENERAL, CI_BANNER, CI_CLEAN, CI_RECRUITER, CI_NETWORK, CI_NOBODY, CI_WASHINGTON, CI_BONN,
-    CI_HARD, CI_IRONMAN, CI_PNG, CI_TAKEN, CI_LATE, CI_ALLBACK, CI_BROUGHT_OUT, N_CITATION
+    CI_HARD, CI_IRONMAN, CI_PNG, CI_TAKEN, CI_LATE, CI_ALLBACK, CI_BROUGHT_OUT,
+    CI_HONEY, CI_DEFECTOR, CI_STEADY, CI_CIPHER, CI_ADS, CI_NUMBERS, CI_DESK, CI_WIFE, CI_LATIN, CI_SOBER, N_CITATION
 };
 inline const Citation CITATIONS[N_CITATION] = {
     {"Full term", "Serve until August 1991."},
@@ -24,6 +25,16 @@ inline const Citation CITATIONS[N_CITATION] = {
     {"Late start", "Reach 1991 in a career begun after 1968."},
     {"Every road", "Finish careers with all four backgrounds."},     // counted across careers, not within one
     {"Nobody left behind", "Bring an agent out to the Soviet Union before the other side can take him."},
+    {"Not for sale", "Report a compromise by the other side, or turn it into a game."},
+    {"Came over", "Bring a genuine Western defector out."},
+    {"Steady hands", "Develop a film yourself at 90 or better."},
+    {"Hand cipher", "Encipher twenty cables yourself with the pad."},
+    {"Personal column", "Bring an agent to a meeting with a small advertisement."},
+    {"Every broadcast", "As an illegal, decode ten broadcasts from Centre correctly."},
+    {"A good eye", "Judge all three cases right at the desk in Centre."},
+    {"Both of you", "See the other side's approach to your wife played back to the end."},
+    {"The Latin quarter", "Serve tours in both Rome and Paris."},
+    {"On mineral water", "Reach 1991 hardly drinking at all."},
 };
 
 struct Ending { const char* key; const char* title; };

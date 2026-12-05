@@ -388,8 +388,11 @@ YOUR OWN TIME. A head of line who still runs six agents personally has no evenin
   June 1968  Moscow ......... the training course (three weeks; optional)
   1968-1971  London ......... case officer
   1973-1977  Vienna ......... senior case officer (one officer under you)
+         or  Helsinki ....... senior case officer (one officer under you)
+         or  Rome ........... senior case officer (one officer under you)
          or  New Delhi ...... senior case officer (one officer under you)
   1979-1984  Washington ..... head of line (three officers)
+         or  Paris .......... head of line (three officers)
          or  Berlin ......... head of line, Karlshorst (three officers)
   1986-1991  Bonn ........... Rezident (five officers)
          or  Berlin ......... head of line, Karlshorst (four officers)
@@ -787,7 +790,7 @@ The Menu button at the top right (or F10; or Settings in the launcher) opens the
   Ask before ending a day ...... while the checklist still has something under TODAY.
   Notices ...................... the short notices after each day.
   Monthly autosaves ............ whether the last three month-end autosaves are kept (never in an ironman career).
-  Readability .................. colours for colour-blind eyes (good news in blue, bad news in orange, instead of green and red); high contrast (faded ink and pencil drawn dark); plain paper (no grain, wear, film or weather drawn over the desk). For larger text, use the size of everything.
+  Readability .................. colours for colour-blind eyes (good news in blue, bad news in orange, instead of green and red); high contrast (faded ink and pencil drawn dark); plain paper (no grain, wear, film or weather drawn over the desk). Text size: the menus, lists, buttons and decisions, larger or smaller at once (85-140%); the papers on the desk keep their own type. With high contrast or the colour-blind colours, the buttons, frames and highlighted rows change too.
   Save and go to the title screen.
 
 KEYS
@@ -891,7 +894,7 @@ SEARCHING THE HANDBOOK. On the Handbook screen, the list on the left jumps to a 
 
 "New career" in the launcher asks the following. "Surprise me" fills in a whole officer at random (name, starting point, background, temperament and family), which you can then change.
   Surname ...................... yours. "Suggest another name" offers a different one.
-  Begin in ..................... where the career starts. Moscow, June 1968 is the training course and then London; London, September 1968 is the whole career without the course. You can also begin at a later posting (Vienna, Helsinki or New Delhi in 1973, Washington or East Berlin in 1979, or Bonn in 1986 as Rezident) with the rank and the experience the earlier postings would have given you. The career goes on from there as usual, and ends, as every career does, in August 1991.
+  Begin in ..................... where the career starts. Moscow, June 1968 is the training course and then London; London, September 1968 is the whole career without the course. You can also begin at a later posting (Vienna, Helsinki, Rome or New Delhi in 1973, Washington, Paris or East Berlin in 1979, or Bonn in 1986 as Rezident) with the rank and the experience the earlier postings would have given you. The career goes on from there as usual, and ends, as every career does, in August 1991.
   Background ................... what you were before. Each starts the career differently: see below.
   Temperament .................. what kind of man you are: see below.
   Children ..................... none, one or two, or "As it falls" to let the world number decide. You are married, and your wife goes with you. Children bring their own events (section 30).
@@ -929,7 +932,7 @@ THE CAREER ALBUM. "The career album" on the Career screen (and on the last page 
 
 When a career ends (in August 1991 or earlier, well or badly) its record is entered in the service records, in the launcher: who you were, where you began, the postings and their verdicts, the agents recruited, and the decorations.
 
-CITATIONS. Fifteen things a career can earn, from serving the full term to retiring as a general, recruiting ten agents, finishing a tour in Washington, commanding in Bonn, reaching 1991 on Unforgiving or as an ironman, or being taken in by a plant. Each is listed in the records, earned or not, with what it asks. "Every road" asks for careers with all four backgrounds.
+CITATIONS. Twenty-six things a career can earn, from serving the full term to retiring as a general, recruiting ten agents, finishing a tour in Washington, commanding in Bonn, reaching 1991 on Unforgiving or as an ironman, or being taken in by a plant; and the deeds of the officer's own life: reporting a trap, bringing out a Western defector, a perfect film in the darkroom, twenty cables by hand, an agent called back by a small advertisement, ten broadcasts decoded as an illegal, three cases judged right at the desk in Centre, your wife's part played to the end, tours in both Rome and Paris, and reaching 1991 on mineral water. Each is listed in the records, earned or not, with what it asks. "Every road" asks for careers with all four backgrounds.
 
 ENDINGS. A career can end ten ways: six in August 1991 (three if you sit it out, depending on the rank you reached and how your postings went, and one for each of the other choices), and four that come sooner (a desk in the archives, the reserve, Lefortovo, and the other side). The records show which you have found.
 
@@ -946,7 +949,7 @@ A TRAP BAITED FOR YOU. An interpreter, a secretary, somebody at a reception who 
 
 A MAN WHO WANTS TO COME OVER. Once or twice in a career an officer of the adversary's own service writes to you: he wants to come to the Soviet Union, with what he knows. It is the best thing that can happen to a station, unless he was sent. Ask Centre to check him (a week; Directorate K is right about four times in five), or take him straight in. Then he must be hidden (the Embassy, or a safe flat) and got out: a diplomatic car to the frontier with him in a crate, a Soviet ship in the port, or the GRU neighbours' route (better if relations with them are good). A genuine man brought out is worth a year of a station's work. A false one brought out is found out months later, at your expense. A failed attempt makes the newspapers.
 
-THE RADIO POST ON THE ROOF (Station screen, when no officer is selected). The station's intercept post listens to one thing at a time:
+THE RADIO POST ON THE ROOF (Station screen: in full when no officer is selected, in one line above an officer's file). The station's intercept post listens to one thing at a time:
   The watchers' nets ......... the morning summary (ZENIT) names the districts where their teams are working. The usual setting.
   The police and the army .... a thinner summary; now and then something for Centre.
   The telex lines ............ no summary of the watchers at all; government telex traffic for Centre, which values it, and an hour of your time to write it up.
@@ -957,6 +960,26 @@ THE EMBASSY CALENDAR (Station screen). New Year, Soviet Army Day, May Day, Victo
 THE DARKROOM (Material). Film waiting for the technical officer can be developed by your own hand, tonight. The print comes up in the developer: take it out when the text is black and before the paper greys. The developer is warmer some nights than others, so trust your eyes. A good hand sharpens the material a little; a bad one fogs it.
 
 THE ONE-TIME PAD (Centre). Once a day you may sit with the pad and encipher the first cable in the queue yourself: add the pad's figures to the text's, figure by figure, without carrying (7 and 5 make 2). Done without mistakes, the cable goes today, outside the station's allotment of groups. With mistakes, the cipher clerk finds them and it waits for tonight.
+
+ROME. 1973-1977, beside Vienna, Helsinki and New Delhi: after a good London tour, one officer in three goes south. A large station in a city of a hundred newspapers, the strongest Communist party in the West, a military intelligence service (the SID) with friends in strange places, and the Americans in every ministry. Prices in lire.
+
+PARIS. 1979-1984, beside Washington and East Berlin: a good middle tour may bring the head of a line in Paris instead of Washington, unless the Western services already know your face. The DST is small, very good, and patient; the city is full of people who used to be useful to somebody. Prices in francs.
+
+THE BODY IN THE STREET. Drink and illness are not only a matter for the doctor: an officer who drinks heavily or is unwell sees less on his way to a meeting (up to eighteen points off the chance of spotting the watchers). At a reception, a heavy drinker sometimes says too much: the Rezident hears of it, and so do the watchers.
+
+FACES ON THE WAY. When the day stops in the street (section 40, "Decide in the street yourself"), the decision shows eight faces: four you passed on the way out, four around you now. If the watchers are really there, one face near the site was also on your way out. Pick it, or say you have seen nobody twice. Nobody tells you whether you were right, except what happens next.
+
+THE PERSONAL COLUMN (Contacts, More actions, "Small advertisement..."). An agent of your own with a meeting site in his plan can be called to it by an advertisement in the city's paper, worded as you agreed with him: no radio, no signal site, a few coins. If he reads the column he is at the site three evenings later; it also brings back an agent you have lost contact with. The column is read by the other side too: the more often you use it in one posting, the likelier they notice the man it is for. The week's advertisements are in the newspaper under PERSONAL.
+
+THE NUMBERS STATION (illegals only; Centre screen, "Last night's broadcast..."). Every week or so Centre's broadcast carries a group of four figures for you. Subtract tonight's pad sheet from it, figure by figure, without borrowing (3 take away 7 is 6), and look the result up in the codebook: clear a drop, lie low, transmit, meet a courier, move house, receive a visitor. Do it within three days. The right instruction carried out helps your legend and Centre's opinion; the wrong one draws attention; none at all is noticed.
+
+THE DESK AT CENTRE. Between postings, while your papers are prepared, you sit at a desk in the department. Three files from other stations: say of each source whether he is genuine, doubtful, or a fabricator. The evidence is in the file: material that checks against other sources and gaps where his access has gaps are good signs; reports timed to his pay day and meetings his diary says he never went to are not. Two camps in the department also want your signature on a memorandum: your patron's (he will remember it), the other camp's (Centre's opinion rises, your patron's falls), or neither. All three judged right and the head of the department asks for you by name. The button at the foot of the order takes you to the desk.
+
+YOUR WIFE'S FRIEND. Your wife makes a friend, from a language course or the diplomats' wives' club, who asks, nicely, about your work. Let it lapse, report it to Line KR, or let it run. Reported, Line KR gives your wife a part to play: three Tuesdays of coffee and what Line KR has written for her to let slip. Her nerve depends on how things are at home. Played to the end, the other side's file on you is partly written by Line KR. Run as your own game without telling anybody, it is better if it works and much worse if it does not.
+
+PRACTICE ON THE COURSE. On the training course the darkroom and the pad are open to you as exercises: the instructor marks your work, and a good hand improves your tradecraft a little.
+
+ONLINE: A DEFECTOR BROUGHT OUT BY TWO STATIONS (Online, Joint operations). While a Western defector is on his way out, ask a colleague of your side in another city to receive him at the far end of the route. If he agrees, the attempt is likelier to succeed, and if the defector arrives both of you are credited.
 
 HELSINKI. The fifth city of the middle years, 1973-1977, beside Vienna and New Delhi: after a good London tour the Third Department may keep you in the North. The biggest station in Scandinavia, the friendliest capital in the West, a small and careful Security Police, and in the summer of 1975 the European security conference and thirty-five heads of state. It can also be chosen as the place to begin a career, and on the server.
 

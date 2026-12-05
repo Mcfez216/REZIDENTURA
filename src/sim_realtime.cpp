@@ -60,6 +60,7 @@ int Sim::defaultOption(const Decision& d) const {
     if (d.kind == DK_MOLE || d.kind == DK_GATE || d.kind == DK_AGFAM) return 2;   // the careful course
     if (d.kind == DK_HONEY) return 0;                 // keep away, end it, report it
     if (d.kind == DK_HEALTH) return 1;
+    if (d.kind == DK_WIFEFRIEND) return d.ref == 1 ? 1 : d.ref == 3 ? 0 : 1;   // report it; keep the week thin
     if (d.kind == DK_DEFECT) return d.ref == 1 ? 0 : d.ref == 2 ? 1 : 2;
     if (d.kind == DK_ALUMNUS) return 0;               // nobody there to choose: the man says the obvious thing
     if (d.kind == DK_AGENTASK) return 1;             // the deputy's middle course            // nobody there to answer him

@@ -513,7 +513,8 @@ struct Decision {
 };
 enum { DK_APPROACH = 1, DK_RYAN, DK_ORPHANS, DK_POSTED, DK_GAME, DK_GAME_OFFER, DK_EVENT, DK_PLAN, DK_LEAVE, DK_WIFE, DK_WALKIN, DK_SUMMONS, DK_STREET,
        DK_OP_OFFER, DK_OP_NAME, DK_SCENE, DK_PLAYER_PITCH, DK_WEST, DK_ESCAPE, DK_CONFRONT, DK_CENTRE, DK_FAMILY, DK_RIVAL, DK_AMBITION, DK_AGENTASK,
-       DK_BETRAYED, DK_LINEN, DK_INTERRO, DK_COUP, DK_MOLE, DK_GATE, DK_AGFAM, DK_ALUMNUS };
+       DK_BETRAYED, DK_LINEN, DK_INTERRO, DK_COUP, DK_MOLE, DK_GATE, DK_AGFAM, DK_ALUMNUS,
+       DK_HONEY, DK_HEALTH, DK_DEFECT };
 
 /** An operation: a piece of work with a name, a goal, a deadline, stages you can see, and a reckoning at the end (sim_ops.cpp). */
 enum { OP_RECRUIT = 1, OP_LEAK, OP_RESCUE, OP_FLASH, OP_CRASH, OP_DOUBLE };
@@ -596,7 +597,7 @@ struct Kid {
 };
 
 struct GameState {
-    uint32_t version = 30;
+    uint32_t version = 31;
     std::string notes;                       // the player's notebook
     int background = 0;                      // where the officer came from (BACKGROUND_LABEL)
     int startTheatre = 0;                    // where the career was begun
@@ -652,6 +653,17 @@ struct GameState {
     std::vector<std::string> wire;           // arrests in other capitals, from the wire services (online): "city\nstory"
     std::vector<int> wireDay;
     int rtPace = 0;                          // real time: 0 several times a day, 1 once a day (the deputy minds the routine while you are away), 2 unhurried
+    // --- version 31: a trap baited for you, your health, a Western officer who comes over, the radio post, the darkroom and the pads
+    int honeyStage = 0, honeyNext = -1, honeyDay = -1;   // 0 nothing, 1 met, 2 seeing her, 3 the photographs are coming, 9 over for this posting
+    std::string honeyName;
+    float health = 85, drink = 15;           // HIDDEN - shown as words on Private life
+    int ailments = 0, healthNext = -1;       // bit 0 an ulcer, bit 1 the heart
+    int dfStage = 0, dfNext = -1, dfDay = -1, dfHide = 0, dfVerdict = -1, dfDone = 0;   // 1 letter, 2 Centre checking, 3 hidden, 4 in Moscow (false)
+    bool dfGenuine = false;
+    std::string dfName, dfService;
+    int radioMode = 0, radioOff = -1;        // what the post on the roof listens to (RADIO_MODE_LABEL); stood down until
+    std::vector<std::string> radioLog;
+    int darkroomBest = 0, padsDone = 0, padDay = -1;   // the officer's own hand at the enlarger and at the cipher pad
     int rivalId = -1;                        // the officer who wants your place; -2 when the rivalry is over
     int rivalNext = -1;                      // the day of his next move
     float rivalPull = 0;                     // his influence with the chief, 0 to 100: at 100 he is put over you, at 0 he is gone
@@ -822,7 +834,7 @@ struct GameState {
     template <class A> void io(A& a) {
         a & version;
         a.ver = version;
-        if (!a.writing) version = 30;          // a loaded game is saved again in the present version
+        if (!a.writing) version = 31;          // a loaded game is saved again in the present version
         a & difficulty & nextTheatre & wallDown & bugs & totExfil & tut & tutTries & tutMarks & tutMax & tutA & tutB
           & tutMeet & tutDrop & tutSignal & tutRoll & tutText & tutLog & courseReport & pool & watchers & replateDay & months & krEst
           & wx & wxNext & temp & tempNext & sunset & sunrise & forecast & game & gameNext & gameRounds & gameFound & gameDoubt & gameSuspect & gameName & gameLog
@@ -862,5 +874,7 @@ struct GameState {
                            & irKind & irRound & irScore & irGave & irLied & irDone & irTitle & irText;
         if (a.ver >= 30) a & alumni & alNext & moments & momCable & coupChoice & coupText & moleNext & moleSuspect & moleTipSite & moleTipDay & gateNext & famNext
                            & extraDay & extraHead & extraBody & shockSector & shockUntil & shocksDone & rtPace & wire & wireDay;
+        if (a.ver >= 31) a & honeyStage & honeyNext & honeyDay & honeyName & health & drink & ailments & healthNext & dfStage & dfNext & dfDay & dfHide & dfVerdict & dfDone
+                           & dfGenuine & dfName & dfService & radioMode & radioOff & radioLog & darkroomBest & padsDone & padDay;
     }
 };

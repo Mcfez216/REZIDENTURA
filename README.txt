@@ -24,7 +24,7 @@ TO PLAY WITHOUT INSTALLING
 THE CAREER
   June 1968  Moscow ......... the training course (optional)
   1968-1971  London ......... case officer
-  1973-1977  Vienna or New Delhi ........ senior case officer
+  1973-1977  Vienna, Helsinki or New Delhi  senior case officer
   1979-1984  Washington or East Berlin .. head of line
   1986-1991  Bonn or East Berlin ........ Rezident / head of line
   August 1991, Moscow.
@@ -232,7 +232,15 @@ THE DESK
   - A pace for real-time careers: several times a day, once a day (your deputy minds the station while
     you are away), or unhurried.
   - More sounds: a knock at the door, the cipher machine, the clock tower, a numbers station.
-  - A glossary (Handbook, section 44) and KEY TERMS on every exercise card of the training course.
+  - Helsinki, 1973-1977: a new posting beside Vienna and New Delhi, also on the server.
+  - Your own health: drink, the ulcer, the heart, the Embassy doctor and sick leave.
+  - A trap baited for you: an interpreter, a flat, the photographs, and what you do about them.
+  - A Western officer who wants to come over: check him, hide him, and get him out.
+  - The radio post on the roof: the watchers' nets, the police and army, or the telex lines.
+  - The Embassy calendar: New Year, May Day, Victory Day, the Revolution, the host's own day.
+  - The darkroom and the one-time pad: develop film and encipher cables with your own hands.
+  - Readability settings: colours for colour-blind eyes, high contrast, plain paper.
+  - A glossary (Handbook, section 45) and KEY TERMS on every exercise card of the training course.
   - A guide that outlines the next button to press during the training course, and a short
     tour of the desk; a search box for cables; a "week in review" cable every Monday.
   - Orders that repeat; a search box on the card index; your own notes on a man's file;

@@ -854,6 +854,7 @@ void Sim::resolve(const Order& o, int b) {
             break;
         case O_FUNCTION: {
             g.fatigue += 6; g.cover = std::min(100.f, g.cover + 0.8f); g.paperwork += 0.5f;
+            drinkUp(2.5f);
             money(-std::min(g.funds, P(3)), std::string("Function: fares, drinks (") + SECTOR_SHORT[o.sector] + " circle)");
             if (A->covered[b]) heat(-0.2f);
             if (pct(20 + lang() * 0.2f)) {

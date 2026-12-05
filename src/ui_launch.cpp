@@ -20,7 +20,7 @@ const char* const DIFF_TEXT[] = {
     "The watchers are fewer and slower, and agents forgive a missed meeting.",
     "The game as it is meant to be played.",
     "More watchers, sharper counter-intelligence, and less patience at Centre."};
-const int STARTS[] = {TH_MOSCOW, TH_LONDON, TH_VIENNA, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN};
+const int STARTS[] = {TH_MOSCOW, TH_LONDON, TH_VIENNA, TH_HELSINKI, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN};
 const char* const ROLE_TITLE[] = {"case officer", "senior case officer", "head of line", "Rezident"};
 const char* const MONTHS[] = {"", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
 
@@ -398,7 +398,7 @@ void App::launchNew() {
             auto pick = [&](int n) { h = h * 6364136223846793005ull + 1442695040888963407ull; return (int)((h >> 33) % (uint64_t)n); };
             newName = RU_LAST[pick((int)RU_LAST.size())];
             newScenario = 0;
-            newStart = STARTS[pick(7)];
+            newStart = STARTS[pick(8)];
             newBackground = pick(4);
             newNature = pick(5);
             newKids = pick(3);
@@ -758,10 +758,10 @@ void App::launchOnline() {
         ImGui::RadioButton(tr("East German intelligence (Stasi)"), &on.faction, 3); uiRec("Stasi");
         if (on.faction != 2) { ImGui::SetCursorPosX(LW); uiCheck("As an illegal: a false name, no Embassy, arrest if caught", &on.illegal); uiRec("online:illegal"); }
         row("Your city");
-        static const char* const CITY[] = {"London", "Vienna", "New Delhi", "Washington", "Berlin", "Bonn"};
-        for (int i = 0; i < 6; i++) {
-            if (i == 3) ImGui::SetCursorPosX(LW);
-            else if (i) ImGui::SameLine(LW + (i % 3) * 120 * S);
+        static const char* const CITY[] = {"London", "Vienna", "Helsinki", "New Delhi", "Washington", "Berlin", "Bonn"};    // the order of CITY in ui_online.cpp
+        for (int i = 0; i < 7; i++) {
+            if (i == 4) ImGui::SetCursorPosX(LW);
+            else if (i) ImGui::SameLine(LW + (i % 4) * 120 * S);
             ImGui::RadioButton(tr(CITY[i]), &on.cityIdx, i);
             uiRec(std::string("city:") + CITY[i]);
         }

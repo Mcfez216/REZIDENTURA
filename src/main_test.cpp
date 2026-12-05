@@ -348,6 +348,7 @@ int main(int argc, char** argv) {
         const Decision* task = nullptr;
         for (auto& d : t.g.decisions) if (d.kind == DK_LINEN) task = &d;
         check(task != nullptr, "and his tasks come to you");
+        if (task && task->ref == 2) for (auto& d : t.g.decisions) if (d.id == task->id) d.ref = 0;    // an ordinary task, not the danger signal
         if (task) { int done = t.g.lnDone, exp = t.g.lnExposure; t.decide(task->id, 1); check(t.g.lnDone > done || t.g.lnExposure > exp, "a colleague does the task, or is seen doing it"); }
         t.g.lnExposure = 95; t.lineNArrested();
         check(t.g.lnState == 3, "an illegal can be lost");
@@ -473,6 +474,132 @@ int main(int argc, char** argv) {
         check(cd != nullptr && c.g.phase == PH_PLAY, "August 1991 is a decision of your own");
         if (cd) c.decide(cd->id, 2);
         check(c.g.phase == PH_OVER && c.g.overTitle == "THE WHITE HOUSE" && c.endingKey() == "1991-whitehouse", "at the White House: an ending of its own (" + c.g.overTitle + ")");
+    }
+    // ---- the officer's own life: a trap for you, health, a man who comes over, the radio post, the calendar, the darkroom, the pad, Helsinki
+    {
+        Sim w;
+        Sim::CareerOpts o; o.start = TH_VIENNA;
+        w.newCareer(93, "Orlov", o);
+        w.g.decisions.clear();
+        w.g.day = dayOf(1974, 3, 4);
+        // the trap baited for you
+        const Decision* hd = nullptr;
+        for (int k = 0; k < 40 && !hd; k++) {
+            w.g.honeyStage = 0; w.g.honeyNext = w.g.day; w.g.busyUntil = -1;
+            w.honeyDawn();
+            for (auto& d : w.g.decisions) if (d.kind == DK_HONEY) hd = &d;
+        }
+        check(hd != nullptr && hd->ref == 1, "an interpreter at a reception takes an interest in you");
+        if (hd) {
+            w.decide(hd->id, 2);
+            check(w.g.honeyStage == 2 && w.g.honeyDay > w.g.day, "you see her again, and it goes on");
+            w.g.day = w.g.honeyDay; w.honeyDawn();
+            hd = nullptr;
+            for (auto& d : w.g.decisions) if (d.kind == DK_HONEY) hd = &d;
+            check(hd != nullptr && hd->ref == 2, "Wednesdays with her");
+            if (hd) w.decide(hd->id, 1);
+            w.g.day = std::max(w.g.day, w.g.honeyDay); w.honeyDawn();
+            hd = nullptr;
+            for (auto& d : w.g.decisions) if (d.kind == DK_HONEY) hd = &d;
+            check(hd != nullptr && hd->ref == 3, "and then the photographs, on a park bench");
+            if (hd) {
+                int game = w.g.game;
+                w.decide(hd->id, 1);
+                check(w.g.honeyStage == 9 && (game != 0 || w.g.game != 0), "reported, and turned into an operational game played back at them");
+            }
+        }
+        // health
+        w.g.decisions.clear();
+        w.g.drink = 85; w.g.fatigue = 85; w.g.ailments = 0; w.g.health = 85;
+        for (int k = 0; k < 120; k++) { w.g.busyUntil = -1; w.g.fatigue = 85; w.g.drink = 85; w.healthDawn(); if (w.g.health < 40) break; }
+        check(w.g.health < 60, fstr("drink and no sleep wear the officer down (%.0f)", w.g.health));
+        w.g.decisions.clear(); w.g.busyUntil = -1;
+        w.g.health = 30; w.g.healthNext = -1; w.g.drink = 20; w.g.fatigue = 20;
+        std::string doc = w.seeDoctor();
+        const Decision* dd = nullptr;
+        for (auto& d : w.g.decisions) if (d.kind == DK_HEALTH) dd = &d;
+        check(dd != nullptr, "the Embassy doctor has something to say to an ill officer: " + doc.substr(0, 60));
+        if (dd) { w.decide(dd->id, 0); check(w.g.busyUntil >= w.g.day + 9 && w.g.health > 45, "ten days' sick leave"); }
+        check(w.privateText().find("HEALTH") != std::string::npos, "health is on the Private life page");
+        w.g.busyUntil = -1;
+        // a Western officer who wants to come over
+        w.g.decisions.clear();
+        w.g.dfStage = 0; w.g.dfNext = w.g.day; w.defectorDawn();
+        const Decision* fd = nullptr;
+        for (auto& d : w.g.decisions) if (d.kind == DK_DEFECT) fd = &d;
+        check(fd != nullptr && !w.g.dfName.empty(), "a letter from an officer of " + w.g.dfService + " who wants to come over");
+        if (fd) {
+            w.g.dfGenuine = true;
+            w.decide(fd->id, 0);
+            check(w.g.dfStage == 2, "Centre is asked to check him");
+            w.g.day = w.g.dfDay; w.defectorDawn();
+            fd = nullptr;
+            for (auto& d : w.g.decisions) if (d.kind == DK_DEFECT) fd = &d;
+            check(fd != nullptr && fd->ref == 2, "Centre's answer comes back");
+            if (fd) w.decide(fd->id, 0);
+            check(w.g.dfStage == 3, "he is brought in and hidden");
+            w.g.day = w.g.dfDay; w.defectorDawn();
+            fd = nullptr;
+            for (auto& d : w.g.decisions) if (d.kind == DK_DEFECT) fd = &d;
+            check(fd != nullptr && fd->ref == 3, "three ways to get him out");
+            float before = w.g.standCentre;
+            if (fd) w.decide(fd->id, 1);
+            check(w.g.dfStage == 0 && w.g.standCentre != before, w.g.dfDone ? "he is out, and in Moscow" : "the attempt to get him out is decided");
+        }
+        // the radio post
+        w.g.decisions.clear();
+        check(w.radioHitChance() > 70, "the radio post on the watchers' nets: a good morning summary");
+        w.setRadioMode(2);
+        check(w.g.radioMode == 2 && w.radioHitChance() == 0, "on the telex lines there is no summary of the watchers");
+        int found = 0;
+        for (int k = 0; k < 300; k++) { w.g.radioOff = -1; size_t n = w.g.radioLog.size(); w.radioDawn(); if (w.g.radioLog.size() != n) found++; }
+        check(found > 0 && !w.g.radioLog.empty(), "the telex lines yield something for Centre, now and then: " + (w.g.radioLog.empty() ? std::string() : w.g.radioLog.back()));
+        w.setRadioMode(0); w.g.radioOff = -1;
+        // the calendar
+        check(!w.holidayOn(dayOf(1974, 11, 7)).empty() && !w.holidayOn(dayOf(1974, 10, 26)).empty(), "the Revolution, and Austria's own day, are in the calendar");
+        w.g.day = dayOf(1974, 4, 30);
+        check(!w.holidaysAhead(3).empty(), "May Day is coming");
+        w.g.day = dayOf(1974, 5, 1);
+        w.g.home = 50; w.g.wifeHere = true;
+        w.calendarDawn();
+        check(w.g.home > 50, "the May Day picnic does some good at home");
+        // the darkroom
+        Roll x; x.id = w.g.nextId++; x.state = R_LAB; x.value = 50; x.frames = 36;
+        w.g.rolls.push_back(x);
+        Roll& rx = w.g.rolls.back();
+        check(w.canDarkroom(rx), "film waiting for the laboratory can be developed by hand");
+        std::string dr = w.darkroom(rx, 92);
+        check(rx.state == R_READY && rx.value > 53, "a good hand at the enlarger: ready tonight, and sharper: " + dr.substr(0, 50));
+        // the pad
+        OutCable oc; oc.kind = C_SUMMARY; oc.groups = 120; oc.subject = "Test cable"; oc.queued = w.g.day;
+        w.g.outQ.push_back(oc);
+        check(w.canPad(), "a cable in the queue can be enciphered by hand");
+        std::string pr = w.cipherByHand(100);
+        check(w.g.outQ.empty() && !w.canPad(), "enciphered by hand without a mistake, it goes at once: " + pr.substr(0, 50));
+        // saved and loaded
+        std::vector<uint8_t> b = w.save();
+        Sim w2;
+        check(w2.load(b) && w2.g.radioMode == w.g.radioMode && w2.g.health == w.g.health && w2.g.honeyStage == w.g.honeyStage && w2.g.dfDone == w.g.dfDone, "all of it is kept in the saved game (version 31)");
+        // Helsinki
+        Sim h;
+        Sim::CareerOpts oh; oh.start = TH_HELSINKI;
+        h.newCareer(94, "Orlov", oh);
+        check(std::string(h.T().city) == "Helsinki" && h.T().slot == 1, "a posting in Helsinki");
+        for (int k = 0; k < 20; k++) { while (!h.g.decisions.empty()) h.decide(h.g.decisions[0].id, 0); h.endDay(); }
+        check(h.g.phase == PH_PLAY && h.g.theatre == TH_HELSINKI, "twenty days in Helsinki");
+        check(h.holiday(dayOf(1975, 12, 6)) == "Independence Day", "Finland's Independence Day is a day off");
+        std::vector<uint8_t> hb = h.save();
+        Sim h2;
+        check(h2.load(hb) && h2.g.theatre == TH_HELSINKI, "a Helsinki game is saved and loaded");
+        int hel = 0, vie = 0;
+        for (int k = 0; k < 30; k++) {
+            Sim l; Sim::CareerOpts ol; ol.start = TH_LONDON; l.newCareer(200 + k, "Orlov", ol);
+            l.g.decisions.clear(); l.g.standCentre = 95; l.g.standRez = 95; l.g.totValue = 5000; l.g.totRecruited = 4;
+            l.endPosting(END_TOUR, "TOUR COMPLETED", "The test.");
+            if (l.g.nextTheatre == TH_HELSINKI) hel++;
+            if (l.g.nextTheatre == TH_VIENNA) vie++;
+        }
+        check(hel > 0 || vie == 0, fstr("after a good London tour, Helsinki or Vienna (%d to Helsinki, %d to Vienna)", hel, vie));
     }
     // ---- real time: the clock ends the days; you move about the city grid and act where you stand
     {
@@ -879,12 +1006,12 @@ int main(int argc, char** argv) {
     {
         std::vector<uint8_t> before = s.save();
         click("tab:Planner");
+        s.g.paperwork = 12;                      // in arrears when he takes over
         click("Deputy: OFF###deputy");
         if (onScreen("OK##note")) click("OK##note");
         check(s.g.deputy, "the deputy is switched on from the planner");
         bool logged = false;
-        int stuck = 0; float prevPw = 12;
-        s.g.paperwork = 12;
+        int stuck = 0; float prevPw = s.g.paperwork;
         for (int k = 0; k < 30 && s.g.phase == PH_PLAY; k++) {
             while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, s.defaultOption(s.g.decisions[0]));
             s.endDay();
@@ -1031,6 +1158,54 @@ int main(int argc, char** argv) {
         frames(4);
         shot("10-snow-on-the-map");
         s.g.wx = wx;
+        // the radio post and the calendar on the Station screen
+        a.tab = App::T_STATION;
+        frames(4);
+        shot("11-station-radio-post");
+        check(onScreen("radio:mode"), "the Station screen has the radio post on the roof");
+        // the darkroom
+        {
+            Roll x; x.id = s.g.nextId++; x.state = R_LAB; x.value = 40; x.frames = 36; x.agentId = -1;
+            s.g.rolls.push_back(x);
+            a.testSelRoll() = x.id;
+            a.tab = App::T_MAT;
+            frames(4);
+            check(onScreen("roll:darkroom"), "film waiting for the laboratory: develop it yourself");
+            click("roll:darkroom");
+            frames(30);
+            shot("11-darkroom");
+            check(onScreen("darkroom:out"), "the darkroom: the print coming up under the safelight");
+            click("darkroom:out");
+            frames(3);
+            Roll* r = s.roll(x.id);
+            check(r && r->state == R_READY, "taken out of the developer, it is ready for the pouch tonight");
+        }
+        // the one-time pad
+        {
+            OutCable oc; oc.kind = C_SUMMARY; oc.groups = 90; oc.subject = "Test cable"; oc.queued = s.g.day;
+            s.g.outQ.push_back(oc);
+            s.g.padDay = -1;
+            a.tab = App::T_CENTRE;
+            frames(4);
+            check(onScreen("pad:open"), "a cable in the queue: encipher it yourself");
+            click("pad:open");
+            frames(4);
+            shot("11-one-time-pad");
+            check(onScreen("pad:go"), "the one-time pad: text, pad, and the cipher written in by hand");
+            for (int gi = 0; gi < 4; gi++) for (int k = 0; k < 5; k++) a.padIn[gi][k] = (char)('0' + (a.padPlain[gi * 5 + k] + a.padKey[gi * 5 + k]) % 10);
+            for (int gi = 0; gi < 4; gi++) a.padIn[gi][5] = 0;
+            click("pad:go");
+            frames(3);
+            check(s.g.outQ.empty() && s.g.padsDone > 0, "added without a mistake, the cable goes at once");
+        }
+        // readability: colours for colour-blind eyes, high contrast, plain paper
+        a.cfg.palette = 1; a.cfg.contrast = true; a.cfg.plain = true;
+        a.tab = App::T_PLAN;
+        frames(3);
+        shot("11-readability");
+        check(gfx::access.palette == 1 && gfx::rgb(0x2F6B3A) != IM_COL32(0x2F, 0x6B, 0x3A, 255) && gfx::rgb(gfx::C_INK_FADED) == gfx::rgb(gfx::C_INK), "readability: green becomes blue, faded ink is drawn dark");
+        a.cfg.palette = 0; a.cfg.contrast = false; a.cfg.plain = false;
+        frames(2);
         a.tab = App::T_PLAN;
         s.load(before);
     }

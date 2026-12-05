@@ -787,6 +787,7 @@ The Menu button at the top right (or F10; or Settings in the launcher) opens the
   Ask before ending a day ...... while the checklist still has something under TODAY.
   Notices ...................... the short notices after each day.
   Monthly autosaves ............ whether the last three month-end autosaves are kept (never in an ironman career).
+  Readability .................. colours for colour-blind eyes (good news in blue, bad news in orange, instead of green and red); high contrast (faded ink and pencil drawn dark); plain paper (no grain, wear, film or weather drawn over the desk). For larger text, use the size of everything.
   Save and go to the title screen.
 
 KEYS
@@ -890,7 +891,7 @@ SEARCHING THE HANDBOOK. On the Handbook screen, the list on the left jumps to a 
 
 "New career" in the launcher asks the following. "Surprise me" fills in a whole officer at random (name, starting point, background, temperament and family), which you can then change.
   Surname ...................... yours. "Suggest another name" offers a different one.
-  Begin in ..................... where the career starts. Moscow, June 1968 is the training course and then London; London, September 1968 is the whole career without the course. You can also begin at a later posting (Vienna or New Delhi in 1973, Washington or East Berlin in 1979, or Bonn in 1986 as Rezident) with the rank and the experience the earlier postings would have given you. The career goes on from there as usual, and ends, as every career does, in August 1991.
+  Begin in ..................... where the career starts. Moscow, June 1968 is the training course and then London; London, September 1968 is the whole career without the course. You can also begin at a later posting (Vienna, Helsinki or New Delhi in 1973, Washington or East Berlin in 1979, or Bonn in 1986 as Rezident) with the rank and the experience the earlier postings would have given you. The career goes on from there as usual, and ends, as every career does, in August 1991.
   Background ................... what you were before. Each starts the career differently: see below.
   Temperament .................. what kind of man you are: see below.
   Children ..................... none, one or two, or "As it falls" to let the world number decide. You are married, and your wife goes with you. Children bring their own events (section 30).
@@ -936,7 +937,30 @@ The records are kept in service-records.txt beside your saved games. Deleting it
 
 
 ============================================================
-44. GLOSSARY
+44. THE OFFICER'S OWN LIFE
+============================================================
+
+YOUR HEALTH. Late nights, receptions, drinks with colleagues, evenings at functions and the worry of the work all cost something; rest days, leave and Sundays actually rested put it back. Private life shows how you are ("in good health" ... "ill") and how much you drink. An officer who is unwell is tired whatever he does. Push it far enough and the body decides for you: an ulcer (five days in the sick bay) or a heart attack (two weeks or more in hospital, and Centre's medical commission takes an interest). When you are run down the Embassy doctor will offer you ten days' sick leave, or ask you to give up drink; you can also go and see him yourself (Private life). While you are away ill, your deputy (if he is on) writes up some of your reports.
+
+A TRAP BAITED FOR YOU. An interpreter, a secretary, somebody at a reception who is interested in you and knows things nobody should. Keep your distance, report her to Line KR at once (the safe course, and correctly done), or see her again. If you go on, there will be photographs, and a man on a park bench with an envelope. Then: tell Line KR everything (the worst hour of your career, and survivable); tell them and propose to play him back (an operational game, section 34); say nothing and let them do their worst (they sometimes do); or be on the bench on Friday, which is the beginning of the other life (section 33).
+
+A MAN WHO WANTS TO COME OVER. Once or twice in a career an officer of the adversary's own service writes to you: he wants to come to the Soviet Union, with what he knows. It is the best thing that can happen to a station, unless he was sent. Ask Centre to check him (a week; Directorate K is right about four times in five), or take him straight in. Then he must be hidden (the Embassy, or a safe flat) and got out: a diplomatic car to the frontier with him in a crate, a Soviet ship in the port, or the GRU neighbours' route (better if relations with them are good). A genuine man brought out is worth a year of a station's work. A false one brought out is found out months later, at your expense. A failed attempt makes the newspapers.
+
+THE RADIO POST ON THE ROOF (Station screen, when no officer is selected). The station's intercept post listens to one thing at a time:
+  The watchers' nets ......... the morning summary (ZENIT) names the districts where their teams are working. The usual setting.
+  The police and the army .... a thinner summary; now and then something for Centre.
+  The telex lines ............ no summary of the watchers at all; government telex traffic for Centre, which values it, and an hour of your time to write it up.
+The aerials can be noticed: a protest from the host government stands the post down for weeks, and makes the newspaper. The more ambitious the task, the likelier.
+
+THE EMBASSY CALENDAR (Station screen). New Year, Soviet Army Day, May Day, Victory Day, the anniversary of the Revolution (see PUBLIC HOLIDAYS), the Day of the Chekist, and the host country's own national day. Each has its reception or its party: a little drink, a little cover, a little peace at home, now and then somebody new worth knowing.
+
+THE DARKROOM (Material). Film waiting for the technical officer can be developed by your own hand, tonight. The print comes up in the developer: take it out when the text is black and before the paper greys. The developer is warmer some nights than others, so trust your eyes. A good hand sharpens the material a little; a bad one fogs it.
+
+THE ONE-TIME PAD (Centre). Once a day you may sit with the pad and encipher the first cable in the queue yourself: add the pad's figures to the text's, figure by figure, without carrying (7 and 5 make 2). Done without mistakes, the cable goes today, outside the station's allotment of groups. With mistakes, the cipher clerk finds them and it waits for tonight.
+
+HELSINKI. The fifth city of the middle years, 1973-1977, beside Vienna and New Delhi: after a good London tour the Third Department may keep you in the North. The biggest station in Scandinavia, the friendliest capital in the West, a small and careful Security Police, and in the summer of 1975 the European security conference and thirty-five heads of state. It can also be chosen as the place to begin a career, and on the server.
+
+45. GLOSSARY
 ============================================================
 
 Agent ................ Someone who works for you in secret: usually by photographing documents where he works.

@@ -117,7 +117,7 @@ static std::map<std::string, DayStat> stats;            // by real date: who sig
 static int64_t lastBackup = 0;
 static std::string today() { time_t t = (time_t)net::unixNow(); char b[16]; strftime(b, sizeof b, "%Y-%m-%d", localtime(&t)); return b; }                        // --admin-remote: the admin pages answer through the tunnel too                 // each side's account of the whole war: material, and the security service's catches
 static std::vector<std::vector<std::string>> hall;       // the hall of fame: one line for every war fought in this world
-static const int CITIES[] = {TH_LONDON, TH_VIENNA, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN};
+static const int CITIES[] = {TH_LONDON, TH_VIENNA, TH_HELSINKI, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN};
 static int cityKey(int th) { return th == TH_BERLIN2 ? TH_BERLIN1 : th; }    // Karlshorst is one city, whichever decade
 static bool sameCity(int a, int b) { return a >= 0 && b >= 0 && cityKey(a) == cityKey(b); }
 static int worldFromDay() { return dayOf(WORLD_FROM_Y, WORLD_FROM_M, WORLD_FROM_D); }

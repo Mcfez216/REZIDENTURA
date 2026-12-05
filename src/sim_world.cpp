@@ -28,7 +28,10 @@ const Climate& climate(int th) {
                                    {.42f, .38f, .38f, .36f, .38f, .40f, .42f, .40f, .36f, .36f, .42f, .44f}, {.09f, .07f, .04f, .02f, .02f, .02f, .02f, .03f, .05f, .09f, .11f, .10f}};
     static const Climate BONN = {50.7f, 12 * 60 + 32, {2, 3, 6, 10, 14, 17, 19, 18, 15, 11, 6, 3},
                                  {.45f, .40f, .42f, .40f, .42f, .42f, .42f, .40f, .38f, .40f, .45f, .47f}, {.10f, .08f, .05f, .03f, .02f, .02f, .02f, .03f, .07f, .12f, .14f, .12f}};
+    static const Climate HELSINKI = {60.17f, 12 * 60 + 20, {-6, -7, -3, 3, 10, 15, 17, 16, 11, 6, 1, -3},
+                                     {.45f, .38f, .32f, .30f, .30f, .35f, .40f, .45f, .42f, .45f, .50f, .50f}, {.06f, .05f, .05f, .05f, .04f, .03f, .03f, .04f, .06f, .08f, .09f, .07f}};
     switch (th) {
+        case TH_HELSINKI: return HELSINKI;
         case TH_MOSCOW: return MOSCOW;
         case TH_LONDON: return LONDON;
         case TH_VIENNA: return VIENNA;
@@ -45,6 +48,7 @@ bool summerTime(int th, Date d) {
         case TH_MOSCOW: return d.y >= 1981 && d.m >= 4 && d.m <= 9;
         case TH_WASHINGTON: return d.m >= 5 && d.m <= 10;
         case TH_DELHI: return false;
+        case TH_HELSINKI: return d.y >= 1981 && d.m >= 4 && d.m <= 9;
         default: return d.y >= 1980 && d.m >= 4 && d.m <= 9;            // Austria and the Federal Republic from 1980
     }
 }
@@ -145,6 +149,21 @@ std::string Sim::holiday(int day) const {
             if (is(12, 25)) return "Christmas Day";
             if (is(12, 26)) return "St Stephen's Day";
             return "";
+        case TH_HELSINKI: {
+            if (is(1, 1)) return "New Year";
+            if (is(1, 6)) return "Epiphany";
+            if (day == e - 2) return "Good Friday";
+            if (day == e + 1) return "Easter Monday";
+            if (is(5, 1)) return "May Day";
+            if (day == e + 39) return "Ascension";
+            int mid = dayOf(y, 6, 19); while (dateOf(mid).dow != 4) mid++;      // Midsummer Eve: the Friday between 19 and 25 June
+            if (day == mid) return "Midsummer Eve";
+            if (is(12, 6)) return "Independence Day";
+            if (is(12, 24)) return "Christmas Eve";
+            if (is(12, 25)) return "Christmas Day";
+            if (is(12, 26)) return "St Stephen's Day";
+            return "";
+        }
         case TH_DELHI:
             if (is(1, 26)) return "Republic Day";
             if (is(8, 15)) return "Independence Day";

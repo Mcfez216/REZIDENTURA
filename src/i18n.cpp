@@ -35,7 +35,7 @@ static const std::unordered_map<std::string, const char*>& dict() {
         {"Remember me on this computer", "Запомнить на этом компьютере"}, {"Forgotten your password?", "Забыли пароль?"}, {"Never mind", "Неважно"},
         {"Send me a new password", "Прислать новый пароль"}, {"Send me news of the world (the mailing list)", "Присылать новости мира (рассылка)"},
         {"KGB rezidentura", "Резидентура КГБ"}, {"GRU", "ГРУ"}, {"Security service", "Контрразведка"}, {"East German intelligence (Stasi)", "Друзья (Штази)"},
-        {"London", "Лондон"}, {"Vienna", "Вена"}, {"New Delhi", "Нью-Дели"}, {"Washington", "Вашингтон"}, {"Berlin", "Берлин"}, {"Bonn", "Бонн"},
+        {"London", "Лондон"}, {"Vienna", "Вена"}, {"Helsinki", "Хельсинки"}, {"New Delhi", "Нью-Дели"}, {"Washington", "Вашингтон"}, {"Berlin", "Берлин"}, {"Bonn", "Бонн"},
         {"Pause music", "Пауза"}, {"Play music", "Музыка"},
         // common buttons
         {"OK", "Хорошо"}, {"Yes", "Да"}, {"No", "Нет"}, {"Cancel", "Отмена"}, {"Close", "Закрыть"}, {"Done", "Готово"}, {"Save", "Сохранить"}, {"Send", "Отправить"},

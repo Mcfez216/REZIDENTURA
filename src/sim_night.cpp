@@ -767,13 +767,16 @@ void Sim::dawn() {
         if (!svc.empty()) sb += "\n" + svc;
     }
     sb += std::string("ZENIT (intercept of the ") + T().watchers + " radio net):\n";
-    if (pct(5)) { sb += "  No summary today: receiver fault.\n"; g.zenit[g.day] = "no summary"; }
+    if (!training() && !radioWorking()) { sb += "  No summary: the radio post is stood down.\n"; g.zenit[g.day] = "no summary"; }
+    else if (!training() && g.radioMode == 2) { sb += "  No summary: the post is working the government telex lines.\n"; g.zenit[g.day] = "no summary"; }
+    else if (pct(5)) { sb += "  No summary today: receiver fault.\n"; g.zenit[g.day] = "no summary"; }
     else {
         float seen = g.a4 + r().gauss() * 0.12f;
         std::string traffic = seen < 0.68f ? "LIGHT" : (seen < 1.0f ? "NORMAL" : (seen < 1.4f ? "HEAVY" : "VERY HEAVY"));
         sb += "  Traffic: " + traffic + ".\n";
         std::string h;
-        for (int i = 0; i < 8; i++) if ((g.hot[i] && pct(70)) || (!g.hot[i] && pct(7))) h += std::string(h.empty() ? "" : ", ") + T().district[i];
+        float hit = training() ? 70.f : radioHitChance() * 0.9f;
+        for (int i = 0; i < 8; i++) if ((g.hot[i] && pct(hit)) || (!g.hot[i] && pct(g.radioMode == 1 && !training() ? 10.f : 7.f))) h += std::string(h.empty() ? "" : ", ") + T().district[i];
         sb += "  Teams working: " + (h.empty() ? std::string("no district identified") : h) + ".\n";
         g.zenit[g.day] = traffic + (h.empty() ? "" : "; " + h);
     }

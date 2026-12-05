@@ -208,8 +208,8 @@ void App::onlinePoll() {
                     });
                     return;
                 }
-                static const int CITY[] = {TH_LONDON, TH_VIENNA, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN};
-                std::vector<std::string> req = on.reg ? std::vector<std::string>{"REGISTER", on.user, on.emailBuf, on.mailing ? "1" : "0", std::to_string(on.faction), std::to_string(CITY[std::max(0, std::min(5, on.cityIdx))])}
+                static const int CITY[] = {TH_LONDON, TH_VIENNA, TH_HELSINKI, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN};
+                std::vector<std::string> req = on.reg ? std::vector<std::string>{"REGISTER", on.user, on.emailBuf, on.mailing ? "1" : "0", std::to_string(on.faction), std::to_string(CITY[std::max(0, std::min(6, on.cityIdx))])}
                                                       : std::vector<std::string>{"LOGIN", on.user, on.pass};
                 onlineSend(req, [this](const std::vector<std::string>& r2) {
                     if (r2.size() < 8 || r2[0] != "OK") { std::string why = r2.size() > 2 ? r2[2] : "no answer"; onlineDrop(why); return; }

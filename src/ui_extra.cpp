@@ -59,6 +59,9 @@ void App::loadSettings() {
         else if (k == "closeCalls") cfg.closeCalls = b();
         else if (k == "scenes") cfg.scenes = b();
         else if (k == "toasts") cfg.toasts = b();
+        else if (k == "palette") cfg.palette = atoi(v.c_str()) == 1 ? 1 : 0;
+        else if (k == "contrast") cfg.contrast = b();
+        else if (k == "plain") cfg.plain = b();
         else if (k == "popped" && cfg.rememberWindows) for (int i = 0; i < N_TAB && i < (int)v.size(); i++) popped[i] = v[(size_t)i] == '1';
     }
 }
@@ -72,7 +75,7 @@ void App::saveSettings() {
     for (int i = 0; i < N_TAB; i++) pop += popped[i] ? '1' : '0';
     f << "multiMonitor=" << cfg.multiMonitor << "\nrememberWindows=" << cfg.rememberWindows << "\nuiScale=" << cfg.uiScale << "\nfullscreen=" << cfg.fullscreen
       << "\nmonthlyBackups=" << cfg.monthlyBackups << "\nrunStopMeeting=" << cfg.runStopMeeting << "\nrunStopCable=" << cfg.runStopCable << "\nrunStopAlert=" << cfg.runStopAlert
-      << "\nrunMaxDays=" << cfg.runMaxDays << "\njumpAfterDay=" << cfg.jumpAfterDay << "\nmusicOn=" << cfg.musicOn << "\nmusicLevel=" << cfg.musicVol << "\nmusicInGame=" << cfg.musicInGame << "\nsfxOn=" << cfg.sfxOn << "\nsfxVol=" << cfg.sfxVol << "\nsfxClicks=" << cfg.sfxClicks << "\nlang=" << cfg.lang << "\ncoach=" << cfg.coach << "\ntourDone=" << cfg.tourDone << "\nambOn=" << cfg.ambOn << "\nambVol=" << cfg.ambVol << "\ntooltips=" << cfg.tooltips << "\nconfirmEndDay=" << cfg.confirmEndDay << "\nstreetChoices=" << cfg.streetChoices << "\ncloseCalls=" << cfg.closeCalls << "\nscenes=" << cfg.scenes << "\ntoasts=" << cfg.toasts << "\npopped=" << pop << "\n";
+      << "\nrunMaxDays=" << cfg.runMaxDays << "\njumpAfterDay=" << cfg.jumpAfterDay << "\nmusicOn=" << cfg.musicOn << "\nmusicLevel=" << cfg.musicVol << "\nmusicInGame=" << cfg.musicInGame << "\nsfxOn=" << cfg.sfxOn << "\nsfxVol=" << cfg.sfxVol << "\nsfxClicks=" << cfg.sfxClicks << "\nlang=" << cfg.lang << "\ncoach=" << cfg.coach << "\ntourDone=" << cfg.tourDone << "\nambOn=" << cfg.ambOn << "\nambVol=" << cfg.ambVol << "\ntooltips=" << cfg.tooltips << "\nconfirmEndDay=" << cfg.confirmEndDay << "\nstreetChoices=" << cfg.streetChoices << "\ncloseCalls=" << cfg.closeCalls << "\nscenes=" << cfg.scenes << "\ntoasts=" << cfg.toasts << "\npalette=" << cfg.palette << "\ncontrast=" << cfg.contrast << "\nplain=" << cfg.plain << "\npopped=" << pop << "\n";
 }
 
 /** Keep the autosaves of the last three months: autosave-1 is the newest. */
@@ -330,6 +333,18 @@ void App::settingsPopup(ImVec2 centre) {
     changed |= uiCheck("Show the replay of a close call with surveillance", &cfg.closeCalls);
     changed |= uiCheck("Show a short notice of what happened after each day", &cfg.toasts);
     changed |= uiCheck("Keep the autosaves of the last three months as well (autosave-month-1 ... 3)", &cfg.monthlyBackups);
+
+    head("ЧИТАЕМОСТЬ", "Readability");
+    {
+        bool cb = cfg.palette == 1;
+        if (uiCheck("Colours for colour-blind eyes (good news in blue, bad news in orange, instead of green and red)", &cb)) { cfg.palette = cb ? 1 : 0; changed = true; }
+        uiRec("a11y:palette");
+    }
+    changed |= uiCheck("High contrast: faded ink and pencil drawn dark", &cfg.contrast);
+    uiRec("a11y:contrast");
+    changed |= uiCheck("Plain paper: no grain, wear, film or weather drawn over the desk", &cfg.plain);
+    uiRec("a11y:plain");
+    hint("For larger text, change the interface size above; it takes effect the next time the game is started.");
 
     head("КЛАВИШИ", "Keys");
     ImGui::PushFont(F.ui);

@@ -593,7 +593,7 @@ int main(int argc, char** argv) {
         std::string botName;
         for (size_t i = 2; i < wx.size(); i++) { auto r = net::splitSub(wx[i]); if (r.size() > 13 && r[13] == "1") { bots++; cities.insert(atoi(r[5].c_str()) == TH_BERLIN2 ? TH_BERLIN1 : atoi(r[5].c_str())); if (r[1] == "0" && botName.empty()) botName = r[0]; } }
         botCities = (int)cities.size();
-        check(bots == 21 && botCities == 6, fstr("server officers in every city, and the friends in Berlin, Bonn and Vienna (%d officers, %d cities)", bots, botCities));
+        check(bots == 24 && botCities == 7, fstr("server officers in every city, and the friends in Berlin, Bonn and Vienna (%d officers, %d cities)", bots, botCities));
         std::ifstream af(d2 / "accounts.tsv");
         std::string al((std::istreambuf_iterator<char>(af)), std::istreambuf_iterator<char>());
         for (auto& e : fs::directory_iterator(d2 / "saves")) if (e.path().extension() == ".rez") botCareers++;

@@ -11,7 +11,7 @@
 #include "sim.h"
 static std::string upperS(std::string s) { for (auto& c : s) c = (char)toupper((unsigned char)c); return s; }
 
-static const char* const PAPER[] = {"Pravda (airmail edition)", "The London Evening Post", "Wiener Tagesblatt", "The Delhi Herald", "The Washington Courier", "Berliner Abendblatt", "Bonner Rundschau", "Berliner Abendblatt"};
+static const char* const PAPER[] = {"Pravda (airmail edition)", "The London Evening Post", "Wiener Tagesblatt", "The Delhi Herald", "The Washington Courier", "Berliner Abendblatt", "Bonner Rundschau", "Berliner Abendblatt", "The Helsinki Evening Courier"};
 static std::string paperPrice(int th, int y) {
     switch (th) {
         case TH_LONDON: return y < 1971 ? "Price fourpence" : "Price 3p";
@@ -20,6 +20,7 @@ static std::string paperPrice(int th, int y) {
         case TH_WASHINGTON: return "Price 25 cents";
         case TH_BERLIN1: case TH_BERLIN2: return "Preis 50 Pf";
         case TH_BONN: return "Preis 1,20 DM";
+        case TH_HELSINKI: return "Hinta 60 p";
         default: return "Цена 3 коп.";
     }
 }

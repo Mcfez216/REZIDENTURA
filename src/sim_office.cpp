@@ -566,6 +566,11 @@ std::string Sim::privateText() {
         Site* s = site(g.wifeSignal);
         sb += std::string("  Her shopping takes her past: ") + (s ? shortSite(s) + (s->markSeenDay >= 0 ? " (last passed " + fmtShort(s->markSeenDay) + ")" : "") : std::string("nowhere in particular")) + ".\n";
     } else sb += std::string(g.kids.empty() ? "  Your wife is at home." : "  Your wife and children are at home.") + " You live alone in the compound.\n";
+    sb += "\nHEALTH\n";
+    sb += "  You are " + healthWords() + ", and " + drinkWords() + ".\n";
+    if (g.ailments & 1) sb += "  You have an ulcer, and the Embassy doctor has your diet in writing.\n";
+    if (g.ailments & 2) sb += "  You have had a heart attack. Centre's medical commission has your file.\n";
+    if (g.health < 40) sb += "  You are very unwell: tired whatever you do, and it shows in your work. See the doctor.\n";
     sb += "\nLEAVE\n";
     if (onLeave(g.day)) sb += "  You are on leave in the Union until " + fmtDay(g.leaveTo) + ".\n";
     else if (g.leaveFrom > g.day) sb += "  Booked: " + fmtDay(g.leaveFrom) + " to " + fmtDay(g.leaveTo) + ".\n";

@@ -1,4 +1,4 @@
-// content.cpp - the four postings of the career: London, Vienna, Washington, Bonn.
+// content.cpp - the postings of the career: London, Vienna, Helsinki, New Delhi, Washington, Berlin, Bonn.
 // All people and agents are invented. Places and the historical backdrop are real.
 // To add content (jobs, names, requirements, districts, events) this is the only file you need to edit.
 #include "content.h"
@@ -778,7 +778,111 @@ static Theatre berlin2() {
 }
 
 // The order here must match the TH_ numbers in content.h.
-const std::vector<Theatre> THEATRES = {moscow(), london(), vienna(), delhi(), washington(), berlin1(), bonn(), berlin2()};
+// ============================================================================ HELSINKI 1973-1977
+static Theatre helsinki() {
+    Theatre t{};
+    t.city = "Helsinki"; t.country = "Finland";
+    t.cover = "Second Secretary (Press)"; t.embassy = "Embassy of the USSR, Tehtaankatu 1, Helsinki";
+    t.adversary = "the Security Police and the Americans"; t.watchers = "Supo"; t.currency = "markkaa"; t.chief = "Rezident";
+    t.lang = 0;
+    t.sy = 1973; t.sm = 9; t.sd = 3; t.ey = 1977; t.em = 6; t.ed = 30;
+    t.role = 1; t.subs = 1; t.colleagues = 8;
+    t.price = 1.8f; t.a4Base = 0.5f; t.heat0 = 8; t.blownHeat = 5; t.dangle = 0.12f; t.walkIn = 0.25f; t.valuePar = 1500; t.gradeMult = 0.9f;
+    fill(t.district, {"Ullanlinna", "Kluuvi", "Kruununhaka", "Kallio", "Töölö", "Munkkiniemi", "Lauttasaari", "Tapiola"});
+    fill(t.dist, {0, 1, 1, 2, 1, 2, 2, 3});
+    fill(t.density, {0.20f, 0.16f, 0.08f, 0.06f, 0.07f, 0.05f, 0.04f, 0.03f});
+    streets(t, {"Tehtaankatu", "Laivurinkatu", "Kapteeninkatu", "Aleksanterinkatu", "Pohjoisesplanadi", "Mannerheimintie",
+                "Liisankatu", "Maneesikatu", "Mariankatu", "Hämeentie", "Fleminginkatu", "Helsinginkatu",
+                "Runeberginkatu", "Topeliuksenkatu", "Museokatu", "Munkkiniemen puistotie", "Huopalahdentie", "Laajalahdentie",
+                "Lauttasaarentie", "Otavantie", "Särkiniementie", "Tapiontori", "Itätuulenkuja", "Merituulentie"});
+    fill(t.park, {"the Kaivopuisto park", "the Esplanadi gardens", "the Tähtitorninvuori hill", "the Tokoinranta shore", "the Hesperia park", "the Seurasaari island park", "the Myllykallio woods", "the Tapiola garden"});
+    fill(t.station, {"the Kapteeninkatu tram stop", "the railway station", "the Market Square tram stop", "the Hakaniemi tram stop",
+                     "the National Museum tram stop", "the Munkkiniemi tram terminus", "the Lauttasaari bus terminus", "the Tapiola bus station"});
+    t.venue = {"Café Aalto", "Ravintola Kultainen Kala", "Café Satama", "Ravintola Pohjantähti", "the bar of the Hotel Merikoski", "Café Kuusi",
+               "Ravintola Hirvi", "Café Saaristo", "Ravintola Vanha Mylly", "Café Lumi"};
+    t.meetT = {"%P, %S", "café, %S", "public sauna, %S", "cinema foyer, %S", "hotel bar, %S", "shore walk, %K"};
+    t.dropT = {"loose stone, cemetery wall off %S", "under the jetty planks, shore of %K", "behind the radiator, stairwell by %T",
+               "magnetic container under the tram-stop rail, %S", "cellar grating, courtyard off %S", "in the split rock by the path, %K"};
+    t.signalT = {"chalk mark, lamp post, %S", "drawing-pin, bench in %K", "strip of tape, railing outside %T", "chalk mark, letter-box, %S"};
+    t.male = {"Matti", "Pekka", "Juhani", "Kari", "Heikki", "Jorma", "Seppo", "Timo", "Erkki", "Antti", "Raimo", "Pentti", "Veikko",
+              "Esko", "Olavi", "Lauri", "Mikko", "Ilkka", "Markku", "Jaakko", "Tapio", "Risto", "Kalevi", "Göran", "Bo",
+              "James", "Robert", "Lars", "Henrik", "Paul"};
+    t.female = {"Liisa", "Tuula", "Anneli", "Marja", "Riitta", "Sirkka", "Pirkko", "Leena", "Eeva", "Kaarina"};
+    t.last = {"Virtanen", "Korhonen", "Nieminen", "Mäkinen", "Hämäläinen", "Laine", "Heikkinen", "Koskinen", "Järvinen", "Lehtonen",
+              "Lehtinen", "Saarinen", "Salminen", "Heinonen", "Niemi", "Heikkilä", "Kinnunen", "Salonen", "Turunen", "Salo",
+              "Laitinen", "Tuominen", "Rantanen", "Karjalainen", "Jokinen", "Mattila", "Savolainen", "Lahtinen", "Ahonen", "Lindqvist",
+              "Lindholm", "Gustafsson", "Wikström", "Holmberg", "Nyström", "Sandberg", "Harrington", "Whitcombe", "Kessler", "Ek"};
+    t.jobs[POLITICAL] = {
+        {"Desk officer", "the political department of the Finnish Foreign Ministry", 45, 72, 40, 30, false},
+        {"Second secretary", "the embassy of a NATO state", 50, 78, 60, 20, false},
+        {"Party secretary's assistant", "a parliamentary party", 30, 58, 12, 65, false},
+        {"Foreign-affairs editor", "a Helsinki daily", 25, 50, 8, 85, false},
+        {"Conference officer", "the secretariat of the European security conference", 50, 80, 45, 15, false},
+        {"Secretary to the ambassador", "a Western embassy", 55, 85, 58, 5, false},
+        {"Aide", "the office of the President of the Republic", 50, 80, 55, 40, false},
+        {"Stringer", "a Swedish news agency", 20, 45, 6, 75, false}};
+    t.jobs[MILITARY] = {
+        {"Staff officer", "the Finnish Defence Staff", 50, 80, 60, 5, true},
+        {"Clerk", "the defence attaché's office of a NATO embassy", 50, 80, 66, 5, false},
+        {"Engineer", "a shipyard building icebreakers", 35, 62, 30, 5, true},
+        {"Radar technician", "the Finnish Air Force", 40, 70, 50, 5, true},
+        {"Analyst", "the military section of a Western embassy", 50, 78, 62, 10, false},
+        {"Naval officer", "the Coastal Defence", 45, 75, 55, 5, true}};
+    t.jobs[SCITECH] = {
+        {"Engineer", "a Finnish computer and electronics firm", 45, 75, 30, 10, false},
+        {"Sales manager", "a trading house in the Soviet trade", 40, 70, 15, 25, false},
+        {"Researcher", "the state technical research centre", 40, 70, 30, 15, false},
+        {"Nuclear engineer", "the power company building the reactor at Loviisa", 40, 68, 35, 10, false},
+        {"Export clerk", "a forwarding agency in Kotka", 40, 70, 12, 5, false},
+        {"Professor", "the University of Technology at Otaniemi", 35, 65, 20, 30, false},
+        {"Paper-machine engineer", "a forest-industry group", 30, 55, 20, 10, true}};
+    t.jobs[SECURITY] = {
+        {"Detective inspector", "the Security Police", 55, 82, 60, 5, true},
+        {"Passport officer", "the aliens' office", 40, 65, 40, 5, false},
+        {"Local security guard", "the United States Embassy", 45, 72, 58, 5, true},
+        {"Interpreter", "the frontier guard at Vaalimaa", 35, 60, 35, 10, false},
+        {"Clerk", "the Ministry of the Interior", 40, 68, 35, 5, false},
+        {"Private detective", "self-employed (ex-police)", 25, 50, 5, 15, true}};
+    t.reqs = {
+        {POLITICAL, "The European conference: Western positions", "Instructions, fall-back positions and differences among the Western delegations preparing the European security conference.", 0, 180, 0, RK_COLLECT},
+        {SECURITY, "The American station", "Identification of officers of the main adversary's station in Helsinki, their cover posts, vehicles and Finnish contacts.", 0, 160, 0, RK_COLLECT},
+        {SCITECH, "Western computers through Finnish firms", "Channels for acquiring computers and components on the CoCom lists through Finnish trading houses in the Soviet trade.", 1, 220, 0, RK_COLLECT},
+        {POLITICAL, "Service A: good neighbours", "ACTIVE MEASURE. Place material in the Finnish press on West German revanchism and the dangers of drifting towards the Common Market. Three placements required.", 2, 3, 300, RK_ACTIVE},
+        {POLITICAL, "The President's succession", "Intentions of the parties on the President's extended term; the candidates after him, and their Western friends.", 3, 130, 180, RK_COLLECT},
+        {MILITARY, "Finnish defence planning", "The Defence Staff's plans in case of war in the North; Western contacts of Finnish officers.", 4, 200, 0, RK_COLLECT},
+        {SECURITY, "Security Police methods", "Organisation, radio procedure and working methods of the Security Police surveillance groups.", 5, 130, 0, RK_COLLECT},
+        {POLITICAL, "Finland and the Common Market", "What the Finnish government and the industrialists promised the EEC in the free-trade agreement, and what they are asking for next.", 6, 120, 200, RK_COLLECT},
+        {MILITARY, "NATO's Northern Flank", "Norwegian and Danish reporting on NATO exercises in the North, through their diplomats in Helsinki.", 10, 200, 0, RK_COLLECT},
+        {SCITECH, "Icebreakers and the shipyards", "Designs, hull steels and propulsion of the Finnish icebreakers and offshore vessels; Western orders.", 12, 180, 0, RK_COLLECT},
+        {SECURITY, "Estonian exile circles", "Contacts between Estonian exiles in Sweden and Finland, their couriers and their Western sponsors.", 16, 120, 0, RK_COLLECT},
+        {POLITICAL, "Western reaction to the Final Act", "Assessments in the Western embassies of how the Final Act signed in this city is to be used against the socialist states.", 23, 140, 200, RK_COLLECT},
+        {POLITICAL, "The new American administration", "Reporting of the Western embassies on the foreign-policy intentions of the incoming administration in Washington.", 38, 140, 150, RK_COLLECT}};
+    t.hist = {
+        {1973, 10, 5, "Embassy bulletin", "The agreement with the Common Market", "Finland has signed its free-trade agreement with the EEC. Moscow has accepted it, with a face. Centre wants to know what the Finns promised the West in return.", 0, 0, 0, H_NONE},
+        {1973, 10, 17, "Embassy bulletin", "The oil embargo", "The Arab oil producers have announced production cuts and an embargo. Finland buys its oil from us, and is suddenly very glad of it.", 0, 0, 0, H_NONE},
+        {1975, 7, 28, "Embassy bulletin", "The summit comes to Helsinki", "Thirty-five heads of state and government arrive this week to sign the Final Act. Every police officer in Finland is on the streets, and so are the security men of thirty-five countries.", 0, 0.8f, 0, H_NONE},
+        {1975, 8, 1, "Embassy bulletin", "Helsinki Final Act", "The Final Act of the Conference on Security and Co-operation in Europe was signed today in Finlandia Hall. Centre requires Western assessments of how the humanitarian provisions will be used.", 0, 0, 0, H_NONE},
+        {1975, 9, 22, "Embassy bulletin", "The election", "Finland has voted. The coalition talks will take weeks, and every party will want to know what Moscow thinks. Some of them will ask you.", 0, -0.1f, 0, H_NONE},
+        {1976, 9, 9, "Embassy bulletin", "Death of Mao", "Mao Tse-tung is dead. Centre requires everything obtainable on the succession from the Chinese mission and from those who talk to it.", 0, 0, 0, H_NONE},
+        {1977, 1, 20, "Embassy bulletin", "New administration in Washington", "The new American President has taken office and speaks of human rights. The Western missions here are waiting for instructions; so are we.", 0, 0, 0, H_NONE}};
+    t.local = "Helsinki is the friendliest capital in the West, and the most dangerous place to forget that it is still the West. The President is our friend and the Security Police know it: they are few, careful and polite. "
+              "But the Americans, the Swedes and the British all work from here, and every Finn you meet is quietly wondering which side you will ask him to take.";
+    t.tour = "CENTRE, 1972-1973\n\nYou spent twenty months at Yasenevo: a desk in the Third Department, reading other officers' cables from Britain and Scandinavia, and a course at the Red Banner Institute. You learned how a cable from the field looks from the receiving end: how little of it is read, and by whom.\n\n"
+             "Your London file was well regarded. In the summer of 1973 the personnel directorate offered you Helsinki: the biggest station in the North, in a city where doors open before you knock.";
+    t.slot = 1; t.cityRu = "ХЕЛЬСИНКИ";
+    fill(t.at, {Pt{0.50f, 0.78f}, Pt{0.52f, 0.58f}, Pt{0.64f, 0.56f}, Pt{0.62f, 0.36f}, Pt{0.42f, 0.44f}, Pt{0.24f, 0.30f}, Pt{0.22f, 0.66f}, Pt{0.06f, 0.52f}});
+    t.river = {{0.0f, 0.86f}, {0.14f, 0.78f}, {0.30f, 0.80f}, {0.40f, 0.88f}, {0.56f, 0.92f}, {0.70f, 0.74f}, {0.78f, 0.58f}, {0.74f, 0.44f}, {0.86f, 0.32f}, {1.0f, 0.30f}};
+    t.spies = {
+        {"Detective inspector, counter-espionage", "the Security Police", 60, 85, SVC_SECURITY},
+        {"Observer, surveillance group", "the Security Police", 45, 68, SVC_SECURITY},
+        {"Second secretary (a station officer)", "the United States Embassy", 70, 93, SVC_ADVERSARY},
+        {"First secretary (a station officer)", "the British Embassy", 65, 88, SVC_ADVERSARY},
+        {"Attaché (an officer of the Swedish service)", "the Swedish Embassy", 55, 80, SVC_THIRD},
+        {"Correspondent (an officer of the Federal Intelligence Service)", "a West German newspaper", 55, 80, SVC_THIRD}};
+    return t;
+}
+
+const std::vector<Theatre> THEATRES = {moscow(), london(), vienna(), delhi(), washington(), berlin1(), bonn(), berlin2(), helsinki()};
 
 // ============================================================================ THE WORLD, 1955-1991
 // On a world server the posting begins on the world's date, in any city, and these reach every station - unless the

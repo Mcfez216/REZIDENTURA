@@ -101,7 +101,7 @@ void App::soundWatch() {
     if (g_uiClicked && cfg.sfxClicks) sfx("click");
     g_uiClicked = false;
     {   // the city, under everything at the desk
-        static const char* const CITY[] = {"moscow", "london", "vienna", "delhi", "washington", "berlin", "bonn", "berlin"};
+        static const char* const CITY[] = {"moscow", "london", "vienna", "delhi", "washington", "berlin", "bonn", "berlin", "berlin"};
         bool amb = inGame && cfg.ambOn && sim.g.phase == PH_PLAY && !on.ciMode;
         std::string key = amb ? std::string("amb_") + CITY[std::max(0, std::min(N_THEATRE - 1, sim.g.theatre))] + (sim.g.wx == WX_RAIN || sim.g.wx == WX_SNOW ? "_rain" : "") : std::string();
         if (amb) {
@@ -479,6 +479,7 @@ void App::resetSelection() {
 
 // ============================================================================ the frame
 void App::frame() {
+    gfx::access.palette = cfg.palette; gfx::access.contrast = cfg.contrast; gfx::access.plain = cfg.plain;
     audio::music(musicPath, cfg.musicOn && (!inGame || cfg.musicInGame), cfg.musicVol);
     soundWatch();
     onlinePoll();
@@ -1454,6 +1455,8 @@ void App::popups() {
     } else closeCallText.clear();
 
     albumPopup();
+    darkroomPopup();
+    padPopup();
     // ---- the week's newspaper
     if (inGame && sim.g.phase == PH_PLAY && sim.g.extraDay >= 0 && sim.g.extraDay != extraSeen && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId)) { extraSeen = sim.g.extraDay; openPaper = true; }
     if (openPaper) { ImGui::OpenPopup("The newspaper"); openPaper = false; }

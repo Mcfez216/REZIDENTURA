@@ -21,7 +21,7 @@ bool Sim::load(const std::vector<uint8_t>& data) {
     a.writing = false; a.buf = data; a.pos = 4;
     GameState t;
     a & t;
-    if (!a.ok || a.ver < 22 || a.ver > 30 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
+    if (!a.ok || a.ver < 22 || a.ver > 31 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
     g = t;
     if (g.patronName.empty()) g.patronName = RU_LAST[(size_t)(g.seed % RU_LAST.size())];     // a save from before version 1.2
     if (a.ver < 9) g.planYear = dateOf(g.day).y;                                             // no plan until next January
@@ -200,7 +200,7 @@ void Sim::newCareer(uint64_t seed, const std::string& officerName_, const Career
     rep = nullptr; subj = nullptr;
     actAs(nullptr);
     g.patronName = RU_LAST[r().n((int)RU_LAST.size())];
-    int start = std::max(0, std::min((int)TH_BERLIN2, opt.start));
+    int start = std::max(0, std::min((int)N_THEATRE - 1, opt.start));
     int scen = std::max(0, std::min(N_SCENARIO - 1, opt.scenario));
     if (scen) start = SCENARIOS[scen].theatre;
     g.background = std::max(0, std::min(3, opt.background));
@@ -255,6 +255,10 @@ int Sim::pickNext(float score, std::string& why) {
     int slot = T().slot;
     bool known = g.blown > 0;
     if (slot <= 0) {
+        if (score >= 45 && g.recalls == 0 && pct(40)) {
+            why = "Centre was satisfied with London. The Third Department keeps you in the North: Helsinki, the biggest station in Scandinavia, where the European security conference will bring every Western foreign ministry to one city.";
+            return TH_HELSINKI;
+        }
         if (score >= 45 && g.recalls == 0) {
             why = "Centre was satisfied with London. The Third Department asks for you in Vienna, where the force-reduction talks will bring every NATO capital's clerks to one city.";
             return TH_VIENNA;
@@ -288,12 +292,12 @@ int Sim::pickNext(float score, std::string& why) {
 
 int Sim::worldCity(int theatre, int day) {
     if (theatre == TH_BERLIN1 || theatre == TH_BERLIN2) return day >= dayOf(1985, 1, 1) ? TH_BERLIN2 : TH_BERLIN1;
-    return std::max((int)TH_LONDON, std::min((int)TH_BERLIN2, theatre));
+    return std::max((int)TH_LONDON, std::min((int)N_THEATRE - 1, theatre));
 }
 
 /** In the shared world any city can come next: a good tour moves you up, a known face keeps you out of some. */
 int Sim::pickNextWorld(float score, std::string& why) {
-    static const int CITY[] = {TH_LONDON, TH_VIENNA, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN};
+    static const int CITY[] = {TH_LONDON, TH_VIENNA, TH_HELSINKI, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN};
     int slot = T().slot, best = -1, bestV = -999;
     bool known = g.blown > 0;
     for (int c : CITY) {
@@ -339,6 +343,7 @@ void Sim::startPosting(int theatre, bool first) {
     g.ambition = -1; g.ambState = 0; g.ambDay = -1; g.ambBase = 0; g.askNext = -1;
     lineNStart();
     if (!training()) moment(MO_POSTING, std::string("Arrived in ") + T().city + (g.illegal ? " as an illegal" : std::string(" as ") + T().cover));
+    life2Posting();
     g.momCable = 0; g.moleNext = -1; g.moleSuspect = -1; g.moleTipDay = -1; g.moleTipSite = -1; g.gateNext = -1; g.famNext = -1; g.extraDay = -1;
     g.zenit.clear(); g.krLog.clear(); g.usedReqTemplates.clear(); g.histDone.clear(); g.usedNames.clear();
     g.mSpotted = g.mMeetings = g.mAborts = g.mRolls = 0; g.mValue = 0;
@@ -678,6 +683,9 @@ void Sim::decide(int decisionId, int option) {
         case DK_GATE: gateDecide(d, option); break;
         case DK_AGFAM: agFamDecide(d, option); break;
         case DK_ALUMNUS: alumniDecide(d, option); break;
+        case DK_HONEY: honeyDecide(d, option); break;
+        case DK_HEALTH: healthDecide(option); break;
+        case DK_DEFECT: defectorDecide(d, option); break;
         case DK_RIVAL:
             rivalDecide(d, option);
             break;

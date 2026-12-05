@@ -45,6 +45,9 @@ struct Settings {
     bool closeCalls = true;                   // after a close call with surveillance, show the replay
     bool scenes = true;                       // play your own long meetings and recruitment approaches as scenes                // decide yourself when a meeting or a drop meets surveillance
     bool confirmEndDay = false;               // ask before ending a day on which something urgent is still undone
+    int palette = 0;                          // 0 the usual inks, 1 for colour-blind eyes (blue and vermilion)
+    bool contrast = false;                    // faded ink drawn dark
+    bool plain = false;                       // plain paper: no grain, wear, film or weather drawn over the desk
 };
 
 /** One finished career, as read back from service-records.txt. */
@@ -216,6 +219,16 @@ private:
     int extraSeen = -1;                       // the special edition last opened by itself
     bool openAlbum = false;                   // the career album
     void albumPopup();
+public:                                   // (the tests fill in the pad and pick the item)
+    int& testSelRoll() { return selRoll; }
+    bool openDark = false, openPad = false;   // the darkroom and the cipher pad: the officer's own hands
+    int darkRoll = -1;
+    double darkT0 = 0;
+    float darkSecs = 6;
+    int padPlain[20] = {}, padKey[20] = {};
+    char padIn[4][8] = {};
+    void darkroomPopup();
+    void padPopup();
     int wRoll = -1, wSrc = 1, wRel = 5, wCred = 5, wLead = -1;
     bool wFull = true;
     int flatDistrict = -1;

@@ -73,7 +73,11 @@ void Sim::deputyPlan() {
         }
         return -1;
     };
-    if (g.paperwork > 5) {                       // keep well clear of the 8-hour arrears line
+    if (busy && g.paperwork > 5) {               // you are away or ill: he writes up what he can himself
+        float done = std::min(g.paperwork - 3, 3.f);
+        g.paperwork -= done;
+        did.push_back(fstr("%.0f hours of your reports written up while you were away", done));
+    } else if (g.paperwork > 5) {                // keep well clear of the 8-hour arrears line
         int b = freeBlock(false);
         if (b >= 0) { Order o; o.type = O_OFFICE; setOrder(g.day, b, o); did.push_back(fstr("%.0f hours of reports written up", std::min(g.paperwork, 4.5f))); }
     }

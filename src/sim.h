@@ -34,6 +34,7 @@ extern const char* W_RAPPORT[5];
 extern const char* W_COMMIT[5];
 extern const char* W_LEVEL[5];
 extern const char* W_STAND[5];
+extern const char* const RADIO_MODE_LABEL[3];   // what the radio post on the roof listens to (sim_life2.cpp)
 
 /** A short scenario: one posting, one operation, a few months, and a graded result (sim_ops.cpp). */
 struct ScenarioDef { const char* name; const char* blurb; int theatre; int opKind; };
@@ -322,6 +323,31 @@ public:
     void moreDawn();
     std::string careerTimeline() const;      // the whole career, for the album and for printing
     int rtSpeed() const { return g.rtPace == 2 ? 3 : RT_SPEED; }
+    // sim_life2.cpp: a trap for you, your health, a Western defector, the radio post, the calendar, the darkroom and the pad
+    void life2Posting();
+    void life2Dawn();
+    void healthDawn();
+    void healthDecide(int option);
+    void drinkUp(float d);
+    std::string healthWords() const;
+    std::string seeDoctor();
+    std::string drinkWords() const;
+    void honeyDawn();
+    void honeyDecide(const Decision& d, int option);
+    void defectorDawn();
+    void defectorDecide(const Decision& d, int option);
+    void defectorLate();
+    bool radioWorking() const;
+    std::string setRadioMode(int m);
+    float radioHitChance() const;
+    void radioDawn();
+    std::string holidayOn(int day) const;
+    std::vector<std::pair<int, std::string>> holidaysAhead(int days) const;
+    void calendarDawn();
+    bool canDarkroom(const Roll& x) const;
+    std::string darkroom(Roll& x, int score);  // you develop it yourself: score 0..100 from the enlarger
+    bool canPad() const;
+    std::string cipherByHand(int score);      // you encipher the head of the queue yourself: score 0..100 from the pad
     void endPosting(int how, const std::string& title, const std::string& text);
 private:
     void addMolehunt(float x);

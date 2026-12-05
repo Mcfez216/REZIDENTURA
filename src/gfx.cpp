@@ -2,6 +2,7 @@
 #include "gfx.h"
 #include "emblem.h"
 #include "imgui_internal.h"
+#include <algorithm>
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
@@ -18,7 +19,32 @@ static std::vector<bool> inkStack;
 void pushInk(bool dark) { inkStack.push_back(dark); }
 void popInk() { if (!inkStack.empty()) inkStack.pop_back(); }
 bool darkInk() { return !inkStack.empty() && inkStack.back(); }
+Access access;
+
+/** Colour-blind palette (after Okabe and Ito): good news blue, bad news vermilion; and stronger ink when asked. */
+static unsigned readable(unsigned hex) {
+    if (access.palette == 1) {
+        int r = (hex >> 16) & 255, g = (hex >> 8) & 255, b = hex & 255;
+        if (g > r + 15 && g >= b && !(r == 0 && b == 255)) {            // greens: to blues of the same lightness
+            int l = (r + g + b) / 3;
+            int nr = std::max(0, l - 45), ng = std::min(255, l + 5), nb = std::min(255, l + 95);
+            hex = (unsigned)((nr << 16) | (ng << 8) | nb);
+        } else if (r > 140 && g < 90 && b < 80) {                       // reds: to vermilion, which reads against the blues
+            hex = r > 200 ? 0xF0883EU : 0xC8501AU;
+        }
+    }
+    if (access.contrast) {
+        switch (hex) {
+            case C_INK_FADED: case 0x6A6256: case 0x7A6E5A: case 0x5E564A: case 0x7A7266: case 0x8A8070: return C_INK;
+            case C_RULE: return 0x5A4E36;
+            default: break;
+        }
+    }
+    return hex;
+}
+
 static unsigned remap(unsigned hex) {
+    hex = readable(hex);
     if (inkStack.empty() || !inkStack.back()) return hex;
     switch (hex) {
         case C_INK: return 0xE9E0CB;
@@ -119,7 +145,7 @@ void rotateSince(ImDrawList* dl, int start, ImVec2 c, float deg) {
 }
 
 void tile(ImDrawList* dl, ImTextureID t, ImVec2 a, ImVec2 b, float ts, ImU32 tint) {
-    if (!t) return;
+    if (!t || access.plain) return;
     dl->PushClipRect(a, b, true);
     for (float y = a.y; y < b.y; y += ts)
         for (float x = a.x; x < b.x; x += ts) dl->AddImage(t, ImVec2(x, y), ImVec2(x + ts, y + ts), ImVec2(0, 0), ImVec2(1, 1), tint);
@@ -154,6 +180,7 @@ void sheet(ImDrawList* dl, ImVec2 a, ImVec2 b, ImU32 colour, float S, bool shado
 }
 
 static void wearOver(ImDrawList* dl, ImVec2 a, ImVec2 b, uint32_t seed) {
+    if (access.plain) return;
     ImTextureID w = tex("tx:wear", [] { return art::wear(256, 4); });
     float u = (seed % 97) / 200.f, v = ((seed >> 8) % 97) / 200.f;
     float du = std::min(0.5f, (b.x - a.x) / 300.f), dv = std::min(0.5f, (b.y - a.y) / 300.f);

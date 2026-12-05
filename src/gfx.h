@@ -10,6 +10,9 @@ namespace gfx {
 
 // ---------------------------------------------------------------------------- the palette
 ImU32 rgb(unsigned hex, float a = 1);
+/** Readability: a palette for colour-blind players (greens become blue, reds orange), darker faded ink, and plain paper without grain or wear. */
+struct Access { int palette = 0; bool contrast = false; bool plain = false; };
+extern Access access;
 ImVec4 rgb4(unsigned hex, float a = 1);
 /** While drawing on a dark surface, the ink colours (C_INK, C_RED, the pencils...) are lightened so that
     text written for paper reads on it. Pushed by dark panels and dialogues, popped when they end. */

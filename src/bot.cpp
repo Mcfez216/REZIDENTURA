@@ -25,8 +25,8 @@ int main(int argc, char** argv) {
         Sim s;
         if (world) {                             // a career in the shared world: begun in some year after 1955, in any city
             Sim::CareerOpts o;
-            static const int CITY[] = {TH_LONDON, TH_VIENNA, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN};
-            o.start = CITY[seed % 6];
+            static const int CITY[] = {TH_LONDON, TH_VIENNA, TH_HELSINKI, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN};
+            o.start = CITY[seed % 7];
             o.worldDay = dayOf(1955 + (int)(seed * 7 % 30), 1 + (int)(seed % 12), 3);
             o.worldEnd = dayOf(1991, 12, 25);
             s.newCareer(seed, "Testov", o);

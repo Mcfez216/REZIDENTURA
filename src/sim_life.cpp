@@ -21,6 +21,7 @@ const std::vector<const char*>& makesFor(int theatre, int year) {
         case TH_VIENNA: return VIENNA;
         case TH_DELHI: return DELHI;
         case TH_WASHINGTON: return WASH;
+        case TH_HELSINKI: { static const std::vector<const char*> FIN = {"Volvo 144", "Saab 99", "Lada 1200", "Moskvich 412", "Opel Rekord", "Ford Escort", "Datsun 120Y"}; return FIN; }
         default: return year < 1985 ? GER79 : GER86;
     }
 }
@@ -44,6 +45,7 @@ std::string Sim::makePlate() {
                               return k == 0 ? fstr("%d-%03d", 100 + r().n(900), r().n(1000)) : k == 1 ? fstr("%c%c%c-%03d", L(), L(), L(), r().n(1000)) : fstr("%c%c %d", L(), L(), 1000 + r().n(9000)); }
         case TH_BONN: { static const char* const AREA[] = {"BN", "BN", "BN", "K", "SU", "AW"};
                         return fstr("%s-%c%c %d", AREA[r().n(6)], L(), L(), 10 + r().n(990)); }
+        case TH_HELSINKI: return fstr("%c%c%c-%d", L(), L(), L(), 100 + r().n(900));
         default: return fstr("B-%c%c %d", L(), L(), 10 + r().n(990));
     }
 }

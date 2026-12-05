@@ -975,7 +975,7 @@ void App::drawMap(ImVec2 a, ImVec2 b) {
     dl->AddText(F.stamp, F.stamp->FontSize * 0.8f, na + ImVec2(-5 * S, -36 * S), rgb(C_INK), "С");
     stamp(dl, P(0, 0) + ImVec2(150 * S, 34 * S), "ДЛЯ СЛУЖЕБНОГО ПОЛЬЗОВАНИЯ", rgb(C_RED, 0.75f), -4, F.stamp, 18 * S, 0);
     // the weather over the plan: snow lying and falling, rain (the monsoon in Delhi), fog
-    if (!sim.training()) {
+    if (!sim.training() && !cfg.plain) {
         float tm = (float)ImGui::GetTime();
         int mon = dateOf(g.day).m;
         bool monsoon = g.theatre == TH_DELHI && mon >= 6 && mon <= 9;
@@ -1337,6 +1337,12 @@ void App::tabMaterial() {
             ImGui::SameLine();
         }
         if (uiBtn("Cable a summary of the selected item to Centre")) note = x ? sim.cableSummary(*x) : std::string("Select an item of material first.");
+        if (x && sim.canDarkroom(*x)) {
+            ImGui::SameLine();
+            if (uiBtn("Develop it yourself...")) { darkRoll = x->id; openDark = true; }
+            uiRec("roll:darkroom");
+            if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("In the station's darkroom tonight, instead of waiting for the technical officer. Take the print out at the right moment: a good hand sharpens the material, a bad one fogs it.");
+        }
         if (x && x->wSrc >= 0 && !x->wComment.empty()) { ImGui::PushTextWrapPos(0); ImGui::TextColored(rgb4(C_INK_FADED), "Centre on your report: %s", x->wComment.c_str()); ImGui::PopTextWrapPos(); }
         else if (x && x->wSrc >= 0) ImGui::TextColored(rgb4(C_INK_FADED), "%s", ("Written up: source " + std::string(Sim::REL_LABEL[x->wRel]) + ", information " + Sim::CRED_LABEL[x->wCred] + ".").c_str());
     }
@@ -1658,6 +1664,12 @@ void App::tabCentre() {
         if (uiBtn("Mark all as read")) for (auto& c : g.cables) c.read = true;
         ImGui::SameLine(0, 16 * S);
         uiCheck("Show routine traffic", &showRoutine);
+        if (sim.canPad()) {
+            ImGui::SameLine(0, 16 * S);
+            if (uiBtn("Encipher a cable yourself...")) openPad = true;
+            uiRec("pad:open");
+            if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("Sit with the one-time pad and encipher the first cable in the queue yourself. It goes today, outside the station's allotment of groups, if you make no mistakes.");
+        }
         if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("Grades of material, stores issued and the car log are filed without being marked as new.");
     }
     docEnd();
@@ -1829,6 +1841,35 @@ void App::tabStation() {
             ImGui::GetWindowDrawList()->AddLine(r0 + ImVec2(0, 3 * S), r0 + ImVec2(ImGui::GetContentRegionAvail().x, 3 * S), rgb(C_RULE), 1);
             ImGui::Dummy(ImVec2(1, 8 * S));
         }
+        if (!o) {
+            if (!sim.training() && !g.illegal) {
+                // ---- the radio post on the roof, and the Embassy calendar
+                ImGui::PushFont(F.uiBold); ImGui::TextUnformatted("THE RADIO POST ON THE ROOF"); ImGui::PopFont();
+                ImGui::PushFont(F.ui);
+                std::vector<Opt> rm;
+                for (int i = 0; i < 3; i++) rm.push_back({RADIO_MODE_LABEL[i], i});
+                int mode = g.radioMode;
+                ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted("Listening to"); ImGui::SameLine(110 * S);
+                if (uiCombo("##radio", mode, rm, std::min(300 * S, ImGui::GetContentRegionAvail().x))) note = sim.setRadioMode(mode);
+                uiRec("radio:mode");
+                ImGui::PushStyleColor(ImGuiCol_Text, rgb4(C_INK_FADED));
+                ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x);
+                ImGui::TextUnformatted(!sim.radioWorking() ? ("Stood down until " + fmtShort(g.radioOff) + ".").c_str()
+                                       : g.radioMode == 0 ? "The morning summary (ZENIT) names the districts where the watchers' teams are working."
+                                       : g.radioMode == 1 ? "A thinner morning summary; now and then something for Centre from the police and army nets."
+                                                          : "No morning summary of the watchers. Telex traffic goes to Centre, which values it; the aerials are more likely to be noticed.");
+                for (size_t i = g.radioLog.size() > 4 ? g.radioLog.size() - 4 : 0; i < g.radioLog.size(); i++) ImGui::TextUnformatted(g.radioLog[i].c_str());
+                ImGui::PopTextWrapPos();
+                ImGui::PopStyleColor();
+                ImGui::Dummy(ImVec2(1, 6 * S));
+                ImGui::PushFont(F.uiBold); ImGui::TextUnformatted("THE EMBASSY CALENDAR"); ImGui::PopFont();
+                auto hol = sim.holidaysAhead(75);
+                if (hol.empty()) ImGui::TextUnformatted("Nothing in the next ten weeks.");
+                for (auto& h : hol) ImGui::TextUnformatted((pad(fmtShort(h.first), 12) + h.second).c_str());
+                ImGui::PopFont();
+                ImGui::Dummy(ImVec2(1, 10 * S));
+            }
+        }
         if (o) officerView(*o);
         else uiTyped("Select an officer.\n\nOfficers under you work on their own judgement within the assignment you give them: an officer on Spotting brings in contacts and develops them; "
                      "an officer Handling meets the agents and contacts you have given him (Contacts, 'Case officer'); an officer on Support forms your countersurveillance team.\n\n"
@@ -1963,7 +2004,7 @@ void App::vehicleCards(float w, float height) {
         carSketch(dl, p + ImVec2(cw * 0.36f, 30 * S), cw * 0.56f, rgb(carColour(v.colour), v.struck ? 0.35f : 0.9f), era(), (uint32_t)v.id);
         // the number plate, in the local style
         int th = g.theatre;
-        bool dark = th == TH_LONDON || th == TH_MOSCOW || th == TH_DELHI || th == TH_VIENNA;
+        bool dark = th == TH_LONDON || th == TH_MOSCOW || th == TH_DELHI || th == TH_VIENNA || th == TH_HELSINKI;
         ImVec2 pa = p + ImVec2(cw * 0.66f, 14 * S);
         ImVec2 ts = F.bold->CalcTextSizeA(F.small->FontSize, FLT_MAX, 0, v.plate.c_str());
         ImVec2 pb = pa + ImVec2(ts.x + 10 * S, ts.y + 4 * S);
@@ -2175,6 +2216,11 @@ void App::tabPrivate() {
             if (uiCombo("##wifesig", wifeSite, ss, W - 8 * S)) { std::string r = sim.setWifeSignal(wifeSite); if (wifeSite >= 0 || g.wifeSignal != wifeSite) note = r; }
             hint("Each weekday she reads the signal site for you, which saves you the walk. It costs her something, and if they follow you they follow her.");
         } else hint("Your wife and children are in Moscow.");
+        // ---- health
+        head("HEALTH");
+        if (uiBtn("See the Embassy doctor##doctor")) note = sim.seeDoctor();
+        uiRec("home:doctor");
+        hint("Late nights, receptions and drinks with colleagues all cost something. Rest days, leave, and fewer receptions put it back. An officer who is ill is tired whatever he does.");
         // ---- leave
         head("LEAVE");
         if (sim.onLeave(g.day)) hint("You are on leave. Use 'Skip ahead' to pass the days.");
@@ -2760,5 +2806,117 @@ void App::albumPopup() {
     ImGui::SameLine();
     if (uiBtn("Close the album##album", ImVec2(130 * S, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) ImGui::CloseCurrentPopup();
     uiRec("album");
+    uiEndModal();
+}
+
+// ============================================================================ the darkroom
+/** Under the safelight: the print comes up in the developer. Take it out when the text is black and before the paper greys. */
+void App::darkroomPopup() {
+    if (openDark && inGame) {
+        ImGui::OpenPopup("The darkroom");
+        darkT0 = ImGui::GetTime();
+        uint32_t h = hsh((uint32_t)sim.g.seed, (uint32_t)(darkRoll * 977 + sim.g.day));
+        darkSecs = 4.5f + (h % 1000) / 1000.f * 3.5f;            // the developer's temperature: quicker some nights than others
+    }
+    openDark = false;
+    ImVec2 centre = ImGui::GetMainViewport()->GetCenter();
+    ImGui::SetNextWindowPos(centre, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(560 * S, 520 * S), ImGuiCond_Appearing);
+    if (!uiModal("The darkroom", nullptr, 0, "The darkroom")) return;
+    Roll* x = sim.roll(darkRoll);
+    if (!inGame || !x || !sim.canDarkroom(*x)) { ImGui::CloseCurrentPopup(); uiEndModal(); return; }
+    float p = (float)((ImGui::GetTime() - darkT0) / darkSecs);   // 1.0: the moment
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    ImVec2 a = ImGui::GetCursorScreenPos();
+    float W = ImGui::GetContentRegionAvail().x;
+    ImVec2 ta = a, tb = a + ImVec2(W, 360 * S);
+    dl->AddRectFilled(ta, tb, IM_COL32(58, 8, 6, 255), 6 * S);                     // the tray, under the safelight
+    dl->AddRectFilled(ta + ImVec2(14 * S, 14 * S), tb - ImVec2(14 * S, 14 * S), IM_COL32(90, 20, 14, 255), 4 * S);
+    ImVec2 pa = ta + ImVec2(70 * S, 34 * S), pb = tb - ImVec2(70 * S, 34 * S);
+    float fog = std::max(0.f, std::min(1.f, (p - 1.08f) * 1.6f));               // past the moment the whole sheet greys
+    int paper = (int)(235 - fog * 150);
+    dl->AddRectFilled(pa, pb, IM_COL32(paper, (int)(paper * 0.82f), (int)(paper * 0.78f), 255));
+    float ink = std::max(0.f, std::min(1.f, p * p));
+    uint32_t hs = (uint32_t)x->id * 2654435761u;
+    float y = pa.y + 22 * S;
+    for (int line = 0; y < pb.y - 22 * S; line++, y += 13 * S) {               // the document, coming up out of nothing
+        float len = 0.55f + ((hs >> (line % 16)) & 7) / 20.f;
+        if (line == 0) len = 0.4f;
+        int c = (int)(paper - ink * (paper - 25));
+        dl->AddRectFilled(ImVec2(pa.x + 20 * S, y), ImVec2(pa.x + 20 * S + (pb.x - pa.x - 40 * S) * len, y + (line == 0 ? 7 : 5) * S), IM_COL32(c, (int)(c * 0.85f), (int)(c * 0.8f), 255));
+    }
+    if (ink > 0.5f) stamp(dl, ImVec2(pb.x - 70 * S, pa.y + 30 * S), "SECRET", IM_COL32(60, 20, 20, (int)(ink * 140)), -6, F.stamp, 14 * S, 0);
+    ImGui::Dummy(ImVec2(W, 368 * S));
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + W);
+    ImGui::TextUnformatted("Watch the print in the developer. Take it out when the text is black, before the paper itself begins to grey. The developer's warmth changes from night to night: trust your eyes, not the clock.");
+    ImGui::PopTextWrapPos();
+    ImGui::Dummy(ImVec2(1, 6 * S));
+    if (uiPrimary("Into the stop bath##darkout")) {
+        int score = (int)std::lround(100 - std::fabs(p - 1.f) * 170);
+        note = sim.darkroom(*x, std::max(0, std::min(100, score)));
+        sfx("page");
+        ImGui::CloseCurrentPopup();
+    }
+    uiRec("darkroom:out");
+    ImGui::SameLine();
+    if (uiBtn("Leave it to the technical officer##darkno")) ImGui::CloseCurrentPopup();
+    uiEndModal();
+}
+
+// ============================================================================ the one-time pad
+/** Plain text in groups, the pad's groups below it, and the cipher written in by hand: each figure added without carrying. */
+void App::padPopup() {
+    if (openPad && inGame) {
+        ImGui::OpenPopup("The one-time pad");
+        uint32_t h = hsh((uint32_t)sim.g.seed, (uint32_t)sim.g.day * 131u + (uint32_t)sim.g.outQ.size());
+        for (int i = 0; i < 20; i++) { h = h * 1664525u + 1013904223u; padPlain[i] = (int)((h >> 16) % 10); h = h * 1664525u + 1013904223u; padKey[i] = (int)((h >> 16) % 10); }
+        for (auto& b : padIn) b[0] = 0;
+    }
+    openPad = false;
+    ImVec2 centre = ImGui::GetMainViewport()->GetCenter();
+    ImGui::SetNextWindowPos(centre, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(600 * S, 430 * S), ImGuiCond_Appearing);
+    if (!uiModal("The one-time pad", nullptr, 0, "The one-time pad")) return;
+    if (!inGame || sim.g.outQ.empty()) { ImGui::CloseCurrentPopup(); uiEndModal(); return; }
+    float W = ImGui::GetContentRegionAvail().x;
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + W);
+    ImGui::TextUnformatted(("The first cable in the queue: \"" + sim.g.outQ.front().subject + fstr("\", %d groups. ", sim.g.outQ.front().groups)
+                            + "These are its first four groups. Add the pad's figures to the text's, one figure at a time, without carrying: 7 and 5 make 2, 9 and 9 make 8.").c_str());
+    ImGui::PopTextWrapPos();
+    ImGui::Dummy(ImVec2(1, 8 * S));
+    float col = 120 * S;
+    auto row = [&](const char* label, const int* v) {
+        ImGui::PushFont(F.ui); ImGui::TextUnformatted(label); ImGui::PopFont();
+        for (int gi = 0; gi < 4; gi++) {
+            ImGui::SameLine(110 * S + gi * col);
+            std::string s;
+            for (int k = 0; k < 5; k++) s += (char)('0' + v[gi * 5 + k]);
+            ImGui::PushFont(F.bold); ImGui::TextUnformatted(s.c_str()); ImGui::PopFont();
+        }
+    };
+    row("Text", padPlain);
+    row("Pad", padKey);
+    ImGui::PushFont(F.ui); ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted("Cipher"); ImGui::PopFont();
+    for (int gi = 0; gi < 4; gi++) {
+        ImGui::SameLine(110 * S + gi * col);
+        ImGui::SetNextItemWidth(84 * S);
+        ImGui::InputText(fstr("##pad%d", gi).c_str(), padIn[gi], 6, ImGuiInputTextFlags_CharsDecimal);
+        uiRec(fstr("pad:g%d", gi));
+    }
+    ImGui::Dummy(ImVec2(1, 14 * S));
+    if (uiPrimary("Hand it to the radio room##padgo")) {
+        int right = 0;
+        for (int i = 0; i < 20; i++) {
+            char c = padIn[i / 5][i % 5];
+            if (c >= '0' && c <= '9' && (c - '0') == (padPlain[i] + padKey[i]) % 10) right++;
+            if (!c) i = (i / 5) * 5 + 4;                                  // a short group: the rest of it is wrong
+        }
+        note = sim.cipherByHand(right * 5);
+        sfx("teleprinter");
+        ImGui::CloseCurrentPopup();
+    }
+    uiRec("pad:go");
+    ImGui::SameLine();
+    if (uiBtn("Leave it to the cipher clerk##padno")) ImGui::CloseCurrentPopup();
     uiEndModal();
 }

@@ -263,6 +263,7 @@ std::string Sim::drinksWith(Officer& o) {
     o.lastDrinks = g.day;
     money(-std::min(g.funds, P(3)), "Drinks with " + o.title());
     g.fatigue = std::min(100.f, g.fatigue + 4);
+    drinkUp(3);
     float gain = rnd(6, 12) * (o.friendship > 60 ? 0.5f : 1.f);
     o.friendship = clampf(o.friendship + gain, 0, 100);
     std::string sb = "An evening with " + o.title() + ". ";

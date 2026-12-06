@@ -597,8 +597,34 @@ struct Kid {
     template <class A> void io(A& a) { a & name & born & school & girl; }
 };
 
+// --- the station's development (version 33): the grant Centre makes beyond the operational advance, how you split it,
+// the technical projects it pays for, what your deputy decides for you, and the rules of a sandbox career
+enum Alloc { AL_TECH, AL_REP, AL_CS, AL_TRAIN, AL_RESERVE, AL_N };
+inline const char* const ALLOC_LABEL[] = {"Technical projects", "Representation", "Counter-surveillance", "Training", "Operational reserve"};
+inline const char* const ALLOC_HINT[] = {
+    "Pays for the technical projects: workshops, listening posts, new equipment. Nothing comes of it until a project is finished.",
+    "Receptions, lunches, theatre tickets, a good table at the right restaurant: more people of interest met at functions, and a cover that wears more slowly.",
+    "A rota of officers who watch the watchers, the station's own radio monitoring, cars changed more often: you see more of the teams, and more often lose them.",
+    "Courses, exercises in the city, a language teacher: your own tradecraft and your officers' improve month by month.",
+    "Kept as money in the safe: added to the station's operational funds for agents' pay and expenses."};
+enum Delegate { DL_ROUTINE = 1, DL_STORES = 2, DL_AGENDA = 4, DL_ROUTES = 8, DL_BUDGET = 16, DL_PROJECTS = 32, DL_SITES = 64, DL_ALL = 127 };
+inline const char* const DELEGATE_LABEL[] = {"Routine: reports, rest, signal sites", "Stores: film, cameras, containers, funds", "Meeting agendas: pay, film, training",
+                                            "Detection routes before every act", "The station's budget", "Technical projects", "Worn detection routes retired"};
+inline const char* const DELEGATE_HINT[] = {
+    "Paperwork before it falls into arrears, an afternoon off when you are tired, each agent's signal site read on time.",
+    "Film, cameras and containers requisitioned before they run out; supplementary funds asked of Centre when the safe is low.",
+    "An agreed meeting nobody has looked at gets the usual agenda: what he is owed, film for his camera, training in his weakest skill.",
+    "A detection route booked in the block before every meeting, drop and Line N task of the coming week, on the least-worn prepared route.",
+    "Each month's development grant split across the lines by your deputy, by what the station needs now (more on counter-surveillance when the heat is up).",
+    "The next technical project chosen for you when one is finished: the most useful one the money and the year allow.",
+    "A prepared route that is burned, or that the watchers know too well, taken out of use (one is always kept)."};
+enum Bonus { BN_SIGHT, BN_SHAKE, BN_SPOT, BN_VALUE, BN_PAPER, BN_COVER, BN_CIPHER, BN_LAB, BN_N };
+inline const char* const BONUS_LABEL[] = {"seeing watchers", "losing a team on a job", "contacts met at functions", "value of material", "paperwork written per block",
+                                          "cover worn more slowly", "cipher groups a day", "items through the lab a day"};
+inline const char* const BONUS_UNIT[] = {" points", "%", " points", "%", "%", "%", "%", ""};
+
 struct GameState {
-    uint32_t version = 32;
+    uint32_t version = 33;
     std::string notes;                       // the player's notebook
     int background = 0;                      // where the officer came from (BACKGROUND_LABEL)
     int startTheatre = 0;                    // where the career was begun
@@ -644,6 +670,16 @@ struct GameState {
     int momCable = 0;                        // cables already read for the timeline
     int coupChoice = -1;                     // August 1991: 0 waited, 1 the Committee, 2 the White House, 3 burned the files
     std::string coupText;                    // the evaluation the ending will follow
+    // the station's development (version 33)
+    std::array<int, AL_N> alloc{{30, 20, 20, 10, 20}};        // per cent of each month's grant
+    std::array<float, AL_N> stock{};                          // what each line has had lately (decays month by month)
+    int devGrant = 0, devDay = -1;                            // the last grant and when
+    float projBank = 0;                                       // money for technical projects not yet spent
+    int projNow = -1;                                         // the project in hand
+    std::vector<int> projDone, projQueue;
+    int delegate = DL_ALL;                                    // what the deputy decides for you
+    int sbWatch = 100, sbBudget = 100, sbEvents = 100;        // sandbox rules, per cent of the usual
+    std::string devLog;
     int moleNext = -1, moleSuspect = -1, moleTipSite = -1, moleTipDay = -1;   // signs of a traitor at the station, and the test you set him
     int gateNext = -1;                       // a stranger at the Embassy gate
     int famNext = -1;                        // trouble in an agent's family
@@ -849,7 +885,7 @@ struct GameState {
     template <class A> void io(A& a) {
         a & version;
         a.ver = version;
-        if (!a.writing) version = 32;          // a loaded game is saved again in the present version
+        if (!a.writing) version = 33;          // a loaded game is saved again in the present version
         a & difficulty & nextTheatre & wallDown & bugs & totExfil & tut & tutTries & tutMarks & tutMax & tutA & tutB
           & tutMeet & tutDrop & tutSignal & tutRoll & tutText & tutLog & courseReport & pool & watchers & replateDay & months & krEst
           & wx & wxNext & temp & tempNext & sunset & sunrise & forecast & game & gameNext & gameRounds & gameFound & gameDoubt & gameSuspect & gameName & gameLog
@@ -893,5 +929,7 @@ struct GameState {
                            & dfGenuine & dfName & dfService & radioMode & radioOff & radioLog & darkroomBest & padsDone & padDay;
         if (a.ver >= 32) a & adPerson & adDay & adText & adsPlaced & numNext & numCode & numDay & numDone & numMissed & numGroups & numKey
                            & deskTruth & deskRate & deskText & deskSide & wsStage & wsNext & wsDay & wsScore & wsName & feats & streetReal & dfHelper;
+        if (a.ver >= 33) a & alloc & stock & devGrant & devDay & projBank & projNow & projDone & projQueue & delegate & sbWatch & sbBudget & sbEvents & devLog;
+        else if (!a.writing) delegate = deputy ? DL_ALL : (DL_BUDGET | DL_PROJECTS);
     }
 };

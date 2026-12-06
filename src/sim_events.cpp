@@ -27,7 +27,7 @@ void Sim::events() {
     if (training() || g.phase != PH_PLAY || !g.decisions.empty() || g.day <= g.busyUntil) return;
     int last = g.evLast.count(EVF_ANY) ? g.evLast[EVF_ANY] : g.postStart;
     if (g.day - last < 9 || g.day - g.postStart < 14 || g.postEnd - g.day < 10) return;
-    if (!pct(9)) return;
+    if (!pct(9 * g.sbEvents / 100.f)) return;
     auto ready = [&](int e) { return !g.evLast.count(e) || g.day - g.evLast[e] >= COOLDOWN[e]; };
     // candidates: event, its weight, and the person or site it concerns
     struct C { int ev; float w; int ref; };

@@ -289,7 +289,7 @@ void Sim::night() {
     // --- you
     homeNight();
     g.fatigue = std::max(0.f, g.fatigue - (training() ? 10 : g.wifeHere ? 10 + (g.home - 50) / 12.5f : 9));     // a man sleeps better in a quiet house
-    if (!dayOff(g.day) && !onLeave(g.day)) g.cover = std::max(0.f, g.cover - 1.6f);
+    if (!dayOff(g.day) && !onLeave(g.day)) g.cover = std::max(0.f, g.cover - 1.6f * std::max(0.3f, 1 - bonus(BN_COVER) / 100.f));
     for (int k = -1; k < (int)g.officers.size(); k++) {
         Actor& a = k < 0 ? g.you : g.officers[k].a;
         float floor = std::max(8.f, a.peakHeat * 0.3f);     // once carded you are never quite forgotten
@@ -629,6 +629,7 @@ void Sim::grade(Roll& x) {
     x.grade = gr + (note.empty() ? "" : " (queried)");
     if (p && p->verify == 2) verifyRoll(*p, x);
     x.state = R_GRADED; x.stateDay = g.day;
+    pts *= 1 + bonus(BN_VALUE) / 100.f;
     g.totRolls++; g.mRolls++; g.totValue += pts; g.mValue += pts;
     g.standCentre = clampf(g.standCentre + pts / (80.f * (1 + 0.5f * T().role)), 0, 100);
     credit(x.sector, pts, x.reqId);
@@ -654,7 +655,7 @@ float Sim::habitLift(int b) const {
 void Sim::coverage(Actor& a, bool isYou) {
     bool prev = false;
     for (int b = 0; b < 3; b++) {
-        float p = clampf(0.04f + a.heat / 100.f * 0.72f, 0, 0.85f) * g.a4 * (b == 0 ? 0.7f : 1.f) * (dayOff(g.day) ? 0.8f : 1.f);
+        float p = clampf(0.04f + a.heat / 100.f * 0.72f, 0, 0.85f) * g.a4 * (g.sbWatch / 100.f) * (b == 0 ? 0.7f : 1.f) * (dayOff(g.day) ? 0.8f : 1.f);
         if (isYou) p = std::min(0.92f, p * (1 + habitLift(b)));        // they put the team out when they expect you to move
         bool c = (b > 0 && r().f() < 0.55f) ? prev : r().f() < p;
         a.covered[b] = c; prev = c;
@@ -1094,6 +1095,7 @@ void Sim::monthly() {
     int basic = (int)std::lround(P(60) * (1 + 0.25f * subs));
     int allot = basic + (int)std::lround(sal * 0.8f);
     money(allot, "Monthly operational advance");
+    stationMonth();
     if (!onLeave(g.day)) g.paperwork += 3 + T().role;
     const Officer* rz = rezident();
     int tp = rz && T().role < 3 ? rz->temper : 0;

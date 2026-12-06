@@ -3,6 +3,7 @@
 // When a career is begun or loaded the window grows into the desk (main_win32.cpp does the resizing).
 #include "records.h"
 #include "ui.h"
+#include "casefiles.h"
 #include "world_config.h"
 #include "imgui.h"
 #include "imgui_internal.h"
@@ -317,6 +318,12 @@ void App::launchHome() {
     if (menuRow("Play online", "Play online", "The shared world, 1955-1991: other officers, every city, one calendar", w, S, true, IC_CABLE)) { page = 4; }
     if (menuRow("Load a saved game", "Load a saved game", "Named saves, quick saves and the monthly backups", w, S, true, IC_LOAD)) { page = 2; loadList.clear(); }
     if (menuRow("Service records", "Service records", rec.c_str(), w, S, true, IC_RECORDS)) { page = 3; readArchive(); }
+    {
+        int done = 0, nf = (int)caseFiles().size();
+        for (int i = 0; i < nf; i++) if (caseBest(i) == (int)caseFiles()[(size_t)i].qs.size()) done++;
+        std::string sub = done ? fstr("Training drills: %d of %d files marked in full", done, nf) : std::string("Training drills: short cases to read and solve, one system at a time");
+        if (menuRow("Case files", "Case files", sub.c_str(), w, S, true, IC_SURV)) openCases = true;
+    }
     if (menuRow("Settings", "Settings", "Display, windows and keys", w, S, true, IC_GEAR)) openSettings = true;
     if (!pdfPath.empty() && openFile && menuRow("Handbook", "Officer's Handbook", "The manual, as a PDF", w, S, true, IC_BOOK)) openFile(pdfPath);
     if (menuRow("Quit", "Quit", nullptr, w, S, true, IC_QUIT)) wantQuit = true;
@@ -364,6 +371,7 @@ std::string App::careerPreview(uint64_t seed) {
     Sim::CareerOpts o;
     o.start = newStart; o.background = newBackground; o.difficulty = newDifficulty; o.scenario = newScenario;
     o.agency = newAgency; o.illegal = newIllegal; o.nature = newNature; o.kids = newKids;
+    o.delegate = depthPreset(newDepth); o.sbWatch = newSbWatch; o.sbBudget = newSbBudget; o.sbEvents = newSbEvents;
     if (o.agency == 2 && o.start != TH_MOSCOW && o.start != TH_BONN && o.start != TH_BERLIN1 && o.start != TH_BERLIN2 && !o.scenario) o.start = TH_BERLIN1;
     t.newCareer(seed, newName.empty() ? std::string("Sokolov") : newName, o);
     const GameState& g = t.g;
@@ -471,6 +479,36 @@ void App::launchNew() {
         hint("You are married, and your wife goes with you. Children bring their own events: schools, illnesses, a birthday you are away for. \"As it falls\" lets the world number decide.");
         ImGui::PopTextWrapPos(); ImGui::EndGroup();
     }
+    row("How much you run");
+    {
+        static const char* const DEPTH[] = {"Light", "Standard", "Full control"};
+        static const char* const DEPTH_TEXT[] = {
+            "Your deputy keeps the routine and runs the station's budget and projects: you make the decisions that matter. The best way to start.",
+            "You run the agents' meetings yourself; your deputy keeps the routine, the stores, the routes and the station's development.",
+            "Everything is yours: every report, every requisition, every route, the grant split line by line and each technical project chosen."};
+        for (int i = 0; i < 3; i++) {
+            if (i) flowNext(DEPTH[i], LW);
+            if (ImGui::RadioButton(tr(DEPTH[i]), &newDepth, i)) {}
+            uiRec(std::string("depth:") + DEPTH[i]);
+        }
+        ImGui::SetCursorPosX(LW);
+        ImGui::BeginGroup(); ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + FW);
+        hint(std::string(DEPTH_TEXT[newDepth]) + " Each part can be changed later, one by one, under Station > Station management.");
+        ImGui::PopTextWrapPos(); ImGui::EndGroup();
+    }
+    row("Sandbox rules");
+    {
+        ImGui::BeginGroup();
+        float sw = std::min(FW * 0.5f, 240 * S);
+        ImGui::SetNextItemWidth(sw); ImGui::SliderInt(tr("The watchers##nsw"), &newSbWatch, 25, 200, "%d%%"); uiRec("sb:watch");
+        ImGui::SetNextItemWidth(sw); ImGui::SliderInt(tr("Centre's purse##nsb"), &newSbBudget, 25, 300, "%d%%");
+        ImGui::SetNextItemWidth(sw); ImGui::SliderInt(tr("Events##nse"), &newSbEvents, 0, 300, "%d%%");
+        if (newSbWatch != 100 || newSbBudget != 100 || newSbEvents != 100) { if (uiBtn("Usual rules##sbreset")) newSbWatch = newSbBudget = newSbEvents = 100; }
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + FW);
+        hint("How often surveillance is out, how much Centre grants for the station's development, and how often the unexpected happens, as shares of the usual. 100% is the game as designed.");
+        ImGui::PopTextWrapPos();
+        ImGui::EndGroup();
+    }
     row("Your file");
     {
         uint64_t pseed = (uint64_t)strtoull(newSeed.c_str(), nullptr, 10);
@@ -571,6 +609,7 @@ void App::launchNew() {
         Sim::CareerOpts o;
         o.start = newStart; o.background = newBackground; o.difficulty = newDifficulty; o.ironman = newIronman; o.scenario = newScenario;
         o.agency = newAgency; o.illegal = newIllegal; o.nature = newNature; o.kids = newKids;
+    o.delegate = depthPreset(newDepth); o.sbWatch = newSbWatch; o.sbBudget = newSbBudget; o.sbEvents = newSbEvents;
         if (o.agency == 2 && o.start != TH_MOSCOW && o.start != TH_BONN && o.start != TH_BERLIN1 && o.start != TH_BERLIN2 && !o.scenario) o.start = TH_BERLIN1;      // the friends work the Germanies
         sim.newCareer(seed, newName.empty() ? std::string("Sokolov") : newName, o);
         sim.g.wantRealtime = newRealtime;

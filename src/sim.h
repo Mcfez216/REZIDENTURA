@@ -106,6 +106,7 @@ public:
     bool ambitionProgress(int& have, int& need) const;
     void agentAskDawn();
     void agentAskDecide(const Decision& d, int option);
+    int careerGen = 0;                                  // counts careers begun or loaded, so a window left from the last one can close
     std::vector<std::string> closeCalls;                // today's close calls with surveillance, told as a replay (not saved)                                   // emergency meetings: an agent's call for help, with a deadline
     std::vector<std::pair<std::string, bool>> opStages(const Operation& o);   // each stage, and whether it is done
     std::string nameTraitor();                              // opens the decision that ends a leak hunt
@@ -141,7 +142,9 @@ public:
                         bool illegal = false;           // under a false identity: no Embassy, no colleagues, no immunity
                         int agency = 0;
                         int nature = 0;                 // NATURE_LABEL
-                        int kids = -1; };               // -1: as the world number decides              // 2: an officer of the East German service (the HVA of the GDR)      // worldDay > 0: a career in a server's shared world, 1955-1991
+                        int kids = -1;
+                        int delegate = DL_ALL;          // what the deputy decides (DL_*): the "depth" of the game
+                        int sbWatch = 100, sbBudget = 100, sbEvents = 100; };   // sandbox rules, per cent of the usual               // -1: as the world number decides              // 2: an officer of the East German service (the HVA of the GDR)      // worldDay > 0: a career in a server's shared world, 1955-1991
     static const int WORLD_TOUR = 3 * 365 + 60;   // a tour in the shared world: a little over three years
     static int worldCity(int theatre, int day);    // Berlin is the Karlshorst of 1979 or of 1986 according to the date
     void newCareer(uint64_t seed, const std::string& officer, const CareerOpts& o);
@@ -168,8 +171,8 @@ public:
     Requirement* req(int id);
     Officer* officer(int id);
     int P(int base) const { return (int)std::lround(base * T().price); }   // a price in local money
-    int cipherQuota() const { return 300 + 100 * T().role; }
-    int labPerDay() const { return 2 + T().role; }
+    int cipherQuota() const { return (int)std::lround((300 + 100 * T().role) * (1 + bonus(BN_CIPHER) / 100.f)); }
+    int labPerDay() const { return 2 + T().role + (int)bonus(BN_LAB); }
     float& lang() { return g.langs[T().lang]; }
     std::string handlerName(const Person& p);
     bool controlled(const Person& p) const { return p.dangle || p.doubled; }
@@ -368,6 +371,22 @@ public:
     void wifeFriendDawn();
     void wifeFriendDecide(const Decision& d, int option);
     float fieldPenalty() const;
+    // ---- the station's development (sim_station.cpp): the monthly grant, its lines, the technical projects
+    struct Project { const char* name; int year; int cost; int b1; float a1; int b2; float a2; const char* text; };
+    static int projectCount();
+    static const Project& project(int i);
+    bool projectOpen(int i) const;               // the year allows it and it is not yet done
+    bool projectIsDone(int i) const;
+    float bonus(int k) const;                    // what the station's lines and finished projects add (BN_*)
+    float lineEffect(int line) const;            // 0-1: how much of a line's full effect its recent money buys
+    bool stationLayer() const;                   // there is a station to develop (not on the course, not as an illegal)
+    int devGrantNext() const;                    // next month's grant, as things stand
+    void stationMonth();                         // the first of the month: the grant, split, spent
+    std::array<int, AL_N> autoAlloc() const;     // how your deputy would split it
+    int autoProject() const;                     // which project he would start next
+    std::string setAlloc(std::array<int, AL_N> a);
+    std::string startProject(int i);             // put a project in hand (or in the queue, if one is)
+    void retireWornRoutes(std::vector<std::string>& did);
     void talkTooMuch();
     void endPosting(int how, const std::string& title, const std::string& text);
 private:

@@ -70,10 +70,16 @@ void Sim::cable(const std::string& from, const std::string& subject, const std::
 }
 /** Every movement of operational funds goes through here so that it lands in the accounts. */
 void Sim::money(int delta, const std::string& what) {
+    std::string w = what;
+    if (delta < 0 && g.funds + delta < 0) {        // the safe never goes below nothing: Centre pays the rest, and remembers
+        delta = -std::max(0, g.funds);
+        g.standCentre = clampf(g.standCentre - 1, 0, 100);
+        w += " (part paid by Centre)";
+    }
     if (delta == 0) return;
     g.funds += delta;
     Ledger l;
-    l.day = g.day; l.amt = delta; l.bal = g.funds; l.what = what;
+    l.day = g.day; l.amt = delta; l.bal = g.funds; l.what = w;
     g.ledger.push_back(l);
 }
 void Sim::queue(int kind, int ref, int groups, const std::string& subject, int p1, int p2, int p3) {
@@ -610,6 +616,7 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     if (ciTeam) { cov = true; q = std::max(q, eq); }
     bool home = eastSide(district);
     if (home) cov = false;
+    if (cov && me() && pct(bonus(BN_SHAKE))) cov = false;        // the station's own counter-surveillance broke the team's contact before it began
     bool longSdr = me() ? (b > 0 && sdrDone[b - 1]) : (O->a.tradecraft > 30);
     Site* route = me() && longSdr ? site(sdrRoute[b - 1]) : nullptr;
     std::string helper;
@@ -619,7 +626,7 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     float fatPen = fat > 70 ? 15 : (fat > 50 ? 6 : 0);
     if (me()) fatPen += fieldPenalty();          // drink and illness slow the eyes
     float det = (longSdr ? 66 : 36) + (A->tradecraft - 50) * 0.5f + A->street * 0.25f - q * 0.3f - fatPen
-                + (cs ? 25 : 0) + (g.secBonusUntil >= g.day ? 10 : 0) + (st ? (st->sight - 50) * 0.15f : 0);
+                + (cs ? 25 : 0) + (g.secBonusUntil >= g.day ? 10 : 0) + (st ? (st->sight - 50) * 0.15f : 0) + (me() ? bonus(BN_SIGHT) : 0);
     if (longSdr && me()) {
         if (route) {
             det += (route->sight - 50) * 0.3f + route->casing * 2;
@@ -846,7 +853,7 @@ void Sim::resolve(const Order& o, int b) {
             if (pct(2.5f)) spot(pct(60) ? POLITICAL : r().n(4), "through your cover work", 0);
             break;
         case O_OFFICE: {
-            float done = std::min(g.paperwork, 4.5f);
+            float done = std::min(g.paperwork, 4.5f * (1 + bonus(BN_PAPER) / 100.f));
             g.paperwork -= done; g.fatigue += 2; g.cover = std::min(100.f, g.cover + 0.5f);
             say(fstr("  %.1f hours of reports written up. Outstanding: %.1f h.", done, g.paperwork));
             break;
@@ -860,7 +867,7 @@ void Sim::resolve(const Order& o, int b) {
             talkTooMuch();
             money(-std::min(g.funds, P(3)), std::string("Function: fares, drinks (") + SECTOR_SHORT[o.sector] + " circle)");
             if (A->covered[b]) heat(-0.2f);
-            if (pct(20 + lang() * 0.2f)) {
+            if (pct(20 + lang() * 0.2f + (me() ? bonus(BN_SPOT) : 0))) {
                 spot(o.sector, "at a function", 0);
                 if (pct(10)) spot(o.sector, "at the same function", 0);
             } else {

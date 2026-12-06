@@ -63,6 +63,7 @@ void App::loadSettings() {
         else if (k == "contrast") cfg.contrast = b();
         else if (k == "textPct") cfg.textPct = std::max(85, std::min(140, atoi(v.c_str())));
         else if (k == "plain") cfg.plain = b();
+        else if (k == "cases") { cfg.cases.clear(); for (char c : v) if (c == '-' || (c >= '0' && c <= '9')) cfg.cases += c; }
         else if (k == "popped" && cfg.rememberWindows) for (int i = 0; i < N_TAB && i < (int)v.size(); i++) popped[i] = v[(size_t)i] == '1';
     }
 }
@@ -76,7 +77,7 @@ void App::saveSettings() {
     for (int i = 0; i < N_TAB; i++) pop += popped[i] ? '1' : '0';
     f << "multiMonitor=" << cfg.multiMonitor << "\nrememberWindows=" << cfg.rememberWindows << "\nuiScale=" << cfg.uiScale << "\nfullscreen=" << cfg.fullscreen
       << "\nmonthlyBackups=" << cfg.monthlyBackups << "\nrunStopMeeting=" << cfg.runStopMeeting << "\nrunStopCable=" << cfg.runStopCable << "\nrunStopAlert=" << cfg.runStopAlert
-      << "\nrunMaxDays=" << cfg.runMaxDays << "\njumpAfterDay=" << cfg.jumpAfterDay << "\nmusicOn=" << cfg.musicOn << "\nmusicLevel=" << cfg.musicVol << "\nmusicInGame=" << cfg.musicInGame << "\nsfxOn=" << cfg.sfxOn << "\nsfxVol=" << cfg.sfxVol << "\nsfxClicks=" << cfg.sfxClicks << "\nlang=" << cfg.lang << "\ncoach=" << cfg.coach << "\ntourDone=" << cfg.tourDone << "\nambOn=" << cfg.ambOn << "\nambVol=" << cfg.ambVol << "\ntooltips=" << cfg.tooltips << "\nconfirmEndDay=" << cfg.confirmEndDay << "\nstreetChoices=" << cfg.streetChoices << "\ncloseCalls=" << cfg.closeCalls << "\nscenes=" << cfg.scenes << "\ntoasts=" << cfg.toasts << "\npalette=" << cfg.palette << "\ncontrast=" << cfg.contrast << "\nplain=" << cfg.plain << "\ntextPct=" << cfg.textPct << "\npopped=" << pop << "\n";
+      << "\nrunMaxDays=" << cfg.runMaxDays << "\njumpAfterDay=" << cfg.jumpAfterDay << "\nmusicOn=" << cfg.musicOn << "\nmusicLevel=" << cfg.musicVol << "\nmusicInGame=" << cfg.musicInGame << "\nsfxOn=" << cfg.sfxOn << "\nsfxVol=" << cfg.sfxVol << "\nsfxClicks=" << cfg.sfxClicks << "\nlang=" << cfg.lang << "\ncoach=" << cfg.coach << "\ntourDone=" << cfg.tourDone << "\nambOn=" << cfg.ambOn << "\nambVol=" << cfg.ambVol << "\ntooltips=" << cfg.tooltips << "\nconfirmEndDay=" << cfg.confirmEndDay << "\nstreetChoices=" << cfg.streetChoices << "\ncloseCalls=" << cfg.closeCalls << "\nscenes=" << cfg.scenes << "\ntoasts=" << cfg.toasts << "\npalette=" << cfg.palette << "\ncontrast=" << cfg.contrast << "\nplain=" << cfg.plain << "\ncases=" << cfg.cases << "\ntextPct=" << cfg.textPct << "\npopped=" << pop << "\n";
 }
 
 /** Keep the autosaves of the last three months: autosave-1 is the newest. */
@@ -383,6 +384,7 @@ void App::settingsPopup(ImVec2 centre) {
 // ============================================================================ small popups: a codename, a pencilled note
 void App::extraPopups(ImVec2 centre) {
     settingsPopup(centre);
+    casesWindow(centre);
     if (renamePerson >= 0 && !ImGui::IsPopupOpen("A codename")) ImGui::OpenPopup("A codename");
     ImGui::SetNextWindowPos(centre, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
     if (uiModal("A codename", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
@@ -546,7 +548,7 @@ void App::tabManual() {
     std::string find = lower(manualFind);
     if (docPanel("manualIdx", ImVec2(sideW, avail.y), C_CARD, 12, "Contents", nullptr)) {
         uiText("##find", manualFind, ImVec2(ImGui::GetContentRegionAvail().x, 0), false, "find a word...");
-        float foot = (!pdfPath.empty() && openFile) ? ImGui::GetFrameHeightWithSpacing() + 4 * S : 0;
+        float foot = ((!pdfPath.empty() && openFile) ? ImGui::GetFrameHeightWithSpacing() + 4 * S : 0) + ImGui::GetFrameHeightWithSpacing() + 4 * S;
         ImGui::BeginChild("##sections", ImVec2(0, ImGui::GetContentRegionAvail().y - foot), 0, 0);
         ImGui::PushFont(F.ui);
         if (find.empty() && ImGui::Selectable("The whole handbook", manualSection < 0)) manualSection = -1;
@@ -558,7 +560,9 @@ void App::tabManual() {
         }
         ImGui::PopFont();
         ImGui::EndChild();
-        if (foot > 0 && uiBtn("Open the handbook as a PDF", ImVec2(ImGui::GetContentRegionAvail().x, 0))) openFile(pdfPath);
+        if (uiPrimary("Case files: training drills", ImVec2(ImGui::GetContentRegionAvail().x, 0))) openCases = true;
+        uiRec("manual:cases");
+        if (!pdfPath.empty() && openFile && uiBtn("Open the handbook as a PDF", ImVec2(ImGui::GetContentRegionAvail().x, 0))) openFile(pdfPath);
     }
     docEnd();
     ImGui::SameLine(0, 16 * S);

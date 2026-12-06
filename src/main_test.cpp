@@ -5,6 +5,7 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 #include "ui.h"
+#include "casefiles.h"
 #include "audio.h"
 #include "records.h"
 #include <set>
@@ -260,6 +261,31 @@ int main(int argc, char** argv) {
     click("Service records");
     shot("00-records");
     click("\xE2\x80\xB9 Back");
+    // ---- the training files: read, answer, marked
+    {
+        const auto& cf = caseFiles();
+        bool ok = cf.size() >= 8;
+        for (auto& c : cf) { if (c.docs.empty() || c.qs.empty()) ok = false; for (auto& q : c.qs) if (q.right < 0 || q.right >= (int)q.opts.size()) ok = false; }
+        check(ok, fstr("%d training files, each with documents and questions that have a right answer", (int)cf.size()));
+        a.cfg.cases.clear();
+        click("Case files");
+        frames(3);
+        check(ImGui::IsPopupOpen("Case files", ImGuiPopupFlags_AnyPopupId), "the title screen opens the case files");
+        shot("00-cases");
+        click("case:0");
+        click("casedoc:1");
+        for (int q = 0; q < (int)cf[0].qs.size(); q++) click(fstr("caseq:%d:%d", q, cf[0].qs[(size_t)q].right));
+        frames(2);
+        click("case:handin");
+        frames(3);
+        shot("00-case-marked");
+        check(a.caseBest(0) == (int)cf[0].qs.size(), "a file answered right is marked in full, and remembered");
+        click("case:next");
+        frames(2);
+        check(a.caseSel == 1 && !a.caseGraded, "'Next file' opens the next one");
+        click("case:close");
+        frames(3);
+    }
     click("Load a saved game");
     shot("00-load");
     click("\xE2\x80\xB9 Back");
@@ -286,8 +312,12 @@ int main(int argc, char** argv) {
         a.newScenario = 0; a.newStart = TH_MOSCOW; a.newBackground = 2; a.newNature = 4; a.newKids = 2; a.newAgency = 0; a.newIllegal = false; a.newName = keepName;
         frames(2);
     }
+    check(onScreen("depth:Light") && onScreen("sb:watch"), "the New career page asks how much you run yourself, and the sandbox rules");
+    a.newDepth = 1;
     click("Begin career");
     check(a.inGame && s.g.phase == PH_PLAY && s.training(), "a new career with the course starts in Moscow");
+    check(s.g.delegate == App::depthPreset(1) && !(s.g.delegate & DL_AGENDA), "Standard: the meetings' agendas are yours, the rest his");
+    s.g.delegate = DL_ALL;
     check(s.g.background == 2 && s.g.langs[0] >= 80, "the background chosen is the background played");
     check(s.g.nature == 4 && s.g.kids.size() == 2, "the temperament and the children chosen are the ones played");
     // ---- careers begun later: the rank, the posting, and some weeks of play
@@ -965,6 +995,40 @@ int main(int argc, char** argv) {
     shot("05-centre");
     const char* tabs[] = {"Planner", "Checklist", "Contacts", "City map", "Sites", "Case board", "Material", "Centre", "Daily report", "Station", "Surveillance", "Accounts", "Results", "Private life", "Career", "Handbook"};
     for (auto t : tabs) check(click(std::string("tab:") + t), std::string("tab opens: ") + t);
+    // ---- station management: the grant, the projects, what the deputy decides
+    {
+        click("tab:Station");
+        click("station:mgmt");
+        frames(3);
+        check(onScreen("mgmt:autobudget") && onScreen("mgmt:proj:0"), "Station management shows the grant and the technical projects");
+        shot("06-station-management");
+        click("mgmt:preset:2");
+        check(s.g.delegate == 0 && !s.g.deputy, "Full control: the deputy decides nothing");
+        click("mgmt:preset:0");
+        check(s.g.delegate == DL_ALL && s.g.deputy, "Light: he runs it all");
+        s.g.delegate &= ~DL_PROJECTS; s.g.projNow = -1; s.g.projQueue.clear(); s.g.projDone.clear(); s.g.projBank = 0;
+        frames(2);
+        click("mgmt:proj:0");
+        click("mgmt:proj:3");
+        check(s.g.projNow == 0 && s.g.projQueue.size() == 1 && s.g.projQueue[0] == 3, "a project put in hand, another put on the list");
+        if (onScreen("OK##note")) click("OK##note");
+        s.stationMonth();
+        check(s.g.devGrant > 0 && s.g.projBank > 0 && s.g.stock[AL_CS] > 0, "the month's grant is split across the lines");
+        s.g.projBank = 1e7f;
+        int cables = (int)s.g.cables.size();
+        s.stationMonth();
+        check(s.projectIsDone(0) && s.projectIsDone(3) && s.bonus(BN_LAB) >= 1 && (int)s.g.cables.size() > cables, "finished projects give their effect, and Centre says so");
+        float sight = s.bonus(BN_SIGHT);
+        s.g.projDone.push_back(4);
+        check(s.bonus(BN_SIGHT) >= sight + 6, "the radio post in the attic: more watchers seen");
+        int q0 = s.cipherQuota();
+        s.g.projDone.push_back(7);
+        check(s.cipherQuota() > q0, "new cipher machines: more groups a day");
+        shot("06-station-management-built");
+        s.g.projDone.clear(); s.g.projBank = 0; s.g.projQueue.clear(); s.g.projNow = -1; s.g.stock = {};
+        s.g.delegate = DL_ALL; s.g.deputy = false;
+        click("station:view");
+    }
     // ---- the calendar's weekdays, the shortcuts card, the cable search, undo in the Planner, the week in review
     {
         check(dateOf(dayOf(1968, 6, 3)).dow == 0 && dateOf(dayOf(1991, 12, 25)).dow == 2, "3 June 1968 was a Monday, 25 December 1991 a Wednesday");

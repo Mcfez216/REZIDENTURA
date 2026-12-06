@@ -186,6 +186,18 @@ NEW IN 1.6
   - The launcher, the dialogues, the settings, the notices after each day and the windows
     lifted off the desk all wear the same frames.
 
+  - STATION MANAGEMENT (Station > Station management): a monthly development grant split
+    between technical projects, representation, counter-surveillance, training and the
+    operational reserve; fourteen technical projects from a photo lab (1955) to a link to the
+    registry at Centre (1984); and a deputy whose duties you choose line by line.
+  - HOW MUCH YOU RUN: a new career starts Light (the deputy runs the station), Standard (you
+    plan the agents' meetings) or Full control (everything is yours). Change it at any time.
+  - SANDBOX RULES: the watchers, Centre's purse and how often things happen, 0% to 300%.
+  - CASE FILES (title screen, and the Handbook at the desk): eight training drills, each a
+    few documents and questions, marked and explained by an instructor.
+  - A payment the station's funds cannot cover is now part paid by Centre, at a small cost in
+    Centre's opinion, instead of leaving the safe below nothing.
+
 NEW IN 1.5
   - The game opens in a small launcher window and grows into the desk when a career begins.
   - A cleaner desk: plain English names for the screens, grouped; a status card with the

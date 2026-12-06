@@ -21,13 +21,13 @@ bool Sim::load(const std::vector<uint8_t>& data) {
     a.writing = false; a.buf = data; a.pos = 4;
     GameState t;
     a & t;
-    if (!a.ok || a.ver < 22 || a.ver > 32 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
+    if (!a.ok || a.ver < 22 || a.ver > 33 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
     g = t;
     if (g.patronName.empty()) g.patronName = RU_LAST[(size_t)(g.seed % RU_LAST.size())];     // a save from before version 1.2
     if (a.ver < 9) g.planYear = dateOf(g.day).y;                                             // no plan until next January
     rep = nullptr; subj = nullptr; attention = false;
     actAs(nullptr);
-    attempted.clear(); gradeLines.clear();
+    attempted.clear(); gradeLines.clear(); closeCalls.clear(); careerGen++;
     return true;
 }
 
@@ -189,9 +189,14 @@ const Officer* Sim::rezident() const {
 void Sim::newCareer(uint64_t seed, const std::string& officerName_, const CareerOpts& opt) {
     int difficulty = opt.difficulty;
     g = GameState();
+    closeCalls.clear(); careerGen++;             // (what happened to the last career's officer in the street is not this one's)
     g.seed = seed;
     g.difficulty = std::max(0, std::min(2, difficulty));
-    g.deputy = true;                             // the routine is his; the decisions are yours (Planner: 'Deputy')
+    g.delegate = opt.delegate & DL_ALL;
+    g.deputy = (g.delegate & (DL_ROUTINE | DL_STORES | DL_AGENDA | DL_ROUTES | DL_SITES)) != 0;   // the routine is his; the decisions are yours
+    g.sbWatch = std::max(25, std::min(200, opt.sbWatch));
+    g.sbBudget = std::max(25, std::min(300, opt.sbBudget));
+    g.sbEvents = std::max(0, std::min(300, opt.sbEvents));
     g.rng.s = seed * 0x9E3779B97F4A7C15ull + 12345;
     std::string n = officerName_;
     while (!n.empty() && n.back() == ' ') n.pop_back();

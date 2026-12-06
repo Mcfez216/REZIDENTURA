@@ -83,7 +83,7 @@ int main(int argc, char** argv) {
             if (getenv("HEATDBG") && s.g.phase == PH_PLAY && s.g.theatre == th0) { static std::map<std::string, std::pair<double, int>> acc; static int nn = 0; auto& e = acc[key.empty() ? "(quiet day)" : key]; e.first += s.g.you.heat - h0; e.second++;
                 if (++nn % 60000 == 0 || (seed == first + (uint64_t)n - 1 && guard > 11990)) {} 
                 static bool reg = false; if (!reg) { reg = true; static auto* pacc = &acc; atexit([]() { for (auto& kv : *pacc) if (kv.second.second > 30) printf("   heat %+8.0f over %6d days (%+.2f/day)  %s\n", kv.second.first, kv.second.second, kv.second.first / kv.second.second, kv.first.c_str()); }); } }
-            if (s.g.funds < 0 || s.g.fatigue != s.g.fatigue || s.g.standCentre != s.g.standCentre) { printf("BAD STATE seed %llu day %d\n", (unsigned long long)seed, s.g.day); break; }
+            if (s.g.funds < 0 || s.g.fatigue != s.g.fatigue || s.g.standCentre != s.g.standCentre) { printf("BAD STATE seed %llu day %d (funds %d fatigue %.1f centre %.1f)\n", (unsigned long long)seed, s.g.day, s.g.funds, s.g.fatigue, s.g.standCentre); for (size_t li = s.g.ledger.size() > 4 ? s.g.ledger.size() - 4 : 0; li < s.g.ledger.size(); li++) printf("    ledger %+d -> %d  %s\n", s.g.ledger[li].amt, s.g.ledger[li].bal, s.g.ledger[li].what.c_str()); break; }
         }
         opsW += s.g.opsWon; opsL += s.g.opsLost; opTally(s.g);
         for (auto& rcd : s.g.record) {

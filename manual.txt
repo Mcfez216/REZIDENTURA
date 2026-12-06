@@ -983,7 +983,56 @@ ONLINE: A DEFECTOR BROUGHT OUT BY TWO STATIONS (Online, Joint operations). While
 
 HELSINKI. The fifth city of the middle years, 1973-1977, beside Vienna and New Delhi: after a good London tour the Third Department may keep you in the North. The biggest station in Scandinavia, the friendliest capital in the West, a small and careful Security Police, and in the summer of 1975 the European security conference and thirty-five heads of state. It can also be chosen as the place to begin a career, and on the server.
 
-45. GLOSSARY
+45. STATION MANAGEMENT
+============================================================
+
+Under the operational work there is a station to run. The Station screen has two pages: "The station" (your officers and colleagues, as before) and "Station management". Nothing on the second page has to be touched: a deputy can run all of it, and does unless you take it back.
+
+THE DEVELOPMENT GRANT. On the first of each month Centre sends a grant for the station's development, beside the operational funds. Its size grows with your position (more as deputy Rezident, more again as Rezident) and with Centre's opinion of you. You split it between five lines:
+  Technical projects ........... pays into the project bank. Nothing comes of it until a project is finished.
+  Representation ............... receptions, lunches, the theatre: more people of interest spotted at functions, and your diplomatic cover wears more slowly.
+  Counter-surveillance ......... watching the watchers: you see surveillance more often, and lose a team on a job more easily.
+  Training ..................... courses and exercises: your own tradecraft rises slowly, and so does your officers'.
+  Operational reserve .......... goes straight into the station's funds.
+Each line except the reserve builds a stock, and a quarter of every stock wears away each month, so a line kept up month after month is worth far more than a sudden lump. The effect of a stock is shown as a bar: it rises quickly at first and more slowly as it fills. Moving one slider takes the difference from the others.
+
+TECHNICAL PROJECTS. Fourteen, each available from the year it was really possible (a photo lab and a language course from 1955, microdots from 1962, new cipher machines from 1965, burst transmitters from 1974, car-radio intercept from 1976, a short-range agent communication set from 1980, a direct link to the registry at Centre from 1984). Choose one; the technical line pays for it, and when it is finished it stays for the rest of the posting. The table of bonuses on the page shows what each finished project and each line is giving you now: points on seeing watchers, a share of material's value, faster paperwork, more cipher groups a day, more items through the lab.
+
+THE DEPUTY. The panel at the foot of the page decides what your deputy does for you:
+  Routine ...................... paperwork before it falls into arrears, an afternoon off when you are tired, the agents' signal sites read.
+  Stores ....................... film, cameras, containers and funds ordered before they run out.
+  Meeting agendas .............. what each meeting is for: pay, film, training.
+  Detection routes ............. a route walked before every operational act.
+  The station's budget ......... the grant split each month (it leans to the reserve when funds are low).
+  Technical projects ........... the next project chosen when one is finished.
+  Worn routes retired .......... detection routes the watchers know too well are closed, one always kept.
+Three presets set these at once: Light (everything delegated), Standard (you plan the agents' meetings, the deputy does the rest) and Full control (nothing delegated). You can change any of them at any time.
+
+46. HOW MUCH YOU RUN, AND SANDBOX RULES
+============================================================
+
+"New career" asks "How much you run": Light, Standard or Full control, the same presets as above. Light is the way to start: you make the decisions that matter and the station runs itself. Full control is for players who want every requisition, every route, the grant split line by line. A career begun Light can be taken in hand later, a line at a time, on the Station management page.
+
+SANDBOX RULES change the world rather than the difficulty:
+  The watchers ................. 25% to 200%: how much of the other side's surveillance there is.
+  Centre's purse ............... 25% to 300%: the size of the monthly development grant.
+  Events ....................... 0% to 300%: how often things happen on their own (illness, accidents, letters, visitors).
+"Usual rules" puts all three back to 100%. In an ironman career they are fixed at the start; otherwise they can be changed later on the Station management page.
+
+47. CASE FILES
+============================================================
+
+"Case files" on the title screen (and a button in the Handbook at the desk) opens the training files: eight short cases, each made up of documents (a surveillance log, a letter through the door, an agent's file, the station's ledger, the cipher room's queue, two reports to grade, a colleague's habits) and a few questions about them. Read the documents, answer, and hand the answers in: the instructor marks each one and says why, and ends with where the same thing is found at the desk. Nothing in a case file touches your career; try a file as often as you like. Your best mark for each is kept.
+  1. The grey Cortina ............ surveillance and detection routes
+  2. A letter through the door ... walk-ins and dangles
+  3. The agent who got better .... controlled agents and verification
+  4. The gardener ................ dead drops and site exposure
+  5. The ledger .................. station management: the grant, the lines, the projects
+  6. Thursday's queue ............ the cipher room and the pouch
+  7. Two reports ................. writing up material: rating the source and the information
+  8. The colleague ............... a traitor in the station, and the marked card
+
+48. GLOSSARY
 ============================================================
 
 Agent ................ Someone who works for you in secret: usually by photographing documents where he works.

@@ -1499,6 +1499,7 @@ void App::popups() {
         if (cfg.closeCalls && closeCallText.empty()) {
             for (auto& c : sim.closeCalls) closeCallText += (closeCallText.empty() ? "" : "\n\n------------------------------------------------\n\n") + c;
             ImGui::OpenPopup("Close call");
+            closeCallGen = sim.careerGen;
         }
         sim.closeCalls.clear();
     }
@@ -1511,7 +1512,7 @@ void App::popups() {
         ImGui::PopTextWrapPos();
         ImGui::PopFont();
         ImGui::Dummy(ImVec2(1, 8 * S));
-        if (uiBtn("Close##cc", ImVec2(110 * S, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false) || !inGame) { closeCallText.clear(); ImGui::CloseCurrentPopup(); }
+        if (uiBtn("Close##cc", ImVec2(110 * S, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false) || !inGame || closeCallGen != sim.careerGen) { closeCallText.clear(); ImGui::CloseCurrentPopup(); }
         uiRec("closecall");
         uiEndModal();
     } else closeCallText.clear();

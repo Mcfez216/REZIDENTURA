@@ -1770,6 +1770,19 @@ void App::officerView(const Officer& o) {
 
 void App::tabStation() {
     GameState& g = sim.g;
+    if (sim.stationLayer()) {
+        // two pages: the station as it is, and its management
+        if (stationView == 0 ? uiPrimary("The station##sv0") : uiBtn("The station##sv0")) stationView = 0;
+        uiRec("station:view");
+        ImGui::SameLine();
+        if (stationView == 1 ? uiPrimary("Station management##sv1") : uiBtn("Station management##sv1")) stationView = 1;
+        uiRec("station:mgmt");
+        ImGui::SameLine(0, 14 * S);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextDisabled("%s", (stationView == 1 ? std::string("the development grant, technical projects, what your deputy decides") : depthName(g.delegate)).c_str());
+        ImGui::Dummy(ImVec2(1, 2 * S));
+        if (stationView == 1) { stationMgmt(); return; }
+    }
     ImVec2 avail = ImGui::GetContentRegionAvail();
     float leftW = std::floor(avail.x * 0.40f);
     if (docPanel("myFile", ImVec2(leftW, avail.y), C_PAPER, 18, "Your file")) {

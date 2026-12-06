@@ -47,7 +47,8 @@ struct Settings {
     bool confirmEndDay = false;               // ask before ending a day on which something urgent is still undone
     int palette = 0;                          // 0 the usual inks, 1 for colour-blind eyes (blue and vermilion)
     bool contrast = false;                    // faded ink drawn dark
-    bool plain = false;                       // plain paper: no grain, wear, film or weather drawn over the desk
+    bool plain = false;
+    std::string cases;                        // the training files: best mark for each ('-' not tried)                       // plain paper: no grain, wear, film or weather drawn over the desk
     int textPct = 100;                        // the size of the interface's text, at once (FontGlobalScale): 85-140
     int themeFor = -1;                        // the readability settings the colours of the controls were last made for
 };
@@ -95,6 +96,18 @@ struct App {
 
     enum { T_PLAN, T_NOTES, T_PEOPLE, T_MAP, T_SITES, T_BOARD, T_MAT, T_CENTRE, T_REPORT, T_STATION, T_SURV, T_ACC, T_STATS, T_HOME, T_CAREER, T_MANUAL, T_ONLINE, N_TAB };
     int tab = T_PLAN;
+    int stationView = 0;
+    bool openCases = false;                   // the training files (ui_cases.cpp)
+    int caseSel = -1, caseDoc = 0;
+    std::vector<int> caseAns;
+    bool caseGraded = false;
+    int caseRight = 0, caseAnswered = 0;
+    void casesWindow(ImVec2 centre);
+    int caseBest(int i) const;                      // the Station screen: 0 the station, 1 its management (ui_station.cpp)
+    void stationMgmt();
+    void setDelegate(int mask);               // what the deputy decides (DL_*), and whether he is on at all
+    static const char* depthName(int mask);
+    static int depthPreset(int i);            // 0 light, 1 standard, 2 full control
     bool popped[N_TAB] = {};                  // which screens have been lifted off the desk into windows of their own
     void popOut(int t, bool out);
     void resetWindows();
@@ -261,6 +274,7 @@ public:                                   // (the tests fill in the pad and pick
     // a rubber stamp brought down across the desk for the moments that matter: a recruitment, a man brought out, a promotion
     struct Moment { std::string ru, en; unsigned ink = 0; double t0 = -100; };
     Moment moment;
+    int closeCallGen = 0;                     // the career the close call shown belongs to
     std::string closeCallText;                // the replay of today's close call, while it is shown
     void drawMoment();
     void drawTab(int t);
@@ -277,6 +291,8 @@ public:
     std::string peekLine1, peekLine2;
     std::string newName = "Sokolov", newSeed;
     int newStart = 0, newBackground = 0, newScenario = 0;
+    int newDepth = 0;                            // how much you run yourself: 0 light, 1 standard, 2 full control (depthPreset)
+    int newSbWatch = 100, newSbBudget = 100, newSbEvents = 100;   // sandbox rules for a new career
     int newNature = 0, newKids = -1;             // the officer's nature; children (-1: as the world number decides)
     std::string previewKey, previewText;         // the personnel file shown on the New career page, made again when a choice changes
     std::string careerPreview(uint64_t seed);

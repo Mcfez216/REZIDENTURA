@@ -1,60 +1,6 @@
 // audio.cpp - see audio.h.
 #include "audio.h"
-#ifdef _WIN32
-#include <windows.h>
-#include <mmsystem.h>
-#include <cstring>
-
-namespace audio {
-static bool opened = false, playing = false, failed = false;
-static int vol = -1;
-static std::string openPath;
-
-static std::wstring wide(const std::string& s) {
-    int n = MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, nullptr, 0);
-    std::wstring w(n > 0 ? n - 1 : 0, L'\0');
-    if (n > 1) MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, &w[0], n);
-    return w;
-}
-static bool mci(const std::wstring& cmd) { return mciSendStringW(cmd.c_str(), nullptr, 0, nullptr) == 0; }
-
-void music(const std::string& path, bool play, int volume) {
-    if (failed) return;
-    if (path.empty()) { shutdown(); return; }
-    if (!opened || openPath != path) {
-        if (!play) return;                                     // nothing to open until it is wanted
-        shutdown();
-        bool mp3 = path.size() > 4 && (path.substr(path.size() - 4) == ".mp3" || path.substr(path.size() - 4) == ".MP3");
-        if (!mci(L"open \"" + wide(path) + L"\" type " + (mp3 ? L"mpegvideo" : L"waveaudio") + L" alias rezmusic")) { failed = true; return; }
-        opened = true; openPath = path; playing = false; vol = -1;
-    }
-    volume = volume < 0 ? 0 : volume > 100 ? 100 : volume;
-    if (volume != vol) { mci(L"setaudio rezmusic volume to " + std::to_wstring(volume * 10)); vol = volume; }
-    if (play && !playing) { mci(L"play rezmusic repeat"); playing = true; }       // (after a pause, play goes on from where it stopped)
-    else if (!play && playing) { mci(L"pause rezmusic"); playing = false; }
-}
-/** A recording looped through MCI under its own alias (an .mp3 ambience or desk loop). An empty path closes it. */
-struct MciLoop { const wchar_t* alias; std::string path; int vol = -1; };
-static MciLoop ambMci{L"rezamb"}, deskMci{L"rezdesk"};
-static bool mciLoop(MciLoop& L, const std::string& path, int volume) {
-    if (path.empty() || path != L.path) {
-        if (!L.path.empty()) { mci(std::wstring(L"close ") + L.alias); L.path.clear(); }
-        if (path.empty()) return true;
-        if (!mci(L"open \"" + wide(path) + L"\" type mpegvideo alias " + L.alias)) return false;
-        L.path = path; L.vol = -1;
-        mci(std::wstring(L"play ") + L.alias + L" repeat");
-    }
-    volume = volume < 0 ? 0 : volume > 100 ? 100 : volume;
-    if (volume != L.vol) { mci(std::wstring(L"setaudio ") + L.alias + L" volume to " + std::to_wstring(volume * 10)); L.vol = volume; }
-    return true;
-}
-static bool fileThere(const std::string& path) { DWORD a = GetFileAttributesW(wide(path).c_str()); return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY); }
-void shutdown() {
-    if (opened) { mci(L"close rezmusic"); opened = false; playing = false; openPath.clear(); }
-    mciLoop(ambMci, "", 0); mciLoop(deskMci, "", 0);
-}
-}  // namespace audio
-
+#include <algorithm>
 // ============================================================================ sound effects, made in code
 #include <cmath>
 #include <cstdint>
@@ -177,6 +123,60 @@ static std::vector<std::string> playedNames;
 const std::vector<std::string>& played() { return playedNames; }
 }  // namespace audio
 
+#if defined(_WIN32)
+#include <windows.h>
+#include <mmsystem.h>
+#include <cstring>
+
+namespace audio {
+static bool opened = false, playing = false, failed = false;
+static int vol = -1;
+static std::string openPath;
+
+static std::wstring wide(const std::string& s) {
+    int n = MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, nullptr, 0);
+    std::wstring w(n > 0 ? n - 1 : 0, L'\0');
+    if (n > 1) MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, &w[0], n);
+    return w;
+}
+static bool mci(const std::wstring& cmd) { return mciSendStringW(cmd.c_str(), nullptr, 0, nullptr) == 0; }
+
+void music(const std::string& path, bool play, int volume) {
+    if (failed) return;
+    if (path.empty()) { shutdown(); return; }
+    if (!opened || openPath != path) {
+        if (!play) return;                                     // nothing to open until it is wanted
+        shutdown();
+        bool mp3 = path.size() > 4 && (path.substr(path.size() - 4) == ".mp3" || path.substr(path.size() - 4) == ".MP3");
+        if (!mci(L"open \"" + wide(path) + L"\" type " + (mp3 ? L"mpegvideo" : L"waveaudio") + L" alias rezmusic")) { failed = true; return; }
+        opened = true; openPath = path; playing = false; vol = -1;
+    }
+    volume = volume < 0 ? 0 : volume > 100 ? 100 : volume;
+    if (volume != vol) { mci(L"setaudio rezmusic volume to " + std::to_wstring(volume * 10)); vol = volume; }
+    if (play && !playing) { mci(L"play rezmusic repeat"); playing = true; }       // (after a pause, play goes on from where it stopped)
+    else if (!play && playing) { mci(L"pause rezmusic"); playing = false; }
+}
+/** A recording looped through MCI under its own alias (an .mp3 ambience or desk loop). An empty path closes it. */
+struct MciLoop { const wchar_t* alias; std::string path; int vol = -1; };
+static MciLoop ambMci{L"rezamb"}, deskMci{L"rezdesk"};
+static bool mciLoop(MciLoop& L, const std::string& path, int volume) {
+    if (path.empty() || path != L.path) {
+        if (!L.path.empty()) { mci(std::wstring(L"close ") + L.alias); L.path.clear(); }
+        if (path.empty()) return true;
+        if (!mci(L"open \"" + wide(path) + L"\" type mpegvideo alias " + L.alias)) return false;
+        L.path = path; L.vol = -1;
+        mci(std::wstring(L"play ") + L.alias + L" repeat");
+    }
+    volume = volume < 0 ? 0 : volume > 100 ? 100 : volume;
+    if (volume != L.vol) { mci(std::wstring(L"setaudio ") + L.alias + L" volume to " + std::to_wstring(volume * 10)); L.vol = volume; }
+    return true;
+}
+static bool fileThere(const std::string& path) { DWORD a = GetFileAttributesW(wide(path).c_str()); return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY); }
+void shutdown() {
+    if (opened) { mci(L"close rezmusic"); opened = false; playing = false; openPath.clear(); }
+    mciLoop(ambMci, "", 0); mciLoop(deskMci, "", 0);
+}
+}  // namespace audio
 namespace audio {
 struct Sample { WAVEFORMATEX fmt{}; std::vector<int16_t> pcm; };
 struct Voice { HWAVEOUT h = nullptr; WAVEHDR hdr{}; std::vector<int16_t> data; };
@@ -290,105 +290,178 @@ void sfx(const std::string& dir, const std::string& name, int volume) {
     voices.push_back(v);
 }
 }  // namespace audio
-#else
+#elif defined(REZ_SDL_AUDIO)
 
-// ============================================================================ sound effects, made in code
-#include <cmath>
-#include <cstdint>
-#include <map>
-#include <fstream>
+// ============================================================================ Linux: a small mixer on SDL2's audio device
+// Everything is mixed in software at 44.1 kHz stereo: the music and the two loops (decoded from .mp3 with minimp3, or
+// read from .wav), and up to eight sound effects at once. Sources at other rates are stepped through at their own rate.
+#include <SDL.h>
+#include <cstring>
+#include <memory>
+#include <mutex>
+#include <sys/stat.h>
+#define MINIMP3_IMPLEMENTATION
+#include "minimp3_ex.h"
 
 namespace audio {
-static const int RATE = 22050;
-static uint32_t nseed = 22222;
-static float noise() { nseed = nseed * 1664525u + 1013904223u; return ((nseed >> 9) & 0xFFFF) / 32768.f - 1.f; }
-static void addHit(std::vector<float>& b, double at, double len, float amp, float lp, float tone) {
-    // a short strike: filtered noise with an optional tone under it, falling off fast
-    int a = (int)(at * RATE), n = (int)(len * RATE);
-    float y = 0;
-    for (int i = 0; i < n && a + i < (int)b.size(); i++) {
-        float e = std::exp(-6.f * i / n);
-        y += lp * (noise() - y);
-        float t = tone > 0 ? std::sin(6.2831853f * tone * i / RATE) : 0;
-        b[a + i] += amp * e * (0.8f * y + 0.5f * t);
+struct Pcm { int rate = RATE, ch = 1; std::vector<int16_t> s; };           // interleaved
+struct Play { std::shared_ptr<Pcm> p; double pos = 0; float vol = 1; bool loop = false, paused = false; };
+static SDL_AudioDeviceID dev = 0;
+static bool devFailed = false;
+static std::mutex mx;
+static Play mus, ambP, deskP;
+static std::vector<Play> fx;
+static std::map<std::string, std::shared_ptr<Pcm>> fxCache;
+
+static bool fileThere(const std::string& path) { struct stat st; return stat(path.c_str(), &st) == 0 && S_ISREG(st.st_mode); }
+static void mixOne(Play& pl, float* out, int frames) {
+    if (!pl.p || pl.paused || pl.p->s.empty()) return;
+    const Pcm& p = *pl.p;
+    size_t n = p.s.size() / (size_t)p.ch;
+    double step = (double)p.rate / 44100.0;
+    for (int i = 0; i < frames; i++) {
+        size_t k = (size_t)pl.pos;
+        if (k >= n) { if (pl.loop) { pl.pos -= (double)n; k = (size_t)pl.pos; if (k >= n) k = 0; } else { pl.p.reset(); return; } }
+        float l = p.s[k * p.ch] / 32768.f, r = p.ch > 1 ? p.s[k * p.ch + 1] / 32768.f : l;
+        out[2 * i] += l * pl.vol; out[2 * i + 1] += r * pl.vol;
+        pl.pos += step;
     }
 }
-static void addTone(std::vector<float>& b, double at, double len, float f, float amp, float decay) {
-    int a = (int)(at * RATE), n = (int)(len * RATE);
-    for (int i = 0; i < n && a + i < (int)b.size(); i++) {
-        float t = (float)i / RATE;
-        b[a + i] += amp * std::exp(-decay * t) * (std::sin(6.2831853f * f * t) + 0.3f * std::sin(6.2831853f * f * 2.01f * t)) * std::min(1.f, t * 400);
-    }
+static void callback(void*, Uint8* stream, int len) {
+    float* out = (float*)stream;
+    int frames = len / (int)(2 * sizeof(float));
+    std::memset(stream, 0, (size_t)len);
+    std::lock_guard<std::mutex> g(mx);
+    mixOne(mus, out, frames); mixOne(ambP, out, frames); mixOne(deskP, out, frames);
+    for (auto& f : fx) mixOne(f, out, frames);
+    fx.erase(std::remove_if(fx.begin(), fx.end(), [](const Play& p) { return !p.p; }), fx.end());
+    for (int i = 0; i < frames * 2; i++) out[i] = std::max(-1.f, std::min(1.f, out[i]));
 }
-static std::vector<float> make(const std::string& n) {
-    std::vector<float> b;
-    auto len = [&](double sec) { b.assign((size_t)(sec * RATE), 0.f); };
-    nseed = 1234567u + (uint32_t)n.size() * 7919u;
-    if (n == "click") { len(0.03); addHit(b, 0, 0.012, 0.35f, 0.5f, 1800); }
-    else if (n == "typewriter") {
-        len(1.9);
-        double t = 0.02;
-        for (int k = 0; k < 14; k++) { addHit(b, t, 0.035, 0.55f, 0.6f, 900 + 60 * (k % 3)); addHit(b, t + 0.012, 0.05, 0.25f, 0.08f, 0); t += 0.06 + (noise() + 1) * 0.035; }
-        addTone(b, t + 0.05, 0.6, 2100, 0.25f, 7);                  // the bell at the end of the line
-        for (int k = 0; k < 6; k++) addHit(b, t + 0.12 + k * 0.025, 0.02, 0.2f, 0.5f, 0);   // and the carriage coming back
-    } else if (n == "teleprinter") {
-        len(1.5);
-        for (int i = 0; i < (int)b.size(); i++) b[i] += 0.05f * std::sin(6.2831853f * 55 * i / RATE) * std::min(1.f, (b.size() - i) / 2000.f);
-        for (int k = 0; k < 17; k++) addHit(b, 0.05 + k * 0.075, 0.03, 0.4f, 0.7f, 600);
-    } else if (n == "stamp") { len(0.5); addHit(b, 0, 0.02, 0.8f, 0.9f, 0); addTone(b, 0.004, 0.4, 68, 0.9f, 14); addHit(b, 0.01, 0.15, 0.35f, 0.05f, 0); }
-    else if (n == "phone") {
-        len(1.25);
-        for (int r = 0; r < 2; r++)
-            for (int i = 0; i < (int)(0.4 * RATE); i++) {
-                float t = (float)i / RATE, gate = std::sin(6.2831853f * 20 * t) > 0 ? 1.f : 0.25f;
-                int at = (int)((r * 0.6) * RATE) + i;
-                if (at < (int)b.size()) b[at] += 0.3f * gate * (std::sin(6.2831853f * 400 * t) + std::sin(6.2831853f * 450 * t)) * std::min(1.f, (0.4f - t) * 60);
-            }
-    } else if (n == "footsteps") { len(1.9); for (int k = 0; k < 4; k++) { addHit(b, 0.05 + k * 0.45, 0.06, 0.7f, 0.12f, 90); addHit(b, 0.1 + k * 0.45, 0.05, 0.35f, 0.25f, 0); } }
-    else if (n == "car") {
-        len(1.8);
-        float y = 0;
-        for (int i = 0; i < (int)b.size(); i++) {
-            float t = (float)i / RATE, f = 38 + 20 * std::min(1.f, t / 1.2f), env = std::min(1.f, t * 3) * std::min(1.f, (1.8f - t) * 2.5f);
-            float saw = 2 * std::fmod(f * t, 1.f) - 1;
-            y += 0.05f * (noise() - y);
-            b[i] += env * (0.35f * saw + 0.4f * y);
+static bool open() {
+    if (dev) return true;
+    if (devFailed) return false;
+    if (SDL_WasInit(SDL_INIT_AUDIO) == 0 && SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) { devFailed = true; return false; }
+    SDL_AudioSpec want{}, got{};
+    want.freq = 44100; want.format = AUDIO_F32SYS; want.channels = 2; want.samples = 1024; want.callback = callback;
+    dev = SDL_OpenAudioDevice(nullptr, 0, &want, &got, 0);
+    if (!dev) { devFailed = true; return false; }
+    SDL_PauseAudioDevice(dev, 0);
+    return true;
+}
+static std::shared_ptr<Pcm> loadWav(const std::string& path) {
+    std::ifstream f(path, std::ios::binary);
+    if (!f) return nullptr;
+    std::vector<char> d((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    if (d.size() < 44 || memcmp(d.data(), "RIFF", 4) || memcmp(d.data() + 8, "WAVE", 4)) return nullptr;
+    auto p = std::make_shared<Pcm>();
+    size_t at = 12;
+    bool fmtOk = false;
+    while (at + 8 <= d.size()) {
+        uint32_t len; memcpy(&len, d.data() + at + 4, 4);
+        if (!memcmp(d.data() + at, "fmt ", 4) && len >= 16) {
+            uint16_t tag, ch, bits; uint32_t rate;
+            memcpy(&tag, d.data() + at + 8, 2); memcpy(&ch, d.data() + at + 10, 2); memcpy(&rate, d.data() + at + 12, 4); memcpy(&bits, d.data() + at + 22, 2);
+            if (tag != 1 || bits != 16 || ch < 1 || ch > 2) return nullptr;
+            p->ch = ch; p->rate = (int)rate; fmtOk = true;
+        } else if (!memcmp(d.data() + at, "data", 4) && fmtOk) {
+            size_t n = std::min<size_t>(len, d.size() - at - 8) / 2;
+            p->s.resize(n);
+            memcpy(p->s.data(), d.data() + at + 8, n * 2);
+            return p->s.empty() ? nullptr : p;
         }
-    } else if (n == "static") {
-        len(0.9);
-        float y = 0;
-        for (int i = 0; i < (int)b.size(); i++) {
-            y += 0.45f * (noise() - y);
-            float env = std::min(1.f, i / 600.f) * std::min(1.f, (b.size() - i) / 3000.f);
-            b[i] += env * 0.25f * y * (0.6f + 0.4f * std::sin(6.2831853f * 7 * i / RATE));
-            if ((nseed & 0x3FF) == 0) b[i] += 0.6f * noise();       // the crackle
-        }
-    } else if (n == "knock") {                               // three on the door of the flat, then one more
-        len(1.4);
-        for (double t0 : {0.05, 0.28, 0.51, 1.05}) { addHit(b, t0, 0.05, 0.8f, 0.1f, 140); addTone(b, t0, 0.12, 95, 0.5f, 30); }
-    } else if (n == "cipher") {                              // the cipher machine in the secure room: rotors stepping, a motor
-        len(1.6);
-        for (int i = 0; i < (int)b.size(); i++) b[i] += 0.04f * std::sin(6.2831853f * 100 * i / RATE) * std::min(1.f, (b.size() - i) / 3000.f);
-        for (int k = 0; k < 26; k++) { addHit(b, 0.04 + k * 0.055, 0.02, 0.35f, 0.8f, 1400 + 90 * (k % 4)); if (k % 5 == 4) addHit(b, 0.06 + k * 0.055, 0.04, 0.5f, 0.2f, 300); }
-    } else if (n == "numbers") {                             // a numbers station: the interval signal, then the groups
-        len(3.2);
-        const float tune[] = {523.3f, 659.3f, 587.3f, 784.f, 523.3f};
-        for (int k = 0; k < 5; k++) addTone(b, k * 0.26, 0.24, tune[k], 0.22f, 3);
-        for (int k = 0; k < 10; k++) addTone(b, 1.5 + k * 0.16, 0.08, k % 5 == 4 ? 880.f : 1000.f, 0.18f, 2);
-        float y = 0;
-        for (int i = 0; i < (int)b.size(); i++) { y += 0.3f * (noise() - y); b[i] += 0.03f * y; }       // the hiss of short wave
-    } else if (n == "chime") { len(2.2); addTone(b, 0, 2.2, 659.3f, 0.35f, 2.2f); addTone(b, 0.55, 1.65, 523.3f, 0.35f, 2.2f); }
-    else if (n == "page") {
-        len(0.3);
-        float y = 0;
-        for (int i = 0; i < (int)b.size(); i++) { y += 0.3f * (noise() - y); float t = (float)i / b.size(); b[i] += 0.3f * y * std::sin(3.14159f * t) * (0.5f + 0.5f * std::sin(40 * t)); }
-    } else len(0.01);
-    return b;
+        at += 8 + len + (len & 1);
+    }
+    return nullptr;
+}
+static std::shared_ptr<Pcm> loadMp3(const std::string& path) {
+    mp3dec_t dec;
+    mp3dec_file_info_t info{};
+    if (mp3dec_load(&dec, path.c_str(), &info, nullptr, nullptr) != 0 || !info.buffer || info.samples == 0) { free(info.buffer); return nullptr; }
+    auto p = std::make_shared<Pcm>();
+    p->rate = info.hz; p->ch = info.channels;
+    p->s.assign(info.buffer, info.buffer + info.samples);
+    free(info.buffer);
+    return p;
+}
+static std::shared_ptr<Pcm> loadAny(const std::string& path) {
+    if (path.size() > 4) { std::string e = path.substr(path.size() - 4); for (auto& c : e) c = (char)tolower((unsigned char)c); if (e == ".mp3") return loadMp3(path); }
+    return loadWav(path);
+}
+static std::shared_ptr<Pcm> made(const std::string& name) {
+    std::vector<float> f = make(name);
+    auto p = std::make_shared<Pcm>();
+    p->s.resize(f.size());
+    for (size_t i = 0; i < f.size(); i++) p->s[i] = (int16_t)std::max(-32767.f, std::min(32767.f, f[i] * 26000.f));
+    return p;
 }
 
-static std::vector<std::string> playedNames;
-const std::vector<std::string>& played() { return playedNames; }
+static std::string musPath;
+static bool musFailed = false;
+void music(const std::string& path, bool play, int volume) {
+    if (path.empty()) { std::lock_guard<std::mutex> g(mx); mus = Play(); musPath.clear(); return; }
+    if (path != musPath) {
+        if (!play || musFailed || !open()) return;
+        auto p = loadAny(path);
+        if (!p) { musFailed = true; return; }
+        std::lock_guard<std::mutex> g(mx);
+        mus = Play(); mus.p = p; mus.loop = true; musPath = path;
+    }
+    std::lock_guard<std::mutex> g(mx);
+    mus.vol = std::max(0, std::min(100, volume)) / 100.f;
+    mus.paused = !play;
+}
+void shutdown() {
+    if (dev) { SDL_CloseAudioDevice(dev); dev = 0; }
+    mus = ambP = deskP = Play(); fx.clear(); musPath.clear();
+}
+static std::string ambName;
+const std::string& ambiencePlaying() { return ambName; }
+void ambience(const std::string& dir, const std::string& name, bool play, int volume) {
+    if (!play || name.empty() || volume <= 0) { std::lock_guard<std::mutex> g(mx); ambP = Play(); ambName.clear(); return; }
+    if (name != ambName) {
+        if (!open()) return;
+        std::shared_ptr<Pcm> p;
+        if (!dir.empty() && fileThere(dir + "/" + name + ".mp3")) p = loadMp3(dir + "/" + name + ".mp3");
+        if (!p && !dir.empty()) p = loadWav(dir + "/" + name + ".wav");
+        if (!p) p = made(name);
+        std::lock_guard<std::mutex> g(mx);
+        ambP = Play(); ambP.p = p; ambP.loop = true; ambName = name;
+    }
+    std::lock_guard<std::mutex> g(mx);
+    ambP.vol = std::max(0, std::min(100, volume)) / 100.f;
+}
+static std::string deskName;
+const std::string& deskPlaying() { return deskName; }
+void desk(const std::string& dir, const std::string& name, bool play, int volume) {
+    if (!play || name.empty() || volume <= 0 || dir.empty()) { std::lock_guard<std::mutex> g(mx); deskP = Play(); deskName.clear(); return; }
+    if (name != deskName) {
+        std::string path = dir + "/" + name + ".mp3";
+        { std::lock_guard<std::mutex> g(mx); deskP = Play(); deskName.clear(); }
+        if (!fileThere(path) || !open()) return;
+        auto p = loadMp3(path);
+        if (!p) return;
+        std::lock_guard<std::mutex> g(mx);
+        deskP.p = p; deskP.loop = true; deskName = name;
+    }
+    std::lock_guard<std::mutex> g(mx);
+    deskP.vol = std::max(0, std::min(100, volume)) / 100.f;
+}
+void sfx(const std::string& dir, const std::string& name, int volume) {
+    if (volume <= 0 || !open()) return;
+    auto it = fxCache.find(name);
+    if (it == fxCache.end()) {
+        std::shared_ptr<Pcm> p = dir.empty() ? nullptr : loadWav(dir + "/" + name + ".wav");
+        if (!p) p = made(name);
+        it = fxCache.emplace(name, p).first;
+    }
+    std::lock_guard<std::mutex> g(mx);
+    if (fx.size() >= 8) return;
+    Play pl; pl.p = it->second; pl.vol = std::max(0, std::min(100, volume)) / 100.f;
+    fx.push_back(pl);
+}
 }  // namespace audio
+
+#else
 namespace audio {
 void music(const std::string&, bool, int) {}
 void shutdown() {}

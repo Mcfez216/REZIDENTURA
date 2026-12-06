@@ -1,5 +1,5 @@
 REZIDENTURA
-A KGB case officer's career, 1968-1991. Windows 10 / 11, 64-bit.
+A KGB case officer's career, 1968-1991. Windows 10 / 11 and Linux, 64-bit.
 
 TO INSTALL
   Run Rezidentura-Setup.exe. It installs for your Windows account only, so it asks for no
@@ -20,6 +20,13 @@ TO PLAY WITHOUT INSTALLING
   Rezidentura.exe also runs straight from this folder: keep manual.txt, "Officer's
   Handbook.pdf" and the "fonts" folder beside it. While the file portable.txt is here, saved games go into a "saves"
   folder beside the program; delete portable.txt to use your Saved Games folder instead.
+
+ON LINUX
+  Unpack Rezidentura-1.7-linux-x64.tar.gz anywhere and run Rezidentura in the folder;
+  ./add-to-menu.sh puts it in the application menu. It runs on any 64-bit distribution from
+  about 2020 on (glibc 2.31) with SDL2, which nearly every desktop has. Saved games go to
+  ~/.local/share/Rezidentura (or the "saves" folder, while portable.txt is there) and can be
+  copied to and from Windows. README-LINUX.txt in that folder has the details.
 
 THE CAREER
   June 1968  Moscow ......... the training course (optional)
@@ -285,6 +292,12 @@ TO CHANGE THE GAME
     src\ui.cpp .......... the frame, the header and the screen list, popups, the order form.
     src\ui_tabs.cpp ..... the desk screens, the map and the documents (Dear ImGui).
     src\main_win32.cpp .. the Windows window and DirectX 11.
+    src\main_linux.cpp .. the Linux window (SDL2) and OpenGL 3. build_linux.sh builds it with
+                          Zig (pip install ziglang) and SDL2's headers (apt install libsdl2-dev),
+                          and packs dist/Rezidentura-<version>-linux-x64.tar.gz. linux\ holds
+                          the files that go in that folder (notes, menu script, icon).
+    src\audio.cpp ....... sounds: made by the program, or read from the sounds folder; played
+                          through Windows (waveOut, MCI) or, on Linux, a small mixer on SDL2.
     src\rezidentura.rc .. the icon (rezidentura.ico) and version information.
     server\package\ .... the server-only download: install.sh, uninstall.sh, README-SERVER.txt
                           (tools/make_server_package.sh builds it).
@@ -309,6 +322,8 @@ TO CHANGE THE GAME
   The title music (music\title.mp3) is "Soviet March" by Shane Ivers: https://www.silvermansound.com -
   licensed under Creative Commons Attribution 4.0 (CC BY 4.0). "Pause music" and the volume slider are at the
   foot of the title screen; Settings can keep it playing at the desk.
+
+  third_party\minimp3.h decodes the MP3s on Linux (lieff/minimp3, CC0).
 
   third_party\imgui is Dear ImGui 1.91.5 (the "docking" branch) by Omar Cornut and contributors (MIT licence, see
   its LICENSE.txt).

@@ -192,10 +192,85 @@ ImTextureID App::facePhoto(const Person& p) {
     }
     return tex(fstr("pf:%llu:%d", (unsigned long long)sim.g.seed, p.id), [f] { return art::portrait(f, 240, 320); });
 }
+// ---- real photographs: photos/<city>/<kind>-<anything>.jpg, where kind is street, park, cafe or block
+namespace {
+const char* const PHOTO_CITY[N_THEATRE] = {"moscow", "london", "vienna", "delhi", "washington", "berlin", "bonn", "berlin", "helsinki", "rome", "paris"};
+std::vector<uint8_t> readAll(const std::string& path) {
+    std::ifstream f(std::filesystem::u8path(path), std::ios::binary);
+    if (!f) return {};
+    return std::vector<uint8_t>((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+}
+}  // namespace
+
+ImTextureID App::realPhoto(const std::string& key, uint32_t seed, int theatre, int scene, int era) {
+    static std::map<std::string, std::vector<std::string>> lists;        // "<city>/<kind>" -> files
+    static std::string scannedFor;
+    if (scannedFor != photoDir) {
+        scannedFor = photoDir;
+        lists.clear();
+        std::error_code ec;
+        for (auto& city : std::filesystem::directory_iterator(std::filesystem::u8path(photoDir), ec)) {
+            if (!city.is_directory(ec)) continue;
+            std::string cn = city.path().filename().u8string();
+            std::vector<std::string> names;
+            for (auto& f : std::filesystem::directory_iterator(city.path(), ec)) {
+                std::string fn = f.path().filename().u8string(), ext = f.path().extension().u8string();
+                for (auto& c : ext) c = (char)tolower((unsigned char)c);
+                if (ext == ".jpg" || ext == ".jpeg") names.push_back(fn);
+            }
+            std::sort(names.begin(), names.end());                         // the same world gets the same pictures everywhere
+            for (auto& fn : names) {
+                std::string full = photoDir + "/" + cn + "/" + fn;
+                std::string kind = fn.substr(0, fn.find('-'));
+                lists[cn + "/" + kind].push_back(full);
+                lists[cn + "/*"].push_back(full);
+            }
+        }
+    }
+    if (theatre < 0 || theatre >= N_THEATRE) return (ImTextureID)0;
+    static const char* const PREF[8][3] = {
+        {"cafe", "park", "street"}, {"park", "street", nullptr}, {"street", "park", nullptr}, {"street", nullptr, nullptr},
+        {"street", nullptr, nullptr}, {"street", nullptr, nullptr}, {"street", nullptr, nullptr}, {"block", "street", nullptr}};
+    std::string city = PHOTO_CITY[theatre];
+    const std::vector<std::string>* pool = nullptr;
+    if (scene >= 0 && scene < 8)
+        for (auto k : PREF[scene]) {
+            if (!k) break;
+            auto it = lists.find(city + "/" + k);
+            if (it != lists.end() && !it->second.empty()) { pool = &it->second; break; }
+        }
+    if (!pool) { auto it = lists.find(city + "/*"); if (it != lists.end() && !it->second.empty()) pool = &it->second; }
+    if (!pool) return (ImTextureID)0;
+    std::string path = (*pool)[seed % pool->size()];
+    return tex(key, [path, seed, era] {
+        Img im = art::fromPhoto(readAll(path), seed, era, 352, 264);
+        return im.w ? im : art::street(seed, art::SC_CANDID, era, 352, 264);
+    });
+}
+ImTextureID App::titlePhoto() {
+    std::string path = photoDir + "/title.jpg";
+    static int have = -1;
+    if (have < 0) {
+        std::error_code ec;
+        have = std::filesystem::exists(std::filesystem::u8path(path), ec) ? 1 : 0;
+        std::vector<uint8_t> cap = readAll(photoDir + "/title.txt");
+        std::string c(cap.begin(), cap.end());
+        while (!c.empty() && (c.back() == '\n' || c.back() == '\r' || c.back() == ' ')) c.pop_back();
+        if (!c.empty()) titleCaption = c.substr(0, c.find('\n'));
+    }
+    if (!have) return (ImTextureID)0;
+    return tex("title-photo", [path] {
+        Img im = art::fromPhoto(readAll(path), 7, art::ERA_60S, 372, 620, 1.2f);
+        if (!im.w) { im.w = 1; im.h = 1; im.px.assign(1, 0xFF202020u); }
+        return im;
+    });
+}
 ImTextureID App::candidPhoto(const Person& p) {
     uint32_t s = hsh((uint32_t)sim.g.seed, (uint32_t)p.id + 7777);
     int e = era();
-    return tex(fstr("pc:%llu:%d", (unsigned long long)sim.g.seed, p.id), [s, e] { return art::street(s, art::SC_CANDID, e, 352, 264); });
+    std::string key = fstr("pc:%llu:%d", (unsigned long long)sim.g.seed, p.id);
+    if (ImTextureID t = realPhoto(key, s, sim.g.theatre, art::SC_CANDID, e)) return t;
+    return tex(key, [s, e] { return art::street(s, art::SC_CANDID, e, 352, 264); });
 }
 ImTextureID App::officerPhoto(const Officer& o) {
     art::Face f;
@@ -213,12 +288,16 @@ ImTextureID App::sitePhoto(const Site& s) {
     static const int SCENE[N_SITETYPE] = {art::SC_MEET, art::SC_DROP, art::SC_SIGNAL, art::SC_ROUTE};
     uint32_t seed = hsh((uint32_t)sim.g.seed, (uint32_t)s.id + 50000);
     int sc = s.flat ? art::SC_FLAT : SCENE[s.type], e = era();
-    return tex(fstr("ps:%llu:%d", (unsigned long long)sim.g.seed, s.id), [seed, sc, e] { return art::street(seed, sc, e, 352, 264); });
+    std::string key = fstr("ps:%llu:%d", (unsigned long long)sim.g.seed, s.id);
+    if (ImTextureID t = realPhoto(key, seed, sim.g.theatre, sc, e)) return t;
+    return tex(key, [seed, sc, e] { return art::street(seed, sc, e, 352, 264); });
 }
 ImTextureID App::scenePhoto(int key, int scene) {
     uint32_t seed = hsh((uint32_t)sim.g.seed, (uint32_t)key * 31 + (uint32_t)scene);
     int e = era();
-    return tex(fstr("pk:%llu:%d:%d", (unsigned long long)sim.g.seed, key, scene), [seed, scene, e] { return art::street(seed, scene, e, 352, 264); });
+    std::string k = fstr("pk:%llu:%d:%d", (unsigned long long)sim.g.seed, key, scene);
+    if (ImTextureID t = realPhoto(k, seed, sim.g.theatre, scene, e)) return t;
+    return tex(k, [seed, scene, e] { return art::street(seed, scene, e, 352, 264); });
 }
 
 // ============================================================================ DAY PLANNER
@@ -2784,7 +2863,9 @@ void App::albumPopup() {
         int era = y0 < 1971 ? art::ERA_60S : y0 < 1981 ? art::ERA_70S : art::ERA_80S;
         // the city: one picture, a little crooked, held by photo corners
         uint32_t seed = hsh((uint32_t)g.seed, (uint32_t)pg.theatre * 31u + 9u);
-        ImTextureID city = tex(fstr("alb:%llu:%d", (unsigned long long)g.seed, pg.theatre), [seed, era] { return art::street(seed, art::SC_CANDID, era, 352, 264); });
+        std::string ck = fstr("alb:%llu:%d", (unsigned long long)g.seed, pg.theatre);
+        ImTextureID city = realPhoto(ck, seed, pg.theatre, art::SC_CANDID, era);
+        if (!city) city = tex(ck, [seed, era] { return art::street(seed, art::SC_CANDID, era, 352, 264); });
         ImVec2 pp = a + ImVec2(16 * S, 18 * S), ps(200 * S, 150 * S);
         photo(dl, city, pp, ps, pi % 2 ? 1.8f : -1.6f, S, true);
         std::string cap = std::string(t.city) + fstr(", %d", y0) + (y1 != y0 ? fstr("-%d", y1) : std::string());

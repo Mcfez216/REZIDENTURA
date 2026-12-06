@@ -173,7 +173,7 @@ bool uiModal(const char* name, bool* open, ImGuiWindowFlags flags, const char* t
     }
     // the content starts under the bar; the window is at least as wide as its title
     ImGui::SetCursorScreenPos(ImVec2(w->Pos.x + 22 * S, w->Pos.y + bh + 12 * S));
-    ImGui::Dummy(ImVec2(skin::trackedWidth(F.bar, F.bar->FontSize, skin::upper(t).c_str(), 1.3f * S) + (open ? 70 : 40) * S, 0));
+    ImGui::Dummy(ImVec2(F.uiMed->CalcTextSizeA(F.uiMed->FontSize, FLT_MAX, 0, t.c_str()).x + (open ? 70 : 40) * S, 0));
     pushInk(true);
     modalStack.push_back(true);
     return true;
@@ -190,24 +190,22 @@ void uiSection(const char* title) {
     float w = ImGui::GetContentRegionAvail().x;
     ImDrawList* dl = ImGui::GetWindowDrawList();
     bool paper = !darkInk();
-    std::string t = skin::upper(title);
-    float tw = skin::trackedWidth(F.uiCaps, F.uiCaps->FontSize, t.c_str(), 1.2f * S);
-    skin::tracked(dl, F.uiCaps, F.uiCaps->FontSize, p, paper ? rgb(0x7A2418) : rgb(skin::K_BRASS), t.c_str(), 1.2f * S);
-    float y = p.y + F.uiCaps->FontSize * 0.55f;
-    ImU32 c = paper ? rgb(0x7A6A4A, 0.45f) : rgb(skin::K_BRASS, 0.35f);
-    dl->AddRectFilledMultiColor(ImVec2(p.x + tw + 10 * S, y), ImVec2(p.x + w, y + 1), c, rgb(0, 0), rgb(0, 0), c);
-    ImGui::Dummy(ImVec2(w, F.uiCaps->FontSize + 3 * S));
+    ImFont* f = F.uiBold ? F.uiBold : F.ui;
+    dl->AddText(f, f->FontSize, p, paper ? rgb(0x3A2A1A) : rgb(skin::K_BRASS_HI), title);
+    float y = p.y + f->FontSize + 2 * S;
+    dl->AddLine(ImVec2(p.x, y), ImVec2(p.x + w, y), paper ? rgb(0x7A6A4A, 0.35f) : rgb(skin::K_BRASS, 0.25f), 1);
+    ImGui::Dummy(ImVec2(w, f->FontSize + 6 * S));
 }
 
 void uiHeaders(const std::vector<const char*>& tips) {
     ImGuiTable* t = ImGui::GetCurrentTable();
     if (!t) return;
-    ImGui::PushFont(F.uiCaps);
-    ImGui::PushStyleColor(ImGuiCol_Text, darkInk() ? rgb4(skin::K_BRASS) : rgb4(0x5E4A2A));
+    ImGui::PushFont(F.uiSmall);
+    ImGui::PushStyleColor(ImGuiCol_Text, darkInk() ? rgb4(skin::K_DIM) : rgb4(0x5E4A2A));
     ImGui::TableNextRow(ImGuiTableRowFlags_Headers);
     for (int c = 0; c < t->ColumnsCount; c++) {
         if (!ImGui::TableSetColumnIndex(c)) continue;
-        std::string name = skin::upper(ImGui::TableGetColumnName(c));
+        std::string name = ImGui::TableGetColumnName(c);
         ImGui::PushID(c);
         ImGui::TableHeader(name.c_str());
         if (c < (int)tips.size() && tips[c] && *tips[c] && ImGui::IsItemHovered()) {
@@ -805,13 +803,12 @@ void App::header(ImVec2 a, ImVec2 b) {
         bool hov = ImGui::IsItemHovered(), held = ImGui::IsItemActive();
         float al = ImGui::GetStyle().Alpha;
         button(dl, p, p + size, S, hov, held, kind, al);
-        ImFont* f = F.bar;
-        std::string L = upper(tr(label));
-        float tw = trackedWidth(f, f->FontSize, L.c_str(), 1.2f * S);
+        ImFont* f = F.uiMed;
+        std::string L = tr(label);
+        float tw = f->CalcTextSizeA(f->FontSize, FLT_MAX, 0, L.c_str()).x;
         float total = tw + 26 * S;
         ImVec2 tp(std::floor(p.x + (size.x - total) / 2), std::floor(p.y + (size.y - f->FontSize) / 2 - 1 * S + (held ? 1 : 0)));
-        tracked(dl, f, f->FontSize, tp + ImVec2(0, 1), rgb(0, 0.5f * al), L.c_str(), 1.2f * S);
-        tracked(dl, f, f->FontSize, tp, rgb(kind == B_PRIMARY ? 0xFFF4DC : K_TEXT, al), L.c_str(), 1.2f * S);
+        dl->AddText(f, f->FontSize, tp, rgb(kind == B_PRIMARY ? 0xFFF4DC : K_TEXT, al), L.c_str());
         icon(dl, ic, ImVec2(tp.x + tw + 16 * S, p.y + size.y / 2 + (held ? 1 : 0)), 16 * S, rgb(kind == B_PRIMARY ? 0xFFE6B0 : K_BRASS, al));
         return hit;
     };
@@ -958,13 +955,12 @@ void App::header(ImVec2 a, ImVec2 b) {
         else if (g.fatigue > 70) { tag = "Over-tired"; col = 0x8E2A1C; }
         else if (g.paperwork > 8) { tag = "Reports in arrears"; col = 0x8A5418; }
         if (tag) {
-            std::string T = upper(tr(tag));
-            float tw = trackedWidth(F.uiCaps, F.uiCaps->FontSize, T.c_str(), 1 * S);
+            std::string T = tr(tag);
+            float tw = F.uiSmall->CalcTextSizeA(F.uiSmall->FontSize, FLT_MAX, 0, T.c_str()).x;
             ImVec2 p(fEnd - tw - 22 * S, midY - 11 * S), q(fEnd, midY + 11 * S);
             if (p.x > fx + 200 * S) {
                 dl->AddRectFilled(p, q, rgb(col));
-                dl->AddRect(p, q, rgb(K_BRASS, 0.8f), 0, 0, 1);
-                tracked(dl, F.uiCaps, F.uiCaps->FontSize, ImVec2(p.x + 11 * S, midY - F.uiCaps->FontSize * 0.58f), rgb(0xFFF1DA), T.c_str(), 1 * S);
+                dl->AddText(F.uiSmall, F.uiSmall->FontSize, ImVec2(p.x + 11 * S, midY - F.uiSmall->FontSize * 0.55f), rgb(0xFFF1DA), T.c_str());
                 if (tag == dead.c_str()) {
                     float pulse = 0.5f + 0.5f * std::sin((float)ImGui::GetTime() * 5.f);
                     dl->AddRect(p - ImVec2(2 * S, 2 * S), q + ImVec2(2 * S, 2 * S), rgb(0xFF5A3C, pulse), 0, 0, 2 * S);
@@ -980,16 +976,12 @@ void App::header(ImVec2 a, ImVec2 b) {
     dl->AddLine(ImVec2(fx - 15 * S, a.y + 12 * S), ImVec2(fx - 15 * S, b.y - 15 * S), rgb(K_BRASS_LO, 0.8f), 1);
     for (auto& f : figs) {
         float vw = F.figure->CalcTextSizeA(F.figure->FontSize, FLT_MAX, 0, f.value.c_str()).x;
-        float lw = F.uiCaps->CalcTextSizeA(F.uiCaps->FontSize, FLT_MAX, 0, upper(tr(f.label)).c_str()).x + 4 * S;
-        float w = 34 * S + std::max(vw, lw);
+        float lw = F.uiSmall->CalcTextSizeA(F.uiSmall->FontSize, FLT_MAX, 0, tr(f.label)).x + 4 * S;
+        float w = std::max(vw, lw) + 4 * S;
         if (fx + w > fEnd) break;
         ImU32 vc = f.warn == 2 ? rgb(K_BAD) : f.warn == 1 ? rgb(K_WARN) : rgb(K_TEXT);
-        ImVec2 ic(fx + 12 * S, midY);
-        dl->AddCircleFilled(ic, 14 * S, rgb(0x0E0B09), 24);
-        dl->AddCircle(ic, 14 * S, rgb(f.warn ? (f.warn == 2 ? 0xB0402E : 0xA0782E) : K_BRASS_LO), 24, 1.2f * S);
-        icon(dl, f.ic, ic, 17 * S, f.warn ? vc : rgb(K_BRASS));
-        float x2 = fx + 33 * S;
-        tracked(dl, F.uiCaps, F.uiCaps->FontSize, ImVec2(x2, midY - F.uiCaps->FontSize - 3 * S), rgb(K_FAINT), upper(tr(f.label)).c_str(), 0.6f * S);
+        float x2 = fx;
+        dl->AddText(F.uiSmall, F.uiSmall->FontSize, ImVec2(x2, midY - F.uiSmall->FontSize - 2 * S), rgb(K_DIM), tr(f.label));
         dl->AddText(F.figure, F.figure->FontSize, ImVec2(x2, midY - 3 * S), vc, f.value.c_str());
         if (f.bar >= 0) gauge(dl, ImVec2(x2 + vw + 6 * S, midY + 6 * S), ImVec2(x2 + vw + 36 * S, midY + 11 * S), f.bar, vc, S);
         // a small mark beside the label: which way it has moved over the last week
@@ -1001,7 +993,7 @@ void App::header(ImVec2 a, ImVec2 b) {
         if (tk >= 0 && std::abs(tdelta) >= thresh) {
             bool good = (tdelta > 0) == (tk != 3 && tk != 4);
             ImU32 tc = good ? rgb(0x6FA060) : rgb(0xC0503A);
-            float lx = x2 + lw + 2 * S, ly = midY - F.uiCaps->FontSize * 0.5f - 3 * S, h = 4 * S;
+            float lx = x2 + lw + 2 * S, ly = midY - F.uiSmall->FontSize * 0.5f - 2 * S, h = 4 * S;
             if (tdelta > 0) dl->AddTriangleFilled(ImVec2(lx, ly + h), ImVec2(lx + 2 * h, ly + h), ImVec2(lx + h, ly - h), tc);
             else dl->AddTriangleFilled(ImVec2(lx, ly - h), ImVec2(lx + 2 * h, ly - h), ImVec2(lx + h, ly + h), tc);
             trendTip = fstr("\n\nOver the last week: %s by %d%s. The chart on the Career screen shows the whole posting.", tdelta > 0 ? "up" : "down", std::abs(tdelta), tk == 5 ? "" : " points (of 100)");
@@ -1010,7 +1002,7 @@ void App::header(ImVec2 a, ImVec2 b) {
         ImGui::InvisibleButton(f.label, ImVec2(w, b.y - a.y - 12 * S));
         uiRec(std::string("fig:") + f.label);
         if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s", (std::string(f.tip) + trendTip).c_str());
-        fx += w + (f.bar >= 0 ? 40 * S : 22 * S);
+        fx += w + (f.bar >= 0 ? 44 * S : 26 * S);
     }
 }
 
@@ -1033,12 +1025,9 @@ void App::nav(ImVec2 a, ImVec2 b) {
         if (g.internal && !internalTab(i)) continue;
         const char* grp = g.internal ? internalGroup(i) : GROUP[i];
         if (grp) {
-            std::string G = upper(tr(grp));
-            float gy = y + gh - F.uiCaps->FontSize - 5 * S;
-            float gw = trackedWidth(F.uiCaps, F.uiCaps->FontSize, G.c_str(), 1.4f * S);
-            tracked(dl, F.uiCaps, F.uiCaps->FontSize, ImVec2(a.x + 18 * S, gy), rgb(K_BRASS, 0.75f), G.c_str(), 1.4f * S);
-            float ly = gy + F.uiCaps->FontSize * 0.55f;
-            dl->AddRectFilledMultiColor(ImVec2(a.x + 26 * S + gw, ly), ImVec2(b.x - 14 * S, ly + 1), rgb(K_BRASS_LO), rgb(K_BRASS_LO, 0), rgb(K_BRASS_LO, 0), rgb(K_BRASS_LO));
+            std::string G = tr(grp);
+            float gy = y + gh - F.uiSmall->FontSize - 4 * S;
+            dl->AddText(F.uiSmall, F.uiSmall->FontSize, ImVec2(a.x + 18 * S, gy), rgb(K_DIM), G.c_str());
             y += gh;
         }
         bool sel = tab == i;

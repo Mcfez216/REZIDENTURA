@@ -18,7 +18,7 @@ TO INSTALL
 
 TO PLAY WITHOUT INSTALLING
   Rezidentura.exe also runs straight from this folder: keep manual.txt, "Officer's
-  Handbook.pdf" and the "fonts" folder beside it. While the file portable.txt is here, saved games go into a "saves"
+  Handbook.pdf" and the "fonts" and "photos" folders beside it. While the file portable.txt is here, saved games go into a "saves"
   folder beside the program; delete portable.txt to use your Saved Games folder instead.
 
 ON LINUX
@@ -81,6 +81,13 @@ WHAT YOU MANAGE
   - The real calendar of 1968-1991 in the background.
 
 REFINEMENTS SINCE 1.6
+  - REAL PHOTOGRAPHS AND A PLAINER DESK: site cards, covert street photographs, the career album
+    and the title screen now use real street photographs of the period (Fortepan, the Library of
+    Congress, the Finnish Heritage Agency, the Wellcome Collection), greyed and grained to match.
+    They sit in the "photos" folder with their sources and licences in photos\credits.txt; take the
+    folder away and the drawn pictures come back. Faces are still drawn (no real person stands in
+    for a character), now as photocopies of file photographs. The panels lose their brass corner
+    pieces, diamonds and letter-spaced capitals; titles, buttons and the top bar use plain words.
   - Exfiltrations now count: each agent brought out is entered on the posting record and
     in Centre's evaluation of the tour, and the first earns a new citation, "Nobody left behind".
     (Before, the count was kept but never used.)
@@ -342,6 +349,7 @@ TO CHANGE THE GAME
   foot of the title screen; Settings can keep it playing at the desk.
 
   third_party\minimp3.h decodes the MP3s on Linux (lieff/minimp3, CC0).
+  third_party\stb_image.h reads the photographs (Sean Barrett, public domain).
 
   third_party\imgui is Dear ImGui 1.91.5 (the "docking" branch) by Omar Cornut and contributors (MIT licence, see
   its LICENSE.txt).

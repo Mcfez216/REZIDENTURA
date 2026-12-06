@@ -762,7 +762,7 @@ void Sim::dawn() {
             at += "  " + std::string(x.days < 0 ? "" : x.days == 0 ? "[TODAY] " : x.days == 1 ? "[1 DAY] " : fstr("[%d DAYS] ", x.days)) + x.what + "\n";
             n++;
         }
-        if (!at.empty()) sb += "AT STAKE (full list on the Checklist, F2):\n" + at + "\n";
+        if (!at.empty()) sb += "COMING UP (full list on the Checklist, F2):\n" + at + "\n";
     }
     sb += sinceYesterday();
     {
@@ -797,7 +797,7 @@ void Sim::dawn() {
         if (pt.n >= 4 && pt.slotN * 100 >= pt.n * 40) {
             std::string blk = BLOCK_LABEL[pt.slotB];
             for (auto& ch : blk) ch = (char)tolower((unsigned char)ch);
-            std::string t = fstr("%d of your last %d operational acts were on ", pt.slotN, pt.n) + DOW[pt.slotDow] + " " + blk + "s. A routine the adversary can learn is one it will use.";
+            std::string t = fstr("%d of your last %d operational acts were on ", pt.slotN, pt.n) + DOW[pt.slotDow] + " " + blk + "s. The other side can learn a routine like that.";
             sb += "  " + t + "\n";
             g.krLog.push_back(pad("", 11) + t);
         }

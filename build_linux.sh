@@ -36,7 +36,7 @@ fi
 P=build/linux/package/Rezidentura
 rm -rf build/linux/package && mkdir -p "$P"
 cp dist/linux/Rezidentura "$P/"
-cp -r fonts music sounds "$P/"
+cp -r fonts music sounds photos "$P/"
 cp manual.txt README.txt "Officer's Handbook.pdf" "$P/"
 cp linux/README-LINUX.txt linux/portable.txt linux/add-to-menu.sh linux/rezidentura.png linux/rezidentura.bmp "$P/"
 chmod 755 "$P/Rezidentura" "$P/add-to-menu.sh"

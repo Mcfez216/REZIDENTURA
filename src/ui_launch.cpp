@@ -32,7 +32,7 @@ std::string startLabel(int th) {
 }
 std::string startText(int th) {
     const Theatre& t = THEATRES[th];
-    if (t.training) return "Three weeks of field exercises with an instructor who tells you afterwards what was really going on: the only time anyone will. Then London. Recommended for a first career.";
+    if (t.training) return "Three weeks of field exercises. After each one the instructor explains what happened and what you missed. Then London. Recommended for a first career.";
     std::string s = std::string("You arrive as ") + RANK[Sim::startRank(th)] + ", " + t.cover + ". ";
     if (t.slot == 0) s += "The whole career lies ahead: four postings, each decided by how the last one went.";
     else if (t.slot == 3) s += "The last posting of a career, and the end of the state you serve. Experienced, and expected to deliver.";
@@ -63,17 +63,10 @@ bool menuRow(const char* id, const char* titleIn, const char* subIn, float w, fl
     }
     dl->AddRectFilled(ImVec2(p.x, p.y + h - 1), ImVec2(p.x + w, p.y + h), rgb(K_BRASS, 0.12f));
     float x = p.x + 16 * S;
-    if (ic >= 0) {
-        ImVec2 c(p.x + 32 * S, p.y + h / 2 + (held ? 1 : 0));
-        dl->AddCircleFilled(c, 17 * S, rgb(K_INSET, al), 32);
-        dl->AddCircle(c, 17 * S, rgb(hov ? K_BRASS : K_BRASS_LO, al), 32, 1.2f * S);
-        icon(dl, ic, c, 18 * S, rgb(hov ? K_BRASS_HI : K_BRASS, al));
-        x = p.x + 62 * S;
-    }
-    std::string t = upper(title);
-    float ty = p.y + (sub && *sub ? 7 : (h - F.bar->FontSize) / 2 / S) * S;
-    tracked(dl, F.bar, F.bar->FontSize, ImVec2(x, ty), rgb(hov ? K_BRASS_HI : K_TEXT, al), t.c_str(), 1.4f * S);
-    if (sub && *sub) dl->AddText(F.uiSmall, F.uiSmall->FontSize, ImVec2(x, ty + F.bar->FontSize + 4 * S), rgb(K_DIM, al), sub);
+    (void)ic; (void)held;
+    float ty = p.y + (sub && *sub ? 8 : (h - F.uiMed->FontSize) / 2 / S) * S;
+    dl->AddText(F.uiMed, F.uiMed->FontSize, ImVec2(x, ty), rgb(hov ? K_BRASS_HI : K_TEXT, al), title);
+    if (sub && *sub) dl->AddText(F.uiSmall, F.uiSmall->FontSize, ImVec2(x, ty + F.uiMed->FontSize + 3 * S), rgb(K_DIM, al), sub);
     // a chevron on the right
     ImVec2 c(p.x + w - 20 * S + (hov ? 3 * S : 0), p.y + h / 2);
     dl->AddLine(c + ImVec2(-4 * S, -6 * S), c + ImVec2(2 * S, 0), rgb(hov ? K_BRASS_HI : K_BRASS_LO, al), 1.8f * S);
@@ -189,29 +182,17 @@ void App::titleScreen() {
     float PWD = std::floor(std::min(372 * S, sz.x * 0.36f));
     ImVec2 pa(a.x + M, a.y + M), pb(a.x + M + PWD, b.y - M);
     dl->AddRectFilled(pa + ImVec2(4 * S, 6 * S), pb + ImVec2(4 * S, 6 * S), rgb(0, 0.45f));
-    dl->AddRectFilledMultiColor(pa, pb, rgb(0x9A120E), rgb(0x7E0D0A), rgb(0x3A0505), rgb(0x540808));
+    // a period photograph of Moscow when the photos folder has one; otherwise a plain dark panel with the emblem, small
+    dl->AddRectFilled(pa, pb, rgb(0x16120F));
     dl->PushClipRect(pa, pb, true);
-    ImVec2 em = (pa + pb) * 0.5f + ImVec2(0, -sz.y * 0.03f);
-    float E = std::min(PWD * 0.6f, sz.y * 0.4f);
-    for (int i = 0; i < 40; i++) {
-        float a0 = i * 6.2831853f / 40, a1 = a0 + 6.2831853f / 80;
-        dl->AddTriangleFilled(em, em + ImVec2(std::cos(a0), std::sin(a0)) * (sz.y * 1.2f), em + ImVec2(std::cos(a1), std::sin(a1)) * (sz.y * 1.2f), rgb(0xFFD27A, 0.03f));
-    }
-    dl->AddCircleFilled(em, E * 0.66f, rgb(0xFFD27A, 0.04f), 64);
-    hammerSickle(dl, em + ImVec2(5 * S, 7 * S), E, rgb(0x200000, 0.45f));
-    hammerSickle(dl, em, E, rgb(0xE9B73A));
-    ImVec2 st = em + ImVec2(E * 0.06f, -E * 0.64f);
-    star(dl, st + ImVec2(3 * S, 4 * S), E * 0.10f, rgb(0, 0), 0, rgb(0x200000, 0.45f), 3 * S);
-    star(dl, st, E * 0.10f, rgb(0, 0), 0, rgb(0xE9B73A), 3 * S);
-    // a vignette, so the poster sits back in its frame
-    dl->AddRectFilledMultiColor(pa, ImVec2(pb.x, pa.y + 90 * S), rgb(0, 0.35f), rgb(0, 0.35f), rgb(0, 0), rgb(0, 0));
-    dl->AddRectFilledMultiColor(ImVec2(pa.x, pb.y - 120 * S), pb, rgb(0, 0), rgb(0, 0), rgb(0, 0.5f), rgb(0, 0.5f));
-    {
-        const char* yrs = "1968  \xC2\xB7  1991";
-        float tw = trackedWidth(F.bar, F.bar->FontSize, yrs, 3 * S);
-        float yy = pb.y - 50 * S;
-        tracked(dl, F.bar, F.bar->FontSize, ImVec2((pa.x + pb.x - tw) / 2, yy), rgb(0xF2D58A, 0.9f), yrs, 3 * S);
-        divider(dl, ImVec2(pa.x + 40 * S, yy - 16 * S), PWD - 80 * S, S, 0.8f);
+    if (ImTextureID ph = titlePhoto()) {
+        dl->AddImage(ph, pa, pb);
+        dl->AddRectFilledMultiColor(ImVec2(pa.x, pb.y - 150 * S), pb, rgb(0, 0), rgb(0, 0), rgb(0, 0.75f), rgb(0, 0.75f));
+        dl->AddText(F.uiSmall, F.uiSmall->FontSize, ImVec2(pa.x + 18 * S, pb.y - 30 * S), rgb(0xE8DCC4, 0.75f), titleCaption.c_str());
+    } else {
+        ImVec2 em = (pa + pb) * 0.5f + ImVec2(0, -sz.y * 0.03f);
+        float E = std::min(PWD * 0.42f, sz.y * 0.28f);
+        hammerSickle(dl, em, E, rgb(0x8E2A1C, 0.55f));
     }
     dl->PopClipRect();
     trim(dl, pa, pb, S);
@@ -238,7 +219,7 @@ void App::titleScreen() {
     float ty = ra.y + 40 * S;
     dl->AddText(F.title, tsize, ImVec2(L + 2 * S, ty + 3 * S), rgb(0, 0.6f), "РЕЗИДЕНТУРА");
     dl->AddText(F.title, tsize, ImVec2(L, ty), rgb(K_BRASS_HI), "РЕЗИДЕНТУРА");
-    tracked(dl, F.uiCaps, F.uiCaps->FontSize, ImVec2(L + 2 * S, ty + tsize * 1.22f), rgb(K_DIM), "A KGB OFFICER'S CAREER ABROAD", 2.2f * S);
+    dl->AddText(F.uiSmall, F.uiSmall->FontSize, ImVec2(L + 2 * S, ty + tsize * 1.22f), rgb(K_DIM), "A KGB officer's career, 1968-1991");
     float top = ty + tsize * 1.22f + F.uiCaps->FontSize + 18 * S;
     divider(dl, ImVec2(L, top), R - L, S, 0.9f);
     top += 18 * S;
@@ -558,8 +539,8 @@ void App::launchNew() {
         uiCheck("An illegal: a false name and a business, no Embassy, no colleagues, no diplomatic passport", &newIllegal); uiRec("illegal");
         ImGui::SetCursorPosX(LW);
         ImGui::BeginGroup(); ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + FW + 200 * S);
-        hint(std::string(newAgency == 2 ? "The GDR's foreign intelligence: the same trade in its own words, a native's German, and a head start in Bonn and Berlin. Its war ends in October 1990. " : "")
-             + (newIllegal ? "An illegal lives by his legend and talks to Centre by radio. Nobody watches him, until somebody does: then it is not expulsion but arrest (prison, and perhaps an exchange on a bridge)." : ""));
+        hint(std::string(newAgency == 2 ? "The GDR's foreign intelligence (HVA). The same work under its own terms, native German, and a head start in Bonn and Berlin. The career ends in October 1990. " : "")
+             + (newIllegal ? "An illegal lives under his legend and reports to Centre by radio. Surveillance is rare, but if he is caught there is no expulsion: he is arrested, tried, and with luck exchanged later." : ""));
         ImGui::PopTextWrapPos(); ImGui::EndGroup();
     }
     row("Time");
@@ -824,7 +805,7 @@ void App::launchOnline() {
         }
         ImGui::SetCursorPosX(LW);
         hint(on.faction == 2 ? "The security service of the city you choose: a desk, three surveillance teams, and the Soviet officers of that city to watch."
-           : on.faction == 3 ? "The GDR's foreign intelligence: a native's German, a head start in Bonn and Berlin. Its war ends with its state, in October 1990."
+           : on.faction == 3 ? "The GDR's foreign intelligence (HVA). Native German and a head start in Bonn and Berlin. The career ends with the GDR in October 1990."
                              : "Your first posting. Later postings follow from how your tours go. The first officer of each side heads it, and gives the posts.");
         ImGui::Dummy(ImVec2(1, 8 * S));
         ImGui::SetCursorPosX(LW);

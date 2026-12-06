@@ -1,6 +1,7 @@
 // art.h - pictures made by the program itself: file photographs, covert street photographs, and the
 // textures of paper, wood and worn ink. Everything is drawn from a seed, so the same person always
-// has the same face. No photograph of any real person is used anywhere in the game.
+// has the same face. No photograph of any real person is used for a character. Street photographs of the
+// period, from public archives, are loaded from the photos folder when it is there (see fromPhoto).
 #pragma once
 #include <cstdint>
 #include <string>
@@ -32,6 +33,10 @@ Img portrait(const Face& f, int w, int h);
 enum Scene { SC_MEET, SC_DROP, SC_SIGNAL, SC_ROUTE, SC_CANDID, SC_WATCHERS, SC_ARREST, SC_FLAT };
 /** A covert photograph taken from a car or a window: grainy, long lens, somebody in the way. */
 Img street(uint32_t seed, int scene, int era, int w, int h);
+
+/** A real photograph from a JPEG file, made to match the rest: grey, cropped to W x H at a place the seed
+ *  chooses, with the grain, tint and vignette of the era. Empty (w == 0) if the file cannot be read. */
+Img fromPhoto(const std::vector<uint8_t>& jpeg, uint32_t seed, int era, int w, int h, float zoom = 1.0f);
 
 /** Tileable textures. */
 Img paperGrain(int size, uint32_t seed);   // brown fibres and specks, mostly transparent

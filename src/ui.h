@@ -69,6 +69,7 @@ struct App {
     std::string pdfPath;                      // the handbook as a PDF, if it is installed
     std::string musicPath;                    // music\title.mp3 beside the program, if it is there
     std::string soundDir;                     // sounds\ beside the program: a <name>.wav there replaces a sound made in code
+    std::string photoDir = "photos";          // photos\ beside the program: period street photographs, one folder per city
     int writingFrame = -10;                   // the frame the report to Centre was last on screen (for the sound of typing)
     bool haveSound(const std::string& name);  // sounds\<name>.mp3 or .wav is there
     std::string placeSound(const Site* s);    // amb_park..., amb_cafe... for a site that is a park or a café (if there is a recording), else ""
@@ -380,6 +381,11 @@ private:
     ImTextureID myPhoto();
     ImTextureID sitePhoto(const Site& s);
     ImTextureID scenePhoto(int key, int scene);
+    /** A real photograph of the city for this kind of scene, or 0 if the photos folder has none. */
+    ImTextureID realPhoto(const std::string& key, uint32_t seed, int theatre, int scene, int era);
+    /** The title screen's picture (photos\title.jpg), or nullptr. */
+    ImTextureID titlePhoto();
+    std::string titleCaption = "Moscow";       // the line under the title photograph (from photos\\title.txt)
 };
 
 // ---------------------------------------------------------------------------- widgets shared by ui.cpp and ui_tabs.cpp

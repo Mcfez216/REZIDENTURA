@@ -126,6 +126,7 @@ int main(int, char**) {
     if (fileThere(dir + "/Officer's Handbook.pdf")) app.pdfPath = dir + "/Officer's Handbook.pdf";
     if (fileThere(dir + "/music/title.mp3")) app.musicPath = dir + "/music/title.mp3";
     app.soundDir = dir + "/sounds";
+    app.photoDir = dir + "/photos";
 
     // --- how big everything is drawn: the desk is laid out for 1600 x 1000 pixels and scaled to the screen
     SDL_Rect wa = workArea(nullptr);

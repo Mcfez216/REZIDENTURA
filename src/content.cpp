@@ -866,7 +866,7 @@ static Theatre helsinki() {
         {1976, 9, 9, "Embassy bulletin", "Death of Mao", "Mao Tse-tung is dead. Centre requires everything obtainable on the succession from the Chinese mission and from those who talk to it.", 0, 0, 0, H_NONE},
         {1977, 1, 20, "Embassy bulletin", "New administration in Washington", "The new American President has taken office and speaks of human rights. The Western missions here are waiting for instructions; so are we.", 0, 0, 0, H_NONE}};
     t.local = "Helsinki is the friendliest capital in the West, and the most dangerous place to forget that it is still the West. The President is our friend and the Security Police know it: they are few, careful and polite. "
-              "But the Americans, the Swedes and the British all work from here, and every Finn you meet is quietly wondering which side you will ask him to take.";
+              "But the Americans, the Swedes and the British all work from here, and most Finns you meet will expect you to ask which side they are on.";
     t.tour = "CENTRE, 1972-1973\n\nYou spent twenty months at Yasenevo: a desk in the Third Department, reading other officers' cables from Britain and Scandinavia, and a course at the Red Banner Institute. You learned how a cable from the field looks from the receiving end: how little of it is read, and by whom.\n\n"
              "Your London file was well regarded. In the summer of 1973 the personnel directorate offered you Helsinki: the biggest station in the North, in a city where doors open before you knock.";
     t.slot = 1; t.cityRu = "ХЕЛЬСИНКИ";

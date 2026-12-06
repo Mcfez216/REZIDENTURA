@@ -126,7 +126,6 @@ helsinki/park-e5625aab0354.jpg: Kansallismuseo (1960). Finnish Heritage Agency /
 helsinki/park-647cfc659625.jpg: näkymä Susisaarelta (1970). Finnish Heritage Agency / Härö, Elias. CC BY 4.0. https://www.europeana.eu/item/2021009/_BBBF4D0ED3FA57A99716647CFC659625
 helsinki/block-22e4e2373b85.jpg: Hankkija office building (1958). Finnish Heritage Agency / Voutilainen, Erkki. CC BY 4.0. https://www.europeana.eu/item/2021009/_ADF79BC8B35311673DB822E4E2373B85
 
-title.jpg: Nyugat-Berlin, a Checkpoint Charlie (katonai ellenőrzőpont a Friedrichstrasse-n) (1964). Fortepan. CC BY-SA 4.0. https://www.europeana.eu/item/2048128/809991
 
 Licences: CC BY-SA and CC BY photographs may be shared and adapted with credit; adaptations of CC BY-SA ones
 (here: made grey, cropped and grained by the game) stay under the same licence.

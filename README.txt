@@ -82,7 +82,7 @@ WHAT YOU MANAGE
 
 REFINEMENTS SINCE 1.6
   - REAL PHOTOGRAPHS AND A PLAINER DESK: site cards, covert street photographs, the career album
-    and the title screen now use real street photographs of the period (Fortepan, the Library of
+    now use real street photographs of the period (Fortepan, the Library of
     Congress, the Finnish Heritage Agency, the Wellcome Collection), greyed and grained to match.
     They sit in the "photos" folder with their sources and licences in photos\credits.txt; take the
     folder away and the drawn pictures come back. Faces are still drawn (no real person stands in

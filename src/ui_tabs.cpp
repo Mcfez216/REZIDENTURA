@@ -247,24 +247,6 @@ ImTextureID App::realPhoto(const std::string& key, uint32_t seed, int theatre, i
         return im.w ? im : art::street(seed, art::SC_CANDID, era, 352, 264);
     });
 }
-ImTextureID App::titlePhoto() {
-    std::string path = photoDir + "/title.jpg";
-    static int have = -1;
-    if (have < 0) {
-        std::error_code ec;
-        have = std::filesystem::exists(std::filesystem::u8path(path), ec) ? 1 : 0;
-        std::vector<uint8_t> cap = readAll(photoDir + "/title.txt");
-        std::string c(cap.begin(), cap.end());
-        while (!c.empty() && (c.back() == '\n' || c.back() == '\r' || c.back() == ' ')) c.pop_back();
-        if (!c.empty()) titleCaption = c.substr(0, c.find('\n'));
-    }
-    if (!have) return (ImTextureID)0;
-    return tex("title-photo", [path] {
-        Img im = art::fromPhoto(readAll(path), 7, art::ERA_60S, 372, 620, 1.2f);
-        if (!im.w) { im.w = 1; im.h = 1; im.px.assign(1, 0xFF202020u); }
-        return im;
-    });
-}
 ImTextureID App::candidPhoto(const Person& p) {
     uint32_t s = hsh((uint32_t)sim.g.seed, (uint32_t)p.id + 7777);
     int e = era();

@@ -182,17 +182,29 @@ void App::titleScreen() {
     float PWD = std::floor(std::min(372 * S, sz.x * 0.36f));
     ImVec2 pa(a.x + M, a.y + M), pb(a.x + M + PWD, b.y - M);
     dl->AddRectFilled(pa + ImVec2(4 * S, 6 * S), pb + ImVec2(4 * S, 6 * S), rgb(0, 0.45f));
-    // a period photograph of Moscow when the photos folder has one; otherwise a plain dark panel with the emblem, small
-    dl->AddRectFilled(pa, pb, rgb(0x16120F));
+    dl->AddRectFilledMultiColor(pa, pb, rgb(0x9A120E), rgb(0x7E0D0A), rgb(0x3A0505), rgb(0x540808));
     dl->PushClipRect(pa, pb, true);
-    if (ImTextureID ph = titlePhoto()) {
-        dl->AddImage(ph, pa, pb);
-        dl->AddRectFilledMultiColor(ImVec2(pa.x, pb.y - 150 * S), pb, rgb(0, 0), rgb(0, 0), rgb(0, 0.75f), rgb(0, 0.75f));
-        dl->AddText(F.uiSmall, F.uiSmall->FontSize, ImVec2(pa.x + 18 * S, pb.y - 30 * S), rgb(0xE8DCC4, 0.75f), titleCaption.c_str());
-    } else {
-        ImVec2 em = (pa + pb) * 0.5f + ImVec2(0, -sz.y * 0.03f);
-        float E = std::min(PWD * 0.42f, sz.y * 0.28f);
-        hammerSickle(dl, em, E, rgb(0x8E2A1C, 0.55f));
+    ImVec2 em = (pa + pb) * 0.5f + ImVec2(0, -sz.y * 0.03f);
+    float E = std::min(PWD * 0.6f, sz.y * 0.4f);
+    for (int i = 0; i < 40; i++) {
+        float a0 = i * 6.2831853f / 40, a1 = a0 + 6.2831853f / 80;
+        dl->AddTriangleFilled(em, em + ImVec2(std::cos(a0), std::sin(a0)) * (sz.y * 1.2f), em + ImVec2(std::cos(a1), std::sin(a1)) * (sz.y * 1.2f), rgb(0xFFD27A, 0.03f));
+    }
+    dl->AddCircleFilled(em, E * 0.66f, rgb(0xFFD27A, 0.04f), 64);
+    hammerSickle(dl, em + ImVec2(5 * S, 7 * S), E, rgb(0x200000, 0.45f));
+    hammerSickle(dl, em, E, rgb(0xE9B73A));
+    ImVec2 st = em + ImVec2(E * 0.06f, -E * 0.64f);
+    star(dl, st + ImVec2(3 * S, 4 * S), E * 0.10f, rgb(0, 0), 0, rgb(0x200000, 0.45f), 3 * S);
+    star(dl, st, E * 0.10f, rgb(0, 0), 0, rgb(0xE9B73A), 3 * S);
+    // a vignette, so the poster sits back in its frame
+    dl->AddRectFilledMultiColor(pa, ImVec2(pb.x, pa.y + 90 * S), rgb(0, 0.35f), rgb(0, 0.35f), rgb(0, 0), rgb(0, 0));
+    dl->AddRectFilledMultiColor(ImVec2(pa.x, pb.y - 120 * S), pb, rgb(0, 0), rgb(0, 0), rgb(0, 0.5f), rgb(0, 0.5f));
+    {
+        const char* yrs = "1968  \xC2\xB7  1991";
+        float tw = trackedWidth(F.bar, F.bar->FontSize, yrs, 3 * S);
+        float yy = pb.y - 50 * S;
+        tracked(dl, F.bar, F.bar->FontSize, ImVec2((pa.x + pb.x - tw) / 2, yy), rgb(0xF2D58A, 0.9f), yrs, 3 * S);
+        divider(dl, ImVec2(pa.x + 40 * S, yy - 16 * S), PWD - 80 * S, S, 0.8f);
     }
     dl->PopClipRect();
     trim(dl, pa, pb, S);

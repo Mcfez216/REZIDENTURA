@@ -383,9 +383,6 @@ private:
     ImTextureID scenePhoto(int key, int scene);
     /** A real photograph of the city for this kind of scene, or 0 if the photos folder has none. */
     ImTextureID realPhoto(const std::string& key, uint32_t seed, int theatre, int scene, int era);
-    /** The title screen's picture (photos\title.jpg), or nullptr. */
-    ImTextureID titlePhoto();
-    std::string titleCaption = "Moscow";       // the line under the title photograph (from photos\\title.txt)
 };
 
 // ---------------------------------------------------------------------------- widgets shared by ui.cpp and ui_tabs.cpp

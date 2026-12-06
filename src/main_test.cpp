@@ -928,6 +928,25 @@ int main(int argc, char** argv) {
     click("tab:City map");
     shot("02-course-map");
     for (int d = 0; d < 40 && s.g.phase == PH_PLAY; d++) {
+        if (s.g.tut == 9) {          // the last exercise, by the guide: it must never sit over the menu it points into
+            auto cur = [&]() { auto st = a.coachSteps(); for (auto& x : st) if (!x.done()) return x.key; return std::string(); };
+            if (onScreen("OK##note")) click("OK##note");
+            click("tab:Contacts");
+            for (auto& p : s.g.persons) if (p.id == s.g.tutA) { click("person:" + p.name); break; }
+            frames(2);
+            check(cur() == "More actions", "exercise 9: the guide points at More actions: " + cur());
+            click("More actions");
+            frames(3);
+            check(cur() == "Terminate contact", "with the menu open, at \"Terminate contact\" in it: " + cur());
+            shot("03-guide-menu");
+            click("Terminate contact");
+            frames(2);
+            check(cur() == "Yes", "then at Yes: " + cur());
+            click("Yes");
+            frames(2);
+            if (onScreen("OK##note")) click("OK##note");
+            check(cur() == "END DAY >", "and, the file closed, at End day: " + cur());
+        }
         Bot bot(s, true);
         bot.plan();
         click("END DAY >");

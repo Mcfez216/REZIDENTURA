@@ -99,7 +99,13 @@ std::vector<App::CoachStep> App::coachSteps() {
                 bool decided = false;
                 for (auto& p : g.persons) if ((p.id == g.tutA || p.id == g.tutB) && !p.live()) decided = true;
                 v.push_back({"tab:Contacts", "Open Contacts and read both files again: the notes, the manner, the behaviour.", [=]() { return decided || tab == T_PEOPLE; }});
-                v.push_back({"More actions", "Select the one you believe is controlled by the adversary, open More actions and choose \"Terminate contact\".", [=]() { return decided; }});
+                // (three small steps, so that the guide never sits over the menu it is pointing into)
+                int fr = ImGui::GetFrameCount();
+                bool menuOpen = rectFrame.count("Terminate contact") && rectFrame["Terminate contact"] >= fr - 1;
+                bool asking = confirmText.rfind("Terminate all contact", 0) == 0;
+                v.push_back({"More actions", "Select the one you believe is controlled by the adversary, then open More actions.", [=]() { return decided || menuOpen || asking; }});
+                v.push_back({"Terminate contact", "Choose \"Terminate contact\". Leave the other agent alone.", [=]() { return decided || asking; }});
+                v.push_back({"Yes", "Press Yes to close his file for good.", [=]() { return decided; }});
                 endDay("Press End day for the instructor's verdict.");
                 break;
             }
@@ -166,12 +172,24 @@ void App::coachDraw() {
     bool listOpen = comboOpenFrame >= ImGui::GetFrameCount() - 1;
     int side = 0;                                            // the box beside the control: 1 on its right, -1 on its left; 0 below or above it
     ImGuiWindow* form = ImGui::GetTopMostPopupModal();
-    if (visible && form) {
-        // in a form, beside the control and never under it, so that the next field down stays in view
+    ImGuiWindow* menu = nullptr;                             // an open menu (not a form): the box must not cover it either
+    {
+        ImGuiContext& gc = *GImGui;
+        for (int i = gc.OpenPopupStack.Size - 1; i >= 0 && !menu; i--) {
+            ImGuiWindow* w = gc.OpenPopupStack[i].Window;
+            if (w && w->Active && !(w->Flags & ImGuiWindowFlags_Modal) && !(w->Flags & ImGuiWindowFlags_ChildWindow)) menu = w;
+        }
+        if (menu && form) menu = nullptr;
+    }
+    if (visible && (form || menu)) {
+        // in a form, beside the control and never under it, so that the next field down stays in view;
+        // with a menu open, beside the whole menu
+        ImGuiWindow* box = form ? form : menu;
         float right = vp->WorkPos.x + vp->WorkSize.x - 10 * S, left = vp->WorkPos.x + 10 * S;
-        if (b.x + 16 * S + bw <= right) { side = 1; pos.x = b.x + 16 * S; }
-        else if (form->Pos.x - 16 * S - bw >= left) { side = -1; pos.x = form->Pos.x - 16 * S - bw; }
-        else if (a.x - 16 * S - bw >= left) { side = -1; pos.x = a.x - 16 * S - bw; }
+        float from = menu ? std::max(b.x, menu->Pos.x + menu->Size.x) : b.x;
+        if (from + 16 * S + bw <= right) { side = 1; pos.x = from + 16 * S; }
+        else if (box->Pos.x - 16 * S - bw >= left) { side = -1; pos.x = box->Pos.x - 16 * S - bw; }
+        else if (!menu && a.x - 16 * S - bw >= left) { side = -1; pos.x = a.x - 16 * S - bw; }
         if (side) pos.y = std::max(vp->WorkPos.y + 10 * S, std::min((a.y + b.y) / 2 - 28 * S, vp->WorkPos.y + vp->WorkSize.y - bh - 10 * S));
     }
     if (side) {}

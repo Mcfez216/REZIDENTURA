@@ -186,6 +186,12 @@ NEW IN 1.6
   - The launcher, the dialogues, the settings, the notices after each day and the windows
     lifted off the desk all wear the same frames.
 
+  - AT HOME: THE SECOND CHIEF DIRECTORATE. A new career in "Begin in": stay in Moscow and hunt
+    the Western services. Watch the diplomats of three embassies with your teams and informers,
+    follow the leads to the Soviet citizens they have recruited, draw up the lists of names,
+    open their post, tap their telephones, search their flats, and arrest them, or play them back
+    to take their handlers at the drop. The Fifth Directorate wants your teams for its dissidents;
+    the letters of denunciation arrive every week. 1968, 1975 or 1982 to August 1991.
   - STATION MANAGEMENT (Station > Station management): a monthly development grant split
     between technical projects, representation, counter-surveillance, training and the
     operational reserve; fourteen technical projects from a photo lab (1955) to a link to the

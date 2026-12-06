@@ -400,6 +400,7 @@ std::string Sim::districtText(int d) {
 // ============================================================================ conveniences for the player
 /** What wants doing, most pressing first. Built only from what you already know - nothing hidden is used. */
 std::vector<Sim::Todo> Sim::todo() {
+    if (g.internal) return iTodo();
     std::vector<Todo> v;
     auto add = [&](int level, int tab, const std::string& t) { v.push_back({level, tab, t}); };
     Date d = dateOf(g.day);
@@ -551,6 +552,7 @@ std::string Sim::endingKey() const {
     if (t == "A DESK IN THE ARCHIVES") return "archives";
     if (t == "TRANSFERRED TO THE RESERVE") return "reserve";
     if (t == "THE STATE COMMITTEE") return "1991-committee";
+    if (t == "THE LUBYANKA, AUGUST 1991") return g.rank >= 2 ? "internal-kept" : "internal-retired";
     if (t == "THE WHITE HOUSE") return "1991-whitehouse";
     if (t == "THE FILES BURNED") return "1991-burned";
     if (t == "MOSCOW, AUGUST 1991") {
@@ -564,7 +566,7 @@ std::string Sim::endingKey() const {
 
 std::vector<int> Sim::careerCitations() const {
     std::vector<int> v;
-    bool full = g.overTitle == "MOSCOW, AUGUST 1991" || g.overTitle == "THE STATE COMMITTEE" || g.overTitle == "THE WHITE HOUSE" || g.overTitle == "THE FILES BURNED";
+    bool full = g.overTitle == "MOSCOW, AUGUST 1991" || g.overTitle == "THE LUBYANKA, AUGUST 1991" || g.overTitle == "THE STATE COMMITTEE" || g.overTitle == "THE WHITE HOUSE" || g.overTitle == "THE FILES BURNED";
     int recruited = 0;
     bool banner = false, network = false, nobody = false, wash = false, bonn = false, png = false, taken = false, clean = true, out = false;
     for (auto& r : g.record) {
@@ -606,7 +608,9 @@ std::vector<int> Sim::careerCitations() const {
     if (g.feats & FEAT_DESK) v.push_back(CI_DESK);
     if (g.feats & FEAT_WIFE) v.push_back(CI_WIFE);
     if (rome && paris) v.push_back(CI_LATIN);
-    if (full && g.drink < 15) v.push_back(CI_SOBER);
+    if (full && g.drink < 15 && !g.internal) v.push_back(CI_SOBER);
+    if (g.internal && g.in.caught >= 3) v.push_back(CI_MOLEHUNT);
+    if (g.internal && g.in.handlers >= 1) v.push_back(CI_INTHEACT);
     return v;
 }
 

@@ -21,7 +21,7 @@ bool Sim::load(const std::vector<uint8_t>& data) {
     a.writing = false; a.buf = data; a.pos = 4;
     GameState t;
     a & t;
-    if (!a.ok || a.ver < 22 || a.ver > 33 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
+    if (!a.ok || a.ver < 22 || a.ver > 34 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
     g = t;
     if (g.patronName.empty()) g.patronName = RU_LAST[(size_t)(g.seed % RU_LAST.size())];     // a save from before version 1.2
     if (a.ver < 9) g.planYear = dateOf(g.day).y;                                             // no plan until next January
@@ -233,6 +233,13 @@ void Sim::newCareer(uint64_t seed, const std::string& officerName_, const Career
         g.you.tradecraft += 7.f * slot; g.assessment += 7.f * slot;
         int l = THEATRES[start].lang;
         g.langs[l] = std::max(g.langs[l], 55.f + 6 * slot);
+    }
+    if (opt.internal > 0 && !scen && opt.worldDay <= 0) {      // the Second Chief Directorate: Moscow, not a station abroad
+        g.nature = std::max(0, std::min(4, opt.nature));
+        internalStart(opt.internal);
+        g.startTheatre = TH_MOSCOW;
+        if (g.background == 3) g.standCentre = clampf(g.standCentre + 8, 0, 100);
+        return;
     }
     g.illegal = opt.illegal && !scen;
     g.nature = std::max(0, std::min(4, opt.nature));
@@ -657,7 +664,8 @@ void Sim::finishCareer(const std::string& title, const std::string& text) {
             own += std::string(". ") + (g.wifeHere && g.home >= 40 ? "Your wife is content with it." : g.wifeHere ? "Your wife says it was not worth it." : "You live there alone.");
         } else own = std::string("\n\nYou came home with what you left with") + (g.wifeHere ? "." : ", and to an empty flat.");
     }
-    g.overText = text + own + "\n\n" + careerText();
+    if (g.internal) own.clear();
+    g.overText = text + own + "\n\n" + (g.internal ? internalSummary() : careerText());
     attention = true;
 }
 
@@ -704,6 +712,7 @@ void Sim::decide(int decisionId, int option) {
         case DK_HEALTH: healthDecide(option); break;
         case DK_DEFECT: defectorDecide(d, option); break;
         case DK_WIFEFRIEND: wifeFriendDecide(d, option); break;
+        case DK_INTERNAL: internalDecide(d, option); break;
         case DK_RIVAL:
             rivalDecide(d, option);
             break;

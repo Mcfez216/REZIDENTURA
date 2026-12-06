@@ -1032,7 +1032,42 @@ SANDBOX RULES change the world rather than the difficulty:
   7. Two reports ................. writing up material: rating the source and the information
   8. The colleague ............... a traitor in the station, and the marked card
 
-48. GLOSSARY
+48. AT HOME: THE SECOND CHIEF DIRECTORATE
+============================================================
+
+"Begin in" offers a different career: Moscow, in the Second Chief Directorate, which hunts the Western services at home. You do not go abroad. You watch the diplomats of the American, British and West German embassies, find the Soviet citizens some of them have recruited, and arrest them. It can begin in 1968 as an operational officer, in 1975 as a senior officer or in 1982 as deputy head of a section, and it runs, a day at a time, to August 1991. Its screens replace the station's:
+
+  Operations room .............. your watch teams (from the Seventh Directorate) and what each is on; the evenings out your informers have dated; the inquiries in hand.
+  Foreigners ................... every diplomat in the three embassies, the department's view of him (0-100) and the watch log. Some of them are intelligence officers. You are not told which.
+  Cases ........................ each case, its leads, the list of names, and each name's file.
+  Informers .................... the drivers, cooks and maids the Service Bureau has placed in foreign households for you.
+  Service record ............... your record, each year's attestation, and what your deputy does for you.
+
+THE TEAMS. A team follows one foreigner, lies up on a drop site you have found, follows one of your suspects for two weeks, or stands by. At a distance it is rarely noticed but often loses a careful man; close, it keeps him, and he may see it. A man who sees your teams stops working for a month or two, and so does his agent. When his evening out comes and your team keeps him, you see the drop he services or the man he meets: a lead, and often the drop site itself.
+
+THE INFORMERS. Every foreign household takes its staff from the Service Bureau for the Diplomatic Corps. Now and then the Bureau offers a place (a decision); it costs a few roubles a month. An informer reports weekly, and a good one notices the rhythm of a man's evenings out: the Operations room then shows when the next is due, and a close team on that evening is worth a month of distant ones. Some informers tell you what they think you want to hear. After October 1986 the Americans employ no Soviet staff.
+
+LEADS AND CASES. A lead says one thing about the man you are looking for: his age, where he works, where he lives, whether he has a car, whether he has been abroad. Leads come from your teams, from the post (secret writing), from radio direction-finding, from the First Chief Directorate's sources abroad, and once, in 1985, from a list that came from Washington. Each is graded reliable, probably right or doubtful, and some are wrong: a wrong lead keeps the right man off the list. Untick "Count it" to draw up the next list without it. Some cases have nobody behind them at all.
+
+THE LIST OF NAMES. When the leads you count narrow the field to a dozen or fewer, "Draw up the list of names" gives you the people who fit. Each can then be worked on by an officer of your section (one inquiry at a time per name, as many at once as you have officers):
+  Open his post ................ ten days. Finds secret writing, if that is how he reports.
+  Tap his telephone ............ fourteen days; needs the leadership's sanction.
+  Put a team on him ............ fourteen days with one of your teams. If he goes to a drop, you see it.
+  Search his flat .............. one day; needs the leadership's sanction. A careful man may notice.
+  An informer at his work ...... three weeks; costs 30 roubles. Offices are full of gossip.
+Each adds to his file, 0 to 100, or does not. Innocent men's files fill too, a little: black-market jeans, a cousin in Munich, a shelf of books from Paris.
+
+THE ARREST. At 60 the leadership sanctions an arrest. Below it you may arrest on your own authority. The wrong man spends three weeks in Lefortovo, and four innocent men end the career in the archives. The right man confesses, usually; if his handler is still in Moscow you may PLAY HIM BACK: keep the arrest secret, let him go on as before, and wait for the handler at the next drop. A Western intelligence officer taken in the act is the best day a department can have, unless the agent finds a way to warn them. A team lying up on a known drop site can take them both without the playback.
+
+A MAN WHO KNOWS. A traitor who sees your team, or notices his flat has been searched, stops for a while; one who has been abroad may not come back from his next delegation.
+
+THE FIFTH DIRECTORATE AND THE LETTERS. The Fifth Directorate watches the citizens the Party fears (writers, refuseniks, priests, the Helsinki group) and is always short of teams. It asks for yours. Lending them pleases the leadership; refusing does not. Letters of denunciation arrive at every department: open an inquiry, pass it on, or file it. Your record counts how many times your teams were used on citizens.
+
+THE YEAR. Each December an attestation weighs the year's arrests and handlers taken against innocent men arrested and leaks reported from abroad. Good years bring promotion: more teams and more officers. Six months in which the leadership has no use for you, or four innocent men, and the career ends at a desk in the archives.
+
+YOUR DEPUTY. "How much you run" applies here too. Light: your deputy deploys the teams, draws up the lists and puts inquiries in hand, and you decide the arrests. Each can be changed on the Service record screen.
+
+49. GLOSSARY
 ============================================================
 
 Agent ................ Someone who works for you in secret: usually by photographing documents where he works.
@@ -1068,6 +1103,8 @@ Operation ............ A larger task with a name, stages, a deadline, a bonus if
 Provocation / dangle . Someone working for the other side who pretends to work for you.
 Turned (doubled) ..... An agent who has been caught by the other side and now works for them while still meeting you.
 Persona non grata .... Expelled by the host government. The posting ends at once.
+Second Chief Directorate  Counter-intelligence at home: the KGB's hunt for the Western services in the Soviet Union (section 48).
+Play back ............ Keep an arrested agent working under your control, to catch his handler.
 Recall ............... Sent home by your own side for poor work. The posting ends at once.
 Estimate ............. What your files say about a person or a place. It can be wrong; it improves with more meetings or casings.
 Word scale ........... very low 0-19, low 20-39, moderate 40-59, high 60-79, very high 80-100.

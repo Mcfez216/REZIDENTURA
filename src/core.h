@@ -514,7 +514,7 @@ struct Decision {
 enum { DK_APPROACH = 1, DK_RYAN, DK_ORPHANS, DK_POSTED, DK_GAME, DK_GAME_OFFER, DK_EVENT, DK_PLAN, DK_LEAVE, DK_WIFE, DK_WALKIN, DK_SUMMONS, DK_STREET,
        DK_OP_OFFER, DK_OP_NAME, DK_SCENE, DK_PLAYER_PITCH, DK_WEST, DK_ESCAPE, DK_CONFRONT, DK_CENTRE, DK_FAMILY, DK_RIVAL, DK_AMBITION, DK_AGENTASK,
        DK_BETRAYED, DK_LINEN, DK_INTERRO, DK_COUP, DK_MOLE, DK_GATE, DK_AGFAM, DK_ALUMNUS,
-       DK_HONEY, DK_HEALTH, DK_DEFECT, DK_WIFEFRIEND };
+       DK_HONEY, DK_HEALTH, DK_DEFECT, DK_WIFEFRIEND, DK_INTERNAL };
 enum { FEAT_ADS = 1, FEAT_DESK = 2, FEAT_WIFE = 4, FEAT_HONEY = 8 };
 
 /** An operation: a piece of work with a name, a goal, a deadline, stages you can see, and a reckoning at the end (sim_ops.cpp). */
@@ -623,8 +623,118 @@ inline const char* const BONUS_LABEL[] = {"seeing watchers", "losing a team on a
                                           "cover worn more slowly", "cipher groups a day", "items through the lab a day"};
 inline const char* const BONUS_UNIT[] = {" points", "%", " points", "%", "%", "%", "%", ""};
 
+// --- the internal career (version 34): the Second Chief Directorate in Moscow, hunting the Western services' agents
+// among Soviet citizens. The foreigners are watched; the traitors are HIDDEN until a case is made against one of them.
+enum { QA_AGE, QA_SECTOR, QA_DISTRICT, QA_CAR, QA_ABROAD, QA_N };
+inline const char* const QA_LABEL[QA_N] = {"Age", "Works in", "Lives in", "Car", "Abroad"};
+inline const int QA_COUNT[QA_N] = {4, 5, 8, 2, 2};
+inline const char* const QA_VALUE[QA_N][8] = {
+    {"in his thirties", "in his forties", "in his fifties", "over sixty"},
+    {"the defence industry", "the Foreign Ministry", "the armed forces", "the Academy of Sciences", "the Committee itself"},
+    {"Arbat", "Zamoskvorechye", "Krasnaya Presnya", "Sokolniki", "Lenin Hills", "Izmailovo", "Fili", "Cheryomushki"},
+    {"no car", "drives his own car"},
+    {"never been abroad", "has travelled abroad"}};
+inline const char* const QA_SHORT[QA_N][8] = {
+    {"30s", "40s", "50s", "60+"},
+    {"Defence", "Foreign Min.", "Army", "Academy", "KGB"},
+    {"Arbat", "Zamoskv.", "Presnya", "Sokolniki", "Lenin Hills", "Izmailovo", "Fili", "Cheryom."},
+    {"no", "yes"},
+    {"no", "yes"}};
+enum { QM_DROP, QM_BRUSH, QM_POST, QM_RADIO, QM_N };
+inline const char* const QM_LABEL[QM_N] = {"dead drops", "brush passes in the street", "letters in secret writing", "a short-range radio set"};
+enum { QK_MAIL, QK_PHONE, QK_WATCH, QK_SEARCH, QK_WORK, QK_N };
+inline const char* const QK_LABEL[QK_N] = {"Open his post", "Tap his telephone", "Put a team on him", "Search his flat", "An informer at his work"};
+inline const int QK_DAYS[QK_N] = {10, 14, 14, 1, 21};
+inline const char* const QK_HINT[QK_N] = {
+    "Department PK opens his letters for ten days. Finds secret writing if that is how he reports.",
+    "Fourteen days on his telephone. Needs the leadership's sanction. Careful men say little on the telephone; innocent men say a great deal that sounds bad.",
+    "One of your watch teams follows him for fourteen days. If he goes to a drop or meets his handler in that time, you will see it. If he is careful, he may see you.",
+    "A secret search of his flat while he is at work. Needs the leadership's sanction. Finds a traitor's equipment if it is there; a careful man may notice the search.",
+    "A colleague of his reports on him for three weeks. Costs 30 roubles. Offices are full of gossip."};
+inline const char* const QSTATE_LABEL[] = {"open", "cleared", "arrested", "released"};
+
+struct IForeigner {
+    int id = 0, nation = 0;                   // 0 American, 1 British, 2 West German
+    std::string name, post;
+    int service = 0;                          // HIDDEN: 1 an intelligence officer under diplomatic cover
+    float skill = 50, wary = 0;               // HIDDEN: how good at losing a team, and how alert he is now
+    float susp = 10;                          // the department's estimate of him, 0-100
+    int arrived = 0, leaves = 0, gone = 0;    // gone: 0 here, 1 his tour ended, 2 expelled
+    int quietUntil = 0;                       // HIDDEN: he has stood down after seeing your teams
+    int pattern = 0;                          // the rhythm of his evenings out, in days, once an informer has noticed it
+    int lastOut = -1;                         // the last evening out your people saw (with the rhythm, it dates the next)
+    std::vector<std::string> log;
+    template <class A> void io(A& a) { a & id & nation & name & post & service & skill & wary & susp & arrived & leaves & gone & quietUntil & pattern & lastOut & log; }
+};
+struct ITraitor {                             // HIDDEN: a Soviet citizen working for a Western service
+    int id = 0;
+    std::string name, job;
+    std::array<int, QA_N> attr{};
+    int method = 0, handler = -1, every = 30, next = 0, since = 0;
+    float damage = 0, care = 50;              // what he has given away; how careful he is
+    int state = 0;                            // 0 working, 1 no handler, 2 arrested, 3 fled to the West, 4 dead, 5 played back
+    int alarmed = 0, caseId = -1, quietUntil = 0, drop = 0;
+    template <class A> void io(A& a) { a & id & name & job & attr & method & handler & every & next & since & damage & care & state & alarmed & caseId & quietUntil & drop; }
+};
+struct IClue {
+    int attr = 0, val = 0, day = 0, grade = 0;   // grade: 0 reliable, 1 probably right, 2 doubtful
+    bool wrong = false;                       // HIDDEN
+    bool ignored = false;                     // you have chosen to disregard it
+    std::string source;
+    template <class A> void io(A& a) { a & attr & val & day & grade & wrong & ignored & source; }
+};
+struct ICase {
+    int id = 0, traitor = -1;                 // traitor HIDDEN: -1 when there is nothing behind the case
+    std::string code;
+    std::vector<IClue> clues;
+    int opened = 0, state = 0;                // 0 open, 1 solved, 2 shelved
+    int handler = -1, drop = -1;              // the foreigner seen servicing it, the district of a drop found
+    int fits = -1;                            // how many people the records found to fit, at the last count
+    std::vector<std::string> notes;
+    template <class A> void io(A& a) { a & id & traitor & code & clues & opened & state & handler & drop & fits & notes; }
+};
+struct ISuspect {
+    int id = 0, caseId = -1, traitor = -1;    // traitor HIDDEN
+    std::string name, job;
+    std::array<int, QA_N> attr{};
+    float evid = 0;
+    int checks = 0, busy = -1, busyUntil = 0, state = 0;
+    std::vector<std::string> file;
+    template <class A> void io(A& a) { a & id & caseId & traitor & name & job & attr & evid & checks & busy & busyUntil & state & file; }
+};
+struct IInformer {
+    int id = 0, target = -1, pay = 0, next = 0, gone = 0;
+    std::string name, cover;
+    float rel = 50;                           // HIDDEN: how much of what he says is true
+    template <class A> void io(A& a) { a & id & target & pay & next & gone & name & cover & rel; }
+};
+struct ITeam {
+    int kind = 0, target = -1, until = 0;     // kind: 0 idle, 1 a foreigner, 2 a suspect (until a day), 3 a case's drop site, 4 lent out (until a day)
+    bool close = false;
+    template <class A> void io(A& a) { a & kind & target & until & close; }
+};
+struct IState {
+    std::vector<IForeigner> fx;
+    std::vector<ITraitor> tr;
+    std::vector<ICase> cases;
+    std::vector<ISuspect> sus;
+    std::vector<IInformer> inf;
+    std::vector<ITeam> teams;
+    int nextId = 1, nextTraitor = 0, nextLead = 0, nextOffer = 0, nextDirective = 0, nextLetter = 0, codeN = 0;
+    int caught = 0, handlers = 0, expelled = 0, innocents = 0, played = 0, fled = 0, political = 0, refused = 0, letters = 0;
+    int yearCaught = 0, yearHandlers = 0, yearInnocents = 0, yearLeaks = 0, rankSince = 0, lowMonths = 0;
+    float yearScore = 0;
+    std::vector<int> histDone;
+    std::vector<std::string> years;           // a line for each year's attestation
+    template <class A> void io(A& a) {
+        a & fx & tr & cases & sus & inf & teams & nextId & nextTraitor & nextLead & nextOffer & nextDirective & nextLetter & codeN
+          & caught & handlers & expelled & innocents & played & fled & political & refused & letters
+          & yearCaught & yearHandlers & yearInnocents & yearLeaks & rankSince & lowMonths & yearScore & histDone & years;
+    }
+};
+
 struct GameState {
-    uint32_t version = 33;
+    uint32_t version = 34;
     std::string notes;                       // the player's notebook
     int background = 0;                      // where the officer came from (BACKGROUND_LABEL)
     int startTheatre = 0;                    // where the career was begun
@@ -807,6 +917,8 @@ struct GameState {
     int familyNext = -1, parentsHealth = 0, famFlags = 0, famKid = -1, wifeBack = -1;
     bool wifeWorks = false;
     bool illegal = false;                             // under a false identity, with no diplomatic passport
+    bool internal = false;                            // (version 34) the Second Chief Directorate in Moscow, not a station abroad
+    IState in;
     float legend = 0;                                 // how well the false identity holds (0-100)
     std::string legendName, legendJob;
     int agency = 0;                                   // 0 the KGB (and the GRU, online); 2 the friends' service (HVA)
@@ -885,7 +997,7 @@ struct GameState {
     template <class A> void io(A& a) {
         a & version;
         a.ver = version;
-        if (!a.writing) version = 33;          // a loaded game is saved again in the present version
+        if (!a.writing) version = 34;          // a loaded game is saved again in the present version
         a & difficulty & nextTheatre & wallDown & bugs & totExfil & tut & tutTries & tutMarks & tutMax & tutA & tutB
           & tutMeet & tutDrop & tutSignal & tutRoll & tutText & tutLog & courseReport & pool & watchers & replateDay & months & krEst
           & wx & wxNext & temp & tempNext & sunset & sunrise & forecast & game & gameNext & gameRounds & gameFound & gameDoubt & gameSuspect & gameName & gameLog
@@ -931,5 +1043,6 @@ struct GameState {
                            & deskTruth & deskRate & deskText & deskSide & wsStage & wsNext & wsDay & wsScore & wsName & feats & streetReal & dfHelper;
         if (a.ver >= 33) a & alloc & stock & devGrant & devDay & projBank & projNow & projDone & projQueue & delegate & sbWatch & sbBudget & sbEvents & devLog;
         else if (!a.writing) delegate = deputy ? DL_ALL : (DL_BUDGET | DL_PROJECTS);
+        if (a.ver >= 34) a & internal & in;
     }
 };

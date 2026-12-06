@@ -105,6 +105,19 @@ struct App {
     void casesWindow(ImVec2 centre);
     int caseBest(int i) const;                      // the Station screen: 0 the station, 1 its management (ui_station.cpp)
     void stationMgmt();
+    // the internal career (ui_internal.cpp)
+    static bool internalTab(int t);
+    static const char* internalTabLabel(int t);
+    static const char* internalGroup(int t);
+    bool drawInternalTab(int t);
+    std::string iTeamText(const ITeam& t);
+    void tabIOps();
+    void tabIForeigners();
+    void tabICases();
+    void tabIInformers();
+    void tabIRecord();
+    int iFxSel = -1, iCaseSel = -1, iSusSel = -1;
+    int newInternal = 0;                      // a year: begin in the Second Chief Directorate in Moscow
     void setDelegate(int mask);               // what the deputy decides (DL_*), and whether he is on at all
     static const char* depthName(int mask);
     static int depthPreset(int i);            // 0 light, 1 standard, 2 full control

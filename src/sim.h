@@ -140,6 +140,7 @@ public:
     struct CareerOpts { int start = TH_MOSCOW; int background = 0; int difficulty = 1; bool ironman = false; int scenario = 0;
                         int worldDay = 0, worldEnd = 0;
                         bool illegal = false;           // under a false identity: no Embassy, no colleagues, no immunity
+                        int internal = 0;               // a year: the Second Chief Directorate in Moscow from that year (0: a career abroad)
                         int agency = 0;
                         int nature = 0;                 // NATURE_LABEL
                         int kids = -1;
@@ -160,7 +161,7 @@ public:
 
     // ---- lookups
     const Theatre& T() const { return THEATRES[g.theatre]; }
-    bool training() const { return T().training; }
+    bool training() const { return T().training && !g.internal; }
     /** How hard the world pushes back: 0.75 forgiving, 1 standard, 1.25 unforgiving. */
     float hard() const { return g.difficulty == 0 ? 0.75f : (g.difficulty == 2 ? 1.25f : 1.f); }
     /** A district on our own side of a frontier, where the adversary cannot follow anybody. */
@@ -387,9 +388,57 @@ public:
     std::string setAlloc(std::array<int, AL_N> a);
     std::string startProject(int i);             // put a project in hand (or in the queue, if one is)
     void retireWornRoutes(std::vector<std::string>& did);
+    // ---- the internal career (sim_internal.cpp): the Second Chief Directorate in Moscow
+    void internalStart(int year);
+    void internalDay();
+    void internalDecide(const Decision& d, int option);
+    IForeigner* iFx(int id);
+    ISuspect* iSus(int id);
+    ICase* iCase(int id);
+    ITraitor* iTr(int id);
+    IInformer* iInf(int id);
+    int iTeams() const;
+    int iStaff() const;
+    int iStaffBusy() const;
+    std::string iPost() const;
+    int iNextOut(const IForeigner& f) const;         // the day his next evening out is due, if an informer has dated them; else -1
+    std::string iAssign(int team, int kind, int target, bool close);
+    std::string iDrawList(int caseId);
+    std::string iIgnoreClue(int caseId, int clue, bool ignore);
+    std::string iShelve(int caseId);
+    bool iSanction(const ISuspect& s, int check) const;
+    std::string iCheck(int suspectId, int check);
+    std::string iArrest(int suspectId);
+    std::string iClueText(const IClue& k) const;
+    bool iFits(const ICase& c, const std::array<int, QA_N>& a) const;
+    int iFitCount(const ICase& c) const;
+    std::vector<Todo> iTodo();
+    std::string internalSummary() const;
+    static int iInformerPay(int fid, int k);
     void talkTooMuch();
     void endPosting(int how, const std::string& title, const std::string& text);
 private:
+    // the internal career's machinery
+    std::string iName(int nation);
+    std::string iRuName();
+    IForeigner& iNewForeigner(int nation, bool spy, int arriveDay);
+    void iNewTraitor(int sinceDay);
+    ICase& iCaseFor(ITraitor* t);
+    void iClue(ITraitor& t, int attr, int grade, const std::string& source);
+    void iCheckDone(ISuspect& s);
+    void iAlarm(ITraitor& t, const std::string& why);
+    void iCaught(ITraitor& t, int how, bool handlerTaken);
+    void iExpel(IForeigner& f, bool redHanded);
+    void iWitness(ITraitor& t, IForeigner& h, bool close);
+    void iPlaybackDay(ITraitor& t, IForeigner& h);
+    void iWorldDay();
+    void iMonth();
+    void iAttestation();
+    void iEnd();
+    void iEvents();
+    void iHistory();
+    void iDeputy();
+    void iBrief();
     void addMolehunt(float x);
     void westStart();
     void westDawn();

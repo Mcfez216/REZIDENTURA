@@ -713,6 +713,7 @@ void App::gameScreen() {
     if (!inGame || sim.g.phase != PH_PLAY) return;
     // the screen on the desk is one that has not been lifted off it
     if (popped[tab]) { for (int i = 0; i < N_TAB; i++) if (!popped[i]) { tab = i; break; } }
+    if (sim.g.internal && !internalTab(tab)) tab = T_PLAN;
     nav(ImVec2(a.x, a.y + H), ImVec2(a.x + NW, b.y));
     ImGui::SetCursorScreenPos(ImVec2(a.x + NW + 12 * S, a.y + H + 12 * S));
     ImGui::BeginChild("##desk", ImVec2(b.x - a.x - NW - 24 * S, b.y - a.y - H - 24 * S), 0,
@@ -727,6 +728,7 @@ void App::gameScreen() {
     ImGui::EndChild();
 }
 void App::drawTab(int t) {
+    if (sim.g.internal && drawInternalTab(t)) return;
     switch (t) {
         case T_PLAN: tabPlanner(); break;
         case T_NOTES: tabNotes(); break;
@@ -785,6 +787,7 @@ void App::header(ImVec2 a, ImVec2 b) {
     const Theatre& t = sim.T();
     std::string who = sim.training() ? "Senior Lieutenant " + g.officer : std::string(RANK[g.rank]) + " " + g.officer;
     std::string where = sim.training() ? "Trainee  \xC2\xB7  Moscow, field exercises" : std::string(t.city) + "  \xC2\xB7  " + ROLE[t.role];
+    if (g.internal) where = "Moscow  \xC2\xB7  Second Chief Directorate";
     float nx = mc.x + 34 * S;
     dl->AddText(F.uiTitle, F.uiTitle->FontSize, ImVec2(nx, midY - F.uiTitle->FontSize + 1 * S), rgb(K_BRASS_HI), who.c_str());
     dl->AddText(F.uiSmall, F.uiSmall->FontSize, ImVec2(nx, midY + 3 * S), rgb(K_DIM), where.c_str());
@@ -922,6 +925,19 @@ void App::header(ImVec2 a, ImVec2 b) {
         {"Surveillance", g.krEst < 0 ? "not yet assessed" : g.krEst < 22 ? "light" : g.krEst < 45 ? "occasional" : g.krEst < 68 ? "regular" : "close", g.krEst >= 68 ? 2 : g.krEst >= 45 ? 1 : 0, clampf(g.krEst / 100.f, 0.02f, 1.f),
          "How closely the other side is watching you, by Line KR's assessment each Monday. It is an estimate and may be wrong.\nPredictable habits and carelessness raise it; quiet weeks let it fall.\nAt 'regular' or 'close', operational acts are risky: being caught in the act means expulsion.", IC_SURV},
     };
+    if (g.internal) {
+        int idle = 0, cases = 0, busy = sim.iStaffBusy();
+        for (auto& tm : g.in.teams) if (tm.kind == 0) idle++;
+        for (auto& c : g.in.cases) if (c.state == 0) cases++;
+        figs = {
+            {"Funds", fstr("%d roubles", g.funds), g.funds < 40 ? 1 : 0, -1, "The department's money for informers: paid monthly, spent monthly.", IC_FUNDS},
+            {"Fatigue", fstr("%d", (int)std::lround(fat)), fat > 70 ? 2 : fat > 50 ? 1 : 0, fat / 100, "0 to 100. Every inquiry in hand adds to it; Sundays take it away. At 92 the doctor sends you home.", IC_FATIGUE},
+            {"Centre", word(g.standCentre, W_STAND, 5), g.standCentre < 25 ? 2 : g.standCentre < 38 ? 1 : 0, -1, "How the Directorate's leadership rates you: arrests and handlers taken in the act raise it; innocent men arrested, leaks reported from abroad, protests and refusals lower it.\nIt decides your promotion, and whether they sanction a telephone tap or a search.", IC_KREMLIN},
+            {"Teams", fstr("%d of %d idle", idle, (int)g.in.teams.size()), idle > 0 ? 1 : 0, -1, "The watch teams of the Seventh Directorate at your disposal. The Operations room deploys them.", IC_SURV},
+            {"Officers", fstr("%d of %d busy", busy, sim.iStaff()), 0, -1, "The officers of your section who carry out inquiries on the names in your cases.", IC_PEOPLE},
+            {"Cases", fstr("%d open", cases), 0, -1, "Your open cases. The Cases screen works on them.", IC_BOARD},
+        };
+    }
     if (g.illegal) figs.erase(std::remove_if(figs.begin(), figs.end(), [](const Fig& f) { return std::string(f.label) == "Rezident" || std::string(f.label) == "Department"; }), figs.end());     // an illegal has no chief at a station
     float fx = nx + nameW + 30 * S, fEnd = da.x - 14 * S;
     // a status tag first, when today has one thing that matters most
@@ -1014,8 +1030,10 @@ void App::nav(ImVec2 a, ImVec2 b) {
     int urgent = 0;
     for (auto& t : sim.todo()) if (t.level == 2) urgent++;
     for (int i = 0; i < N_TAB; i++) {
-        if (GROUP[i]) {
-            std::string G = upper(tr(GROUP[i]));
+        if (g.internal && !internalTab(i)) continue;
+        const char* grp = g.internal ? internalGroup(i) : GROUP[i];
+        if (grp) {
+            std::string G = upper(tr(grp));
             float gy = y + gh - F.uiCaps->FontSize - 5 * S;
             float gw = trackedWidth(F.uiCaps, F.uiCaps->FontSize, G.c_str(), 1.4f * S);
             tracked(dl, F.uiCaps, F.uiCaps->FontSize, ImVec2(a.x + 18 * S, gy), rgb(K_BRASS, 0.75f), G.c_str(), 1.4f * S);
@@ -1047,7 +1065,7 @@ void App::nav(ImVec2 a, ImVec2 b) {
         } else if (hov) dl->AddRectFilled(ta, tb, rgb(0xFFE8C0, 0.06f));
         ImU32 ink = sel ? rgb(0xFFF1D8) : popped[i] ? rgb(K_FAINT) : rgb(hov ? K_TEXT : 0xC9BEA6);
         icon(dl, ICON[i], ImVec2(ta.x + 22 * S, (ta.y + tb.y) / 2), 19 * S, sel ? rgb(K_BRASS_HI) : popped[i] ? rgb(K_FAINT) : rgb(hov ? K_BRASS_HI : K_BRASS));
-        dl->AddText(F.label, F.label->FontSize, ImVec2(ta.x + 42 * S, std::floor((ta.y + tb.y - F.label->FontSize) / 2 - 1 * S)), ink, tr(EN[i]));
+        dl->AddText(F.label, F.label->FontSize, ImVec2(ta.x + 42 * S, std::floor((ta.y + tb.y - F.label->FontSize) / 2 - 1 * S)), ink, tr(g.internal ? internalTabLabel(i) : EN[i]));
         int badge = i == T_CENTRE ? sim.unread() : i == T_NOTES ? urgent : 0;
         float rx = tb.x - 8 * S;
         if (hov || popped[i]) {

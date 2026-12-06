@@ -372,11 +372,18 @@ std::string App::careerPreview(uint64_t seed) {
     o.start = newStart; o.background = newBackground; o.difficulty = newDifficulty; o.scenario = newScenario;
     o.agency = newAgency; o.illegal = newIllegal; o.nature = newNature; o.kids = newKids;
     o.delegate = depthPreset(newDepth); o.sbWatch = newSbWatch; o.sbBudget = newSbBudget; o.sbEvents = newSbEvents;
+    if (newInternal && !newScenario) { o.internal = newInternal; o.agency = 0; o.illegal = false; }
     if (o.agency == 2 && o.start != TH_MOSCOW && o.start != TH_BONN && o.start != TH_BERLIN1 && o.start != TH_BERLIN2 && !o.scenario) o.start = TH_BERLIN1;
     t.newCareer(seed, newName.empty() ? std::string("Sokolov") : newName, o);
     const GameState& g = t.g;
     const Theatre& th = t.T();
     static const char* const SKILL[] = {"raw", "fair", "good", "strong", "outstanding"};
+    if (g.internal) {
+        return std::string(RANK[g.rank]) + " " + g.officer + ", Second Chief Directorate. " + BACKGROUND_LABEL[g.background] + "; " + NATURE_LABEL[g.nature] + ".\n"
+               + "Appointed " + t.iPost() + ", from " + fmtDay(g.day) + ".\n"
+               + fstr("Watch teams: %d. Officers for inquiries: %d. Department funds: %d roubles a month and more.\n", t.iTeams(), t.iStaff(), g.funds)
+               + fstr("Foreigners in the three embassies: %d. Cases open on the first day: %d.", (int)g.in.fx.size(), (int)g.in.cases.size());
+    }
     std::string out = std::string(RANK[g.rank]) + " " + g.officer + (g.agency == 2 ? ", Main Directorate A (HVA)" : ", First Chief Directorate") + ". "
                       + BACKGROUND_LABEL[g.background] + "; " + NATURE_LABEL[g.nature] + ".\n";
     out += std::string(th.training ? "First: the training course in Moscow, from " : "First posting: ") + (th.training ? "" : std::string(th.city) + ", from ") + fmtDay(g.day)
@@ -445,9 +452,18 @@ void App::launchNew() {
         row("Begin in");
         std::vector<Opt> o;
         for (int th : STARTS) o.push_back({startLabel(th), th});
-        uiCombo("##start", newStart, o, FW);
+        o.push_back({"Moscow, September 1968: internal security (Second Chief Directorate)", 1968});
+        o.push_back({"Moscow, September 1975: internal security, senior officer", 1975});
+        o.push_back({"Moscow, September 1982: internal security, deputy head of section", 1982});
+        int sel = newInternal ? newInternal : newStart;
+        if (uiCombo("##start", sel, o, FW)) { if (sel >= 1968) newInternal = sel; else { newInternal = 0; newStart = sel; } }
         ImGui::SetCursorPosX(LW);
-        ImGui::BeginGroup(); ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + FW); hint(startText(newStart)); ImGui::PopTextWrapPos(); ImGui::EndGroup();
+        ImGui::BeginGroup(); ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + FW);
+        hint(newInternal ? std::string("You stay at home. The Second Chief Directorate hunts the Western services in Moscow: you watch the diplomats of the American, British and West German embassies, "
+                                       "follow the leads to the Soviet citizens they have recruited, and arrest them, or play them back to catch their handlers at the drop. "
+                                       "Around the hunt: the leadership's sanctions, the Fifth Directorate's claims on your teams, and the letters of denunciation that arrive every week. A whole career, to August 1991.")
+                         : startText(newStart));
+        ImGui::PopTextWrapPos(); ImGui::EndGroup();
     }
     row("Background");
     {
@@ -513,7 +529,7 @@ void App::launchNew() {
     {
         uint64_t pseed = (uint64_t)strtoull(newSeed.c_str(), nullptr, 10);
         std::string key = newName + "|" + std::to_string(newScenario) + "|" + std::to_string(newStart) + "|" + std::to_string(newBackground) + "|" + std::to_string(newNature)
-                          + "|" + std::to_string(newKids) + "|" + std::to_string(newAgency) + "|" + std::to_string(newIllegal) + "|" + std::to_string(newDifficulty) + "|" + std::to_string(pseed);
+                          + "|" + std::to_string(newKids) + "|" + std::to_string(newAgency) + "|" + std::to_string(newIllegal) + "|" + std::to_string(newDifficulty) + "|" + std::to_string(newInternal) + "|" + std::to_string(pseed);
         if (key != previewKey) { previewKey = key; previewText = careerPreview(pseed ? pseed : 7); }
         ImGui::BeginGroup();
         ImVec2 p0 = ImGui::GetCursorScreenPos();
@@ -610,16 +626,18 @@ void App::launchNew() {
         o.start = newStart; o.background = newBackground; o.difficulty = newDifficulty; o.ironman = newIronman; o.scenario = newScenario;
         o.agency = newAgency; o.illegal = newIllegal; o.nature = newNature; o.kids = newKids;
     o.delegate = depthPreset(newDepth); o.sbWatch = newSbWatch; o.sbBudget = newSbBudget; o.sbEvents = newSbEvents;
+        if (newInternal && !newScenario) { o.internal = newInternal; o.agency = 0; o.illegal = false; }
         if (o.agency == 2 && o.start != TH_MOSCOW && o.start != TH_BONN && o.start != TH_BERLIN1 && o.start != TH_BERLIN2 && !o.scenario) o.start = TH_BERLIN1;      // the friends work the Germanies
         sim.newCareer(seed, newName.empty() ? std::string("Sokolov") : newName, o);
-        sim.g.wantRealtime = newRealtime;
-        sim.g.rtPace = newRealtime ? newRtPace : 0;
-        if (newRealtime && !sim.training()) sim.startRealtime(nowReal());
+        bool rt = newRealtime && !sim.g.internal;        // the internal career is played a day at a time
+        sim.g.wantRealtime = rt;
+        sim.g.rtPace = rt ? newRtPace : 0;
+        if (rt && !sim.training()) sim.startRealtime(nowReal());
         inGame = true;
         page = 0;
         resetSelection();
         forgetTextures("p");
-        wantTab = newScenario ? T_PLAN : newStart == TH_MOSCOW ? T_PLAN : T_CENTRE;
+        wantTab = newScenario ? T_PLAN : (newStart == TH_MOSCOW || sim.g.internal) ? T_PLAN : T_CENTRE;
         autosave();
     }
 }

@@ -6,7 +6,7 @@ struct Citation { const char* title; const char* text; };
 enum {
     CI_FULL, CI_GENERAL, CI_BANNER, CI_CLEAN, CI_RECRUITER, CI_NETWORK, CI_NOBODY, CI_WASHINGTON, CI_BONN,
     CI_HARD, CI_IRONMAN, CI_PNG, CI_TAKEN, CI_LATE, CI_ALLBACK, CI_BROUGHT_OUT,
-    CI_HONEY, CI_DEFECTOR, CI_STEADY, CI_CIPHER, CI_ADS, CI_NUMBERS, CI_DESK, CI_WIFE, CI_LATIN, CI_SOBER, N_CITATION
+    CI_HONEY, CI_DEFECTOR, CI_STEADY, CI_CIPHER, CI_ADS, CI_NUMBERS, CI_DESK, CI_WIFE, CI_LATIN, CI_SOBER, CI_MOLEHUNT, CI_INTHEACT, N_CITATION
 };
 inline const Citation CITATIONS[N_CITATION] = {
     {"Full term", "Serve until August 1991."},
@@ -35,6 +35,8 @@ inline const Citation CITATIONS[N_CITATION] = {
     {"Both of you", "See the other side's approach to your wife played back to the end."},
     {"The Latin quarter", "Serve tours in both Rome and Paris."},
     {"On mineral water", "Reach 1991 hardly drinking at all."},
+    {"Molehunter", "In the Second Chief Directorate, arrest three traitors in one career."},
+    {"In the act", "In the Second Chief Directorate, take a Western intelligence officer at a drop in Moscow."},
 };
 
 struct Ending { const char* key; const char* title; };
@@ -45,6 +47,8 @@ inline const Ending ENDINGS[] = {
     {"1991-committee", "August 1991: on the State Committee's list"},
     {"1991-whitehouse", "August 1991: at the White House"},
     {"1991-burned", "August 1991: the files burned"},
+    {"internal-kept", "August 1991: the Lubyanka, kept on"},
+    {"internal-retired", "August 1991: the Lubyanka, retired"},
     {"archives", "A desk in the archives"},
     {"reserve", "Transferred to the reserve"},
     {"lefortovo", "Lefortovo"},

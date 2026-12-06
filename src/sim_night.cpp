@@ -14,6 +14,7 @@ static bool has(const std::vector<int>& v, int x) { return std::find(v.begin(), 
 void Sim::endDay() {
     closeCalls.clear();
     if (g.phase != PH_PLAY || !g.decisions.empty()) return;
+    if (g.internal) { internalDay(); return; }
     deputyPlan();
     bool mayAsk = (askInStreet || askScenes) && !training();
     if (mayAsk) {

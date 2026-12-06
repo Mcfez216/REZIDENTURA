@@ -988,6 +988,73 @@ int main(int argc, char** argv) {
     shot("04-course-order");
     if (s.g.phase == PH_INTERLUDE) click(s.g.interludeOpts[0]);
     check(s.g.phase == PH_PLAY && s.g.theatre == TH_LONDON, "the course is followed by London");
+    // ---- the internal career: the Second Chief Directorate in Moscow
+    {
+        int tab0 = a.tab;
+        Sim::CareerOpts io; io.internal = 1968; io.delegate = 0;
+        s.newCareer(41, "Sokolov", io);
+        a.tab = App::T_PLAN;
+        frames(3);
+        check(s.g.internal && s.g.phase == PH_PLAY && !s.training() && s.g.in.fx.size() == 12 && s.g.in.cases.size() == 1 && !s.g.in.tr.empty(), "the internal career begins in Moscow, with foreigners to watch and a case open");
+        check(onScreen("tab:Planner") && onScreen("tab:Case board") && !onScreen("tab:Material") && !onScreen("tab:Station"), "it has its own screens, and none of a station's");
+        shot("10-internal-ops");
+        int fx0 = s.g.in.fx[0].id;
+        check(!s.iAssign(0, 1, fx0, true).empty() && s.g.in.teams[0].kind == 1 && s.g.in.teams[0].close, "a watch team put on a diplomat, close");
+        click("tab:Contacts");
+        frames(2);
+        click(fstr("ifx:%d", s.g.in.fx[1].id));
+        click("ifx:watch");
+        check(s.g.in.teams[1].kind == 1 && s.g.in.teams[1].target == s.g.in.fx[1].id, "the Foreigners screen puts a team on a man");
+        shot("10-internal-foreigners");
+        // the case: give it leads enough to draw up a list, and see the traitor in it
+        ICase& c0 = s.g.in.cases[0];
+        ITraitor& t0 = s.g.in.tr[0];
+        for (int q : {QA_AGE, QA_DISTRICT}) { IClue k; k.attr = q; k.val = t0.attr[(size_t)q]; k.grade = 0; k.day = s.g.day; k.source = "test"; c0.clues.push_back(k); }
+        c0.clues[0].val = t0.attr[QA_SECTOR]; c0.clues[0].wrong = false;
+        click("tab:Case board");
+        frames(2);
+        click(fstr("icase:%d", c0.id));
+        click("icase:draw");
+        int tsus = -1, isus = -1;
+        for (auto& x : s.g.in.sus) { if (x.traitor == t0.id) tsus = x.id; else if (isus < 0) isus = x.id; }
+        check(tsus >= 0 && isus >= 0, "the leads narrow the field; the records department draws up a list, and he is in it");
+        click(fstr("isus:%d", isus));
+        click("icheck:0");
+        check(s.iSus(isus)->busy == QK_MAIL, "an inquiry put in hand on a name");
+        shot("10-internal-case");
+        // an arrest on too little: the confirmation, and an innocent man released
+        click("isus:arrest");
+        frames(2);
+        check(onScreen("Yes"), "an arrest without the leadership's sanction asks first");
+        click("Yes");
+        check(s.iSus(isus)->state == 3 && s.g.in.innocents == 1, "the wrong man is released, and it is remembered");
+        // the right man, with the file to carry it: he can be played back
+        s.iSus(tsus)->evid = 75;
+        click(fstr("isus:%d", tsus));
+        click("isus:arrest");
+        bool asked = false;
+        for (auto& d : s.g.decisions) if (d.kind == DK_INTERNAL) asked = true;
+        check(asked, "the traitor taken: arrest him, or play him back to catch his handler");
+        shot("10-internal-arrest");
+        while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 1);
+        check(t0.state == 5 && s.g.in.caught == 1, "played back under control");
+        // a few weeks of days: the drop under control comes round, decisions come and go, nothing breaks
+        int day0 = s.g.day;
+        for (int k = 0; k < 80 && s.g.phase == PH_PLAY; k++) { while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 0); s.endDay(); }
+        check(s.g.day >= day0 + 70 && s.g.phase == PH_PLAY && t0.state == 2, "the days go by, and the played-back drop is done with");
+        const char* itabs[] = {"Planner", "Checklist", "Contacts", "Sites", "Case board", "Centre", "Daily report", "Career", "Handbook"};
+        for (auto t : itabs) check(click(std::string("tab:") + t), std::string("internal tab opens: ") + t);
+        click("tab:Sites");
+        shot("10-internal-informers");
+        click("tab:Career");
+        click("idl:0");
+        check((s.g.delegate & DL_ROUTINE) != 0, "the deputy can be given the teams");
+        shot("10-internal-record");
+        std::vector<uint8_t> buf = s.save();
+        Sim back;
+        check(back.load(buf) && back.g.internal && back.g.in.fx.size() == s.g.in.fx.size() && back.g.in.cases.size() == s.g.in.cases.size(), "an internal career saves and loads");
+        a.tab = tab0;
+    }
     // a fixed world, so that the pictures are repeatable
     s.newCareer(11, "Sokolov");
     s.g.deputy = false;                                 // the scripted checks below give every order themselves; the deputy is tested on its own

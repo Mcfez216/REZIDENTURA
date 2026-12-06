@@ -7,14 +7,92 @@
 // (useful for exercising the late game).
 #include "bot.h"
 
+// ---- the internal career: the Second Chief Directorate in Moscow, played by a simple policy
+static int botInternal(int n, uint64_t first, bool careful) {
+    int saveFail = 0, bad = 0;
+    double caught = 0, handlers = 0, innocents = 0, fled = 0, expelled = 0, political = 0, still = 0, rank = 0, cases = 0, leaks = 0;
+    std::map<std::string, int> endings;
+    for (uint64_t seed = first; seed < first + (uint64_t)n; seed++) {
+        Sim s;
+        Sim::CareerOpts o;
+        o.internal = seed % 3 == 0 ? 1975 : seed % 5 == 0 ? 1980 : 1968;
+        o.delegate = seed % 2 ? DL_ALL : 0;     // half leave the routine to the deputy; half have it done by the policy below
+        s.newCareer(seed, "Testov", o);
+        int guard = 0, checked = 0;
+        auto policy = [&](Sim& x) {
+            IState& in = x.g.in;
+            while (!x.g.decisions.empty()) { Decision d = x.g.decisions.front(); x.decide(d.id, (int)((seed + (uint64_t)d.id) % d.opts.size())); }
+            if (!(x.g.delegate & DL_ROUTINE)) {
+                for (int i = 0; i < (int)in.teams.size(); i++) {
+                    if (in.teams[(size_t)i].kind != 0) continue;
+                    int best = -1; float bs = -1;
+                    for (auto& f : in.fx) {
+                        if (f.gone || f.arrived > x.g.day) continue;
+                        bool taken = false;
+                        for (auto& t : in.teams) if (t.kind == 1 && t.target == f.id) taken = true;
+                        if (!taken && f.susp > bs) { bs = f.susp; best = f.id; }
+                    }
+                    if (best >= 0) x.iAssign(i, 1, best, !careful);
+                }
+                for (auto& c : in.cases) if (c.state == 0 && c.drop >= 0) {
+                    bool on = false;
+                    for (auto& t : in.teams) if (t.kind == 3 && t.target == c.id) on = true;
+                    if (!on) for (int i = 0; i < (int)in.teams.size(); i++) if (in.teams[(size_t)i].kind == 1) { x.iAssign(i, 3, c.id, false); break; }
+                }
+            }
+            if (!(x.g.delegate & DL_ROUTES)) for (auto& c : in.cases) if (c.state == 0 && c.fits < 0) x.iDrawList(c.id);
+            if (!(x.g.delegate & DL_AGENDA)) for (auto& su : in.sus) if (su.state == 0 && su.busy < 0) for (int k = 0; k < QK_N; k++) if (!(su.checks & (1 << k))) { if (x.iCheck(su.id, k).find("in hand") != std::string::npos) break; }
+            std::vector<int> arrest;
+            for (auto& su : in.sus) if (su.state == 0 && su.evid >= (careful ? 60 : 35)) arrest.push_back(su.id);
+            for (int id : arrest) x.iArrest(id);
+            while (!x.g.decisions.empty()) { Decision d = x.g.decisions.front(); x.decide(d.id, (int)((seed + (uint64_t)d.id) % d.opts.size())); }
+            // cases that have gone nowhere for two years are shelved
+            for (auto& c : in.cases) if (c.state == 0 && x.g.day - c.opened > 730 && c.drop < 0) x.iShelve(c.id);
+        };
+        while (s.g.phase == PH_PLAY && guard++ < 9000) {
+            policy(s);
+            int d0 = s.g.day;
+            s.endDay();
+            if (s.g.day == d0 && s.g.phase == PH_PLAY && s.g.decisions.empty()) { printf("STUCK seed %llu day %d\n", (unsigned long long)seed, s.g.day); bad++; break; }
+            if (s.g.funds < 0 || s.g.fatigue != s.g.fatigue || s.g.standCentre != s.g.standCentre) { printf("BAD STATE seed %llu day %d\n", (unsigned long long)seed, s.g.day); bad++; break; }
+            if (guard % 900 == 450 && checked < 5) {
+                checked++;
+                std::vector<uint8_t> buf = s.save();
+                Sim t, u;
+                if (!t.load(buf) || !u.load(buf)) { saveFail++; printf("LOAD FAILED seed %llu day %d\n", (unsigned long long)seed, s.g.day); continue; }
+                for (int k = 0; k < 30 && t.g.phase == PH_PLAY; k++) { policy(t); t.endDay(); policy(u); u.endDay(); }
+                if (t.save() != u.save()) { saveFail++; printf("NON-DETERMINISTIC after load: seed %llu\n", (unsigned long long)seed); }
+            }
+        }
+        IState& in = s.g.in;
+        caught += in.caught; handlers += in.handlers; innocents += in.innocents; fled += in.fled; expelled += in.expelled; political += in.political; rank += s.g.rank;
+        cases += (double)in.cases.size();
+        for (auto& t : in.tr) if (t.state == 0 || t.state == 1) still++;
+        for (auto& y : in.years) { size_t p = y.find("leaks reported from abroad "); if (p != std::string::npos) leaks += atoi(y.c_str() + p + 27); }
+        endings[s.g.phase == PH_OVER ? s.g.overTitle : std::string("(unfinished)")]++;
+        if (seed == first) printf("%s\n\n", s.internalSummary().c_str());
+    }
+    double k = std::max(1, n);
+    printf("%d internal careers (%s)\n", n, careful ? "careful" : "reckless");
+    printf("  per career: traitors arrested %.1f  handlers taken %.1f  expelled %.1f  innocents %.1f  fled %.1f  still at work at the end %.1f\n", caught / k, handlers / k, expelled / k, innocents / k, fled / k, still / k);
+    printf("  per career: cases %.1f  political favours %.1f  leaks %.1f  final rank %.1f\n", cases / k, political / k, leaks / k, rank / k);
+    for (auto& e : endings) printf("  ending: %-40s %d\n", e.first.c_str(), e.second);
+    printf("  bad states: %d\n  save/load failures: %d\n", bad, saveFail);
+    return 0;
+}
+
 int main(int argc, char** argv) {
     int n = argc > 1 ? atoi(argv[1]) : 20;
     bool careful = true, immortal = false, course = false, world = false, illegal = false, hva = false;
     uint64_t first = 1;
+    bool internal = false;
+    for (int i = 2; i < argc; i++) if (std::string(argv[i]) == "internal") internal = true;
     for (int i = 2; i < argc; i++) {
+        if (std::string(argv[i]) == "internal") continue;
         std::string a = argv[i];
         if (a == "reckless") careful = false; else if (a == "careful") careful = true; else if (a == "immortal") immortal = true; else if (a == "course") course = true; else if (a == "world") world = true; else if (a == "illegal") illegal = true; else if (a == "hva") hva = true; else first = (uint64_t)atoll(argv[i]);
     }
+    if (internal) return botInternal(n, first, careful);
     int reached[N_THEATRE] = {}, n91 = 0, saveFail = 0;
     double score[N_THEATRE] = {}, value[N_THEATRE] = {}, recruited[N_THEATRE] = {}, arrested[N_THEATRE] = {};
     long streetAsked = 0, opsW = 0, opsL = 0, scenes = 0, writeUps = 0;

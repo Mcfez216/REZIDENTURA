@@ -376,13 +376,17 @@ public:
     float habitLiftAt(int day, int b) const;
     /** Fill the empty blocks of the coming seven days with a sound routine; returns what was placed. */
     std::string fillWeek();
+    std::string routeBefore(int day, int b);
     std::string decideText;                  // what came of the last decision answered at the desk (the UI shows it)
     void materialEcho(const Roll& x, Person* p);
     void nemesisPosting();
     void nemesisDawn();
     void nemesisDecide(const Decision& d, int option);
     void nemesisLog(const std::string& t);
+    void nemesisAtFunction();
+    std::string nemesisMemory() const;
     void arcDawn();
+    bool arcKindness(const Person& p) const;
     void rezNote();
     struct Advice { int tab; std::string text, why; };
     std::vector<Advice> advice();

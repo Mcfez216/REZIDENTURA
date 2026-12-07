@@ -355,8 +355,10 @@ void App::tabPlanner() {
                         selRow = r; selCol = b + 1;
                         if (cfg.oneClickPlan || ImGui::IsMouseDoubleClicked(0)) beginEdit(day, b);
                     }
+                    Sim::Risk rk = street && set && !sim.training() ? sim.riskPreview(o, day, b) : Sim::Risk();
                     if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal) && cfg.tooltips && set) {
                         std::string tip = sim.describe(o) + "\n\n" + ORDER_HINT[o.type];
+                        if (rk.level >= 0) { tip += "\n\nRisk on the way: " + rk.word; for (auto& w : rk.why) if (!w.first) tip += "\n  - " + w.second; }
                         if (bare) tip += "\n\n! No detection route in the block before: only the short check en route will show whether you are followed.";
                         if (o.cs) tip += "\n\nA countersurveillance team covers this act.";
                         ImGui::BeginTooltip();
@@ -366,6 +368,11 @@ void App::tabPlanner() {
                         ImGui::EndTooltip();
                     }
                     uiRec(fstr("plan:%d:%d", r, b));
+                    if (rk.level >= 1) {         // the odds, as a dot at the end of the block
+                        static const unsigned LC[] = {0x3C7A3C, 0xB08A1E, 0xC0502A, 0xB01E1E};
+                        ImVec2 mx = ImGui::GetItemRectMax(), mn = ImGui::GetItemRectMin();
+                        ImGui::GetWindowDrawList()->AddCircleFilled(ImVec2(mx.x - 7 * S, (mn.y + mx.y) / 2), 3.5f * S, rgb(LC[std::min(3, rk.level)]));
+                    }
                     ImGui::PopStyleColor();
                 }
                 cellCol(sim.diary(day), rgb(C_INK_FADED));

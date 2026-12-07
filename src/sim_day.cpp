@@ -683,9 +683,9 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     }
     std::string how = std::string(home ? "own territory; " : "") + std::string(longSdr ? (route ? "prepared route" : "improvised route") : "short check en route") + (cs ? ", countersurveillance team out" : "")
                       + (tr == 1 ? ", by car" : tr == 2 ? ", by taxi" : "") + wx;
-    if (signs == 0) a.txt = "SDR (" + how + "): no surveillance detected.";
-    else if (signs == 1) a.txt = "SDR (" + how + "): POSSIBLE surveillance, " + pick(WEAK) + ".";
-    else a.txt = "SDR (" + how + "): SURVEILLANCE CONFIRMED, " + pick(STRONG) + ".";
+    if (signs == 0) a.txt = "On the way (" + how + "): no surveillance detected.";
+    else if (signs == 1) a.txt = "On the way (" + how + "): POSSIBLE surveillance, " + pick(WEAK) + ".";
+    else a.txt = "On the way (" + how + "): SURVEILLANCE CONFIRMED, " + pick(STRONG) + ".";
     tailSighting(signs, cov, home, tailOn, a.txt);
     a.abort = (signs == 2 && o.policy != 2) || (signs == 1 && o.policy == 0);
     // your own meeting or drop, with something seen: the decision is yours, on the spot
@@ -775,17 +775,17 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
         std::vector<std::string> up, dn;
         if (longSdr && route && route->exposure <= 45) up.push_back("a prepared route");
         else if (longSdr && route) dn.push_back("a worn route");
-        else if (longSdr) up.push_back("a route, if improvised");
-        else dn.push_back("no route in the block before");
-        if (cs) up.push_back("cover behind you");
-        if (fatPen > 0) dn.push_back("you were tired");
+        else if (longSdr) up.push_back("an improvised route");
+        else dn.push_back("having no route before it");
+        if (cs) up.push_back("the team covering you");
+        if (fatPen > 0) dn.push_back("fatigue");
         if (tr == 1) dn.push_back("the Embassy car");
         if (tr == 2) up.push_back("the taxi");
         if (g.wx == WX_FOG) dn.push_back("fog");
         if (dark) dn.push_back("the dark");
         if (st && st->casing >= 2) up.push_back("a place you know");
         auto join = [](const std::vector<std::string>& v) { std::string s; for (size_t i = 0; i < v.size(); i++) s += (i ? ", " : "") + v[i]; return s; };
-        a.txt += " [Your check: " + std::string(up.empty() ? "" : "helped by " + join(up)) + (up.empty() || dn.empty() ? "" : "; ") + (dn.empty() ? "" : "hindered by " + join(dn)) + ".]";
+        a.txt += " Your check was " + std::string(up.empty() ? "" : "helped by " + join(up)) + (up.empty() || dn.empty() ? "" : ", and ") + (dn.empty() ? "" : "hindered by " + join(dn)) + ".";
     }
     if (me()) {
         SdrLog l;
@@ -912,6 +912,7 @@ void Sim::resolve(const Order& o, int b) {
                                                    "You collected visiting cards from people with no access to anything."};
                 say(std::string("  ") + pick(DULL));
             }
+            if (me()) nemesisAtFunction();
             lang() = std::min(95.f, lang() + 0.08f);
             break;
         }

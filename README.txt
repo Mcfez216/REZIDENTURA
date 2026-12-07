@@ -81,6 +81,12 @@ WHAT YOU MANAGE
   - The real calendar of 1968-1991 in the background.
 
 REFINEMENTS SINCE 1.6
+  - TIGHTER WORDING AND DEEPER FEATURES: the odds, the week plan, the daily note and the
+    suggestions say less and say it plainly; the Rezident's note no longer repeats itself.
+    The order form puts a detection route before an act in one press; the Planner marks risky
+    street acts with a coloured dot. The opposite number turns up at receptions and the last
+    round remembers what passed; an agent's conscience remembers what you did for him; the
+    woman at his office can become a contact. "On the way" replaces "SDR" in the reports.
   - FEWER CLICKS, MORE FEEDBACK (saved games are now version 36; older ones still load):
     one click on a Planner block opens its order form; "Plan my week" fills the week's empty
     blocks and says why; site cards plan a meeting, a drop, a signal or casing in one press.

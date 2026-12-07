@@ -163,6 +163,9 @@ static bool click(const std::string& key, bool dbl) {
     if (key != "OK##note" && key.find("##pass") == std::string::npos && App::rects.count("OK##note")) { clickRaw("OK##note", false); frames(2); }
     // a special edition of the newspaper that opened by itself: read, and closed
     if (key.find("##paper") == std::string::npos && App::rects.count("Close the newspaper##paper")) { clickRaw("Close the newspaper##paper", false); frames(2); }
+    // the month's report card, or the summary of a run of days, that opened by themselves: read, and put away
+    if (key.find("##card") == std::string::npos && App::rects.count("Back to work##card")) { clickRaw("Back to work##card", false); frames(2); }
+    if (key.find("##skip") == std::string::npos && App::rects.count("Back to work##skip")) { clickRaw("Back to work##skip", false); frames(2); }
     // a decision that came up on its own in the course of play (an offered operation, a task for the illegal, a defector):
     // a player answers it before going on; the test answers it as the deputy would, unless it is the thing being clicked
     if (!App::rects.count(key) && app->inGame && !app->sim.g.decisions.empty() && key.rfind("dec", 0) != 0 && key.rfind("opt", 0) != 0) {
@@ -1267,12 +1270,21 @@ int main(int argc, char** argv) {
             bool noRoute = false;
             for (auto& w : rk.why) if (!w.first && w.second.find("detection route") != std::string::npos) noRoute = true;
             check(rk.level >= 0 && noRoute, "a meeting with no route before it is marked down for it: " + rk.word);
+            int fd = -1;
+            for (int d = s.g.day + 2; d < s.g.day + 20 && fd < 0; d++) if (!s.isSet(d, 1) && !s.isSet(d, 2)) fd = d;
+            if (fd >= 0) {
+                std::string e = s.routeBefore(fd, 2);
+                auto rk2 = s.riskPreview(o, fd, 2);
+                bool still = false;
+                for (auto& w : rk2.why) if (!w.first && w.second.find("No detection route") != std::string::npos) still = true;
+                check(e.empty() && s.order(fd, 1).type == O_SDR && !still && rk2.level <= rk.level, "one press puts a route before it, and the odds improve: " + rk2.word);
+            }
         }
         int setBefore = 0, setAfter = 0;
         for (int d = s.g.day + 1; d <= s.g.day + 7; d++) for (int b = 0; b < 3; b++) setBefore += s.isSet(d, b);
         click("Plan my week");
         for (int d = s.g.day + 1; d <= s.g.day + 7; d++) for (int b = 0; b < 3; b++) setAfter += s.isSet(d, b);
-        check(setAfter > setBefore && a.noteText().find("Why:") != std::string::npos, fstr("'Plan my week' fills the empty blocks and says why (%d orders placed)", setAfter - setBefore));
+        check(setAfter > setBefore && a.noteText().find("Added to the coming week") != std::string::npos, fstr("'Plan my week' fills the empty blocks and says why (%d orders placed)", setAfter - setBefore));
         shot("10-plan-week");
         if (onScreen("OK##note")) click("OK##note");
         check(!s.advice().empty() && onScreen("nextAdvice"), "the Planner shows what to do next");
@@ -1298,6 +1310,7 @@ int main(int argc, char** argv) {
             s.nemesisDawn();
             while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, s.g.decisions[0].kind == DK_OPPO ? 0 : 0);
         }
+        check(s.nemesisMemory().find("reported his offer") != std::string::npos, "the last round remembers what passed between you");
         check(s.g.oppStage == 5 && s.g.oppFile.size() >= 3, fstr("the opposite number: met, a card, his move, his offer, the last round (%d entries in his file)", (int)s.g.oppFile.size()));
         click("tab:Surveillance");
         if (onScreen("OK##note")) click("OK##note");
@@ -2121,6 +2134,8 @@ int main(int argc, char** argv) {
                 break;
             }
             check(anyDev, "there was a contact to register");
+            while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, s.defaultOption(s.g.decisions[0]));   // whatever else came up meanwhile
+            frames(2);
             for (auto& p : s.g.persons) if (p.stage == AGENT && p.handler == 0 && p.play == 0) {
                 int id = p.id;
                 click("tab:Contacts");

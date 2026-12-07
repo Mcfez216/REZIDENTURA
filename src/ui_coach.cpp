@@ -76,7 +76,7 @@ std::vector<App::CoachStep> App::coachSteps() {
         auto set = [=]() { return isOrder(row, block, type); };
         auto editing = [=]() { return orderOpen && edDay == g.day + row && edBlock == block; };
         v.push_back({"tab:Planner", "Open the Planner (the first tab on the left).", [=]() { return set() || tab == T_PLAN || orderOpen; }});
-        v.push_back({fstr("plan:%d:%d", row, block), "Double-click " + day(row) + " " + BLOCK_NAME[block] + " block to open its order form.", [=]() { return set() || editing(); }});
+        v.push_back({fstr("plan:%d:%d", row, block), std::string(cfg.oneClickPlan ? "Click " : "Double-click ") + day(row) + " " + BLOCK_NAME[block] + " block to open its order form.", [=]() { return set() || editing(); }});
         v.push_back({"combo:##type", std::string("Set the Activity to \"") + OTYPE_LABEL[type] + "\".", [=]() { return set() || (editing() && ed.type == type); }});
         if (detailKey) v.push_back({detailKey, detail, [=]() { return set() || (editing() && detailDone()); }});
         if (detail2Key) v.push_back({detail2Key, detail2, [=]() { return set() || (editing() && detailDone() && detail2Done()); }});
@@ -120,7 +120,7 @@ std::vector<App::CoachStep> App::coachSteps() {
                 int owed = b ? b->owed : 0;
                 auto agenda = [this, &g, owed]() { Order o = sim.order(g.day + 1, 2); return o.pay >= owed && o.train; };
                 v.push_back({"tab:Planner", "Open the Planner.", [=]() { return agenda() || tab == T_PLAN || orderOpen; }});
-                v.push_back({"plan:1:2", "Double-click tomorrow evening's meeting (in red, marked MEET*) to set its agenda.", [=]() { return agenda() || (orderOpen && edDay == g.day + 1 && edBlock == 2); }});
+                v.push_back({"plan:1:2", std::string(cfg.oneClickPlan ? "Click" : "Double-click") + " tomorrow evening's meeting (in red, marked MEET*) to set its agenda.", [=]() { return agenda() || (orderOpen && edDay == g.day + 1 && edBlock == 2); }});
                 v.push_back({"Give instruction (long meetings only)", fstr("Set Money to %d (what he is owed) and tick \"Give instruction\". Then press OK.", owed), agenda});
                 order(1, 1, O_SDR, nullptr, "", nullptr);
                 order(0, 1, O_OFFICE, nullptr, "", nullptr);
@@ -182,7 +182,7 @@ std::vector<App::CoachStep> App::coachSteps() {
             {"calendar", "The date and the weather. Each day has three blocks (morning, afternoon and evening) and each block takes one order."},
             {"fig:Funds", "Your key figures: station funds, fatigue, the state of your cover, reports outstanding, and how your chief and Centre rate you. Hover over any of them for an explanation."},
             {"tab:Centre", "Centre: cables from Moscow (your orders, Centre's requirements and the replies to your requests). Read the first cable now."},
-            {"tab:Planner", "The Planner: double-click any block to give an order for it."},
+            {"tab:Planner", "The Planner: click any block to give an order for it."},
             {"tab:Contacts", "Contacts: everyone you know and every agent you run, each with a file."},
             {"tab:Checklist", "The Checklist lists what needs attention today and in the coming days. If you are unsure what to do next, start here."},
             {"END DAY >", "End day plays the day out; the Daily report then shows what happened. In a real-time career the day ends on its own at midnight."}};

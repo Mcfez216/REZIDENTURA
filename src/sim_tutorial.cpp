@@ -38,7 +38,7 @@ void Sim::tutorialSetup() {
           "A training team may follow you, as the real watchers will abroad. The people you meet are instructors playing parts.\n\n"
           "HOW EVERY DAY WORKS\n"
           "  1. Read today's exercise card (Planner, right-hand side; also pinned under the list of screens on the left).\n"
-          "  2. Give your orders in the Planner: double-click a block (Morning, Afternoon or Evening), choose the activity, press OK.\n"
+          "  2. Give your orders in the Planner: click a block (Morning, Afternoon or Evening), choose the activity, press OK.\n"
           "     The control to use next is outlined in flashing red, with an instruction beside it.\n"
           "  3. Press END DAY (top right). The day is played out.\n"
           "  4. Read the Daily report. My assessment is at the bottom of it. If you did not complete the exercise, it is set again.\n\n"
@@ -139,7 +139,7 @@ void Sim::tutorialIssue() {
                      "keeps him safe. The meeting is short and happens only on the agreed evening, so all of it is arranged before you go.",
                      "  Codename: the cover name used for an agent in cables, so his real name never appears.\n"
                      "  Minox: a small camera for photographing documents. Each film is one cassette; without film he produces nothing.\n"
-                     "  MEET*: a block in red marked MEET* is a meeting already agreed with the agent. Double-click it to set what you bring.\n"
+                     "  MEET*: a block in red marked MEET* is a meeting already agreed with the agent. Click it to set what you bring.\n"
                      "  Paperwork (Reports, top bar): hours of reports you owe. Over 8 hours counts against you; a block of paperwork clears it.");
             s = gx(b, s);
             break;
@@ -220,7 +220,7 @@ void Sim::tutorialNight() {
                 pass = true; g.tutMeet = found->id;
                 d = "You found " + found->name + ". Your estimate: " + words(*found) + ".\n\nActual values (shown on the course only): " + truth(*found)
                     + ". A single visit gives a rough estimate, so the two can differ by a whole step or more." + scale;
-            } else d = "You did not bring back a meeting site. Planner: double-click this afternoon; Activity 'Scout district for a new site or route'; Looking for 'Meeting site'; OK; then END DAY.";
+            } else d = "You did not bring back a meeting site. Planner: click this afternoon; Activity 'Scout district for a new site or route'; Looking for 'Meeting site'; OK; then END DAY.";
             break;
         }
         case L_CASE: {

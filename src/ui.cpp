@@ -1399,6 +1399,15 @@ void App::orderEditor() {
             }
             ImGui::PopTextWrapPos();
             ImGui::PopFont();
+            bool noRoute = false;
+            for (auto& w : rk.why) if (!w.first && w.second == "No detection route in the block before.") noRoute = true;
+            if (noRoute && edBlock > 0 && !blockLocked(edDay, edBlock - 1) && !sim.isSet(edDay, edBlock - 1)) {
+                if (uiBtn("Put a detection route in the block before")) {
+                    rememberForUndo(edDay, edBlock - 1);
+                    std::string e = sim.routeBefore(edDay, edBlock);
+                    if (!e.empty()) edError = e;
+                }
+            }
         }
     }
     // ---- agenda

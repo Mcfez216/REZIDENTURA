@@ -94,6 +94,7 @@ struct App {
     bool loadFrom(const std::string& path);
     void autosave();
     void doEndDay(bool run);
+    std::string skipText;                    // what happened while the days were run through, and why the run stopped
 
     enum { T_PLAN, T_NOTES, T_PEOPLE, T_MAP, T_SITES, T_BOARD, T_MAT, T_CENTRE, T_REPORT, T_STATION, T_SURV, T_ACC, T_STATS, T_HOME, T_CAREER, T_MANUAL, T_ONLINE, N_TAB };
     int tab = T_PLAN;
@@ -133,7 +134,7 @@ struct App {
     static std::map<std::string, int> rectFrame;        // the frame each control was last drawn in (for the guide)
     static int comboOpenFrame;                          // the last frame a drop-down list was open (the guide keeps out of its way)
     // the guide (ui_coach.cpp)
-    struct CoachStep { std::string key, text; std::function<bool()> done; };
+    struct CoachStep { std::string key, text; std::function<bool()> done; std::string why; };
     std::vector<CoachStep> coachSteps();
     void coachDraw();
     int tourStep = 0, tourLen = 0;

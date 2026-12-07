@@ -547,4 +547,5 @@ void Sim::moreDawn() {
     alumniDawn();
     life2Dawn();
     life3Dawn();
+    engageDawn();
 }

@@ -663,6 +663,7 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     if (g.temp >= 31 || g.temp <= -12) { tire(2); wx += g.temp > 0 ? fstr(", %d C in the shade", g.temp) : fstr(", %d C", g.temp); }
     if (tr == 0 && strikeToday(g) && !home) { tire(5); wx += ", on foot through the strike"; }
     if (home) cov = false;
+    bool tailOn = tailOnTeam(cov, home, det);       // the watcher you know by sight, who knows your tricks as well
     det = clampf(det, 4, 95);
     int signs = 0;
     if (cov) {
@@ -685,12 +686,15 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     if (signs == 0) a.txt = "SDR (" + how + "): no surveillance detected.";
     else if (signs == 1) a.txt = "SDR (" + how + "): POSSIBLE surveillance, " + pick(WEAK) + ".";
     else a.txt = "SDR (" + how + "): SURVEILLANCE CONFIRMED, " + pick(STRONG) + ".";
+    tailSighting(signs, cov, home, tailOn, a.txt);
     a.abort = (signs == 2 && o.policy != 2) || (signs == 1 && o.policy == 0);
     // your own meeting or drop, with something seen: the decision is yours, on the spot
     bool hotAct = o.type == O_MEET_CLAN || o.type == O_LOAD_DROP || o.type == O_UNLOAD_DROP || o.type == O_LINE_N;
     if (me() && signs > 0 && hotAct && askInStreet && !training() && rep && !freeAct) {
+        std::string walk = streetWalk(b, cov, signs, q, tailOn);        // what you did in the street before deciding
         int f = g.streetForce[b];
-        if (f < 0) {
+        if (signs == 0) f = 3;
+        else if (f < 0) {
             StreetHalt h;
             h.block = b;
             h.real = cov ? 1 : 0;
@@ -703,13 +707,30 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
             h.text = fstr("%s, %s. ", DOW[dateOf(g.day).dow], BLOCK_LABEL[b]) + "On your way to " + (o.type == O_MEET_CLAN ? "meet " + (p ? p->label() : std::string("your man")) : std::string(OTYPE_LABEL[o.type])) + " at " + where + ".\n\n"
                      + "You saw: " + seen + "\n\n" + streetStakes(o, st)
                      + "\n\nYour standing order for this act: " + POLICY[std::max(0, std::min(2, o.policy))] + ".";
-            if (o.type == O_MEET_CLAN) h.opts = {"Walk on. Make it an innocent errand and go home", "Go to the meeting, but let nothing change hands", "Go through with all of it"};
-            else h.opts = {"Walk on. Make it an innocent errand and go home", "Go through with it"};
+            if (!walk.empty()) h.text += "\n\nSince then:" + walk;
+            if (o.type == O_MEET_CLAN) {
+                h.opts = {"Walk on. Make it an innocent errand and go home", "Go to the meeting, but let nothing change hands", "Go through with all of it"};
+                h.whys = {"Costs you the evening and nothing more. If they are there, they learn nothing: the agent stays unknown and the site stays clean.",
+                          "He keeps his faith in you and nothing incriminating is seen. But a watched meeting still shows them his face.",
+                          "Material and money change hands tonight. If the team is real, they may photograph it, and the agent is lost."};
+            } else {
+                h.opts = {"Walk on. Make it an innocent errand and go home", "Go through with it"};
+                h.whys = {"The act waits a day. Nobody learns where the site is.", "Done tonight. If they are really there, they see the site, and it is burned."};
+            }
+            if (streetMoveCount(g.streetMoves[b]) < 2) {        // or find out more first
+                h.opts.push_back("First turn into a side street and see who follows");
+                h.opts.push_back("First stop at a shop window and watch the glass");
+                h.opts.push_back("First jump on a bus at the last moment");
+                h.whys.push_back("A follower must show himself or lose you. The surest test, but a team that sees you do it knows you are trained.");
+                h.whys.push_back("Quiet: you watch the street in the glass without turning round. Tells you less, and tells them nothing.");
+                h.whys.push_back("Can shake a team off altogether. A good team with a car will simply follow the bus. Costs a fare.");
+            }
             throw h;
         }
         a.abort = f == 0;
-        static const char* const WHAT[] = {" You walked on.", " You went to the meeting, and nothing changed hands.", " You went through with it."};
-        a.txt += WHAT[std::max(0, std::min(2, f))];
+        a.txt += walk;
+        static const char* const WHAT[] = {" You walked on.", " You went to the meeting, and nothing changed hands.", " You went through with it.", " You were clean, and went on."};
+        a.txt += WHAT[std::max(0, std::min(3, f))];
     }
     if (a.abort) {
         a.txt += " Act aborted; the route was completed as an innocent errand.";

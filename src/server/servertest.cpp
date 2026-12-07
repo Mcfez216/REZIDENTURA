@@ -316,6 +316,7 @@ int main(int argc, char** argv) {
             for (auto& x : me.g.sites) if (!x.retired && !x.staked) { sx = &x; break; }
             if (sx) { Order o; o.type = O_CASE; o.site = sx->id; o.policy = 2; me.setOrder(me.g.day, 0, o); me.setOrder(me.g.day, 1, o); }
             me.g.extCover[me.g.day] = "7|60|Sharp";
+            while (!me.g.decisions.empty()) me.decide(me.g.decisions[0].id, me.defaultOption(me.g.decisions[0]));   // (his first case, a watcher: answered as his standing orders say)
             me.g.realtime = false; me.endDay(); me.g.realtime = true;
             upload(a2, me, ver2);
             auto s2 = c.call({"CI_STATE"});

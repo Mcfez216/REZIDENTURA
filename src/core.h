@@ -509,12 +509,13 @@ struct Decision {
     int id = 0, kind = 0, ref = 0, day = 0;
     std::string title, text;
     std::vector<std::string> opts;
-    template <class A> void io(A& a) { a & id & kind & ref & day & title & text & opts; }
+    std::vector<std::string> whys;           // (version 35) beside each choice: what it costs, what it buys, and why
+    template <class A> void io(A& a) { a & id & kind & ref & day & title & text & opts; if (a.ver >= 35) a & whys; }
 };
 enum { DK_APPROACH = 1, DK_RYAN, DK_ORPHANS, DK_POSTED, DK_GAME, DK_GAME_OFFER, DK_EVENT, DK_PLAN, DK_LEAVE, DK_WIFE, DK_WALKIN, DK_SUMMONS, DK_STREET,
        DK_OP_OFFER, DK_OP_NAME, DK_SCENE, DK_PLAYER_PITCH, DK_WEST, DK_ESCAPE, DK_CONFRONT, DK_CENTRE, DK_FAMILY, DK_RIVAL, DK_AMBITION, DK_AGENTASK,
        DK_BETRAYED, DK_LINEN, DK_INTERRO, DK_COUP, DK_MOLE, DK_GATE, DK_AGFAM, DK_ALUMNUS,
-       DK_HONEY, DK_HEALTH, DK_DEFECT, DK_WIFEFRIEND, DK_INTERNAL };
+       DK_HONEY, DK_HEALTH, DK_DEFECT, DK_WIFEFRIEND, DK_INTERNAL, DK_FIRSTCASE, DK_TAIL };
 enum { FEAT_ADS = 1, FEAT_DESK = 2, FEAT_WIFE = 4, FEAT_HONEY = 8 };
 
 /** An operation: a piece of work with a name, a goal, a deadline, stages you can see, and a reckoning at the end (sim_ops.cpp). */
@@ -734,7 +735,7 @@ struct IState {
 };
 
 struct GameState {
-    uint32_t version = 34;
+    uint32_t version = 35;
     std::string notes;                       // the player's notebook
     int background = 0;                      // where the officer came from (BACKGROUND_LABEL)
     int startTheatre = 0;                    // where the career was begun
@@ -876,6 +877,7 @@ struct GameState {
     // weight of your operational acts by weekday and block, and by district; and how hard they are pushing back
     float habit[7][3] = {}, habitD[8] = {}, advAlert = 0;
     int streetForce[3] = {-1, -1, -1};
+    int streetMoves[3] = {0, 0, 0};          // (version 35) what you did in the street before deciding: moves in base 4, first move lowest
     bool deputy = false;                     // your deputy runs the routine (version 15)
     std::vector<Operation> ops;              // operations offered, running and finished this posting (version 16)
     int lastOpDay = -9999, opsWon = 0, opsLost = 0;
@@ -917,6 +919,15 @@ struct GameState {
     int familyNext = -1, parentsHealth = 0, famFlags = 0, famKid = -1, wifeBack = -1;
     bool wifeWorks = false;
     bool illegal = false;                             // under a false identity, with no diplomatic passport
+    // ---- (version 35) the first case of a career, the watcher with a name, Centre's goal for the month and its report card
+    int fcStage = 0, fcId = -1, fcDay = -1;           // 0 not yet, 1 due, 2 asked to meet, 3 met, 4 walked home, 5 trace back, 6 over
+    bool fcDangle = false, fcFollowed = false;
+    std::string tailName;                             // the face on the teams that you have come to know
+    int tailStage = 0, tailSeen = 0, tailNext = -1, tailDay = -1;   // stage: 0 nobody yet, 1 named, 2 met him face to face
+    int goalKind = -1, goalN = 0, goalBase = 0;
+    std::vector<int> grades;                          // the month's grade, 0 (A) to 4 (E), one per month of the career
+    std::string cardText;                             // the latest report card
+    bool cardNew = false;
     bool internal = false;                            // (version 34) the Second Chief Directorate in Moscow, not a station abroad
     IState in;
     float legend = 0;                                 // how well the false identity holds (0-100)
@@ -997,7 +1008,7 @@ struct GameState {
     template <class A> void io(A& a) {
         a & version;
         a.ver = version;
-        if (!a.writing) version = 34;          // a loaded game is saved again in the present version
+        if (!a.writing) version = 35;          // a loaded game is saved again in the present version
         a & difficulty & nextTheatre & wallDown & bugs & totExfil & tut & tutTries & tutMarks & tutMax & tutA & tutB
           & tutMeet & tutDrop & tutSignal & tutRoll & tutText & tutLog & courseReport & pool & watchers & replateDay & months & krEst
           & wx & wxNext & temp & tempNext & sunset & sunrise & forecast & game & gameNext & gameRounds & gameFound & gameDoubt & gameSuspect & gameName & gameLog
@@ -1044,5 +1055,8 @@ struct GameState {
         if (a.ver >= 33) a & alloc & stock & devGrant & devDay & projBank & projNow & projDone & projQueue & delegate & sbWatch & sbBudget & sbEvents & devLog;
         else if (!a.writing) delegate = deputy ? DL_ALL : (DL_BUDGET | DL_PROJECTS);
         if (a.ver >= 34) a & internal & in;
+        if (a.ver >= 35) a & streetMoves & fcStage & fcId & fcDay & fcDangle & fcFollowed & tailName & tailStage & tailSeen & tailNext & tailDay
+                           & goalKind & goalN & goalBase & grades & cardText & cardNew;
+        else if (!a.writing) fcStage = 6;            // an older career is past its first case
     }
 };

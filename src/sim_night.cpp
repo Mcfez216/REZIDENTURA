@@ -33,6 +33,7 @@ void Sim::endDay() {
         closeCalls.clear();
         rep = nullptr; subj = nullptr; actAs(nullptr);
         addDecision(h.kind, h.block, h.title, h.text, h.opts);
+        decisionWhys(h.whys);
         if (h.kind == DK_STREET) g.streetReal = h.real;
         attention = true;
     }
@@ -83,6 +84,7 @@ void Sim::endDayInner() {
     if (g.phase == PH_PLAY && training()) tutorialNight();
     g.plan.erase(g.day);
     for (int& f : g.streetForce) f = -1;
+    for (int& f : g.streetMoves) f = 0;
     for (int& f : g.sceneForce) f = -1;
     if (g.phase == PH_PLAY) { g.day++; dawn(); }
     if (g.phase == PH_PLAY && g.deputy) {          // he plans the new day before you see it, so that you can change what he did
@@ -1141,6 +1143,7 @@ void Sim::monthly() {
     monthRecord();
     krVehicles();
     cityChanges();
+    reportCard(score, par);
     g.mSpotted = g.mMeetings = g.mAborts = g.mRolls = 0; g.mValue = 0;
 }
 

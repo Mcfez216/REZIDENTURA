@@ -21,7 +21,7 @@ bool Sim::load(const std::vector<uint8_t>& data) {
     a.writing = false; a.buf = data; a.pos = 4;
     GameState t;
     a & t;
-    if (!a.ok || a.ver < 22 || a.ver > 34 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
+    if (!a.ok || a.ver < 22 || a.ver > 35 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
     g = t;
     if (g.patronName.empty()) g.patronName = RU_LAST[(size_t)(g.seed % RU_LAST.size())];     // a save from before version 1.2
     if (a.ver < 9) g.planYear = dateOf(g.day).y;                                             // no plan until next January
@@ -368,6 +368,7 @@ void Sim::startPosting(int theatre, bool first) {
     g.momCable = 0; g.moleNext = -1; g.moleSuspect = -1; g.moleTipDay = -1; g.moleTipSite = -1; g.gateNext = -1; g.famNext = -1; g.extraDay = -1;
     g.zenit.clear(); g.krLog.clear(); g.usedReqTemplates.clear(); g.histDone.clear(); g.usedNames.clear();
     g.mSpotted = g.mMeetings = g.mAborts = g.mRolls = 0; g.mValue = 0;
+    engagePosting();
     makePool(); g.krEst = -1;
     weather(true);
     g.busyUntil = -1; g.standDownUntil = -1; g.busyWhy.clear(); g.evLast.clear(); g.lastCarDay = -99;
@@ -713,6 +714,7 @@ void Sim::decide(int decisionId, int option) {
         case DK_DEFECT: defectorDecide(d, option); break;
         case DK_WIFEFRIEND: wifeFriendDecide(d, option); break;
         case DK_INTERNAL: internalDecide(d, option); break;
+        case DK_FIRSTCASE: case DK_TAIL: engageDecide(d, option); break;
         case DK_RIVAL:
             rivalDecide(d, option);
             break;
@@ -739,6 +741,15 @@ void Sim::decide(int decisionId, int option) {
         case DK_STREET: {
             int b = std::max(0, std::min(2, d.ref));
             int t = order(g.day, b).type;
+            int finals = t == O_MEET_CLAN ? 3 : 2;
+            if (option >= finals) {                 // a move in the street first: a side street, a shop window, a bus; then the question again
+                int n = streetMoveCount(g.streetMoves[b]);
+                int m = 1;
+                for (int i = 0; i < n; i++) m *= 4;
+                g.streetMoves[b] += (std::min(2, option - finals) + 1) * m;
+                endDay();
+                return;
+            }
             g.streetForce[b] = (t == O_MEET_CLAN) ? std::max(0, std::min(2, option)) : (option == 0 ? 0 : 2);
             endDay();                               // the day is played again, from the morning, with your decision in it
             return;

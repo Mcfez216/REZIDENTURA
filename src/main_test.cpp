@@ -134,7 +134,9 @@ static App* app;
 static std::string outDir;
 static int fails = 0;
 
+static bool keepPopups = false;                     // the report card and the run summary are tested on their own
 static void frame() {
+    if (!keepPopups) { app->sim.g.cardNew = false; app->skipText.clear(); }
     ImGuiIO& io = ImGui::GetIO();
     io.DeltaTime = 1.f / 60;
     io.DisplaySize = app->inGame ? ImVec2((float)W, (float)H) : app->launcherSize();     // the launcher is a small window of its own
@@ -204,8 +206,9 @@ static bool onScreen(const std::string& key) { frames(2); return App::rects.coun
 static void play(int days, bool careful = true) {
     Bot bot(app->sim, careful);
     for (int i = 0; i < days && app->sim.g.phase == PH_PLAY; i++) {
-        int d0 = app->sim.g.day; bot.plan(); if (app->sim.g.day == d0) app->sim.endDay();
         // the test player answers his own aims, his agents' requests, Line N, a defector and offered operations as they come (each is tested on its own)
+        int d0 = app->sim.g.day; bot.plan(); if (app->sim.g.day == d0) app->sim.endDay();
+        app->sim.g.cardNew = false;                  // the report card is read (it has its own check)
         for (size_t k = 0; k < app->sim.g.decisions.size();)
             if (app->sim.g.decisions[k].kind == DK_AMBITION || app->sim.g.decisions[k].kind == DK_AGENTASK) app->sim.decide(app->sim.g.decisions[k].id, 1);
             else if (app->sim.g.decisions[k].kind == DK_LINEN || app->sim.g.decisions[k].kind == DK_BETRAYED || app->sim.g.decisions[k].kind == DK_OP_OFFER)
@@ -1177,6 +1180,54 @@ int main(int argc, char** argv) {
     click("OK##note");
     // ---- let the test player work for five months, then look at every screen
     play(150);
+    // ---- the first case, the watcher with a name, the report card and the run to the next event
+    {
+        std::vector<uint8_t> before = s.save();
+        while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 0);
+        s.g.fcStage = 1; s.g.fcDay = s.g.day; s.g.fcFollowed = false;
+        s.engageDawn();
+        bool asked = !s.g.decisions.empty() && s.g.decisions[0].kind == DK_FIRSTCASE;
+        check(asked, "a volunteer at the door: the first case begins with a decision");
+        int fid = s.g.fcId;
+        for (int k = 0; k < 14 && s.g.fcStage < 6; k++) {
+            while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 0);
+            s.endDay();
+        }
+        while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 0);
+        Person* fp = s.person(fid);
+        check(s.g.fcStage == 6 && fp && (fp->stage == AGENT || (s.g.fcDangle && fp->stage == BROKEN)),
+              fstr("the case runs to its end within two weeks: meeting, walk home, trace, proposal (%s)", fp ? (fp->stage == AGENT ? "recruited" : "a provocation") : "lost"));
+        s.g.tailStage = 1; s.g.tailName = "Galoshes"; s.g.tailSeen = 6; s.g.tailNext = s.g.day; s.g.tailDay = s.g.day;
+        click("tab:Surveillance"); frames(3);
+        shot("09-watcher");
+        s.engageDawn();
+        check(!s.g.decisions.empty() && s.g.decisions[0].kind == DK_TAIL, "the watcher you know by sight sits down at your table");
+        if (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 2);
+        check(s.g.tailName.empty() && s.g.tailStage == 0, "reported, he is taken off you and another will come");
+        keepPopups = true;
+        s.reportCard(10, 5);
+        check(s.g.cardNew && s.g.cardText.find("NEXT MONTH") != std::string::npos && !s.goalText().empty(), "the month ends with a report card and a new goal");
+        frames(4);
+        shot("09-report-card");
+        check(onScreen("Back to work##card"), "the report card opens by itself");
+        click("Back to work##card");
+        check(!s.g.cardNew, "and is put away");
+        bool confirm = a.cfg.confirmEndDay;
+        a.cfg.confirmEndDay = false;
+        while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 0);
+        int d0 = s.g.day;
+        a.doEndDay(true);
+        frames(4);
+        if (s.g.day - d0 >= 2) {
+            check(a.skipText.find("STOPPED BECAUSE") != std::string::npos, "a run of days ends with what passed and why it stopped");
+            shot("09-run-summary");
+            click("Back to work##skip");
+            check(a.skipText.empty(), "and is put away");
+        }
+        a.cfg.confirmEndDay = confirm;
+        keepPopups = false;
+        s.load(before);
+    }
     // ---- sounds: the days, the cables and the screens made themselves heard (nothing is heard in the test build)
     {
         std::set<std::string> heard(audio::played().begin(), audio::played().end());
@@ -1652,6 +1703,20 @@ int main(int argc, char** argv) {
             click("spot:0");
             shot("09-street");
             check(a.spotPick == 0, "a face is picked, and the verdict given");
+            {   // or look again first: a side street, then the question again (or a clean street, and the act goes on)
+                std::vector<uint8_t> mid = s.save();
+                const Decision& sd = s.g.decisions[0];
+                int n = (int)sd.opts.size();
+                check(n >= 5 && sd.opts[n - 3].find("side street") != std::string::npos, "the street offers moves before the answer");
+                s.decide(sd.id, n - 3);
+                bool again = false, clean = false;
+                for (auto& d : s.g.decisions) if (d.kind == DK_STREET && d.text.find("Since then: You turned into a side street") != std::string::npos) again = true;
+                auto it = s.g.reports.find(d0);
+                if (it != s.g.reports.end()) for (auto& l : it->second) if (l.find("You turned into a side street") != std::string::npos) clean = true;
+                check(again || clean, again ? "after the side street the question is put again, with what you saw" : "the side street showed nobody, and the act went on");
+                s.load(mid);
+                frames(3);
+            }
             click("decision:0");
             auto it = s.g.reports.find(d0);
             bool walked = false;
@@ -2005,7 +2070,7 @@ int main(int argc, char** argv) {
             if (s.g.leaveFrom > s.g.day) s.cancelLeave();
             s.g.leaveYear = 0; s.g.standRez = std::max(s.g.standRez, 45.f); s.g.purse = std::max(s.g.purse, 100); s.g.lastHomeGift = -9999;
             s.g.decisions.clear();
-            click("tab:Private life");
+            click("tab:Private life"); frames(3); if (onScreen("Close the newspaper##paper")) { click("Close the newspaper##paper"); click("tab:Private life"); }
             float h0 = s.g.home;
             click("home:gift");
             if (onScreen("OK##note")) click("OK##note");

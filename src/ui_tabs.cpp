@@ -2062,6 +2062,19 @@ void App::tabSurveillance() {
             ImGui::Dummy(ImVec2(10, ty - o.y + F.small->FontSize + 10 * S));
             if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("Every operational act of yours over the last ninety days, by weekday and time of day.\nThe other side's analysts build the same table from what their teams see. A dark square is where they will be waiting.");
         }
+        if (!g.tailName.empty()) {     // the face you have come to know
+            ImGui::PushFont(F.bold);
+            ImGui::TextColored(rgb4(C_INK), "THE ONE YOU CALL %s", [&] { std::string u = g.tailName; for (auto& c : u) c = (char)toupper((unsigned char)c); return u; }().c_str());
+            ImGui::PopFont();
+            ImGui::PushFont(F.small);
+            ImGui::PushTextWrapPos(0);
+            std::string t = fstr("Seen on the teams behind you %d time%s this posting", g.tailSeen, g.tailSeen == 1 ? "" : "s") + (g.tailDay >= 0 ? ", last on " + fmtShort(g.tailDay) + "." : std::string("."))
+                            + (g.tailStage == 2 ? " You have met him face to face." : " He knows your habits better each time: the teams he is on are harder to see.");
+            ImGui::TextColored(rgb4(g.tailSeen >= 5 ? C_RED : C_INK_FADED), "%s", t.c_str());
+            ImGui::PopTextWrapPos();
+            ImGui::PopFont();
+            ImGui::Dummy(ImVec2(1, 6 * S));
+        }
         int key = 0;
         for (int i = (int)g.sdrLog.size() - 1; i >= 0; i--) if (g.sdrLog[i].signs > 0) { key = g.sdrLog[i].day; break; }
         float pw = std::min(ImGui::GetContentRegionAvail().x - 70 * S, 250 * S);

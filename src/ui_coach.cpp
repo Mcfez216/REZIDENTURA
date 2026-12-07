@@ -22,6 +22,48 @@ struct Step { std::string key, text; std::function<bool()> done; };
 
 static const char* const BLOCK_NAME[] = {"morning", "afternoon", "evening"};
 
+/** Why the step is worth doing: the reasoning a trainee is meant to carry out of the School, one line beside each click. */
+static std::string coachWhy(const std::string& key, int tut, int activity) {
+    if (key == "tab:Planner") return "Every act starts here. A day has three blocks and each takes one order, so time is the thing you spend most carefully.";
+    if (key.rfind("plan:", 0) == 0) {
+        if (activity == O_SDR) return "The afternoon, because a detection route protects only the block straight after it: the evening's act.";
+        if (tut == 6 && key == "plan:1:2") return "Meetings happen only on the agreed evening, so whatever he needs must be on the agenda before you go.";
+        return "One block, one order. What you do not plan does not happen.";
+    }
+    if (key == "combo:##type") {
+        switch (activity) {
+            case O_SCOUT: return "You cannot meet anyone or hide anything until you have places to do it. Scouting finds them.";
+            case O_CASE: return "A first look can be a whole step wrong. A site you misjudge is where you get caught; every casing narrows the error.";
+            case O_SDR: return "A route makes anyone following you show himself before you reach the site. Seen in time, you lose an evening, not an agent.";
+            case O_MEET_OVERT: return "An open lunch is something every diplomat does, so it risks nothing. It is how you size a man up before you ask him for anything.";
+            case O_OFFICE: return "Every act adds hours of reports. More than 8 in arrears counts against you with your chief, so paperwork gets a block of its own.";
+            case O_READ_SIGNAL: return "The mark tells you whether the drop is loaded, and whether he has warned you off, before you go anywhere near it.";
+            case O_UNLOAD_DROP: return "A drop lets him pass film without meeting you: no meeting means no photograph of the two of you together.";
+            default: return "";
+        }
+    }
+    if (key == "combo:##district") {
+        if (tut == 1) return "Busy places (parks, stations, markets) give natural cover: a man standing about there looks ordinary.";
+        if (tut == 3 && activity == O_SCOUT) return "Each district suits some kinds of site better than others. The City map shows which.";
+    }
+    if (key == "combo:##kind") return "Meeting site, dead drop, signal site: an agent needs all three, so that he can be met, can leave things, and can say so.";
+    if (key == "combo:##site") {
+        if (tut == 2) return "You case the place you found yesterday, because yesterday's impression is only a guess.";
+        if (tut == 4) return "The default: break off if you are sure you are followed, go on if you are not. An aborted evening costs a day; a watched one can cost an agent.";
+        if (tut == 8) return "The order matters: signal first, then the route, then the drop. Each step protects the next.";
+    }
+    if (key == "combo:##person") return "He is a contact, not an agent. You meet him in the open first, because nothing has been asked of him yet.";
+    if (key.rfind("Requisition film", 0) == 0) return "Without film his camera is useless, and film takes days to come. You order it before you need it.";
+    if (key.rfind("Give instruction", 0) == 0) return "Paying what is owed keeps his commitment up; an unpaid agent wonders why he is taking the risk. The instruction teaches him to work safely.";
+    if (key == "More actions" || key == "Terminate contact" || key == "Yes")
+        return "A controlled man feeds you what the other side wants believed and shows them your methods. Drop the wrong one and you lose a real source, so read first.";
+    if (key == "tab:Contacts") return "The answer is in the files: small notes, a manner that does not fit, a man who is never in difficulty.";
+    if (key == "tab:Material") return "Material is what Centre judges you by: film, reports, and the chain that gets them to Moscow.";
+    if (key == "OK") return "An order is a plan, not an act. Nothing happens until the day is played.";
+    if (key == "END DAY >") return "The day is played as you ordered it. The instructor's debrief, at the bottom of the Daily report, explains why it went as it did.";
+    return "";
+}
+
 std::vector<App::CoachStep> App::coachSteps() {
     std::vector<CoachStep> v;
     GameState& g = sim.g;
@@ -111,6 +153,27 @@ std::vector<App::CoachStep> App::coachSteps() {
             }
             default: break;
         }
+        int act = -1;                                       // the activity each step belongs to: the last one named before it
+        for (auto& s : v) {
+            if (s.key == "combo:##type") {
+                size_t q = s.text.find('"');
+                std::string lbl = q == std::string::npos ? "" : s.text.substr(q + 1, s.text.rfind('"') - q - 1);
+                for (int k = 0; k < N_OTYPE; k++) if (lbl == OTYPE_LABEL[k]) act = k;
+            }
+            if (s.why.empty()) s.why = coachWhy(s.key, g.tut, act);
+        }
+        // the Planner and the block steps come before the activity is named: give them the activity that follows
+        for (size_t i = 0; i < v.size(); i++)
+            if (v[i].key == "tab:Planner" || v[i].key.rfind("plan:", 0) == 0)
+                for (size_t j = i + 1; j < v.size(); j++)
+                    if (v[j].key == "combo:##type") {
+                        size_t q = v[j].text.find('"');
+                        std::string lbl = q == std::string::npos ? "" : v[j].text.substr(q + 1, v[j].text.rfind('"') - q - 1);
+                        int a2 = -1;
+                        for (int k = 0; k < N_OTYPE; k++) if (lbl == OTYPE_LABEL[k]) a2 = k;
+                        if (v[i].key.rfind("plan:", 0) == 0) v[i].why = coachWhy(v[i].key, g.tut, a2);
+                        break;
+                    }
         return v;
     }
     // the tour: a career begun without the course
@@ -147,6 +210,7 @@ void App::coachDraw() {
     // a note or a decision on the screen comes first
     bool note2 = !note.empty();
     std::string text = note2 ? std::string("Read the note, then press OK.") : st.text;
+    std::string why = note2 || st.why.empty() ? std::string() : "Why: " + st.why;
     std::string key = note2 ? std::string("OK##note") : st.key;
     const ImGuiViewport* vp = ImGui::GetMainViewport();
     ImDrawList* fg = ImGui::GetForegroundDrawList(const_cast<ImGuiViewport*>(vp));
@@ -167,7 +231,8 @@ void App::coachDraw() {
     float bw = 360 * S;
     ImFont* f = F.ui;
     ImVec2 ts = f->CalcTextSizeA(f->FontSize, FLT_MAX, bw - 24 * S, text.c_str());
-    float bh = ts.y + 54 * S + (course ? 0 : 30 * S);
+    ImVec2 wsz = why.empty() ? ImVec2(0, 0) : F.uiSmall->CalcTextSizeA(F.uiSmall->FontSize, FLT_MAX, bw - 24 * S, why.c_str());
+    float bh = ts.y + 54 * S + (course ? 0 : 30 * S) + (why.empty() ? 0 : wsz.y + 8 * S);
     ImVec2 pos;
     bool listOpen = comboOpenFrame >= ImGui::GetFrameCount() - 1;
     int side = 0;                                            // the box beside the control: 1 on its right, -1 on its left; 0 below or above it
@@ -215,6 +280,7 @@ void App::coachDraw() {
         }
         fg->AddText(F.uiCaps, F.uiCaps->FontSize, pos + ImVec2(12 * S, 10 * S), rgb(0xE8B44A), head.c_str());
         fg->AddText(f, f->FontSize, pos + ImVec2(12 * S, 30 * S), rgb(0xF2EAD8), text.c_str(), nullptr, bw - 24 * S);
+        if (!why.empty()) fg->AddText(F.uiSmall, F.uiSmall->FontSize, pos + ImVec2(12 * S, 30 * S + ts.y + 8 * S), rgb(0xD9B870), why.c_str(), nullptr, bw - 24 * S);
         if (course) fg->AddText(F.uiSmall, F.uiSmall->FontSize, pos + ImVec2(12 * S, bh - F.uiSmall->FontSize - 8 * S), rgb(0x9A8F7A), "The guide can be turned off in Settings.");
         return;
     }

@@ -407,6 +407,12 @@ std::vector<Sim::Todo> Sim::todo() {
     if (g.day <= g.standDownUntil) add(0, TD_PLAN, "Line KR's stand-down is in force until " + fmtShort(g.standDownUntil) + ".");
     if (g.day <= g.busyUntil) add(0, TD_PLAN, "You are taken up until " + fmtShort(g.busyUntil) + ": " + g.busyWhy + ".");
     if (unread() > 0) add(1, TD_CENTRE, fstr("%d unread cable%s.", unread(), unread() == 1 ? "" : "s"));
+    if (g.goalKind >= 0 && !training()) {
+        int now = goalNow();
+        bool met = g.goalKind == 3 ? now <= g.goalN : g.goalKind == 4 ? now == 0 : now >= g.goalN;
+        std::string so = g.goalKind == 4 ? (now ? fstr(" (%d days in arrears)", now) : std::string(" (none)")) : g.goalKind == 3 ? fstr(" (now %d)", now) : fstr(" (%d so far)", now);
+        add(met ? 0 : 1, g.goalKind == 4 ? TD_CENTRE : TD_PLAN, "Centre's goal this month: " + goalText() + so + (met ? ". Met." : "."));
+    }
     // meetings
     for (auto& p : g.persons) {
         if (p.stage != AGENT || p.handler != 0) continue;

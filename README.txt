@@ -81,6 +81,15 @@ WHAT YOU MANAGE
   - The real calendar of 1968-1991 in the background.
 
 REFINEMENTS SINCE 1.6
+  - THE FIRST HOUR AND EVERY MONTH: a volunteer at the door on your second morning (meet him,
+    walk home the long way, read the trace, recruit him or not; one in five is a provocation).
+    The street walked step by step: a side street, a shop window or a bus before you decide.
+    A watcher you come to know by sight, who learns your habits and one day sits down at your table.
+    Centre's goal for the month and a report card with a grade. Skip ahead now says what passed
+    and why it stopped.
+  - THE REASONS, NOT ONLY THE RULES: every step of the course guide says why it is done, the
+    exercise cards reason it through, and the choices in the street, the first case and the
+    watcher each carry a line on what they cost and what they buy.
   - REAL PHOTOGRAPHS AND A PLAINER DESK: site cards, covert street photographs, the career album
     now use real street photographs of the period (Fortepan, the Library of
     Congress, the Finnish Heritage Agency, the Wellcome Collection), greyed and grained to match.
@@ -310,6 +319,7 @@ TO CHANGE THE GAME
     src\sim_office.cpp .. the plan and attestation, home and leave, your own money, compromise operations.
     src\sim_trade.cpp ... chicken feed and playback, confidential contacts, walk-in letters, escape plans.
     src\sim_text.cpp .... the texts the screens show (dossier, stores, station, accounts ...).
+    src\sim_engage.cpp .. the first case, the street step by step, the watcher with a name, the report card.
     src\art.cpp ......... the photographs, drawn by the program (faces, streets, paper, wood).
     src\gfx.cpp ......... paper, stamps, seals, pencil, typewriter, the emblem, the objects in the safe.
     src\emblem.h ........ the hammer and sickle, as an embedded image.

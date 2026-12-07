@@ -119,6 +119,10 @@ At an approach you choose the basis on the night, with your file's estimates of 
 
 DECISIONS IN THE STREET. When a meeting or a drop of your own meets surveillance (possible or confirmed) the day stops and the choice is yours, on the spot: walk on and make it an innocent errand; go to the meeting but let nothing change hands (no film, no money, no approach); or go through with all of it. You are told what you saw, who is waiting, what you are carrying and what hangs on it, and what your standing order would have done. Then the day plays out from that moment. (Settings: "Decide in the street yourself". Turned off, the abort policy decides, as before.)
 
+LOOKING AGAIN BEFORE YOU DECIDE. Twice on any one approach you may make a move in the street first instead of answering at once: turn into a side street (the surest test: a follower must show himself or lose you, but a team that sees you do it knows you are trained), stop at a shop window (quiet: you watch the street in the glass, and learn less), or jump on a bus at the last moment (it can shake a team off altogether; a good team with a car simply follows the bus). Each move is played out and the question is put again with what you saw. If the street turns out to be empty, you were clean and the act goes on. Under each choice a line says what it costs and what it buys.
+
+A FACE YOU KNOW. After you have confirmed surveillance a few times, one of the watchers becomes familiar and you give him a name ("Grey Raincoat", "the Undertaker"). He is on the Surveillance screen with the number of times you have seen him. He learns your habits: a team he is on is harder to see. After six sightings or so he sits down at your table one Saturday, and you decide what to do about him: leave, talk, report him (he is taken off you and somebody new comes), or make him an offer.
+
 THEY LEARN YOUR HABITS. The other side's analysts keep a table of every act their teams have seen you make: the weekday, the time of day, the district. Once you have a habit, they have it too: teams are out on your usual evenings and waiting in your usual districts. A routine fades from their table in a couple of months if you break it. The Surveillance screen shows your own table for the last ninety days ("Your own pattern") with a word for how predictable it looks, and Line KR's Monday assessment remarks on it when it is obvious. Officers who keep spotting the teams on them get better teams put on them: Zenit sometimes hears the new call-signs.
 
 WATCHED. The figure at the top of the desk is Line KR's Monday estimate of how closely the other side watches you: little, at times, regularly, closely. It is an estimate and is updated once a week.
@@ -473,6 +477,8 @@ Then find your own people. One inherited agent will not carry three years. And l
 ============================================================
 16. THE TRAINING COURSE (MOSCOW, JUNE 1968)
 ============================================================
+The on-screen guide outlines the next control and says what to do, and under it, WHY: the reasoning behind the step (why the route goes in the block before the act, why you case a site twice, why you pay an agent what he is owed). Each exercise card ends with WHY IT MATTERS, and the instructor's debrief in the Daily report explains why the day went as it did.
+
 
 Three weeks of exercises in Moscow before London. The School is your "Embassy", lectures are your "cover duties", retired officers play the contacts and agents, and the training brigade of the Seventh Directorate plays the watchers, when it chooses, and without telling you.
 
@@ -655,6 +661,8 @@ LEAVE. After the first eight months of a tour, thirty days in the Union are due 
   - calling on the people who matter at Centre: see section 31;
   - selling what you brought in the commission shops: money, and a small chance of a word from the Party commission.
 You come back with no fatigue, cooler in the eyes of the watchers, and with things better at home. A year without leave is held against you at home. A month on leave is not held against you in the monthly review. Use "Skip ahead" to pass the days.
+
+SKIP AHEAD. "Skip ahead" (Ctrl+Shift+Enter) plays the days out until something needs you: a decision, a cable, an alert, a meeting with one of your own agents, the month's report card, or the limit set in Settings. When it stops it shows what passed (detection routes and surveillance seen, contacts, recruitments, aborts, material, cables, money, danger, your chief's and Centre's opinion) and the reason it stopped.
 
 ============================================================
 31. YOUR OWN MONEY, AND YOUR MAN AT CENTRE
@@ -917,6 +925,10 @@ TEMPERAMENT
   Sociable ..................... a better judge of people and more convincing in your Embassy job; weaker street craft.
   Ambitious .................... Centre thinks well of you from the start, but the other side starts every posting with more interest in you, and you begin tired.
   Thrifty ...................... every station's funds go half as far again; the agents you inherit like you a little less.
+
+THE REPORT CARD AND CENTRE'S GOAL. Each month Centre sets you one goal (hold so many meetings, find so many new contacts, have so much material graded, bring the danger reading down, or clear your reports). It is on the Checklist with your progress. At the month's end a report card comes with the month's figures, a grade from A to E, whether the goal was met (a bonus to the operational account, and a better word from your chief and Centre) and next month's goal. The grades of the year so far are listed along the bottom.
+
+YOUR FIRST CASE. On your second morning at your first posting a volunteer pushes a note under the door. You decide whether to see him, how to walk home, and, when Centre's trace comes back a few days later, whether to recruit him, keep developing him or drop him. One volunteer in five is a provocation: the walk home and the trace are how you find out.
 
 YOUR REZIDENT. Every Rezident runs his station in his own way, and the way decides how your monthly review reads. You are not told which kind you have; after a month or two his file on the Station screen says what you have learnt of him.
   Steady ....................... judges by results over months.

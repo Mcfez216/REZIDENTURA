@@ -88,7 +88,12 @@ struct Bot {
                 if (d.text.find("frightened") != std::string::npos || d.text.find("followed") != std::string::npos || d.text.find("searched") != std::string::npos) return 0;
                 return careful ? (g.funds > s.P(60) ? 2 : 0) : 1;
             }
-            case DK_STREET: return careful ? (d.title.rfind("SURVEILLANCE", 0) == 0 ? 0 : 1) : n - 1;   // careful: walk on from a confirmed team
+            case DK_STREET: {                     // careful: walk on from a confirmed team, look again at a doubtful one; careless: the last move, then go through
+                int fin = n > 1 && d.opts[1].find("nothing change") != std::string::npos ? 3 : 2;
+                if (d.title.rfind("SURVEILLANCE", 0) == 0 && careful) return 0;
+                if (careful) return n > fin && g.day % 2 ? fin + 1 : 1;
+                return n - 1;
+            }
             case DK_ORPHANS: return (int)(g.seed % 3);
             case DK_OP_OFFER: return careful || g.seed % 3 ? 0 : 1;
             case DK_WEST: return d.ref == 1 ? 0 : d.ref == 2 ? (int)(g.seed % 2) : d.ref == 4 ? (int)(g.seed % 3 == 0) : (g.westMeets % 4 == 3 || !g.escapeReady ? 3 : (int)(g.westMeets % 3));

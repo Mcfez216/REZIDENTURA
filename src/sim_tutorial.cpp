@@ -75,7 +75,9 @@ void Sim::tutorialIssue() {
         case L_SCOUT:
             s = card("Find a place where you could meet an agent.",
                      "  Afternoon:  Scout district for a new site or route.  District: " + std::string(t.district[4]) + ".  Looking for: Meeting site.",
-                     "Operations need meeting sites, dead drops and signal sites. You find them by scouting districts.",
+                     "Everything you do with an agent happens somewhere: a meeting, a hand-over, a signal. A place used too often becomes a pattern the watchers can learn, "
+                     "so a working officer is always finding new ones. A good meeting site is somewhere two strangers can sit together without anyone wondering why, "
+                     "with approaches you can watch.",
                      "  Site: a place you use for spy work. There are four kinds: meeting site, dead drop, signal site and detection route.\n"
                      "  Meeting site: where you meet an agent face to face.\n"
                      "  District: an area of the city. Each one suits some kinds of site better than others (click it on the City map).\n"
@@ -84,7 +86,8 @@ void Sim::tutorialIssue() {
         case L_CASE:
             s = card("Examine yesterday's meeting site properly.",
                      "  Afternoon:  Case a site or walk a route (the meeting site you found yesterday).",
-                     "Your first look at a site gives only a rough idea of whether it is any good. Casing it again tells you more.",
+                     "Your first look at a place is an impression, and impressions are often a whole step wrong. If you think a site has good cover and it has not, you are noticed there; "
+                     "if you think you can watch the approaches and you cannot, a team can wait there unseen. Casing costs an afternoon. Being wrong costs an agent.",
                      "  Casing: examining a site again, carefully, to judge it better. Up to three casings are useful.\n"
                      "  Natural cover: how ordinary it looks for you to be there. High cover (a busy cafe, a park, a station) means you attract\n"
                      "    little notice; low cover means a package hidden there is more likely to be found by someone else.\n"
@@ -95,7 +98,8 @@ void Sim::tutorialIssue() {
         case L_SITES:
             s = card("Complete an agent's set of places: somewhere to leave things, and somewhere to signal that they have been left.",
                      "  Morning:    Scout " + std::string(t.district[6]) + " for a Dead drop.\n  Afternoon:  Scout " + std::string(t.district[1]) + " for a Signal site.",
-                     "Two operational acts in one day are tiring. Watch Fatigue in the top bar: above 50 you start to miss things in the street.",
+                     "A meeting is the most dangerous thing you do: two people in one place, and one photograph is enough. Drops and signals let an agent pass material without ever "
+                     "being seen with you. The price is time and fatigue: two acts in a day tire you, and above 50 you start to miss things in the street.",
                      "  Dead drop: a hiding place (a loose brick, a hollow tree) where an agent leaves film or you leave money, so you never meet.\n"
                      "  Signal site: a place where a chalk mark or a drawing pin tells the other person 'the drop is loaded' or 'danger'.\n"
                      "  Fatigue (0 to 100, top bar): how tired you are. Every act adds to it; Rest and each night take it off. Keep it under 50.");
@@ -103,7 +107,9 @@ void Sim::tutorialIssue() {
         case L_ROUTE:
             s = card("Check for surveillance before an operational act. You may be followed today.",
                      "  Afternoon:  Surveillance detection route (improvise).\n  Evening:    Case a site or walk a route (your dead drop).",
-                     "A detection route protects only the block immediately after it. On the evening order leave 'If surveillance is seen' at its default: you break off if you are certain, and continue if you are not.",
+                     "Followed to a drop, you lose the drop; followed to a meeting, you lose the agent. A detection route gives anyone following you the chance to show himself first, "
+                     "and it protects only the block immediately after it. On the evening order leave 'If surveillance is seen' at its default: break off if you are certain, "
+                     "continue if you are not. An officer who aborts at every shadow never does any work.",
                      "  Surveillance: the other side's watchers (teams on foot and in cars) following you to see where you go and whom you meet.\n"
                      "  Surveillance detection route (SDR): a long walk through the city, planned so that anyone following you has to show himself.\n"
                      "  Operational act: anything that would expose an agent if watched (a meeting, emptying a drop, reading a signal).\n"
@@ -113,7 +119,8 @@ void Sim::tutorialIssue() {
             Person* a = person(g.tutA);
             s = card("Have a first, open meeting with a new contact: " + (a ? a->name : std::string("a contact")) + " (on the Contacts screen; you 'met' at a reception).",
                      "  Afternoon:  Overt social meeting with him. Lunch costs four roubles of your allowance.",
-                     "Afterwards read his file. The bars under ASSESSMENT show your estimate of each quality, with its margin of error.",
+                     "Recruitment is a slow walk, not a leap. An open lunch costs little and risks nothing, and it is how you learn what a man can reach, what he wants and how far "
+                     "he can be trusted. Ask too early and he refuses, and may report you. Afterwards read his file: the bars under ASSESSMENT show your estimate and how unsure you still are.",
                      "  Contact: someone you know but who is not working for you. An agent is someone who is.\n"
                      "  Overt social meeting: an ordinary lunch or drink in the open, which any diplomat might have.\n"
                      "  Assessment: your estimate of his qualities (access to secrets, motive, reliability ...), each on a scale of 0 to 100.\n"
@@ -128,7 +135,8 @@ void Sim::tutorialIssue() {
                      "  2. Planner, TOMORROW EVENING (in red, marked MEET*, at " + (meet ? meet->name : std::string("your meeting site")) + "): set Money to what he is owed and tick 'Give instruction'.\n"
                      "  3. Tomorrow afternoon: Surveillance detection route.\n"
                      "  4. This afternoon: Rezidentura: paperwork.",
-                     "Meetings take place only on the agreed evening, so film, money and the route must be arranged in advance.",
+                     "An agent risks prison every time he photographs a document. What keeps him going is that you are reliable: the film he needs, the money he is owed, a route that "
+                     "keeps him safe. The meeting is short and happens only on the agreed evening, so all of it is arranged before you go.",
                      "  Codename: the cover name used for an agent in cables, so his real name never appears.\n"
                      "  Minox: a small camera for photographing documents. Each film is one cassette; without film he produces nothing.\n"
                      "  MEET*: a block in red marked MEET* is a meeting already agreed with the agent. Double-click it to set what you bring.\n"
@@ -140,7 +148,8 @@ void Sim::tutorialIssue() {
             Person* b = person(g.tutB);
             s = card("Meet " + (b ? b->codename : std::string("your agent")) + " tonight.",
                      "  Afternoon:  Surveillance detection route (if it is not already in the Planner).\n  Evening:    the meeting (already in the Planner, marked MEET*).",
-                     "After End day, read the meeting report: what he said, what he brought and his manner.",
+                     "The meeting is where you learn how he is: frightened, careless, greedy, ill. Read the report for that as much as for what he brought. His film starts a chain "
+                     "(the lab, the pouch, Centre's grade weeks later), and the grade is the only proof that he is worth the risk he runs.",
                      "  Material: what an agent hands over (film, a spoken report or a tape). It goes through the lab, then the diplomatic pouch to Moscow.\n"
                      "  Pouch: the sealed diplomatic bag that leaves once a week (Thursday). Material misses it if it is not ready.\n"
                      "  Grade: Centre's mark for the material, from 'of no value' to 'of great value', three to five weeks later.");
@@ -152,7 +161,8 @@ void Sim::tutorialIssue() {
             s = card((b ? b->codename : std::string("Your agent")) + " filled the dead drop last night and put up his mark. Collect what he left.",
                      "  Morning:    Read signal site, " + (sg ? sg->name : std::string("your signal site")) + ".\n  Afternoon:  Surveillance detection route.\n"
                      "  Evening:    Unload dead drop, " + (d ? d->name : std::string("your dead drop")) + ".",
-                     "The mark tells you there is something to collect before you go near the drop. A danger mark tells you to stay away.",
+                     "Signal first: the mark tells you whether there is anything to collect, and whether he has warned you off. Route second: a drop you are followed to is a drop "
+                     "they now know. Drop last. Each step protects the next, and skipping one puts everything after it at risk.",
                      "  Read signal site: walk past the signal site and see what mark is there, without stopping.\n"
                      "  Unload dead drop: collect what was left in the drop.");
             break;
@@ -163,7 +173,8 @@ void Sim::tutorialIssue() {
                      ", was told to play a man controlled by the adversary. The other played it straight. Identify the controlled one.",
                      "  1. Read both files on Contacts again, slowly: the log lines beginning 'Note:', the manner each showed, how each behaved.\n"
                      "  2. Select the one you believe is controlled, open More actions and choose 'Terminate contact'. Leave the other alone.\n  3. End day.",
-                     "A controlled agent is designed to look like a good source. The signs are small: check the file notes and his behaviour at meetings.",
+                     "Every service plants people on its opponents. A controlled agent is built to look like your best source: he wastes your time, feeds you what they want believed "
+                     "and shows them how you work. The signs are small (calm when he should be nervous, never in difficulty, material a little too good), and you see them only by reading slowly.",
                      "  Controlled (provocation, 'dangle'): someone who is really working for the other side and pretends to work for you.\n"
                      "  Warning signs: he is calm when he should be nervous, never in difficulty, always available, or his material is too good.\n"
                      "  Terminate contact: you stop seeing him for good.");

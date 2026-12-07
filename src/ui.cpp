@@ -672,13 +672,19 @@ void App::doEndDay(bool run) {
         }
     }
     int day0 = sim.g.day;
-    size_t cables0 = sim.g.cables.size();
-    for (int n = 0; n < (run ? std::max(2, cfg.runMaxDays) : 1); n++) {
+    size_t cables0 = sim.g.cables.size(), sdr0 = sim.g.sdrLog.size();
+    const GameState& g0 = sim.g;
+    int funds0 = g0.funds, spot0 = g0.totSpotted, rec0 = g0.totRecruited, abort0 = g0.totAborts, rolls0 = g0.totRolls, theatre0 = g0.theatre;
+    float heat0 = g0.you.heat, rez0 = g0.standRez, cen0 = g0.standCentre;
+    std::string why;
+    int maxN = run ? std::max(2, cfg.runMaxDays) : 1;
+    for (int n = 0; n < maxN; n++) {
         if (n > 0 && cfg.runStopMeeting) {
-            bool mine = false;
-            for (auto& p : sim.g.persons) if (p.stage == AGENT && p.handler == 0 && p.nextMeet == sim.g.day) mine = true;
-            if (mine) break;
+            std::string mine;
+            for (auto& p : sim.g.persons) if (p.stage == AGENT && p.handler == 0 && p.nextMeet == sim.g.day) mine = p.label();
+            if (!mine.empty()) { why = "Your meeting with " + mine + " is today: plan it before the day is run."; break; }
         }
+        if (n == maxN - 1) why = fstr("The run reached its limit of %d days (Settings).", maxN);
         int unreadBefore = sim.unread(), month = dateOf(sim.g.day).m;
         sim.attention = false;
         sim.endDay();
@@ -686,13 +692,40 @@ void App::doEndDay(bool run) {
             if (cfg.monthlyBackups && dateOf(sim.g.day).m != month) rotateBackups();
             autosave();
         }
-        if ((sim.attention && (cfg.runStopAlert || !run)) || sim.g.phase != PH_PLAY || !sim.g.decisions.empty()) break;
-        if (cfg.runStopCable && sim.unread() > unreadBefore) break;
+        if (sim.g.phase != PH_PLAY) { why = "The posting has changed."; break; }
+        if (!sim.g.decisions.empty()) { why = "A decision is waiting: " + sim.g.decisions[0].title + "."; break; }
+        if (sim.g.cardNew) { why = "The month is over, and Centre's report card has arrived."; break; }
+        if (sim.attention && (cfg.runStopAlert || !run)) { why = "Something in the day's report needs your attention."; break; }
+        if (cfg.runStopCable && sim.unread() > unreadBefore) {
+            why = "A cable has arrived";
+            for (auto it = sim.g.cables.rbegin(); it != sim.g.cables.rend(); ++it) if (!it->read) { why += ": " + it->subject; break; }
+            why += ".";
+            break;
+        }
         if (sim.g.day <= sim.g.busyUntil && sim.onLeave(sim.g.day)) continue;          // leave passes by itself
     }
     reportDay = sim.g.day - 1;
     selRow = 0;
     if (sim.g.phase != PH_PLAY) return;
+    int days = sim.g.day - day0;
+    if (run && days >= 2 && sim.g.theatre == theatre0) {          // what passed, in one place, and why the run stopped where it did
+        const GameState& g = sim.g;
+        auto signed_ = [](float v) { int i = (int)std::lround(v); return i > 0 ? fstr("+%d", i) : std::to_string(i); };
+        std::string t = fstr("%d days passed: %s to %s.\n\n", days, fmtShort(day0).c_str(), fmtShort(g.day).c_str());
+        int checks = 0, seen = 0;
+        for (size_t i = sdr0; i < g.sdrLog.size(); i++) { checks++; if (g.sdrLog[i].signs > 0) seen++; }
+        if (checks) t += fstr("Detection routes run: %d (surveillance seen on %d)\n", checks, seen);
+        if (g.totSpotted > spot0) t += fstr("New contacts: %d\n", g.totSpotted - spot0);
+        if (g.totRecruited > rec0) t += fstr("Recruited: %d\n", g.totRecruited - rec0);
+        if (g.totAborts > abort0) t += fstr("Acts aborted: %d\n", g.totAborts - abort0);
+        if (g.totRolls > rolls0) t += fstr("Material graded: %d\n", g.totRolls - rolls0);
+        if (g.cables.size() > cables0) t += fstr("Cables received: %d\n", (int)(g.cables.size() - cables0));
+        t += "Money: " + signed_((float)(g.funds - funds0)) + " " + sim.T().currency + "\n";
+        t += "Danger (Line KR): " + signed_(g.you.heat - heat0) + fstr(" (now %d)\n", (int)std::lround(g.you.heat));
+        t += "Rezident's opinion: " + signed_(g.standRez - rez0) + "   Centre's opinion: " + signed_(g.standCentre - cen0) + "\n";
+        t += "\nSTOPPED BECAUSE: " + (why.empty() ? std::string("the run was complete.") : why);
+        skipText = t;
+    }
     pushToasts(day0, cables0);
     auto it = sim.g.reports.find(sim.g.day - 1);
     bool longReport = it != sim.g.reports.end() && it->second.size() > 5;
@@ -1774,6 +1807,40 @@ void App::popups() {
         uiEndModal();
     }
 
+    // ---- what passed while the days were run through
+    if (!skipText.empty() && inGame && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup)) ImGui::OpenPopup("While the days passed");
+    ImGui::SetNextWindowPos(centre, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    if (uiModal("While the days passed", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::PushTextWrapPos(PW * 0.8f);
+        ImGui::TextUnformatted(skipText.c_str());
+        ImGui::PopTextWrapPos();
+        ImGui::Spacing();
+        if (uiBtn("Back to work##skip", ImVec2(150 * S, 0)) || ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_Escape)) { skipText.clear(); ImGui::CloseCurrentPopup(); }
+        uiEndModal();
+    }
+
+    // ---- the month's report card
+    if (inGame && g.cardNew && g.phase == PH_PLAY && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup) && note.empty()) ImGui::OpenPopup("Report card");
+    ImGui::SetNextWindowPos(centre, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    if (uiModal("Report card", nullptr, ImGuiWindowFlags_AlwaysAutoResize, "The month's report card")) {
+        int gr = g.grades.empty() ? 2 : std::max(0, std::min(4, g.grades.back()));
+        static const char* const GL[] = {"A", "B", "C", "D", "E"};
+        static const char* const GEN[] = {"EXCELLENT", "GOOD", "SATISFACTORY", "POOR", "UNSATISFACTORY"};
+        ImDrawList* cdl = ImGui::GetWindowDrawList();
+        float cw = std::min(PW * 0.8f, 560 * S);
+        ImGui::PushFont(F.body);
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + cw);
+        ImGui::TextUnformatted(g.cardText.c_str());
+        ImGui::PopTextWrapPos();
+        ImGui::PopFont();
+        unsigned ink = gr <= 1 ? 0x2F6B3Au : gr == 2 ? 0x4A3E8Eu : 0xB3171Bu;
+        ImGui::Spacing();
+        ImVec2 cp = ImGui::GetCursorScreenPos();
+        stamp(cdl, ImVec2(ImGui::GetWindowPos().x + ImGui::GetWindowWidth() - 80 * S, cp.y + 4 * S), GL[gr], rgb(ink, 0.85f), -8, F.stampBig ? F.stampBig : F.stamp, 44 * S, 1, GEN[gr]);
+        if (uiBtn("Back to work##card", ImVec2(150 * S, 0)) || ImGui::IsKeyPressed(ImGuiKey_Enter)) { g.cardNew = false; ImGui::CloseCurrentPopup(); }
+        uiEndModal();
+    }
+
     // ---- a decision that cannot be put off
     bool otherOpen = ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
     if (inGame && g.phase == PH_PLAY && !g.decisions.empty() && !otherOpen && note.empty()) ImGui::OpenPopup("Decision");
@@ -1818,7 +1885,9 @@ void App::popups() {
                 ImVec2 p = ImGui::GetCursorScreenPos();
                 float tw = PW - 46 * S;
                 ImVec2 ts = F.ui->CalcTextSizeA(F.ui->FontSize, FLT_MAX, tw, d.opts[i].c_str());
-                float h = std::max(34 * S, ts.y + 16 * S);
+                const std::string why = i < d.whys.size() ? d.whys[i] : std::string();
+                ImVec2 ws = why.empty() ? ImVec2(0, 0) : F.uiSmall->CalcTextSizeA(F.uiSmall->FontSize, FLT_MAX, tw, why.c_str());
+                float h = std::max(34 * S, ts.y + 16 * S + (why.empty() ? 0 : ws.y + 4 * S));
                 bool hit = ImGui::InvisibleButton("opt", ImVec2(PW, h));
                 uiRec(fstr("decision:%d", (int)i));
                 bool hov = ImGui::IsItemHovered();
@@ -1829,7 +1898,9 @@ void App::popups() {
                 std::string n = fstr("%d", (int)i + 1);
                 ImVec2 ns = F.uiCaps->CalcTextSizeA(F.uiCaps->FontSize, FLT_MAX, 0, n.c_str());
                 dl->AddText(F.uiCaps, F.uiCaps->FontSize, p + ImVec2(21 * S, h / 2) - ns * 0.5f, rgb(skin::K_BRASS_HI), n.c_str());
-                dl->AddText(F.ui, F.ui->FontSize, p + ImVec2(42 * S, (h - ts.y) / 2), rgb(hov ? 0xFFF6E2 : skin::K_TEXT), d.opts[i].c_str(), nullptr, tw);
+                float ty = why.empty() ? (h - ts.y) / 2 : 8 * S;
+                dl->AddText(F.ui, F.ui->FontSize, p + ImVec2(42 * S, ty), rgb(hov ? 0xFFF6E2 : skin::K_TEXT), d.opts[i].c_str(), nullptr, tw);
+                if (!why.empty()) dl->AddText(F.uiSmall, F.uiSmall->FontSize, p + ImVec2(42 * S, ty + ts.y + 4 * S), rgb(hov ? 0xD9C9A2 : 0xA89A7E), why.c_str(), nullptr, tw);
                 ImGui::Dummy(ImVec2(1, 2 * S));
                 ImGui::PopID();
                 if (hit) {

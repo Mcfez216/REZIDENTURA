@@ -41,8 +41,10 @@ int Sim::defaultOption(const Decision& d) const {
         Order o = order(g.day, std::max(0, std::min(2, d.ref)));
         bool confirmed = d.title.rfind("SURVEILLANCE", 0) == 0;
         if (o.policy == 0 || (o.policy == 1 && confirmed)) return 0;
-        return n - 1;
+        return std::min(n, o.type == O_MEET_CLAN ? 3 : 2) - 1;      // (the moves in the street come after the answers)
     }
+    if (d.kind == DK_FIRSTCASE) return d.ref == 3 ? 1 : 0;   // go and see him; walk the long way home; pay him and keep developing
+    if (d.kind == DK_TAIL) return 0;
     if (d.kind == DK_SCENE) return n == 5 ? std::max(0, std::min(4, order(g.day, std::max(0, std::min(2, d.ref))).pitch < 0 ? 4 : order(g.day, d.ref).pitch)) : 0;
     if (d.kind == DK_OP_OFFER) return 1;              // nobody took it on
     if (d.kind == DK_PLAYER_PITCH) return 1;          // nobody was there to say yes

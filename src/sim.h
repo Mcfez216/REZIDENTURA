@@ -359,6 +359,18 @@ public:
     // sim_life3.cpp: the personal column, the numbers station, the desk at Centre, your wife's friend, the body in the street
     void life3Posting();
     void life3Dawn();
+    // sim_engage.cpp: the first case of a career, the street walked step by step, the watcher with a name, Centre's goal for the month
+    void engageDawn();
+    void engagePosting();
+    void engageDecide(const Decision& d, int option);
+    std::string streetWalk(int b, bool& cov, int& signs, int q, bool tailOn);
+    static int streetMoveCount(int v) { int n = 0; while (v) { n++; v /= 4; } return n; }
+    bool tailOnTeam(bool cov, bool home, float& det);
+    void tailSighting(int signs, bool cov, bool home, bool tailOn, std::string& txt);
+    void reportCard(float score, float par);
+    void newGoal();
+    std::string goalText() const;
+    int goalNow() const;
     std::string adBlocked(const Person& p) const;
     std::string placeAd(Person& p);
     std::vector<std::string> adsInPaper() const;
@@ -454,7 +466,7 @@ private:
     void scenarioFinish(bool forced, const std::string& why);
     void opEnd(Operation& o, bool won, const std::string& why);
     void opDecide(const Decision& d, int option);
-    struct StreetHalt { int block; std::string title, text; std::vector<std::string> opts; int kind = DK_STREET; int real = -1; };
+    struct StreetHalt { int block; std::string title, text; std::vector<std::string> opts, whys; int kind = DK_STREET; int real = -1; };
     void scene(Order& o, Person& p, int b);
     void endDayInner();
     std::string streetStakes(const Order& o, Site* st);
@@ -652,6 +664,7 @@ private:
     void defection(Officer& o);
     void blowTo(Officer& o, bool everything);
     void addDecision(int kind, int ref, const std::string& title, const std::string& text, std::vector<std::string> opts);
+    void decisionWhys(std::vector<std::string> whys) { if (!g.decisions.empty()) g.decisions.back().whys = std::move(whys); }
     void orderResupply();
     std::vector<int> pickTeam();
 };

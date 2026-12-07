@@ -81,6 +81,16 @@ WHAT YOU MANAGE
   - The real calendar of 1968-1991 in the background.
 
 REFINEMENTS SINCE 1.6
+  - FEWER CLICKS, MORE FEEDBACK (saved games are now version 36; older ones still load):
+    one click on a Planner block opens its order form; "Plan my week" fills the week's empty
+    blocks and says why; site cards plan a meeting, a drop, a signal or casing in one press.
+    The order form shows the odds of a street act and the reasons for them; every approach says
+    what helped or hindered your check; the Checklist opens with WHAT NEXT? (three suggestions,
+    each with its reason); the daily report ends with the Rezident's note on your day.
+    Valuable material comes back as a cable on what it changed and a story in the newspaper.
+    An American opposite number follows your career to a last round; each agent has a want and
+    a fear that come to a head. "One evening" on the title screen starts a short case at once.
+    What came of a decision answered at the desk is now shown at once, and kept in the report.
   - THE FIRST HOUR AND EVERY MONTH: a volunteer at the door on your second morning (meet him,
     walk home the long way, read the trace, recruit him or not; one in five is a provocation).
     The street walked step by step: a side street, a shop window or a bus before you decide.
@@ -319,7 +329,8 @@ TO CHANGE THE GAME
     src\sim_office.cpp .. the plan and attestation, home and leave, your own money, compromise operations.
     src\sim_trade.cpp ... chicken feed and playback, confidential contacts, walk-in letters, escape plans.
     src\sim_text.cpp .... the texts the screens show (dossier, stores, station, accounts ...).
-    src\sim_engage.cpp .. the first case, the street step by step, the watcher with a name, the report card.
+    src\sim_engage.cpp .. the first case, the street step by step, the watcher with a name, the report card,
+                          the odds, the week planned, the opposite number, agents' stories, what next.
     src\art.cpp ......... the photographs, drawn by the program (faces, streets, paper, wood).
     src\gfx.cpp ......... paper, stamps, seals, pencil, typewriter, the emblem, the objects in the safe.
     src\emblem.h ........ the hammer and sickle, as an embedded image.

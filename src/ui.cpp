@@ -1155,6 +1155,42 @@ void App::beginEdit(int day, int block) {
     openEditor = true;
 }
 
+void App::planAt(Order o, int block) {
+    GameState& g = sim.g;
+    for (int d = g.day; d <= std::min(g.postEnd, g.day + 21); d++) {
+        if (d <= g.busyUntil || sim.onLeave(d) || blockLocked(d, block) || sim.isSet(d, block)) continue;
+        edDay = d; edBlock = block; ed = o; ed.set = false;
+        edError.clear();
+        openEditor = true;
+        return;
+    }
+    note = "There is no free " + std::string(block == 2 ? "evening" : block == 1 ? "afternoon" : "morning") + " in the next three weeks. Clear one in the Planner.";
+}
+
+void App::sitePlanButtons(const Site& s) {
+    if (sim.training() || s.retired) return;
+    ImGui::Spacing();
+    ImGui::PushFont(F.uiSmall);
+    ImGui::TextColored(rgb4(C_INK_FADED), "%s", "Plan from here (opens the order form on the next free block):");
+    ImGui::PopFont();
+    Order o;
+    o.site = s.id; o.district = s.district;
+    if (s.type == ST_MEET) {
+        if (uiBtn("Meet a contact here...")) { o.type = O_MEET_CLAN; planAt(o, 2); }
+        ImGui::SameLine();
+    } else if (s.type == ST_DROP) {
+        if (uiBtn("Empty this drop...")) { o.type = O_UNLOAD_DROP; planAt(o, 1); }
+        ImGui::SameLine();
+    } else if (s.type == ST_SIGNAL) {
+        if (uiBtn("Read this signal...")) { o.type = O_READ_SIGNAL; planAt(o, 1); }
+        ImGui::SameLine();
+    } else if (s.type == ST_ROUTE) {
+        if (uiBtn("Walk this route as a detection route...")) { o.type = O_SDR; o.route = s.id; o.site = -1; planAt(o, 1); }
+        ImGui::SameLine();
+    }
+    if (s.casing < 3 && uiBtn("Case it...")) { Order c; c.type = O_CASE; c.site = s.id; c.district = s.district; planAt(c, 1); }
+}
+
 std::string App::place(Order o, int day, int block) {
     if (blockLocked(day, block)) return "that block has already begun.";
     if (sim.isSet(day, block) && sim.order(day, block).appointment) return "that block holds an agreed meeting.";
@@ -1337,6 +1373,33 @@ void App::orderEditor() {
             Officer* a = sim.officer(cs->second.o1); Officer* b = sim.officer(cs->second.o2);
             uiCheck(("Countersurveillance team covers this act: " + (a ? a->title() : std::string("?")) + ", " + (b ? b->title() : std::string("?"))).c_str(), &o.cs);
         } else { o.cs = false; ImGui::TextDisabled("No countersurveillance team is arranged for this day (Planner, under the plan)."); }
+    }
+    // ---- the odds: what you can know before you go, and why
+    if (!sim.training()) {
+        Sim::Risk rk = sim.riskPreview(o, edDay, edBlock);
+        if (rk.level >= 0) {
+            ImGui::SeparatorText("The odds");
+            static const unsigned LC[] = {0x3C7A3C, 0xB08A1E, 0xC0502A, 0xB01E1E};
+            ImGui::PushFont(F.uiBold);
+            ImGui::PushStyleColor(ImGuiCol_Text, rgb4(LC[std::min(3, rk.level)]));
+            ImGui::Text("Risk of trouble on the way: %s", rk.word.c_str());
+            ImGui::PopStyleColor();
+            ImGui::PopFont();
+            uiRec("risk:" + rk.word);
+            ImGui::PushFont(F.uiSmall);
+            ImGui::PushTextWrapPos(LW + W + 20 * S);
+            int shown = 0;
+            for (auto& w : rk.why) {
+                if (shown++ >= 6) break;
+                ImGui::PushStyleColor(ImGuiCol_Text, rgb4(w.first ? 0x3C7A3C : 0xB01E1E));
+                ImGui::TextUnformatted(w.first ? "+" : "-");
+                ImGui::PopStyleColor();
+                ImGui::SameLine();
+                ImGui::TextUnformatted(w.second.c_str());
+            }
+            ImGui::PopTextWrapPos();
+            ImGui::PopFont();
+        }
     }
     // ---- agenda
     bool meet = t == O_MEET_CLAN, load = t == O_LOAD_DROP, overt = t == O_MEET_OVERT;
@@ -1531,7 +1594,7 @@ void App::popups() {
     if (uiModal("Keyboard shortcuts", nullptr, ImGuiWindowFlags_AlwaysAutoResize, "Keyboard shortcuts")) {
         static const char* const K[][2] = {
             {"F1", "The Officer's Handbook"}, {"F2", "The Checklist"}, {"F3", "This card"}, {"1 ... 9, 0", "The first ten screens, in the order of the list on the left"},
-            {"Ctrl + Enter", "End day (turn-by-turn careers)"}, {"Ctrl + Shift + Enter", "Skip ahead to the next event"}, {"Double-click a block", "Open its order form (Planner)"},
+            {"Ctrl + Enter", "End day (turn-by-turn careers)"}, {"Ctrl + Shift + Enter", "Skip ahead to the next event"}, {"Click a block", "Open its order form (Planner; double-click if one click is turned off in Settings)"},
             {"Ctrl + Z", "Undo the last order given or cleared in the Planner"}, {"F5", "Quick save"}, {"F9", "Return to the quick save"}, {"Ctrl + S", "Save under a name"}, {"F10", "Settings"}, {"F11", "Full screen on or off"},
             {"Right-click a tab", "Lift that screen off the desk into a window of its own"}, {"Right-click a chat line", "Report it to the administrator (online)"}, {"Esc", "Close a form or a window"}};
         if (ImGui::BeginTable("keys", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit)) {
@@ -1920,7 +1983,9 @@ void App::popups() {
                     int day0 = sim.g.day;
                     size_t cables0 = sim.g.cables.size();
                     sim.askInStreet = cfg.streetChoices; sim.askScenes = cfg.scenes;
+                    sim.decideText.clear();
                     sim.decide(d.id, (int)i);
+                    if (!sim.decideText.empty()) { note = sim.decideText; sim.decideText.clear(); }
                     autosave();
                     ImGui::CloseCurrentPopup();
                     if ((d.kind == DK_STREET || d.kind == DK_SCENE) && sim.g.day != day0 && sim.g.phase == PH_PLAY) {    // the day ran on to its end

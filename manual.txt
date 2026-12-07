@@ -928,6 +928,22 @@ TEMPERAMENT
 
 THE REPORT CARD AND CENTRE'S GOAL. Each month Centre sets you one goal (hold so many meetings, find so many new contacts, have so much material graded, bring the danger reading down, or clear your reports). It is on the Checklist with your progress. At the month's end a report card comes with the month's figures, a grade from A to E, whether the goal was met (a bonus to the operational account, and a better word from your chief and Centre) and next month's goal. The grades of the year so far are listed along the bottom.
 
+FEWER CLICKS. One click on a Planner block opens its order form (Settings can put back the double click). "Plan my week", under the Planner, fills the blocks of the coming seven days that are left to routine with a sound week: a detection route before every act already planned, paperwork when reports are owed, scouting for the sites you lack, a site to case and two functions to meet people; it says what it placed and why, and never touches an order you gave. On a site's card (Sites, or the City map) the buttons "Meet a contact here...", "Empty this drop...", "Read this signal...", "Walk this route..." and "Case it..." open the order form already filled in, on the next free block.
+
+THE ODDS. The order form for any street act shows the risk of trouble on the way, LOW to VERY HIGH, and the reasons for and against: Line KR's last estimate of the interest in you, whether you have made a habit of this day and hour, whether there is a detection route in the block before, a countersurveillance team, the car or a taxi, your fatigue, how often the place has been used, how well you have cased it and how well you can see from it. It uses only what you could know: never whether a team is really out, or whether a site is really burned. After every approach the report says what helped or hindered your check ("[Your check: helped by a prepared route; hindered by fog]").
+
+WHAT NEXT? The Checklist opens with the three things most worth doing now, each with the reason, and a click takes you to the screen that does it. The first of them is also under the Planner.
+
+THE REZIDENT'S NOTE. The daily report ends with a few lines on the day: what went well and what went badly, and why it matters (an act with no route before it, surveillance seen and the act broken off, too tired, reports in arrears, a day of nothing but cover work).
+
+WHAT YOUR MATERIAL DID. When material is graded OF CONSIDERABLE VALUE, Centre sometimes writes to say what it changed (a negotiation, a division moved, an institute's two years of work saved, two of our people warned in time) and what the agent said when he handed it over; a few days later the local newspaper prints the consequence, without knowing why. It goes in the career album.
+
+YOUR OPPOSITE NUMBER. At your first posting abroad you meet an American "liaison officer" who is nothing of the kind. He follows your career: a card at the gate, a lunch with one of your contacts, an offer at a reception, and, a year or more later and usually at another posting, the last round, when Centre asks what you propose to do about him. Each round you win or lose counts in the last. His file, and the score between you, are on the Surveillance screen.
+
+YOUR AGENTS' OWN STORIES. Each of your agents wants something (promotion, his son's university place, money for a debt, to matter, a new life with a woman at his office) and fears something (his wife finding out, prison, his superior, being dropped by you); both are in his file. In time each comes to a head as a decision, and then his conscience does. What you choose changes his access, his loyalty, his nerves and his liking for you; some choices carry a risk, which is said beside them.
+
+ONE EVENING. The first choice on the title screen begins a short case at once, a day at a time: one city, one operation, a few weeks, a score out of 100. Twenty to thirty minutes.
+
 YOUR FIRST CASE. On your second morning at your first posting a volunteer pushes a note under the door. You decide whether to see him, how to walk home, and, when Centre's trace comes back a few days later, whether to recruit him, keep developing him or drop him. One volunteer in five is a provocation: the walk home and the trace are how you find out.
 
 YOUR REZIDENT. Every Rezident runs his station in his own way, and the way decides how your monthly review reads. You are not told which kind you have; after a month or two his file on the Station screen says what you have learnt of him.

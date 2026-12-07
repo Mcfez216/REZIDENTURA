@@ -307,6 +307,10 @@ void App::launchHome() {
     int n = 0;
     for (bool x : got) n += x;
     std::string rec = archive.empty() ? std::string("No career has ended yet") : fstr("%d career%s on file  \xC2\xB7  %d of %d citations", (int)archive.size(), archive.size() == 1 ? "" : "s", n, N_CITATION);
+    if (menuRow("One evening", "One evening  (20-30 minutes)", "A short case in one city: one operation, a few weeks, a score out of 100. The quickest way in", w, S, true, IC_SKIP)) {
+        newScenario = 1 + (int)((uint64_t)(ImGui::GetTime() * 1000) % (uint64_t)std::max(1, N_SCENARIO - 1));
+        quickGo = true; page = 1;
+    }
     if (menuRow("New career", "New career", "Choose where to begin, your background and the rules", w, S, true, IC_NEW)) { page = 1; }
     if (menuRow("Play online", "Play online", "The shared world, 1955-1991: other officers, every city, one calendar", w, S, true, IC_CABLE)) { page = 4; }
     if (menuRow("Load a saved game", "Load a saved game", "Named saves, quick saves and the monthly backups", w, S, true, IC_LOAD)) { page = 2; loadList.clear(); }
@@ -612,7 +616,9 @@ void App::launchNew() {
     // begin
     float bw = 200 * S;
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + w - bw);
-    if (uiPrimary(newScenario ? "Begin scenario" : "Begin career", ImVec2(bw, 38 * S))) {
+    bool quick = quickGo && newScenario > 0;
+    quickGo = false;
+    if (uiPrimary(newScenario ? "Begin scenario" : "Begin career", ImVec2(bw, 38 * S)) || quick) {
         uint64_t seed = (uint64_t)strtoull(newSeed.c_str(), nullptr, 10);
         if (seed == 0) seed = (uint64_t)(ImGui::GetTime() * 1000003.0) % 1000000 + (uint64_t)ImGui::GetFrameCount() % 997 + 1;
         Sim::CareerOpts o;
@@ -622,7 +628,7 @@ void App::launchNew() {
         if (newInternal && !newScenario) { o.internal = newInternal; o.agency = 0; o.illegal = false; }
         if (o.agency == 2 && o.start != TH_MOSCOW && o.start != TH_BONN && o.start != TH_BERLIN1 && o.start != TH_BERLIN2 && !o.scenario) o.start = TH_BERLIN1;      // the friends work the Germanies
         sim.newCareer(seed, newName.empty() ? std::string("Sokolov") : newName, o);
-        bool rt = newRealtime && !sim.g.internal;        // the internal career is played a day at a time
+        bool rt = newRealtime && !sim.g.internal && !quick;        // the internal career and the one-evening case are played a day at a time
         sim.g.wantRealtime = rt;
         sim.g.rtPace = rt ? newRtPace : 0;
         if (rt && !sim.training()) sim.startRealtime(nowReal());

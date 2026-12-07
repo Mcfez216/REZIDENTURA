@@ -370,6 +370,23 @@ public:
     void reportCard(float score, float par);
     void newGoal();
     std::string goalText() const;
+    /** What the order form shows before you commit to a street act: how likely trouble is, and why (sim_engage.cpp). */
+    struct Risk { int level = -1; std::string word; std::vector<std::pair<bool, std::string>> why; };
+    Risk riskPreview(const Order& o, int day, int b);
+    float habitLiftAt(int day, int b) const;
+    /** Fill the empty blocks of the coming seven days with a sound routine; returns what was placed. */
+    std::string fillWeek();
+    std::string decideText;                  // what came of the last decision answered at the desk (the UI shows it)
+    void materialEcho(const Roll& x, Person* p);
+    void nemesisPosting();
+    void nemesisDawn();
+    void nemesisDecide(const Decision& d, int option);
+    void nemesisLog(const std::string& t);
+    void arcDawn();
+    void rezNote();
+    struct Advice { int tab; std::string text, why; };
+    std::vector<Advice> advice();
+    void arcDecide(const Decision& d, int option);
     int goalNow() const;
     std::string adBlocked(const Person& p) const;
     std::string placeAd(Person& p);

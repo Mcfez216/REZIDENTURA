@@ -320,7 +320,7 @@ void App::tabPlanner() {
     GameState& g = sim.g;
     ImVec2 avail = ImGui::GetContentRegionAvail();
     float leftW = std::floor(avail.x * 0.63f);
-    if (docPanel("planDoc", ImVec2(leftW, avail.y), C_LEDGER, 12, "Day planner", "Double-click a block to give an order")) {
+    if (docPanel("planDoc", ImVec2(leftW, avail.y), C_LEDGER, 12, "Day planner", cfg.oneClickPlan ? "Click a block to give an order" : "Double-click a block to give an order")) {
         float buttons = lineH() * 2 + 6 * S;
         ImGui::PushFont(F.ui);
         if (ImGui::BeginTable("plan", 5, TBL, ImVec2(0, ImGui::GetContentRegionAvail().y - buttons))) {
@@ -353,7 +353,7 @@ void App::tabPlanner() {
                     std::string label = std::string(bare ? "! " : "") + sim.describe(o) + fstr("##p%d_%d", r, b);
                     if (ImGui::Selectable(label.c_str(), selRow == r && selCol == b + 1, ImGuiSelectableFlags_AllowDoubleClick)) {
                         selRow = r; selCol = b + 1;
-                        if (ImGui::IsMouseDoubleClicked(0)) beginEdit(day, b);
+                        if (cfg.oneClickPlan || ImGui::IsMouseDoubleClicked(0)) beginEdit(day, b);
                     }
                     if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal) && cfg.tooltips && set) {
                         std::string tip = sim.describe(o) + "\n\n" + ORDER_HINT[o.type];
@@ -389,6 +389,12 @@ void App::tabPlanner() {
             if (!hasClip) note = "Copy an order first.";
             else { std::string e = place(copied, day, b); if (!e.empty()) note = e; }
         }
+        if (!sim.training() && fl.btn("Plan my week")) {
+            for (int d = g.day + 1; d <= g.day + 7; d++) for (int k = 0; k < 3; k++) rememberForUndo(d, k);
+            note = sim.fillWeek();
+        }
+        if (ImGui::IsItemHovered() && cfg.tooltips && !sim.training())
+            ImGui::SetTooltip("%s", "Fills the blocks of the next seven days that are left to routine with a sound week:\na detection route before every act, paperwork when reports are owed, scouting for the sites you lack,\na site to case, and two functions to meet new people. It never touches an order you gave.");
         if (fl.btn("Repeat for 3 weeks")) {
             Order o = sim.order(day, b);
             if (o.appointment) note = "An agreed meeting repeats by itself, under the agent's communications plan.";
@@ -406,6 +412,19 @@ void App::tabPlanner() {
             }
             if (ImGui::IsItemHovered() && cfg.tooltips)
                 ImGui::SetTooltip("%s", "Your deputy puts the routine in order each morning, in blocks you have left to routine:\nstores on order, the agenda of agreed meetings, a detection route before every act,\nreports written up, rest when you are tired, signal sites read. He never changes an order you gave.\nWhat he did is in the morning brief and the daily report.");
+        }
+        if (!sim.training()) {
+            auto adv = sim.advice();
+            if (!adv.empty()) {
+                ImGui::PushFont(F.uiSmall);
+                ImGui::PushTextWrapPos(0);
+                ImGui::TextColored(rgb4(C_PENCIL_BLUE), "NEXT: %s", adv[0].text.c_str());
+                uiRec("nextAdvice");
+                if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("Why: %s\n\nMore on the Checklist screen, under WHAT NEXT?", adv[0].why.c_str());
+                if (ImGui::IsItemClicked()) wantTab = T_NOTES;
+                ImGui::PopTextWrapPos();
+                ImGui::PopFont();
+            }
         }
         std::string selTxt = "  " + fmtDay(day) + ", " + BLOCK_LABEL[std::max(0, b)];
         ImGui::SameLine();
@@ -1178,6 +1197,7 @@ void App::tabMap() {
         ImGui::Dummy(ImVec2(10, 6 * S));
         Site* s = sim.site(selSite);
         if (s) {
+            sitePlanButtons(*s);
             float pw = std::min(ImGui::GetContentRegionAvail().x - 20 * S, 300 * S);
             ImVec2 pp = ImGui::GetCursorScreenPos() + ImVec2(8 * S, 18 * S);
             photo(dl, sitePhoto(*s), pp, ImVec2(pw, pw * 0.75f), 1.2f, S, true);
@@ -1280,6 +1300,7 @@ void App::tabSites() {
             static const char* RU_T[] = {"МЕСТО ВСТРЕЧ", "ТАЙНИК", "МЕСТО СИГНАЛА", "ПРОВЕРОЧНЫЙ МАРШРУТ"};
             if (s->flat) docTitle("КОНСПИРАТИВНАЯ КВАРТИРА", "Safe flat");
             else docTitle(RU_T[s->type], SITETYPE_LABEL[s->type]);
+            sitePlanButtons(*s);
             float pw = std::min(ImGui::GetContentRegionAvail().x - 30 * S, 380 * S);
             ImVec2 pp = ImGui::GetCursorScreenPos() + ImVec2(10 * S, 22 * S);
             photo(dl, sitePhoto(*s), pp, ImVec2(pw, pw * 0.75f), -1.2f, S, true);
@@ -2071,6 +2092,22 @@ void App::tabSurveillance() {
             std::string t = fstr("Seen on the teams behind you %d time%s this posting", g.tailSeen, g.tailSeen == 1 ? "" : "s") + (g.tailDay >= 0 ? ", last on " + fmtShort(g.tailDay) + "." : std::string("."))
                             + (g.tailStage == 2 ? " You have met him face to face." : " He knows your habits better each time: the teams he is on are harder to see.");
             ImGui::TextColored(rgb4(g.tailSeen >= 5 ? C_RED : C_INK_FADED), "%s", t.c_str());
+            ImGui::PopTextWrapPos();
+            ImGui::PopFont();
+            ImGui::Dummy(ImVec2(1, 6 * S));
+        }
+        if (g.oppStage > 0 && !g.oppName.empty()) {     // the opposite number, who follows your career
+            ImGui::PushFont(F.bold);
+            std::string u = "YOUR OPPOSITE NUMBER: " + g.oppName;
+            for (auto& c : u) c = (char)toupper((unsigned char)c);
+            ImGui::TextColored(rgb4(C_INK), "%s", u.c_str());
+            ImGui::PopFont();
+            uiRec("oppFile");
+            ImGui::PushFont(F.small);
+            ImGui::PushTextWrapPos(0);
+            ImGui::TextColored(rgb4(C_INK_FADED), "%s", (std::string(1, (char)toupper(g.oppLook[0])) + g.oppLook.substr(1) + ". "
+                + (g.oppStage >= 5 ? "The last round has been played." : g.oppScore > 0 ? fstr("You are ahead of him (%+d).", g.oppScore) : g.oppScore < 0 ? fstr("He is ahead of you (%+d).", g.oppScore) : std::string("Even, so far."))).c_str());
+            for (auto& l : g.oppFile) { ImGui::Bullet(); ImGui::TextUnformatted(l.c_str()); }
             ImGui::PopTextWrapPos();
             ImGui::PopFont();
             ImGui::Dummy(ImVec2(1, 6 * S));

@@ -45,6 +45,8 @@ int Sim::defaultOption(const Decision& d) const {
     }
     if (d.kind == DK_FIRSTCASE) return d.ref == 3 ? 1 : 0;   // go and see him; walk the long way home; pay him and keep developing
     if (d.kind == DK_TAIL) return 0;
+    if (d.kind == DK_OPPO) return d.ref % 100 == 4 ? 2 : 0;    // the quiet answer; in the last round, leave him be
+    if (d.kind == DK_ARC) return 1;                            // the cautious middle course
     if (d.kind == DK_SCENE) return n == 5 ? std::max(0, std::min(4, order(g.day, std::max(0, std::min(2, d.ref))).pitch < 0 ? 4 : order(g.day, d.ref).pitch)) : 0;
     if (d.kind == DK_OP_OFFER) return 1;              // nobody took it on
     if (d.kind == DK_PLAYER_PITCH) return 1;          // nobody was there to say yes

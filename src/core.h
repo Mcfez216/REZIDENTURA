@@ -320,6 +320,8 @@ struct Person {
     std::string full() const { return codename.empty() ? name : codename + " (" + name + ")"; }
     bool live() const { return stage == SPOTTED || stage == DEVELOPING || stage == AGENT; }
 
+    // (version 36) his own story: what he wants, what he fears, and how far it has gone at this posting
+    int want = -1, fear = -1, arcBeat = 0, arcNext = -1;
     template <class A> void io(A& a) {
         a & id & name & job & employer & codename & age & female & sector & district & stage & tru & app & estV & estC
           & empSec & craft & diligence & dangle & doubled & fabricator & walkIn & orphan & trapDay & exposeDay
@@ -337,6 +339,7 @@ struct Person {
         if (a.ver >= 13) a & giftYear;
         if (a.ver >= 19) a & worldKey;
         if (a.ver >= 24) a & jointWith & jointId;
+        if (a.ver >= 36) a & want & fear & arcBeat & arcNext;
     }
 };
 
@@ -515,7 +518,7 @@ struct Decision {
 enum { DK_APPROACH = 1, DK_RYAN, DK_ORPHANS, DK_POSTED, DK_GAME, DK_GAME_OFFER, DK_EVENT, DK_PLAN, DK_LEAVE, DK_WIFE, DK_WALKIN, DK_SUMMONS, DK_STREET,
        DK_OP_OFFER, DK_OP_NAME, DK_SCENE, DK_PLAYER_PITCH, DK_WEST, DK_ESCAPE, DK_CONFRONT, DK_CENTRE, DK_FAMILY, DK_RIVAL, DK_AMBITION, DK_AGENTASK,
        DK_BETRAYED, DK_LINEN, DK_INTERRO, DK_COUP, DK_MOLE, DK_GATE, DK_AGFAM, DK_ALUMNUS,
-       DK_HONEY, DK_HEALTH, DK_DEFECT, DK_WIFEFRIEND, DK_INTERNAL, DK_FIRSTCASE, DK_TAIL };
+       DK_HONEY, DK_HEALTH, DK_DEFECT, DK_WIFEFRIEND, DK_INTERNAL, DK_FIRSTCASE, DK_TAIL, DK_OPPO, DK_ARC };
 enum { FEAT_ADS = 1, FEAT_DESK = 2, FEAT_WIFE = 4, FEAT_HONEY = 8 };
 
 /** An operation: a piece of work with a name, a goal, a deadline, stages you can see, and a reckoning at the end (sim_ops.cpp). */
@@ -735,7 +738,7 @@ struct IState {
 };
 
 struct GameState {
-    uint32_t version = 35;
+    uint32_t version = 36;
     std::string notes;                       // the player's notebook
     int background = 0;                      // where the officer came from (BACKGROUND_LABEL)
     int startTheatre = 0;                    // where the career was begun
@@ -928,6 +931,13 @@ struct GameState {
     std::vector<int> grades;                          // the month's grade, 0 (A) to 4 (E), one per month of the career
     std::string cardText;                             // the latest report card
     bool cardNew = false;
+    // ---- (version 36) the opposite number who follows your career; what your material changed in the world
+    std::string oppName, oppLook;
+    int oppStage = 0, oppNext = -1, oppPost = 0, oppScore = 0;   // stage 0 unknown .. 5 the showdown done
+    std::vector<std::string> oppFile;
+    std::vector<std::string> echoes;                  // newspaper stories your material caused (headline, a new line, the story)
+    std::vector<int> echoDays;
+    int echoLast = -9999;
     bool internal = false;                            // (version 34) the Second Chief Directorate in Moscow, not a station abroad
     IState in;
     float legend = 0;                                 // how well the false identity holds (0-100)
@@ -1008,7 +1018,7 @@ struct GameState {
     template <class A> void io(A& a) {
         a & version;
         a.ver = version;
-        if (!a.writing) version = 35;          // a loaded game is saved again in the present version
+        if (!a.writing) version = 36;          // a loaded game is saved again in the present version
         a & difficulty & nextTheatre & wallDown & bugs & totExfil & tut & tutTries & tutMarks & tutMax & tutA & tutB
           & tutMeet & tutDrop & tutSignal & tutRoll & tutText & tutLog & courseReport & pool & watchers & replateDay & months & krEst
           & wx & wxNext & temp & tempNext & sunset & sunrise & forecast & game & gameNext & gameRounds & gameFound & gameDoubt & gameSuspect & gameName & gameLog
@@ -1058,5 +1068,6 @@ struct GameState {
         if (a.ver >= 35) a & streetMoves & fcStage & fcId & fcDay & fcDangle & fcFollowed & tailName & tailStage & tailSeen & tailNext & tailDay
                            & goalKind & goalN & goalBase & grades & cardText & cardNew;
         else if (!a.writing) fcStage = 6;            // an older career is past its first case
+        if (a.ver >= 36) a & oppName & oppLook & oppStage & oppNext & oppPost & oppScore & oppFile & echoes & echoDays & echoLast;
     }
 };

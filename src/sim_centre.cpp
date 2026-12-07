@@ -105,6 +105,8 @@ std::vector<std::string> Sim::newspaper() const {
     for (auto& o : g.officers)
         if (o.gone && o.lastAct >= g.day - 21 && o.role != ROLE_REZIDENT)
             stories.push_back("DIPLOMAT LEAVES\nA member of the Soviet mission, " + o.name + ", has left the country at short notice. The ministry declined to comment on reports that his departure was requested.");
+    for (size_t i = 0; i < g.echoes.size() && i < g.echoDays.size(); i++)           // what your own material did, as the papers saw it
+        if (g.echoDays[i] <= g.day && g.echoDays[i] > g.day - 14) stories.insert(stories.begin(), g.echoes[i]);
     bool special = g.extraDay >= 0 && g.day - g.extraDay < 7 && !g.extraHead.empty();
     if (special) { if (!head.empty()) stories.insert(stories.begin(), upperS(head) + "\n" + body); head = "\x01" + g.extraHead; body = g.extraBody; }
     if (head.empty() && !stories.empty()) { head = stories[0].substr(0, stories[0].find('\n')); body = stories[0].substr(stories[0].find('\n') + 1); stories.erase(stories.begin()); }

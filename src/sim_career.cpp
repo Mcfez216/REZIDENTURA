@@ -21,7 +21,7 @@ bool Sim::load(const std::vector<uint8_t>& data) {
     a.writing = false; a.buf = data; a.pos = 4;
     GameState t;
     a & t;
-    if (!a.ok || a.ver < 22 || a.ver > 35 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
+    if (!a.ok || a.ver < 22 || a.ver > 36 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
     g = t;
     if (g.patronName.empty()) g.patronName = RU_LAST[(size_t)(g.seed % RU_LAST.size())];     // a save from before version 1.2
     if (a.ver < 9) g.planYear = dateOf(g.day).y;                                             // no plan until next January
@@ -694,6 +694,24 @@ void Sim::decide(int decisionId, int option) {
     if (!found) return;
     actAs(nullptr);
     subj = nullptr;
+    // answered at the desk, between days: what came of it is shown at once, and kept in today's report
+    std::vector<std::string> out;
+    struct Guard {
+        Sim* s; std::vector<std::string>* out; bool on;
+        ~Guard() {
+            if (!on) return;
+            s->rep = nullptr;
+            std::string t;
+            for (auto& l : *out) {
+                s->g.reports[s->g.day].push_back(l);
+                std::string x = l;
+                while (!x.empty() && (x[0] == ' ' || x[0] == '*')) x.erase(0, 1);
+                if (!x.empty()) t += (t.empty() ? "" : "\n\n") + x;
+            }
+            s->decideText = t;
+        }
+    } guard{this, &out, rep == nullptr && d.kind != DK_STREET && d.kind != DK_SCENE};
+    if (guard.on) rep = &out;
     switch (d.kind) {
         case DK_OP_OFFER:
         case DK_OP_NAME:
@@ -714,7 +732,7 @@ void Sim::decide(int decisionId, int option) {
         case DK_DEFECT: defectorDecide(d, option); break;
         case DK_WIFEFRIEND: wifeFriendDecide(d, option); break;
         case DK_INTERNAL: internalDecide(d, option); break;
-        case DK_FIRSTCASE: case DK_TAIL: engageDecide(d, option); break;
+        case DK_FIRSTCASE: case DK_TAIL: case DK_OPPO: case DK_ARC: engageDecide(d, option); break;
         case DK_RIVAL:
             rivalDecide(d, option);
             break;

@@ -82,6 +82,7 @@ void Sim::endDayInner() {
     if (g.phase == PH_PLAY) officersDay();
     if (g.phase == PH_PLAY) night();
     if (g.phase == PH_PLAY && training()) tutorialNight();
+    if (g.phase == PH_PLAY) rezNote();
     g.plan.erase(g.day);
     for (int& f : g.streetForce) f = -1;
     for (int& f : g.streetMoves) f = 0;
@@ -621,7 +622,8 @@ void Sim::grade(Roll& x) {
         x.grade = "disregarded (playback)";
         x.state = R_GRADED; x.stateDay = g.day;
         g.totRolls++; g.mRolls++;
-        gradeLines.push_back(fstr("No. %d (", x.id) + src + "): read for what it shows of the adversary's intentions, and otherwise disregarded.");
+        materialEcho(x, p);
+    gradeLines.push_back(fstr("No. %d (", x.id) + src + "): read for what it shows of the adversary's intentions, and otherwise disregarded.");
         return;
     }
     std::string judged;

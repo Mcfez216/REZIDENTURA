@@ -771,6 +771,22 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
         st->exposure += 6;
         if (pct(20)) st->burned = true;
     }
+    if (me() && !home && rep) {             // what made your check good or poor today: what you can learn from, never whether they were there
+        std::vector<std::string> up, dn;
+        if (longSdr && route && route->exposure <= 45) up.push_back("a prepared route");
+        else if (longSdr && route) dn.push_back("a worn route");
+        else if (longSdr) up.push_back("a route, if improvised");
+        else dn.push_back("no route in the block before");
+        if (cs) up.push_back("cover behind you");
+        if (fatPen > 0) dn.push_back("you were tired");
+        if (tr == 1) dn.push_back("the Embassy car");
+        if (tr == 2) up.push_back("the taxi");
+        if (g.wx == WX_FOG) dn.push_back("fog");
+        if (dark) dn.push_back("the dark");
+        if (st && st->casing >= 2) up.push_back("a place you know");
+        auto join = [](const std::vector<std::string>& v) { std::string s; for (size_t i = 0; i < v.size(); i++) s += (i ? ", " : "") + v[i]; return s; };
+        a.txt += " [Your check: " + std::string(up.empty() ? "" : "helped by " + join(up)) + (up.empty() || dn.empty() ? "" : "; ") + (dn.empty() ? "" : "hindered by " + join(dn)) + ".]";
+    }
     if (me()) {
         SdrLog l;
         l.day = g.day; l.block = b; l.district = district; l.signs = signs; l.abort = a.abort;

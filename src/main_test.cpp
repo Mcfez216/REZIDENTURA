@@ -211,7 +211,8 @@ static void play(int days, bool careful = true) {
         app->sim.g.cardNew = false;                  // the report card is read (it has its own check)
         for (size_t k = 0; k < app->sim.g.decisions.size();)
             if (app->sim.g.decisions[k].kind == DK_AMBITION || app->sim.g.decisions[k].kind == DK_AGENTASK) app->sim.decide(app->sim.g.decisions[k].id, 1);
-            else if (app->sim.g.decisions[k].kind == DK_LINEN || app->sim.g.decisions[k].kind == DK_BETRAYED || app->sim.g.decisions[k].kind == DK_OP_OFFER)
+            else if (app->sim.g.decisions[k].kind == DK_LINEN || app->sim.g.decisions[k].kind == DK_BETRAYED || app->sim.g.decisions[k].kind == DK_OP_OFFER
+                     || app->sim.g.decisions[k].kind == DK_OPPO || app->sim.g.decisions[k].kind == DK_ARC)
                 app->sim.decide(app->sim.g.decisions[k].id, app->sim.defaultOption(app->sim.g.decisions[k]));
             else k++;
     }
@@ -257,6 +258,7 @@ int main(int argc, char** argv) {
     a.cfg.toasts = false;                               // the notices after each day are tested on their own, below
     a.cfg.streetChoices = false;                        // and so are the decisions in the street
     a.cfg.scenes = false;                               // and the meetings played as scenes
+    a.cfg.oneClickPlan = false;                         // the old double click, for the steps below; one click is tested on its own
     Sim& s = a.sim;
 
     auto t0 = std::chrono::steady_clock::now();
@@ -1241,6 +1243,105 @@ int main(int argc, char** argv) {
         keepPopups = false;
         s.load(before);
     }
+    // ---- fewer clicks, the odds before you go, what next, the opposite number, agents' own stories, what material did
+    {
+        std::vector<uint8_t> before = s.save();
+        while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 0);
+        a.cfg.oneClickPlan = true;
+        click("tab:Planner");
+        click("plan:3:1");
+        check(onScreen("combo:##type"), "one click on a planner block opens its order form");
+        click("combo:##type");
+        click(std::string("opt:") + OTYPE_LABEL[O_CASE]);
+        frames(3);
+        bool risk = false;
+        for (auto& r : App::rects) if (r.first.rfind("risk:", 0) == 0) risk = true;
+        check(risk, "the order form shows the odds of a street act, with the reasons");
+        shot("10-order-odds");
+        click("Cancel");
+        a.cfg.oneClickPlan = false;
+        {
+            Order o; o.type = O_MEET_CLAN; o.site = -1;
+            for (auto& x : s.g.sites) if (x.type == ST_MEET && !x.retired) { o.site = x.id; break; }
+            auto rk = s.riskPreview(o, s.g.day + 2, 2);
+            bool noRoute = false;
+            for (auto& w : rk.why) if (!w.first && w.second.find("detection route") != std::string::npos) noRoute = true;
+            check(rk.level >= 0 && noRoute, "a meeting with no route before it is marked down for it: " + rk.word);
+        }
+        int setBefore = 0, setAfter = 0;
+        for (int d = s.g.day + 1; d <= s.g.day + 7; d++) for (int b = 0; b < 3; b++) setBefore += s.isSet(d, b);
+        click("Plan my week");
+        for (int d = s.g.day + 1; d <= s.g.day + 7; d++) for (int b = 0; b < 3; b++) setAfter += s.isSet(d, b);
+        check(setAfter > setBefore && a.noteText().find("Why:") != std::string::npos, fstr("'Plan my week' fills the empty blocks and says why (%d orders placed)", setAfter - setBefore));
+        shot("10-plan-week");
+        if (onScreen("OK##note")) click("OK##note");
+        check(!s.advice().empty() && onScreen("nextAdvice"), "the Planner shows what to do next");
+        click("tab:Checklist");
+        check(onScreen("advice:0"), "the Checklist begins with WHAT NEXT?, each with its reason");
+        shot("10-what-next");
+        click("advice:0");
+        // plan from a site's card
+        Site* cs = nullptr;
+        for (auto& x : s.g.sites) if (!x.retired && x.casing < 3) { cs = &x; break; }
+        if (cs) {
+            a.selectSite(cs->id);
+            click("tab:Sites");
+            click("Case it...");
+            shot("10-site-case-it");
+            check(onScreen("combo:##type") && a.editing().type == O_CASE && a.editing().site == cs->id, "'Case it...' on a site's card opens the order form, filled in");
+            click("Cancel");
+        }
+        // the opposite number, from first sight to the last round
+        if (s.g.oppName.empty()) s.nemesisPosting();
+        for (int k = 0; k < 6 && s.g.oppStage < 5; k++) {
+            s.g.oppNext = s.g.day;
+            s.nemesisDawn();
+            while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, s.g.decisions[0].kind == DK_OPPO ? 0 : 0);
+        }
+        check(s.g.oppStage == 5 && s.g.oppFile.size() >= 3, fstr("the opposite number: met, a card, his move, his offer, the last round (%d entries in his file)", (int)s.g.oppFile.size()));
+        click("tab:Surveillance");
+        if (onScreen("OK##note")) click("OK##note");
+        check(onScreen("oppFile"), "his file is on the Surveillance screen");
+        shot("10-opposite-number");
+        // an agent's own story
+        Person* ag = nullptr;
+        for (auto& p : s.g.persons) if (p.stage == AGENT && p.handler == 0 && !s.controlled(p)) { ag = &p; break; }
+        if (!ag) for (auto& p : s.g.persons) if (p.live() && p.handler == 0 && !s.controlled(p)) { p.stage = AGENT; ag = &p; break; }
+        if (ag) {
+            int id = ag->id;
+            ag->want = -1;
+            s.arcDawn();
+            ag = s.person(id);
+            check(ag && ag->want >= 0 && ag->fear >= 0, "each agent has something he wants and something he fears");
+            ag->arcNext = s.g.day;
+            s.arcDawn();
+            bool arc = !s.g.decisions.empty() && s.g.decisions.back().kind == DK_ARC;
+            check(arc, "and one day it comes to a head: " + (arc ? s.g.decisions.back().title : std::string("nothing")));
+            frames(3);
+            shot("10-agent-story");
+            while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, 1);
+            frames(3);
+            if (onScreen("OK##note")) click("OK##note");
+            ag = s.person(id);
+            check(ag && ag->arcBeat == 1, "and is decided");
+            // what his material did
+            Roll x; x.id = 9999; x.agentId = id; x.value = 85; x.genuine = true; x.sector = 0;
+            s.g.echoLast = -9999;
+            size_t nc = s.g.cables.size();
+            s.materialEcho(x, s.person(id));
+            check(s.g.cables.size() > nc && s.g.cables.back().subject == "What your material did" && !s.g.echoes.empty(), "valuable material comes back: Centre says what it changed");
+            s.g.echoDays.back() = s.g.day;
+            bool inPaper = false;
+            for (auto& l : s.newspaper()) if (l.find("TALKS END") != std::string::npos) inPaper = true;
+            check(inPaper, "and the newspaper prints the consequence");
+        }
+        bool noted = false;
+        for (auto& r : s.g.reports) for (auto& l : r.second) if (l == "THE REZIDENT'S NOTE") noted = true;
+        check(noted, "the daily report ends with the Rezident's note on the day");
+        frames(3);
+        if (onScreen("OK##note")) click("OK##note");
+        s.load(before);
+    }
     // ---- sounds: the days, the cables and the screens made themselves heard (nothing is heard in the test build)
     {
         std::set<std::string> heard(audio::played().begin(), audio::played().end());
@@ -1936,9 +2037,16 @@ int main(int argc, char** argv) {
             s.g.gameLog = fmtShort(s.g.day - 40) + "  Centre sanctions the game against Mr Kessler.\n";
             s.g.decisions.clear();
             s.g.evLast[1000] = s.g.day;          // no other event today
+            s.g.oppNext = s.g.day + 400;           // nor the opposite number, nor an agent's own story
+            for (auto& p : s.g.persons) if (p.arcNext >= 0) p.arcNext = s.g.day + 400;
             s.endDay();
             bool lunch = false;
             for (auto& d : s.g.decisions) if (d.kind == DK_GAME) lunch = true;
+            for (int k = 0; k < 4 && !lunch; k++) {      // something else came up first that night: try the next
+                s.g.decisions.clear(); s.g.gameNext = s.g.day; s.g.evLast[1000] = s.g.day;
+                s.endDay();
+                for (auto& d : s.g.decisions) if (d.kind == DK_GAME) lunch = true;
+            }
             // (only the lunch is wanted here; whatever else the night brought is put aside)
             s.g.decisions.erase(std::remove_if(s.g.decisions.begin(), s.g.decisions.end(), [](const Decision& d) { return d.kind != DK_GAME; }), s.g.decisions.end());
             if (onScreen("OK##note")) click("OK##note");
@@ -2223,6 +2331,16 @@ int main(int argc, char** argv) {
         frames(2);
         shot("58-russian-title");
         a.cfg.lang = 0; g_lang = 0;
+    }
+    // ---- one evening: a short case from the title screen, in one press
+    {
+        a.inGame = false;
+        frames(3);
+        shot("59-title-one-evening");
+        click("One evening");
+        frames(3);
+        check(a.inGame && s.g.scenario > 0 && !s.g.realtime, "'One evening' begins a short case at once, a day at a time");
+        shot("59-one-evening-begun");
     }
     printf("%d texture(s) alive at the end; %.1f s in all\n", gfx::textureCount(), std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
     printf("%d failure(s)\n", fails);

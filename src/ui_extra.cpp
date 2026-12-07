@@ -54,6 +54,7 @@ void App::loadSettings() {
         else if (k == "lang") { cfg.lang = atoi(v.c_str()) == 1 ? 1 : 0; g_lang = cfg.lang; }
         else if (k == "ambVol") cfg.ambVol = std::max(0, std::min(100, atoi(v.c_str())));
         else if (k == "tooltips") cfg.tooltips = b();
+        else if (k == "oneClickPlan") cfg.oneClickPlan = b();
         else if (k == "confirmEndDay") cfg.confirmEndDay = b();
         else if (k == "streetChoices") cfg.streetChoices = b();
         else if (k == "closeCalls") cfg.closeCalls = b();
@@ -77,7 +78,7 @@ void App::saveSettings() {
     for (int i = 0; i < N_TAB; i++) pop += popped[i] ? '1' : '0';
     f << "multiMonitor=" << cfg.multiMonitor << "\nrememberWindows=" << cfg.rememberWindows << "\nuiScale=" << cfg.uiScale << "\nfullscreen=" << cfg.fullscreen
       << "\nmonthlyBackups=" << cfg.monthlyBackups << "\nrunStopMeeting=" << cfg.runStopMeeting << "\nrunStopCable=" << cfg.runStopCable << "\nrunStopAlert=" << cfg.runStopAlert
-      << "\nrunMaxDays=" << cfg.runMaxDays << "\njumpAfterDay=" << cfg.jumpAfterDay << "\nmusicOn=" << cfg.musicOn << "\nmusicLevel=" << cfg.musicVol << "\nmusicInGame=" << cfg.musicInGame << "\nsfxOn=" << cfg.sfxOn << "\nsfxVol=" << cfg.sfxVol << "\nsfxClicks=" << cfg.sfxClicks << "\nlang=" << cfg.lang << "\ncoach=" << cfg.coach << "\ntourDone=" << cfg.tourDone << "\nambOn=" << cfg.ambOn << "\nambVol=" << cfg.ambVol << "\ntooltips=" << cfg.tooltips << "\nconfirmEndDay=" << cfg.confirmEndDay << "\nstreetChoices=" << cfg.streetChoices << "\ncloseCalls=" << cfg.closeCalls << "\nscenes=" << cfg.scenes << "\ntoasts=" << cfg.toasts << "\npalette=" << cfg.palette << "\ncontrast=" << cfg.contrast << "\nplain=" << cfg.plain << "\ncases=" << cfg.cases << "\ntextPct=" << cfg.textPct << "\npopped=" << pop << "\n";
+      << "\nrunMaxDays=" << cfg.runMaxDays << "\njumpAfterDay=" << cfg.jumpAfterDay << "\nmusicOn=" << cfg.musicOn << "\nmusicLevel=" << cfg.musicVol << "\nmusicInGame=" << cfg.musicInGame << "\nsfxOn=" << cfg.sfxOn << "\nsfxVol=" << cfg.sfxVol << "\nsfxClicks=" << cfg.sfxClicks << "\nlang=" << cfg.lang << "\ncoach=" << cfg.coach << "\ntourDone=" << cfg.tourDone << "\nambOn=" << cfg.ambOn << "\nambVol=" << cfg.ambVol << "\ntooltips=" << cfg.tooltips << "\noneClickPlan=" << cfg.oneClickPlan << "\nconfirmEndDay=" << cfg.confirmEndDay << "\nstreetChoices=" << cfg.streetChoices << "\ncloseCalls=" << cfg.closeCalls << "\nscenes=" << cfg.scenes << "\ntoasts=" << cfg.toasts << "\npalette=" << cfg.palette << "\ncontrast=" << cfg.contrast << "\nplain=" << cfg.plain << "\ncases=" << cfg.cases << "\ntextPct=" << cfg.textPct << "\npopped=" << pop << "\n";
 }
 
 /** Keep the autosaves of the last three months: autosave-1 is the newest. */
@@ -290,6 +291,7 @@ void App::settingsPopup(ImVec2 centre) {
     if (ImGui::SliderInt("Size of everything", &pc, 70, 160, "%d%%")) { cfg.uiScale = pc / 100.f; changed = true; }
     ImGui::SameLine(); ImGui::TextDisabled("(from the next start)");
     changed |= uiCheck("Explanations when the mouse rests on things", &cfg.tooltips);
+    changed |= uiCheck("One click on a Planner block opens its order form", &cfg.oneClickPlan);
 
     head("ХОД ИГРЫ", "The game");
     ImGui::TextUnformatted("'Skip ahead' stops:");
@@ -465,6 +467,34 @@ void App::tabNotes() {
             ImVec2 a0 = ImGui::GetCursorScreenPos();
             ImGui::GetWindowDrawList()->AddLine(a0, a0 + ImVec2(ImGui::GetContentRegionAvail().x, 0), rgb(C_INK_FADED), 1);
             ImGui::Dummy(ImVec2(1, 4 * S));
+        }
+        if (!sim.training()) {             // what next: the three things most worth doing, and why
+            auto adv = sim.advice();
+            if (!adv.empty()) {
+                ImGui::PushFont(F.uiCaps);
+                ImGui::TextColored(rgb4(C_PENCIL_BLUE), "WHAT NEXT?");
+                ImGui::PopFont();
+                int k = 0;
+                for (auto& a : adv) {
+                    ImGui::PushID(1000 + k);
+                    float aw = ImGui::GetContentRegionAvail().x - 28 * S;
+                    ImVec2 p0 = ImGui::GetCursorScreenPos();
+                    ImVec2 t1 = ImGui::CalcTextSize(a.text.c_str(), nullptr, false, aw);
+                    ImGui::PushFont(F.uiSmall);
+                    ImVec2 t2 = ImGui::CalcTextSize(("Why: " + a.why).c_str(), nullptr, false, aw);
+                    ImGui::PopFont();
+                    if (ImGui::Selectable("##adv", false, 0, ImVec2(0, t1.y + t2.y + 4 * S))) wantTab = TO_TAB[std::max(0, std::min(7, a.tab))];
+                    uiRec(fstr("advice:%d", k));
+                    if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("Go to %s", TAB_EN[TO_TAB[std::max(0, std::min(7, a.tab))]]);
+                    ImDrawList* dl = ImGui::GetWindowDrawList();
+                    dl->AddText(F.uiBold, F.uiBold->FontSize, p0 + ImVec2(2 * S, 0), rgb(C_PENCIL_BLUE), fstr("%d.", k + 1).c_str());
+                    dl->AddText(nullptr, 0, p0 + ImVec2(22 * S, 0), rgb(C_INK), a.text.c_str(), nullptr, aw);
+                    dl->AddText(F.uiSmall, F.uiSmall->FontSize, p0 + ImVec2(22 * S, t1.y + 2 * S), rgb(C_INK_FADED), ("Why: " + a.why).c_str(), nullptr, aw);
+                    ImGui::PopID();
+                    k++;
+                }
+                ImGui::Dummy(ImVec2(1, 6 * S));
+            }
         }
         std::vector<Sim::Todo> v = sim.todo();
         if (v.empty()) uiTyped("Nothing presses. Which is when a careful officer cases a site, or walks a route, or goes home.", rgb(C_INK_FADED), F.body);

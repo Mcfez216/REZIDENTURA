@@ -58,7 +58,7 @@ void Sim::tutorialSetup() {
 
 static std::string blockHint() {
     return "HOW TO GIVE AN ORDER\n  1. Open the Planner. Each row is a day (today is the top row); each day has a Morning, an Afternoon and an Evening block.\n"
-           "  2. Double-click a block, choose the Activity, complete the fields and press OK.\n  3. Press End day (top right).\n"
+           "  2. Click a block, choose the Activity, complete the fields and press OK.\n  3. Press End day (top right).\n"
            "The on-screen guide outlines each control in turn.";
 }
 static std::string card(const std::string& objective, const std::string& orders, const std::string& why, const std::string& terms = "") {

@@ -40,6 +40,7 @@ struct Settings {
     bool coach = true;                        // the guide on the course: each step outlined
     bool tourDone = false;                    // the tour of the desk has been seen
     bool tooltips = true;
+    bool oneClickPlan = true;                 // one click on a planner block opens its order form
     bool toasts = true;                       // after each day, short notices of what happened
     bool streetChoices = true;
     bool closeCalls = true;                   // after a close call with surveillance, show the replay
@@ -94,7 +95,10 @@ struct App {
     bool loadFrom(const std::string& path);
     void autosave();
     void doEndDay(bool run);
-    std::string skipText;                    // what happened while the days were run through, and why the run stopped
+    std::string skipText;
+    const std::string& noteText() const { return note; }       // (for the UI test)
+    void selectSite(int id) { selSite = id; }
+    const Order& editing() const { return ed; }                    // what happened while the days were run through, and why the run stopped
 
     enum { T_PLAN, T_NOTES, T_PEOPLE, T_MAP, T_SITES, T_BOARD, T_MAT, T_CENTRE, T_REPORT, T_STATION, T_SURV, T_ACC, T_STATS, T_HOME, T_CAREER, T_MANUAL, T_ONLINE, N_TAB };
     int tab = T_PLAN;
@@ -306,6 +310,7 @@ public:
     std::string peekLine1, peekLine2;
     std::string newName = "Sokolov", newSeed;
     int newStart = 0, newBackground = 0, newScenario = 0;
+    bool quickGo = false;                     // 'One evening' on the title screen: begin a short scenario at once
     int newDepth = 0;                            // how much you run yourself: 0 light, 1 standard, 2 full control (depthPreset)
     int newSbWatch = 100, newSbBudget = 100, newSbEvents = 100;   // sandbox rules for a new career
     int newNature = 0, newKids = -1;             // the officer's nature; children (-1: as the world number decides)
@@ -338,6 +343,8 @@ private:
     void popups();
     void orderEditor();
     void beginEdit(int day, int block);
+    void planAt(Order o, int block);           // open the order form, filled in, on the next free block of that kind
+    void sitePlanButtons(const Site& s);       // 'meet here', 'empty this drop' ... under a site's card
     std::string place(Order o, int day, int block);
     void resetSelection();
 

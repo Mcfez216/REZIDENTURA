@@ -32,6 +32,7 @@ void Sim::engagePosting() {
     for (int& m : g.streetMoves) m = 0;
     g.goalKind = -1;
     if (training() || g.internal) return;
+    nemesisPosting();
     newGoal();
     if (g.fcStage == 0 && !g.illegal && g.scenario == 0) { g.fcStage = 1; g.fcDay = g.day + 1; }
 }
@@ -134,10 +135,15 @@ void Sim::engageDawn() {
                       "He is taken off you, but the protest is on paper, and his replacement starts fresh with nothing to learn.",
                       "A long shot. A watcher who says yes is gold; one who says no tells his superiors you tried, and they double the teams."});
     }
+    if (g.scenario) return;
+    nemesisDawn();
+    arcDawn();
 }
 
 // ============================================================================ the answers
 void Sim::engageDecide(const Decision& d, int option) {
+    if (d.kind == DK_OPPO) { nemesisDecide(d, option); return; }
+    if (d.kind == DK_ARC) { arcDecide(d, option); return; }
     Person* p = g.fcId >= 0 ? person(g.fcId) : nullptr;
     if (d.kind == DK_FIRSTCASE) {
         if (d.ref == 1) {
@@ -414,4 +420,485 @@ void Sim::reportCard(float score, float par) {
     t += "\n\nNEXT MONTH: " + goalText() + ".";
     g.cardText = t;
     g.cardNew = true;
+}
+
+// ============================================================================ the odds, before you go
+float Sim::habitLiftAt(int day, int b) const {
+    float total = 0;
+    for (auto& row : g.habit) for (float x : row) total += x;
+    if (total < 2) return 0;
+    float share = g.habit[dateOf(day).dow][b] / total;
+    float conf = std::min(1.f, total / 6.f);
+    return clampf((share * 21 - 1) * 0.25f, 0, 0.6f) * conf;
+}
+
+/**
+ * Only what the officer himself could know: Line KR's last estimate, his own habits, his route, his fatigue, his sites.
+ * Never the hidden truth (whether a team is out, whether a site is burned).
+ */
+Sim::Risk Sim::riskPreview(const Order& o, int day, int b) {
+    Risk r;
+    bool street = isOp(o.type) || o.type == O_READ_SIGNAL || o.type == O_PLACE_SIGNAL;
+    if (!street || training()) return r;
+    Site* st = site(o.site);
+    int district = st ? st->district : o.district;
+    auto good = [&](const std::string& t) { r.why.push_back({true, t}); };
+    auto bad = [&](const std::string& t) { r.why.push_back({false, t}); };
+    float score = 0;          // higher is worse
+    if (eastSide(district)) { r.level = 0; r.word = "SAFE GROUND"; good("Your own side's territory: nobody here is watching you."); return r; }
+    // how interested they are
+    if (g.krEst < 0) { score += 1; bad("Line KR has given no estimate of the interest in you yet: assume a team can be out."); }
+    else if (g.krEst >= 55) { score += 3; bad(fstr("Line KR rates the interest in you at %d: teams are often out for you.", (int)g.krEst)); }
+    else if (g.krEst >= 30) { score += 1.5f; bad(fstr("Line KR rates the interest in you at %d: a team is out some days.", (int)g.krEst)); }
+    else good(fstr("Line KR rates the interest in you at only %d.", (int)g.krEst));
+    // your habits
+    static const char* const DAYN[] = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"};
+    static const char* const BLK[] = {"mornings", "afternoons", "evenings"};
+    float hl = habitLiftAt(day, b);
+    if (hl >= 0.3f) { score += 2; bad(fstr("You often act on %s %s. They will expect you.", DAYN[dateOf(day).dow], BLK[b])); }
+    else if (hl >= 0.12f) { score += 1; bad(fstr("You have acted on %s %s before: a pattern is forming.", DAYN[dateOf(day).dow], BLK[b])); }
+    else good("No habit of acting on this day and at this hour.");
+    // the route before
+    bool hot = o.type == O_MEET_CLAN || o.type == O_LOAD_DROP || o.type == O_UNLOAD_DROP || o.type == O_LINE_N || o.type == O_CONTROL;
+    Order prev = b > 0 ? order(day, b - 1) : Order();
+    if (b > 0 && prev.type == O_SDR) {
+        Site* rt = site(prev.route);
+        if (rt && rt->exposure > 45) { score += 0.5f; bad("The detection route before it is worn: they know where you will turn."); }
+        else if (rt) { score -= 1.5f; good("A prepared detection route in the block before: your best chance of seeing them."); }
+        else { score -= 1; good("A detection route in the block before (improvised: a prepared one is better)."); }
+    } else if (hot) { score += 2; bad(b == 0 ? "A morning act: there is no block before it for a detection route." : "No detection route in the block before: only a short check on the way."); }
+    if (o.cs) { score -= 1.5f; good("A countersurveillance team is booked to cover you."); }
+    if (o.travel == 1) { score += 1; bad("The Embassy car: quick, but its plates are known and cars follow it in relays."); }
+    else if (o.travel == 2) { score -= 0.5f; good("A taxi breaks a team's contact (it costs a fare, and some drivers talk)."); }
+    // you
+    float fat = day == g.day ? g.fatigue : std::max(10.f, g.fatigue - 8.f * (day - g.day));
+    if (fat > 70) { score += 2; bad(fstr("You are exhausted (%d): a tired officer misses the team behind him.", (int)fat)); }
+    else if (fat > 50) { score += 1; bad(fstr("You are tired (%d).", (int)fat)); }
+    // the place
+    if (st) {
+        if (st->exposure > 45) { score += 2; bad(st->name + " has been used too often. Places wear out."); }
+        else if (st->uses == 0) good(st->name + " has never been used.");
+        if (st->casing < 1) { score += 1; bad("You have never cased " + st->name + ": you do not know its ways in and out."); }
+        else if (st->casing >= 2) good(fstr("You know %s well (casing %d of 3).", st->name.c_str(), st->casing));
+        if (st->estSight >= 65) good("Good sight lines there: you will see who comes.");
+        else if (st->estSight <= 35) { score += 0.5f; bad("Poor sight lines there: you will not see who comes."); }
+    }
+    if (b == 2) good("Evening: the dark hides you from them, and them from you.");
+    if (day == g.day && g.wx == WX_FOG) bad("Fog: a team loses you more easily, but you will not see them either.");
+    if (day == g.day && o.person >= 0) if (Person* p = person(o.person)) if (p->knownAdv) { score += 1.5f; bad(p->label() + " has been seen with one of us before."); }
+    static const char* const W[] = {"LOW", "MODERATE", "HIGH", "VERY HIGH"};
+    r.level = score < 1 ? 0 : score < 3 ? 1 : score < 5.5f ? 2 : 3;
+    r.word = W[r.level];
+    std::stable_sort(r.why.begin(), r.why.end(), [](auto& a, auto& c) { return !a.first && c.first; });   // the dangers first
+    return r;
+}
+
+// ============================================================================ a week planned in one press
+std::string Sim::fillWeek() {
+    if (g.phase != PH_PLAY) return "";
+    int from = g.day + 1, to = std::min(g.postEnd, g.day + 7);
+    int nSdr = 0, nFunc = 0, nCase = 0, nScout = 0, nPaper = 0, nRest = 0;
+    auto freeDay = [&](int d) { return d > g.busyUntil && !onLeave(d) && d > g.standDownUntil; };
+    auto put = [&](int d, int b, const Order& o) { if (isSet(d, b) || !validate(o, d, b).empty()) return false; setOrder(d, b, o); return true; };
+    // a detection route before every act already planned
+    for (int d = from; d <= to; d++) for (int b = 1; b < 3; b++) {
+        if (!freeDay(d)) continue;
+        int t = order(d, b).type;
+        bool hot = t == O_MEET_CLAN || t == O_LOAD_DROP || t == O_UNLOAD_DROP || t == O_LINE_N || t == O_CONTROL;
+        if (!hot) continue;
+        Order r; r.type = O_SDR;
+        Site* best = nullptr;
+        for (auto& s : g.sites) if (s.type == ST_ROUTE && !s.retired && s.casing >= 1 && s.exposure < 40 && (!best || s.exposure < best->exposure)) best = &s;
+        r.route = best ? best->id : -1;
+        if (put(d, b - 1, r)) nSdr++;
+    }
+    // what the station is short of
+    int meetSites = 0, drops = 0, routes = 0;
+    for (auto& s : g.sites) if (!s.retired) { meetSites += s.type == ST_MEET; drops += s.type == ST_DROP; routes += s.type == ST_ROUTE; }
+    int sector = (g.day / 7) % N_SECTOR;
+    float paper = g.paperwork;
+    int casedToday = -1;
+    for (int d = from; d <= to; d++) {
+        if (!freeDay(d) || dayOff(d)) continue;
+        int dow = dateOf(d).dow;
+        // the afternoon: reports first, then a site to case or a district to scout
+        if (paper > 2.5f) { Order o; o.type = O_OFFICE; if (put(d, 1, o)) { nPaper++; paper -= 4.5f; continue; } }
+        if (meetSites < 3 || drops < 1 || routes < 2) {
+            Order o; o.type = O_SCOUT;
+            o.siteType = meetSites < 3 ? ST_MEET : routes < 2 ? ST_ROUTE : ST_DROP;
+            int bestD = 0, fewest = 1 << 20;
+            for (int k = 0; k < 8; k++) {
+                if (eastSide(k)) continue;
+                int n = 0; for (auto& s : g.sites) if (s.district == k && !s.retired) n++;
+                if (n < fewest) { fewest = n; bestD = k; }
+            }
+            o.district = bestD;
+            if (put(d, 1, o)) { nScout++; (o.siteType == ST_MEET ? meetSites : o.siteType == ST_ROUTE ? routes : drops)++; continue; }
+        }
+        Site* least = nullptr;
+        for (auto& s : g.sites) if (!s.retired && s.casing < 3 && s.id != casedToday && (!least || s.casing < least->casing)) least = &s;
+        if (least && (dow == 1 || dow == 3)) { Order o; o.type = O_CASE; o.site = least->id; if (put(d, 1, o)) { nCase++; casedToday = least->id; } }
+        // two evenings a week out among people
+        if (dow == 1 || dow == 3) { Order o; o.type = O_FUNCTION; o.sector = sector; if (put(d, 2, o)) { nFunc++; sector = (sector + 1) % N_SECTOR; } }
+    }
+    // a tired man rests
+    if (g.fatigue > 55) for (int d = from; d <= to && nRest < 2; d++) { Order o; o.type = O_REST; if (freeDay(d) && put(d, 1, o)) nRest++; }
+    std::vector<std::string> parts;
+    if (nSdr) parts.push_back(fstr("%d detection route%s before acts already planned", nSdr, nSdr == 1 ? "" : "s"));
+    if (nPaper) parts.push_back(fstr("%d afternoon%s of paperwork", nPaper, nPaper == 1 ? "" : "s"));
+    if (nScout) parts.push_back(fstr("%d scouting trip%s for the sites you are short of", nScout, nScout == 1 ? "" : "s"));
+    if (nCase) parts.push_back(fstr("%d site%s to case", nCase, nCase == 1 ? "" : "s"));
+    if (nFunc) parts.push_back(fstr("%d function%s to meet new people", nFunc, nFunc == 1 ? "" : "s"));
+    if (nRest) parts.push_back(fstr("%d afternoon%s of rest", nRest, nRest == 1 ? "" : "s"));
+    if (parts.empty()) return "Nothing to add: the coming week is already planned, or its blocks are taken.";
+    std::string s = "The week is planned: ";
+    for (size_t i = 0; i < parts.size(); i++) s += (i ? (i + 1 == parts.size() ? " and " : ", ") : "") + parts[i];
+    return s + ".\n\nWhy: an act with no route before it is the commonest way to be caught; reports in arrears cost you Centre's goodwill; a station short of meeting places cannot recruit; and new contacts come from functions. Every order can still be changed: these are only blocks that were left to routine. Mornings stay at cover work, which keeps your diplomatic job believable.";
+}
+
+// ============================================================================ what your material did
+namespace {
+struct Echo { const char* centre; const char* head; const char* story; const char* said; };
+const Echo ECHO[N_SECTOR] = {
+    {"Your material was on the Minister's desk before the talks opened. Our delegation knew where the other side would give way, and waited for it.",
+     "TALKS END IN SURPRISE CONCESSION", "The government's negotiators gave ground on the final day. Observers were puzzled at how well the Soviet side seemed to know their limits.",
+     "'They argued about this for three days. I thought somebody should know how it ended.'"},
+    {"The General Staff has revised its estimate. A division will be moved because of what your source photographed.",
+     "EXERCISE PLANS CHANGED AT SHORT NOTICE", "This autumn's large allied exercise has been redrawn at the last minute. A spokesman spoke of 'routine adjustments'.",
+     "'Nobody here even counts the copies any more.'"},
+    {"The institute that received your material reports that it has saved two years of work and a great deal of money. They asked who to thank. They were not told.",
+     "MOSCOW SHOWS NEW MACHINE AT TRADE FAIR", "Visitors to the Soviet pavilion were struck by a new instrument that closely resembles one still on the drawing board in this country.",
+     "'It is only paper. They have so much of it.'"},
+    {"Two of our people abroad were warned in time because of your material. They are alive and at liberty, and so is what they know.",
+     "SECURITY INQUIRY QUIETLY DROPPED", "An investigation by the security service into a suspected leak has been wound up without charges. The ministry declined to say why.",
+     "'Tell your friends to be careful in the north. That is all I can say.'"}};
+}
+
+void Sim::materialEcho(const Roll& x, Person* p) {
+    if (!me() || training() || g.scenario || !p || p->handler != 0 || !x.genuine || x.value < 72) return;
+    if (g.day - g.echoLast < 45) return;
+    g.echoLast = g.day;
+    const Echo& e = ECHO[std::max(0, std::min(N_SECTOR - 1, x.sector))];
+    std::string cn = p->codename.empty() ? p->name : p->codename;
+    cable("Centre", "What your material did",
+          fstr("Roll No. %d from ", x.id) + cn + " has been read at the highest level.\n\n" + e.centre
+          + "\n\nWhen he handed it over, " + cn + " said: " + e.said + "\n\nConvey Centre's thanks to him, in a form that does not frighten him.\n\nCENTRE");
+    g.echoes.push_back(std::string(e.head) + "\n" + e.story);
+    g.echoDays.push_back(g.day + 4);                 // the papers have it a few days later
+    if (g.echoes.size() > 12) { g.echoes.erase(g.echoes.begin()); g.echoDays.erase(g.echoDays.begin()); }
+    moment(MO_OTHER, cn + "'s material changed something: " + std::string(e.head));
+    p->rapport = clampf(p->rapport + 5, 0, 100);
+    file(*p, "Centre reports his material was read at the highest level.");
+}
+
+// ============================================================================ the opposite number
+namespace {
+const char* const OPP_FIRST[] = {"Walter", "Frank", "Desmond", "Harold", "Raymond", "Gordon", "Lionel", "Conrad"};
+const char* const OPP_LAST[] = {"Kessler", "Ashby", "Whitcombe", "Brandt", "Marlow", "Pryce", "Hollis", "Dunmore"};
+const char* const OPP_LOOK[] = {"tall, grey at the temples, with a pipe he never seems to light",
+                                  "a compact man in a good suit who remembers everybody's name",
+                                  "thin, sardonic, with an accent that changes with the company",
+                                  "a big, friendly man who laughs at the right moments and listens at all the others"};
+}
+
+void Sim::nemesisLog(const std::string& t) { g.oppFile.push_back(fmtDay(g.day) + ": " + t); }
+
+void Sim::nemesisPosting() {
+    if (training() || g.internal || g.illegal || g.scenario) return;
+    if (g.oppName.empty()) {
+        g.oppName = std::string(pick(OPP_FIRST)) + " " + pick(OPP_LAST);
+        g.oppLook = pick(OPP_LOOK);
+        g.oppStage = 0; g.oppPost = 0; g.oppScore = 0;
+        g.oppNext = g.day + 20 + r().n(20);
+    } else if (g.oppStage > 0 && g.oppStage < 5) g.oppNext = g.day + 30 + r().n(25);   // he has followed you here
+    g.oppPost++;
+}
+
+void Sim::nemesisDawn() {
+    if (training() || g.internal || g.illegal || g.scenario || g.oppName.empty() || g.oppStage >= 5) return;
+    if (g.oppNext < 0 || g.day < g.oppNext || !g.decisions.empty()) return;
+    std::string nm = g.oppName;
+    g.oppNext = g.day + 40 + r().n(35);
+    if (g.oppStage == 0) {
+        g.oppStage = 1;
+        nemesisLog("First seen at a reception: " + g.oppLook + ". Introduced as a liaison officer from the American Embassy. Asked who you worked for, twice.");
+        alert("At a reception last night an American introduced himself as " + nm + ", 'liaison'. " + std::string(1, (char)toupper(g.oppLook[0])) + g.oppLook.substr(1)
+              + ". He asked who you really worked for and laughed before you could answer. You will see him again: his file is on the Surveillance screen.");
+        moment(MO_OTHER, "First met " + nm + ", the opposite number");
+        return;
+    }
+    if (g.oppStage == 1) {
+        g.oppStage = 2;
+        addDecision(DK_OPPO, 1, "A card at the gate",
+                    "The gatekeeper hands you an envelope. Inside is a picture postcard of the city and, in a neat hand: 'Welcome. We shall be seeing a lot of each other. " + nm + ".'\n\n"
+                    "He wants you to know that he knows who you are. The question is what you want him to know about you.",
+                    {"Ignore it", "Send a card back, in kind", "Send it to Line KR and ask Centre for his file"});
+        decisionWhys({"Tells him nothing at all. He learns that you do not rise to bait.",
+                      "A professional courtesy. He learns that you are confident, and he may underrate you, or he may take more interest.",
+                      "Costs an evening of paperwork. Centre's file may tell you how he works, which is worth more than any card."});
+        return;
+    }
+    if (g.oppStage == 2) {
+        Person* t = nullptr;
+        for (auto& p : g.persons) if (p.live() && p.handler == 0 && (p.stage == AGENT || p.stage == DEVELOPING) && !controlled(p) && (!t || p.stage > t->stage)) t = &p;
+        g.oppStage = 3;
+        if (!t) { nemesisLog("Seen lunching with a junior official of the Foreign Ministry. Nobody of yours."); return; }
+        addDecision(DK_OPPO, 2 + 100 * t->id, "He goes after one of yours",
+                    t->label() + " mentions, without being asked, that a friendly American called " + nm + " bought him lunch last week and asked about 'the Russians you know'.\n\n"
+                    "Either it is a coincidence, or " + nm + " has worked out who you are cultivating, and is trying to take him from you.",
+                    {"Warn " + t->label() + " off him, gently", "Use it: feed the American something false through " + t->label(), "Drop " + t->label() + " before he is turned"});
+        decisionWhys({"Safest for the case. " + t->label() + " is frightened a little, and the American learns he has been noticed.",
+                      "A deception: if it works, " + nm + " wastes months on it, and you have won a round. If he sees through it, " + t->label() + " is known to them.",
+                      "Nothing more can be lost through him. Nor can anything more be gained."});
+        return;
+    }
+    if (g.oppStage == 3) {
+        g.oppStage = 4;
+        addDecision(DK_OPPO, 3, "The offer",
+                    "A national day reception. " + nm + " finds you by the window, away from the others, and says quietly: 'You are better than the people you work for. "
+                    "If you ever want a different life, a phone call is all it takes. Name your price.'\n\nThen he smiles, raises his glass to somebody across the room, and walks away.",
+                    {"Report it to the Rezident tonight, word for word", "Say nothing to anybody", "Report it, and ask Centre's leave to string him along"});
+        decisionWhys({"What the rules require. It is on your file that he tried, and that you reported it: that protects you later.",
+                      "Nothing on paper. But if Line KR's people saw you talking by the window, an unreported pitch is the worst thing on a file.",
+                      "A dangerous game: pretend interest and learn what he wants. If you play it well, you learn how they recruit. If not, Line KR will wonder whose side you are on."});
+        if (g.oppPost < 2) g.oppNext = g.day + 300 + r().n(120);     // the last round comes later, very likely somewhere else
+        return;
+    }
+    if (g.oppStage == 4) {
+        g.oppStage = 5;
+        int sc = g.oppScore;
+        addDecision(DK_OPPO, 4, "The last round: " + nm,
+                    std::string(g.oppPost >= 2 ? "He is here too. " : "") + nm + " has a new title at the American Embassy, and Centre has noticed him at last. "
+                    "Your file on him is the best there is: " + fstr("%d entries", (int)g.oppFile.size()) + ", and Centre asks what you propose.\n\n"
+                    + (sc >= 2 ? "You have had the better of him so far, and he knows it." : sc <= -1 ? "He has had the better of you so far, and you both know it." : "It has been even between you so far."),
+                    {"Expose him: his name and photograph to a friendly journalist", "Try to recruit him. You know his file better than his own service does", "Leave him be. A known opponent is better than an unknown one"});
+        decisionWhys({fstr("If it works he is sent home in disgrace, and Centre remembers who did it. Your chances are better the more rounds you have won (%+d so far).", sc),
+                      "The longest of long shots, and the greatest prize there is. If he refuses, he will make your life very hard.",
+                      "Nothing gained, nothing risked. He stays, and so does the game."});
+    }
+}
+
+void Sim::nemesisDecide(const Decision& d, int option) {
+    std::string nm = g.oppName;
+    int stage = d.ref % 100;
+    if (stage == 1) {
+        if (option == 0) nemesisLog("Sent a welcome card. No reply was made.");
+        else if (option == 1) { g.oppScore++; heat(2); nemesisLog("Sent a welcome card. You sent one back, in kind. He was seen to laugh at it."); }
+        else {
+            g.paperwork += 1.5f; g.standCentre = clampf(g.standCentre + 1, 0, 100); g.oppScore++;
+            nemesisLog("Centre's file: CIA, counterintelligence staff. Previously Vienna and Helsinki. Recruited a Soviet trade official in 1966. Patient, social, works through third parties.");
+            cable("Centre", "Your opposite number", "The man who calls himself " + nm + " is known to us. Counterintelligence, patient, works through third parties: he goes for the people around an officer before the officer himself. Watch your contacts.\n\nCENTRE");
+        }
+        return;
+    }
+    if (stage == 2) {
+        Person* t = person(d.ref / 100);
+        if (!t) return;
+        if (option == 0) { t->stress = clampf(t->stress + 8, 0, 100); nemesisLog(t->label() + " was warned off him. He has not been seen with " + t->label() + " since."); }
+        else if (option == 1) {
+            if (pct(55 + g.you.tradecraft * 0.15f)) { g.oppScore += 2; t->commitment = clampf(t->commitment + 5, 0, 100); nemesisLog("Fed false material through " + t->label() + ". He took it: months wasted on a ministry reorganisation that will never happen.");
+                alert("The deception worked. " + nm + " has spent the month on nothing, and " + t->label() + " enjoyed every minute of it."); }
+            else { g.oppScore--; t->knownAdv = true; heat(5); nemesisLog("Tried to feed him false material through " + t->label() + ". He saw through it."); alert(nm + " saw through it. " + t->label() + " is known to them now."); }
+        } else { t->stage = BROKEN; nemesisLog("Dropped " + t->label() + " rather than lose him to " + nm + "."); file(*t, "Contact broken: the Americans had found him."); }
+        return;
+    }
+    if (stage == 3) {
+        if (option == 0) { g.standRez = clampf(g.standRez + 2, 0, 100); nemesisLog("Made a pitch at a reception. Reported the same night."); }
+        else if (option == 1) {
+            if (pct(35)) { g.standRez = clampf(g.standRez - 8, 0, 100); nemesisLog("Made a pitch. You did not report it, and Line KR found out."); cable("Line KR", "An unreported conversation", "You were seen talking with the American by a window for some minutes, and you reported nothing. Explain.\n\nLINE KR"); }
+            else { g.oppScore++; nemesisLog("Made a pitch. Nothing was reported. He thinks you may be open to it."); }
+        } else {
+            if (pct(45 + g.you.tradecraft * 0.2f)) { g.oppScore += 2; g.standCentre = clampf(g.standCentre + 4, 0, 100); nemesisLog("Played along on Centre's orders for three meetings. Learned how they pay, and where they meet.");
+                alert("Three careful meetings with " + nm + ", every word reported to Centre. You know how the Americans pay their people now, and where they meet them."); }
+            else { g.oppScore--; heat(6); g.standCentre = clampf(g.standCentre - 3, 0, 100); nemesisLog("Tried to play him. He broke it off after one meeting, smiling."); alert(nm + " broke it off after one meeting. He was playing you, too."); }
+        }
+        return;
+    }
+    // the last round
+    int sc = g.oppScore;
+    if (option == 0) {
+        if (pct(35 + sc * 12)) { g.standCentre = clampf(g.standCentre + 8, 0, 100); g.standRez = clampf(g.standRez + 4, 0, 100);
+            nemesisLog("EXPOSED. His photograph was in the papers; he was sent home within the week.");
+            g.echoes.push_back("AMERICAN DIPLOMAT NAMED AS SPY\n" + nm + ", a member of the American Embassy, has been named in this newspaper as an intelligence officer. The Embassy said he was returning home 'for family reasons'.");
+            g.echoDays.push_back(g.day + 2);
+            alert(nm + "'s photograph is in tomorrow's papers. He will be gone within the week. At a farewell reception you are not invited to, he is said to have mentioned you by name, not unkindly.");
+            moment(MO_OTHER, "Won the last round against " + nm); }
+        else { heat(8); nemesisLog("Tried to expose him. The story never ran; somebody warned the editor."); alert("The story never ran. Somebody warned the editor, and " + nm + " sent you a postcard: 'Nice try.'"); moment(MO_OTHER, "Lost the last round against " + nm); }
+    } else if (option == 1) {
+        if (pct(6 + std::max(0, sc) * 5)) {
+            Person np = makePerson(SECURITY, 0);
+            np.name = nm; np.job = "officer of the American intelligence service"; np.employer = "American Embassy";
+            np.stage = DEVELOPING; np.rapport = 40; np.commitment = 45; np.firstDay = g.day;
+            np.tru[A_ACCESS] = np.app[A_ACCESS] = 90;
+            g.persons.push_back(np);
+            g.standCentre = clampf(g.standCentre + 12, 0, 100);
+            nemesisLog("He listened. Then he asked how much. He is in your contacts now, as a man in development.");
+            alert(nm + " listened for an hour and then asked, very quietly, how much. He is on the Contacts screen. Be very, very careful.");
+            moment(MO_OTHER, "The opposite number listened: " + nm);
+        } else { heat(14); g.standRez = clampf(g.standRez - 5, 0, 100); nemesisLog("Tried to recruit him. He laughed, and reported it."); alert(nm + " laughed, and reported it. Expect the teams behind you to double."); moment(MO_OTHER, "Lost the last round against " + nm); }
+    } else { g.standRez = clampf(g.standRez + 1, 0, 100); nemesisLog("Left him be. The game goes on, without a winner."); }
+}
+
+// ============================================================================ an agent's own story
+namespace {
+struct ArcOpt { const char* t; const char* why; float rap, com, str, acc; int cost; float risk; const char* good; const char* bad; };
+struct Arc { const char* label; const char* text; ArcOpt o[3]; };
+const Arc WANT[5] = {
+    {"promotion", "%s has been put up for promotion to head of his section. It would double what he can see. It also means an interview with the security officer.",
+     {{"Coach him for the interview", "More access if it works. A man coached too hard can sound rehearsed.", 5, 5, 8, 15, 0, 20, "He was promoted. He can see twice as much now.", "He was too well prepared. The security officer noticed."},
+      {"Tell him to stay where he is", "Nothing changes and nothing is risked. He will resent it.", -10, -3, 0, 0, 0, 0, "He stays where he is, sulking.", ""},
+      {"Say nothing and let him decide", "His choice, his nerves. He may well be promoted anyway.", 0, 0, 5, 8, 0, 12, "He went for it alone, and got it.", "He went for it alone, and the interview went badly."}}},
+    {"his son's university place", "%s's son failed the entrance examination for the university. He asks, not quite looking at you, whether 'your friends' could help.",
+     {{"Arrange it through Centre's contacts", "A favour like this binds a man for years. Arranged clumsily, people ask how.", 10, 15, -5, 0, 10, 10, "The boy has his place. His father will not forget it.", "The place was arranged too obviously, and the boy's tutor talks."},
+      {"Refuse, kindly", "Safe. He will understand, and he will remember.", -6, -2, 0, 0, 0, 0, "He nods, and changes the subject.", ""},
+      {"Promise to help, later", "Costs nothing now. If he sees you never meant it, he never trusts you again.", 0, 5, 0, 0, 0, 30, "He waits, and you hear no more of it.", "He realised you never meant it."}}},
+    {"money for a debt", "%s has lost money at cards, to the wrong people, and they want it back by the end of the month.",
+     {{"Pay the debt", "Money is a hold. A man who owes you is a man who comes to meetings.", 5, 15, -15, 0, 20, 5, "The debt is paid. He brought more than usual to the next meeting.", "The men he owed asked where the money came from."},
+      {"Lend it against a signed receipt", "The receipt is a stronger hold than the money. He knows exactly what it means.", -5, 20, -10, 0, 20, 10, "He signed. He did not like signing.", "His wife found the receipt."},
+      {"Refuse", "Saves the money. A desperate man borrows elsewhere, and people notice where.", -8, -5, 15, 0, 0, 25, "He found the money somewhere else.", "He borrowed elsewhere, and people are asking where his money comes from."}}},
+    {"to matter", "%s complains that nobody reads what he brings: 'Does anybody in Moscow even look at it?'",
+     {{"Show him a letter of thanks from Centre", "Recognition costs nothing and works on most people better than money.", 12, 10, -5, 0, 0, 0, "He read the letter three times and gave it back to you, as he must.", ""},
+      {"Give him a decoration, in secret", "He can never wear it. He will never forget it.", 10, 20, -5, 0, 0, 0, "A Soviet decoration, shown to him in a hotel room. He was close to tears.", ""},
+      {"Tell him to be patient", "Free, and true. It is not what he wanted to hear.", -6, 0, 3, 0, 0, 0, "He says he will be patient. He does not look it.", ""}}},
+    {"a new life with a woman at his office", "%s wants to leave his wife for a woman at his office. He asks what you think.",
+     {{"Advise against it: a divorce draws attention", "Keeps his life quiet. He may not thank you for it.", -5, 0, 5, 0, 0, 0, "He stays at home, for now.", ""},
+      {"Help him: a deposit on a flat", "He will be happier and closer to you. Flats are noticed, and so is money.", 10, 10, -10, 0, 15, 15, "He has his flat, and he sends you his thanks through the drop.", "Her brother is a policeman, and curious about the flat."},
+      {"Find out who she is first", "She may be useful, or she may be a danger. Questions are noticed, too.", 0, 0, 0, 5, 0, 10, "She is a typist in the cipher section. Interesting.", "She noticed somebody was asking about her."}}}};
+const Arc FEAR[4] = {
+    {"his wife finding out", "%s's wife has found money in his coat that he cannot account for.",
+     {{"Give him a cover story: a win on the lottery", "Usually works, if he can tell it well.", 5, 0, -15, 0, 0, 15, "She believes it. He bought her a coat.", "She checked the lottery results."},
+      {"Lie low: fewer meetings for a while", "The pressure comes off. So does the flow of material.", 0, -3, -20, 0, 0, 0, "Meetings every few weeks more, until it blows over.", ""},
+      {"Tell him to deal with it himself", "His problem. A frightened man makes mistakes.", -8, 0, 15, 0, 0, 25, "He dealt with it.", "He dealt with it badly: she is asking questions."}}},
+    {"prison", "A colleague of %s's has been arrested for selling secrets, to somebody else. He is terrified.",
+     {{"Reassure him, and raise his pay", "Money is reassuring. It is also a reminder of what he is doing.", 5, 5, -15, 0, 10, 0, "He calmed down.", ""},
+      {"Lie low: fewer meetings for a while", "Takes the pressure off while the investigation runs.", 0, -3, -20, 0, 0, 0, "He breathes again.", ""},
+      {"Press on: you need the material now", "The material keeps coming. A terrified man makes mistakes at work.", -5, 0, 15, 0, 0, 25, "He kept his nerve.", "He made mistakes at work, and his superior noticed."}}},
+    {"his superior", "%s's superior has started asking who copies files after hours.",
+     {{"Change his method: no more copying after hours", "Safer, and slower. He will see less.", 0, 0, -10, -8, 0, 5, "He works only in the daytime now.", "He was seen anyway."},
+      {"Lie low: fewer meetings for a while", "Lets it blow over. Centre will ask why the material has dried up.", 0, -3, -15, 0, 0, 0, "He stops for a while.", ""},
+      {"Press on, more carefully", "The material keeps coming, for as long as his luck holds.", 0, 0, 10, 0, 0, 30, "His luck held.", "His superior has put a note on his file."}}},
+    {"being dropped by you", "%s thinks you are losing interest in him. He asks whether he is still 'any use'.",
+     {{"Meet him more often for a while", "Reassures him. More meetings are more chances for the watchers.", 10, 10, -5, 0, 0, 10, "He seems himself again.", "One of the extra meetings was watched."},
+      {"A bonus, and a word of praise", "Money and recognition. Most people need both.", 8, 10, -5, 0, 10, 0, "He spent the bonus on his children.", ""},
+      {"Tell him the truth: his access matters, not him", "Honest. It does not make him like you.", -12, 0, 8, 0, 0, 0, "He took it badly, but he took it.", ""}}}};
+const Arc CONSCIENCE = {"his conscience", "%s says he cannot go on. What he does is betrayal, and he cannot sleep.",
+    {{"Remind him of the receipts he signed", "Fear works, for a while. A man who hates you can go to the police.", -20, 15, 10, 0, 0, 25, "He will go on. He no longer looks you in the eye.", "He stopped coming, and he has been seen near the police headquarters."},
+     {"Appeal to what he believes in", "If he believes in anything, this is the strongest hold there is. If he does not, it rings hollow.", 10, 15, -10, 0, 0, 0, "", ""},
+     {"Let him go: a final payment and a handshake", "You lose the agent, honourably. He will never betray you, and nor will his file.", 10, 0, -30, 0, 20, 0, "He left with tears in his eyes and an envelope in his coat.", ""}}};
+}
+
+void Sim::arcDawn() {
+    if (training() || g.internal || g.scenario || !g.decisions.empty()) return;
+    for (auto& p : g.persons) {
+        if (p.stage != AGENT || p.handler != 0 || controlled(p)) continue;
+        if (p.want < 0) {
+            p.want = r().n(5); p.fear = r().n(4); p.arcBeat = 0; p.arcNext = g.day + 30 + r().n(40);
+            file(p, std::string("What he wants: ") + WANT[p.want].label + ". What he fears: " + FEAR[p.fear].label + ".");
+            continue;
+        }
+        if (p.arcBeat >= 3 || p.arcNext < 0 || g.day < p.arcNext) continue;
+        const Arc& a = p.arcBeat == 0 ? WANT[p.want] : p.arcBeat == 1 ? FEAR[p.fear] : CONSCIENCE;
+        p.arcBeat++;
+        p.arcNext = g.day + 45 + r().n(45);
+        std::string title = p.arcBeat == 1 ? "What " + p.label() + " wants" : p.arcBeat == 2 ? "What " + p.label() + " fears" : p.label() + "'s conscience";
+        addDecision(DK_ARC, p.id * 10 + p.arcBeat, title, fstr(a.text, p.label().c_str()), {a.o[0].t, a.o[1].t, a.o[2].t});
+        decisionWhys({a.o[0].why, a.o[1].why, a.o[2].why});
+        return;                      // one at a time
+    }
+}
+
+void Sim::arcDecide(const Decision& d, int option) {
+    Person* p = person(d.ref / 10);
+    if (!p || !p->live()) return;
+    int beat = d.ref % 10;
+    const Arc& a = beat == 1 ? WANT[std::max(0, std::min(4, p->want))] : beat == 2 ? FEAR[std::max(0, std::min(3, p->fear))] : CONSCIENCE;
+    const ArcOpt& o = a.o[std::max(0, std::min(2, option))];
+    if (o.cost > 0) { int amt = std::min(g.funds, P(o.cost)); if (amt > 0) money(-amt, "Operational expenses, " + p->label()); }
+    p->rapport = clampf(p->rapport + o.rap, 0, 100);
+    p->commitment = clampf(p->commitment + o.com, 0, 100);
+    p->stress = clampf(p->stress + o.str, 0, 100);
+    if (o.acc != 0) { p->tru[A_ACCESS] = clampf(p->tru[A_ACCESS] + o.acc, 0, 100); p->app[A_ACCESS] = clampf(p->app[A_ACCESS] + o.acc, 0, 100); }
+    if (std::string(o.t).rfind("Lie low", 0) == 0) p->meetEvery = std::min(60, p->meetEvery + 14);
+    std::string out;
+    if (beat == 3 && option == 1) {                  // belief: it works on a believer
+        bool believer = p->tru[A_IDEO] >= 50;
+        if (!believer) { p->rapport = clampf(p->rapport - 20, 0, 100); p->commitment = clampf(p->commitment - 15, 0, 100); }
+        out = believer ? "He listened, and nodded, and went on. For him it was never about the money." : "It rang hollow, and he knew it. He will go on, for now, for the money.";
+    } else if (beat == 3 && option == 2) {
+        p->stage = TERMINATED;
+        g.standRez = clampf(g.standRez + 1, 0, 100);
+        out = o.good;
+    } else if (o.risk > 0 && pct(o.risk)) {
+        p->suspicion = clampf(p->suspicion + 20, 0, 100);
+        p->stress = clampf(p->stress + 10, 0, 100);
+        out = o.bad;
+    } else out = o.good;
+    if (!out.empty()) { alert(p->label() + ": " + out); file(*p, out); }
+}
+
+// ============================================================================ the Rezident's note on your day
+/** Two or three lines at the foot of the daily report: what went well, what went badly, and why it matters. */
+void Sim::rezNote() {
+    if (training() || g.internal || !rep) return;
+    std::vector<std::string> good, bad;
+    for (auto& l : g.sdrLog) {
+        if (l.day != g.day) continue;
+        bool shortCheck = l.route.find("short check") != std::string::npos;
+        bool hot = l.act == OTYPE_LABEL[O_MEET_CLAN] || l.act == OTYPE_LABEL[O_LOAD_DROP] || l.act == OTYPE_LABEL[O_UNLOAD_DROP] || l.act == OTYPE_LABEL[O_LINE_N];
+        if (l.signs == 2 && l.abort) good.push_back("You saw them and broke off: the act is lost for a day, but the agent and the site are not. That is the job done properly.");
+        else if (l.signs == 2) bad.push_back("You saw them and went on anyway. Sometimes it is right; usually it is how agents are lost.");
+        else if (hot && shortCheck) bad.push_back("The " + std::string(l.block == 0 ? "morning" : l.block == 1 ? "afternoon" : "evening") + " act had no detection route before it. You would not have known if they were there. Put a route in the block before.");
+        else if (hot && l.signs == 0) good.push_back("A clean approach with a route before it. Nothing seen, for the right reasons.");
+    }
+    if (g.fatigue > 75) bad.push_back(fstr("You are close to exhaustion (%d). Tired officers miss teams; rest a block or two.", (int)g.fatigue));
+    if (g.paperwork > 8) bad.push_back(fstr("%.0f hours of reports in arrears. Centre judges you by your paper as much as your agents.", g.paperwork));
+    if (!gradeLines.empty()) good.push_back("Material graded this morning: Centre's verdict is in the cables. Valuable material is what promotions are made of.");
+    bool worked = false;
+    for (int b = 0; b < 3; b++) { int t = order(g.day, b).type; if (t != O_COVER && t != O_REST) worked = true; }
+    if (!worked && !dayOff(g.day) && good.empty() && bad.empty() && g.day > g.postStart + 3)
+        bad.push_back("A day of cover work and nothing else. Safe, and it keeps your diplomatic job believable, but contacts are found at functions and sites are found by scouting.");
+    if (good.empty() && bad.empty()) return;
+    say("");
+    say("THE REZIDENT'S NOTE");
+    for (auto& s : good) say("  + " + s);
+    for (auto& s : bad) say("  - " + s);
+}
+
+// ============================================================================ what next?
+/** The three things most worth doing now, each with the reason, for the player who does not know where to start. */
+std::vector<Sim::Advice> Sim::advice() {
+    std::vector<Advice> v;
+    if (g.phase != PH_PLAY || g.internal) return v;
+    auto add = [&](int tab, const std::string& t, const std::string& why) { if (v.size() < 3) v.push_back({tab, t, why}); };
+    for (auto& t : todo()) if (t.level == 2) add(t.tab, t.text, "It is due today. Things that are due and missed cost more than anything you could start instead.");
+    if (!g.decisions.empty()) add(TD_PLAN, "Answer the decision that is waiting.", "Nothing moves until it is answered, and its default answer is usually the cautious one, not the best one.");
+    // the danger first
+    if (g.krEst >= 60) add(TD_PLAN, "Lie low for a week: cover work, functions and paperwork only.", fstr("Line KR rates the interest in you at %d. Every street act now is likelier to be watched; a quiet week brings it down.", (int)g.krEst));
+    if (g.fatigue > 70) add(TD_PLAN, "Rest: put Rest in an afternoon or two.", fstr("You are at %d fatigue. Tired officers miss the team behind them, and above 90 you collapse and lose a day.", (int)g.fatigue));
+    // an act this week with no route before it
+    for (int d = g.day; d < g.day + 7 && v.size() < 3; d++) for (int b = 1; b < 3; b++) {
+        int t = order(d, b).type;
+        bool hot = t == O_MEET_CLAN || t == O_LOAD_DROP || t == O_UNLOAD_DROP || t == O_LINE_N;
+        if (hot && order(d, b - 1).type != O_SDR) {
+            add(TD_PLAN, "Put a detection route before " + describe(order(d, b)) + " on " + fmtDay(d) + ".", "Without a route in the block before, you will not know whether you were followed to it. It is the commonest way agents are lost.");
+            d = g.day + 7; break;
+        }
+    }
+    if (g.paperwork > 7) add(TD_PLAN, fstr("Write up your reports: %.0f hours in arrears.", g.paperwork), "Centre reads your paper before it reads your material. Arrears count against you in the monthly report card.");
+    // the work itself
+    int dev = 0, agents = 0, ready = 0; Person* readyP = nullptr;
+    for (auto& p : g.persons) {
+        if (p.handler != 0 || !p.live()) continue;
+        if (p.stage == AGENT) agents++;
+        if (p.stage == DEVELOPING || p.stage == SPOTTED) { dev++; if (p.stage == DEVELOPING && p.rapport >= 60 && p.sanction != 3) { ready++; if (!readyP) readyP = &p; } }
+    }
+    int meetSites = 0, uncased = 0;
+    for (auto& s : g.sites) if (!s.retired) { meetSites += s.type == ST_MEET; uncased += s.casing == 0; }
+    if (readyP) add(TD_PEOPLE, readyP->label() + " knows you well now. Look at his file: is he ready to be proposed for recruitment?", "Rapport is high. A contact kept warm too long cools; an approach at the right moment is how agents are made.");
+    if (dev < 2 && agents < 3) add(TD_PLAN, "Go to a function or two this week to meet new people.", "Every agent starts as a contact, and contacts are met at receptions, lectures and societies. You have too few in hand.");
+    if (meetSites < 2) add(TD_PLAN, "Scout a district for a new meeting site.", "You cannot meet a contact privately, or recruit him, without a safe place to do it. You have fewer than two.");
+    if (uncased > 0) add(TD_SITES, fstr("Case %s of your sites: you have %d you have never walked.", uncased == 1 ? "one" : "the", uncased), "A site you have never cased is a site you do not know: its ways in and out, and who watches it.");
+    if (g.goalKind >= 0) add(g.goalKind == 4 ? TD_CENTRE : TD_PLAN, "Centre's goal this month: " + goalText() + ".", "The report card at the month's end grades you against it. A good grade earns money for the station.");
+    add(TD_PLAN, "Press 'Plan my week' in the Planner, then end the day.", "It fills the blocks you have left to routine with a sound week's work. You can change any of it.");
+    return v;
 }

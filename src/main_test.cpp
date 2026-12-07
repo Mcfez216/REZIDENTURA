@@ -1140,7 +1140,20 @@ int main(int argc, char** argv) {
     click("plan:6:1", true);
     check(onScreen("combo:##type"), "double-click on a planner block opens the order form");
     shot("03-order-default");
-    click("combo:##type");
+    {   // one press of the button, not yet let go: the list is already open
+        auto it = App::rects.find("combo:##type");
+        ImGuiIO& io = ImGui::GetIO();
+        io.AddMousePosEvent((it->second[0] + it->second[2]) / 2, (it->second[1] + it->second[3]) / 2);
+        frame();
+        io.AddMouseButtonEvent(0, true); frame();
+        frames(2);
+        check(App::rects.count(std::string("opt:") + OTYPE_LABEL[O_SCOUT]) > 0, "a list opens with one press of the button");
+        io.AddMouseButtonEvent(0, false); frames(2);
+        check(App::rects.count(std::string("opt:") + OTYPE_LABEL[O_SCOUT]) > 0, "and stays open when the button is let go");
+        clickRaw("combo:##type", false); frames(2);
+        check(App::rects.count(std::string("opt:") + OTYPE_LABEL[O_SCOUT]) == 0, "a second click on the box closes it");
+        clickRaw("combo:##type", false); frames(2);
+    }
     click(std::string("opt:") + OTYPE_LABEL[O_SCOUT]);
     shot("04-order-scout");
     click("OK");

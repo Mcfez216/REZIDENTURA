@@ -270,6 +270,19 @@ bool uiCombo(const char* label, int& value, const std::vector<Opt>& opts, float 
     if (win->DC.CurrLineTextBaseOffset > st.FramePadding.y) p.y += win->DC.CurrLineTextBaseOffset - st.FramePadding.y;
     float w = ImGui::CalcItemWidth(), h = ImGui::GetFrameHeight(), S = skin::scale;
     ImU32 textCol = ImGui::GetColorU32(ImGuiCol_Text);
+    // the list opens as the button goes down, not when it comes up again: one click, and the list is there
+    // (a click on the box of a list that was open closes it, and must not open it again)
+    {
+        static ImGuiID openPrev = 0;
+        static int openPrevFrame = -10;
+        ImGuiID pid = ImHashStr("##ComboPopup", 0, win->GetID(label));
+        int fr = ImGui::GetFrameCount();
+        bool wasOpen = openPrev == pid && openPrevFrame >= fr - 1;
+        if (!win->SkipItems && !wasOpen && !ImGui::IsPopupOpen(pid, ImGuiPopupFlags_None) && ImGui::IsMouseClicked(0) && ImGui::IsWindowHovered()
+            && ImGui::IsMouseHoveringRect(p, ImVec2(p.x + w, p.y + h)))
+            ImGui::OpenPopupEx(pid, ImGuiPopupFlags_None);
+        if (ImGui::IsPopupOpen(pid, ImGuiPopupFlags_None)) { openPrev = pid; openPrevFrame = fr; }
+    }
     bool open = ImGui::BeginCombo(label, "", ImGuiComboFlags_HeightLarge | ImGuiComboFlags_NoArrowButton);
     {   // the box itself (once the list is open, ImGui's "last item" is inside the list)
         std::string k = std::string("combo:") + label;

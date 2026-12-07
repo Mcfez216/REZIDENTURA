@@ -212,12 +212,12 @@ int main(int, char**) {
         // When nothing is happening, sleep until something comes instead of redrawing 60 times a second.
         SDL_Event ev;
         if (g_wake <= 0 && SDL_WaitEventTimeout(&ev, 250)) {
-            g_wake = 4;
+            g_wake = 10;
             ImGui_ImplSDL2_ProcessEvent(&ev);
             if (ev.type == SDL_QUIT || (ev.type == SDL_WINDOWEVENT && ev.window.event == SDL_WINDOWEVENT_CLOSE && ev.window.windowID == mainId)) done = true;
         }
         while (SDL_PollEvent(&ev)) {
-            g_wake = 4;
+            g_wake = 10;
             ImGui_ImplSDL2_ProcessEvent(&ev);
             if (ev.type == SDL_QUIT || (ev.type == SDL_WINDOWEVENT && ev.window.event == SDL_WINDOWEVENT_CLOSE && ev.window.windowID == mainId)) done = true;
         }

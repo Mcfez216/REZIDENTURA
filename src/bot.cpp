@@ -95,7 +95,7 @@ int main(int argc, char** argv) {
     if (internal) return botInternal(n, first, careful);
     int reached[N_THEATRE] = {}, n91 = 0, saveFail = 0;
     double score[N_THEATRE] = {}, value[N_THEATRE] = {}, recruited[N_THEATRE] = {}, arrested[N_THEATRE] = {};
-    long streetAsked = 0, opsW = 0, opsL = 0, scenes = 0, writeUps = 0, brushes = 0, encounters = 0, seconds = 0;
+    long streetAsked = 0, opsW = 0, opsL = 0, scenes = 0, writeUps = 0, brushes = 0, encounters = 0, seconds = 0, recs = 0, drops = 0, vets = 0;
     long opK[8][2] = {};
     auto opTally = [&](const GameState& g) { for (auto& o : g.ops) if (o.kind >= 0 && o.kind < 8 && (o.state == OPS_WON || o.state == OPS_LOST)) opK[o.kind][o.state == OPS_WON ? 0 : 1]++; };
     int how[N_THEATRE][4] = {}, cnt[N_THEATRE] = {}, moleCaught = 0, moles = 0, cause[N_THEATRE][8] = {}, exfil = 0, courses = 0, coursePass = 0;
@@ -164,7 +164,7 @@ int main(int argc, char** argv) {
             if (s.g.funds < 0 || s.g.fatigue != s.g.fatigue || s.g.standCentre != s.g.standCentre) { printf("BAD STATE seed %llu day %d (funds %d fatigue %.1f centre %.1f)\n", (unsigned long long)seed, s.g.day, s.g.funds, s.g.fatigue, s.g.standCentre); for (size_t li = s.g.ledger.size() > 4 ? s.g.ledger.size() - 4 : 0; li < s.g.ledger.size(); li++) printf("    ledger %+d -> %d  %s\n", s.g.ledger[li].amt, s.g.ledger[li].bal, s.g.ledger[li].what.c_str()); break; }
         }
         opsW += s.g.opsWon; opsL += s.g.opsLost; opTally(s.g);
-        seconds += bot.asked2;
+        seconds += bot.asked2; recs += bot.recN; drops += bot.dropN; vets += bot.vetN;
         for (auto& rcd : s.g.record) {
             int t = rcd.theatre;
             reached[t]++; score[t] += rcd.score; value[t] += rcd.value; recruited[t] += rcd.recruited; arrested[t] += rcd.arrested; how[t][rcd.how]++; cnt[t]++; cause[t][rcd.cause & 7]++; days[t] += rcd.endDay - rcd.startDay;
@@ -186,6 +186,7 @@ int main(int argc, char** argv) {
     printf("  exfiltrated agents: %d   courses taken: %d, completed: %d\n", exfil, courses, coursePass);
     printf("  decisions taken in the street: %ld   meetings played as scenes: %ld   operations won %ld, lost %ld\n", streetAsked, scenes, opsW, opsL);
     printf("  brush passes played: %ld   street encounters: %ld   second exchanges of a pitch: %ld\n", brushes, encounters, seconds);
+    printf("  receptions worked: %ld   drops serviced by hand: %ld   questions at the gate: %ld\n", recs, drops, vets);
     { static const char* const OK[] = {"", "recruit", "leak", "rescue", "flash", "crash", "double"};
       printf("  operations by kind (won/lost):");
       for (int k = 1; k <= 6; k++) printf("  %s %ld/%ld", OK[k], opK[k][0], opK[k][1]);

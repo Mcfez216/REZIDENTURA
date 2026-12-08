@@ -835,7 +835,7 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
         return;
     }
     if (cmd == "CHALTOP") {
-        // CHALTOP day -> the ten best scores of that day's challenge: name, score
+        // CHALTOP day -> the ten best scores of that day's challenge (1000000 + week: that week's): name, score
         auto it = chal.find(atoll(arg(1).c_str()));
         std::vector<std::pair<int, std::string>> r;
         if (it != chal.end()) for (auto& kv : it->second) r.push_back({-kv.second, kv.first});
@@ -901,11 +901,16 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
         // CHAL day score: the officer's result in that day's challenge; the best one is kept
         long long day = atoll(arg(1).c_str()), today0 = now / 86400;
         int score = atoi(arg(2).c_str());
-        if (day < today0 - 1 || day > today0 + 1 || score < 0 || score > 100) { err("That is not today's challenge."); return; }
+        // a weekly challenge comes as 1000000 + the week (weeks since 1970, from Monday): this week's, or the one just gone
+        long long week0 = (today0 + 3) / 7;
+        bool weekly = day >= 1000000;
+        if (score < 0 || score > 100 || (weekly ? (day - 1000000 < week0 - 1 || day - 1000000 > week0 + 1) : (day < today0 - 1 || day > today0 + 1))) {
+            err(weekly ? "That is not this week's challenge." : "That is not today's challenge."); return;
+        }
         int& b = chal[day][me->name];
         if (score > b) {
             b = score;
-            for (auto it = chal.begin(); it != chal.end();) { if (it->first < today0 - 30) it = chal.erase(it); else ++it; }
+            for (auto it = chal.begin(); it != chal.end();) { bool old = it->first >= 1000000 ? it->first - 1000000 < week0 - 8 : it->first < today0 - 30; if (old) it = chal.erase(it); else ++it; }
             std::string out = "# the daily challenge: day, officer, best score\n";
             for (auto& d : chal) for (auto& kv : d.second) out += net::join({std::to_string(d.first), kv.first, std::to_string(kv.second)}) + "\n";
             writeAtomic(fs::path(dataDir) / "challenges.tsv", out);

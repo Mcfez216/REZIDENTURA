@@ -81,6 +81,15 @@ WHAT YOU MANAGE
   - The real calendar of 1968-1991 in the background.
 
 REFINEMENTS SINCE 1.6
+  - MORE MOMENTS, AND CASES TO SHARE (saved games are now version 38; older ones still load;
+    update the server first): an evening at a reception is a room of five guests and two hours
+    (choose whom to talk to; one of them may be theirs). Emptying a dead drop is a ten-second
+    scene against walkers who glance your way. The man at the gate can be questioned before
+    you decide, his answers set beside the files. Agents write letters in their own voice, with
+    the tells of a doubled, inventing or frightened man; mark one for Centre. Music that tightens
+    when a team is on you or an operation comes to its end. "Make a case" on the title screen:
+    a city, an operation and the odds, shared as a short code. A weekly challenge, harder,
+    with its own online board.
   - MORE FUN (saved games are now version 37; older ones still load; update the server first):
     the day plays back on the city map after End day: your route, then where their team really
     was. A brush pass is a short scene you time yourself, against a crowd that glances your

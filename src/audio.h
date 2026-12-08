@@ -26,4 +26,8 @@ const std::string& ambiencePlaying();
  * with no file, silence. Empty name or play false: silence. */
 void desk(const std::string& dir, const std::string& name, bool play, int volume);
 const std::string& deskPlaying();
+/** Music that answers the street: "mood_tense" when a team is on you, "mood_climax" when an operation comes to its
+ * end. Made in code; dir/<name>.mp3 or .wav replaces it. Empty name or play false: silence. */
+void mood(const std::string& dir, const std::string& name, bool play, int volume);
+const std::string& moodPlaying();
 }

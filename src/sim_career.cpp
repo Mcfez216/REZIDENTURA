@@ -21,7 +21,7 @@ bool Sim::load(const std::vector<uint8_t>& data) {
     a.writing = false; a.buf = data; a.pos = 4;
     GameState t;
     a & t;
-    if (!a.ok || a.ver < 22 || a.ver > 37 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
+    if (!a.ok || a.ver < 22 || a.ver > 38 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
     g = t;
     if (g.patronName.empty()) g.patronName = RU_LAST[(size_t)(g.seed % RU_LAST.size())];     // a save from before version 1.2
     if (a.ver < 9) g.planYear = dateOf(g.day).y;                                             // no plan until next January
@@ -208,7 +208,11 @@ void Sim::newCareer(uint64_t seed, const std::string& officerName_, const Career
     int start = std::max(0, std::min((int)N_THEATRE - 1, opt.start));
     int scen = std::max(0, std::min(N_SCENARIO - 1, opt.scenario));
     if (opt.challenge > 0) { scen = challengeScenario(opt.challenge); g.challenge = opt.challenge; }       // the daily challenge: the same case for everybody today
-    if (scen) start = SCENARIOS[scen].theatre;
+    int caseTh = -1, caseOp = 0;
+    if (opt.week > 0) { int ci; uint32_t sd; weekCase(opt.week, caseTh, ci, sd); caseOp = caseOpKind(ci); g.week = opt.week; }   // this week's challenge
+    else if (opt.caseTheatre > 0 && opt.caseTheatre < N_THEATRE && opt.caseOp > 0) { caseTh = opt.caseTheatre; caseOp = opt.caseOp; }   // a case of your own making
+    if (caseTh > 0) { scen = 1; g.scenTheatre = caseTh; g.scenOp = caseOp; }
+    if (scen) start = caseTh > 0 ? caseTh : SCENARIOS[scen].theatre;
     g.background = std::max(0, std::min(3, opt.background));
     g.ironman = opt.ironman;
     g.startTheatre = start;
@@ -755,6 +759,13 @@ void Sim::decide(int decisionId, int option) {
             int b = std::max(0, std::min(2, d.ref));
             g.sceneForce[b] = option;
             endDay();                               // the evening is played again, from the morning, as you chose to play it
+            return;
+        }
+        case DK_VET: vetDecide(d, option); break;
+        case DK_RECEPTION: case DK_DROP: {
+            int b = std::max(0, std::min(2, d.ref));
+            (d.kind == DK_RECEPTION ? g.recForce : g.dropForce)[b] = std::max(0, option);
+            endDay();
             return;
         }
         case DK_BRUSH: case DK_ENCOUNTER: case DK_SCENE2: {

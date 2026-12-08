@@ -79,6 +79,7 @@ struct Bot {
     }
 
     /** The bot's answer to a question put to it. It never goes over to the other side. */
+    long recN = 0, dropN = 0, vetN = 0;           // receptions worked, drops serviced by hand, questions put at the gate
     long asked2 = 0;                          // second exchanges of an approach answered (they come up inside the day played again)
     int choose(const Decision& d) {
         int n = (int)d.opts.size();
@@ -95,6 +96,16 @@ struct Bot {
                 if (careful) return n > fin && g.day % 2 ? fin + 1 : 1;
                 return n - 1;
             }
+            case DK_RECEPTION: { recN++; int m = 0, mins = 0;                 // the guests whose talk is of their work, within the two hours
+                for (int i = 0; i < n && i < 5; i++) { size_t t = d.opts[(size_t)i].rfind('\t'); int mm = t == std::string::npos ? 30 : atoi(d.opts[(size_t)i].c_str() + t + 1);
+                    bool good = d.opts[(size_t)i].find("ministry as if") != std::string::npos || d.opts[(size_t)i].find("Mentions his work") != std::string::npos;
+                    if ((good || !careful) && mins + mm <= 120 && !(careful && d.opts[(size_t)i].find("Seeks you out") != std::string::npos)) { m |= 1 << i; mins += mm; } }
+                return 100 + m; }
+            case DK_DROP: dropN++; return careful ? (g.day % 4 ? 1 : 0) : (g.day % 2 ? 2 : 1);
+            case DK_VET: { vetN++; int asked = (d.ref >> 2) & 15, nq = 0, votes[3] = {0, 0, 0};
+                for (int q = 0; q < 4; q++) if (asked & (1 << q)) { nq++; votes[(d.ref >> (6 + 2 * q)) & 3]++; }
+                if (nq < (careful ? 3 : 1)) for (int q = 0; q < 4; q++) if (!(asked & (1 << q))) return q;
+                return votes[0] > votes[1] && votes[0] > votes[2] ? 4 : votes[1] >= votes[2] ? 6 : 5; }
             case DK_BRUSH: return careful ? (g.day % 3 ? 1 : 0) : (g.day % 2 ? 2 : 1);   // the pass made cleanly, fumbled, or not tried
             case DK_ENCOUNTER: return std::min(n - 1, careful ? 0 : (int)(g.day % n));
             case DK_SCENE2: asked2++; return careful ? (int)(g.day % 3) : 0;

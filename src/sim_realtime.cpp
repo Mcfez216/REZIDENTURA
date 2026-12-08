@@ -45,6 +45,9 @@ int Sim::defaultOption(const Decision& d) const {
     }
     if (d.kind == DK_FIRSTCASE) return d.ref == 3 ? 1 : 0;   // go and see him; walk the long way home; pay him and keep developing
     if (d.kind == DK_TAIL) return 0;
+    if (d.kind == DK_RECEPTION) return 103;                    // the first two guests, half an hour each
+    if (d.kind == DK_DROP) return 1;                           // done cleanly
+    if (d.kind == DK_VET) return 6;                            // shown out
     if (d.kind == DK_BRUSH) return 1;                          // a trained man makes the pass cleanly
     if (d.kind == DK_ENCOUNTER) return n - 1 >= 2 ? (d.title.find("STRANGER") != std::string::npos ? 2 : 1) : 0;
     if (d.kind == DK_SCENE2) return 1;                         // leave it as an idea

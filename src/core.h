@@ -225,6 +225,15 @@ struct Actor {
     template <class A> void io(A& a) { a & tradecraft & street & heat & peakHeat & covered & teamQ; }
 };
 
+/** A letter or written report from an agent, in his own words. (version 38) */
+struct Letter {
+    int day = 0;
+    int tell = 0;                            // HIDDEN - what gives it away: 0 nothing, 1 too eager (run by them), 2 vague sources (invents), 3 fear, 4 a harmless oddity
+    bool flagged = false;                    // you marked it for Centre's analysts
+    std::string text;
+    template <class A> void io(A& a) { a & day & tell & flagged & text; }
+};
+
 struct Person {
     int id = 0;
     std::string name, job, employer, codename;
@@ -322,6 +331,7 @@ struct Person {
 
     // (version 36) his own story: what he wants, what he fears, and how far it has gone at this posting
     int want = -1, fear = -1, arcBeat = 0, arcNext = -1;
+    std::vector<Letter> letters;             // what he has written to you, newest last (version 38)
     template <class A> void io(A& a) {
         a & id & name & job & employer & codename & age & female & sector & district & stage & tru & app & estV & estC
           & empSec & craft & diligence & dangle & doubled & fabricator & walkIn & orphan & trapDay & exposeDay
@@ -340,6 +350,7 @@ struct Person {
         if (a.ver >= 19) a & worldKey;
         if (a.ver >= 24) a & jointWith & jointId;
         if (a.ver >= 36) a & want & fear & arcBeat & arcNext;
+        if (a.ver >= 38) a & letters;
     }
 };
 
@@ -519,7 +530,7 @@ enum { DK_APPROACH = 1, DK_RYAN, DK_ORPHANS, DK_POSTED, DK_GAME, DK_GAME_OFFER, 
        DK_OP_OFFER, DK_OP_NAME, DK_SCENE, DK_PLAYER_PITCH, DK_WEST, DK_ESCAPE, DK_CONFRONT, DK_CENTRE, DK_FAMILY, DK_RIVAL, DK_AMBITION, DK_AGENTASK,
        DK_BETRAYED, DK_LINEN, DK_INTERRO, DK_COUP, DK_MOLE, DK_GATE, DK_AGFAM, DK_ALUMNUS,
        DK_HONEY, DK_HEALTH, DK_DEFECT, DK_WIFEFRIEND, DK_INTERNAL, DK_FIRSTCASE, DK_TAIL, DK_OPPO, DK_ARC,
-       DK_BRUSH, DK_ENCOUNTER, DK_SCENE2 };
+       DK_BRUSH, DK_ENCOUNTER, DK_SCENE2, DK_RECEPTION, DK_DROP, DK_VET };
 enum { FEAT_ADS = 1, FEAT_DESK = 2, FEAT_WIFE = 4, FEAT_HONEY = 8 };
 
 /** An operation: a piece of work with a name, a goal, a deadline, stages you can see, and a reckoning at the end (sim_ops.cpp). */
@@ -739,7 +750,7 @@ struct IState {
 };
 
 struct GameState {
-    uint32_t version = 37;
+    uint32_t version = 38;
     std::string notes;                       // the player's notebook
     int background = 0;                      // where the officer came from (BACKGROUND_LABEL)
     int startTheatre = 0;                    // where the career was begun
@@ -892,6 +903,11 @@ struct GameState {
     int scene2Force[3] = {-1, -1, -1};       // the second exchange of a recruitment approach (0 press, 1 soften, 2 withdraw)
     int perkPts = 0, perkEarned = 0, perks = 0;   // tradecraft: points to spend, points ever earned, what you have learned (bits of PERK_*)
     int challenge = 0;                       // a daily challenge: the calendar day (days since 1970) whose case this is; 0 for none
+    // ---- (version 38) more moments played by hand; your own cases
+    int recForce[3] = {-1, -1, -1};          // a reception worked by hand: 100 + the guests you talked to (bits)
+    int dropForce[3] = {-1, -1, -1};         // a dead drop serviced by hand (0 walked on, 1 clean, 2 hurried)
+    int scenTheatre = -1, scenOp = 0;        // a case of your own making (the scenario editor): the city and the operation
+    int week = 0;                            // the weekly challenge: the week number (weeks since 1970); 0 for none
     int scenario = 0, scenarioEnd = -1;      // a short scenario instead of a career (version 17)
     // ---- real time (version 18): one real day is one game week, and the world runs while you are away
     bool realtime = false, wantRealtime = false;    // wantRealtime: chosen at the start, begins with the first real posting
@@ -1025,7 +1041,7 @@ struct GameState {
     template <class A> void io(A& a) {
         a & version;
         a.ver = version;
-        if (!a.writing) version = 37;          // a loaded game is saved again in the present version
+        if (!a.writing) version = 38;          // a loaded game is saved again in the present version
         a & difficulty & nextTheatre & wallDown & bugs & totExfil & tut & tutTries & tutMarks & tutMax & tutA & tutB
           & tutMeet & tutDrop & tutSignal & tutRoll & tutText & tutLog & courseReport & pool & watchers & replateDay & months & krEst
           & wx & wxNext & temp & tempNext & sunset & sunrise & forecast & game & gameNext & gameRounds & gameFound & gameDoubt & gameSuspect & gameName & gameLog
@@ -1077,5 +1093,6 @@ struct GameState {
         else if (!a.writing) fcStage = 6;            // an older career is past its first case
         if (a.ver >= 36) a & oppName & oppLook & oppStage & oppNext & oppPost & oppScore & oppFile & echoes & echoDays & echoLast;
         if (a.ver >= 37) a & brushForce & encForce & scene2Force & perkPts & perkEarned & perks & challenge;
+        if (a.ver >= 38) a & recForce & dropForce & scenTheatre & scenOp & week;
     }
 };

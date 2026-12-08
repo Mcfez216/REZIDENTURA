@@ -322,11 +322,17 @@ void Sim::gateDawn() {
     addDecision(DK_GATE, kind, "A man at the gate",
         "A man has walked past the local police post and asked " + guard + " to see \"somebody responsible\". The duty officer has put him in the waiting room by the consular entrance and sent for you.\n\n"
         + std::string(LOOK[look]) + "\n\nThe police across the road will have photographed him going in. Whatever you do, you must do it in the next few minutes.",
-        {"Take him in and hear him out", "Give him a time and a place outside, and send him away", "Turn him away: the police are watching the gate"});
+        {"Take him in and question him", "Give him a time and a place outside, and send him away", "Turn him away: the police are watching the gate"});
 }
 
 void Sim::gateDecide(const Decision& d, int option) {
-    int kind = d.ref;
+    if (option == 0) { vetStart(d.ref); return; }          // taken in: questioned first (sim_fun2.cpp), then decided
+    gateOutcome(d.ref, option, false);
+}
+
+/** What came of the man at the gate. option: 0 taken on, 1 a meeting outside, 2 sent away. */
+void Sim::gateOutcome(int kind, int option, bool questioned) {
+    (void)questioned;
     std::string res;
     auto takeOn = [&](bool genuine) {
         Person np = makeSpy(genuine ? 0.f : 1.f);

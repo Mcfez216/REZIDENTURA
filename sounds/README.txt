@@ -29,6 +29,8 @@ BACKGROUND (.mp3 or .wav, looped quietly under everything)
   amb_radio        an illegal, on the Centre screen: the traffic comes by radio
   desk_typing      over the city: while you write a report to Centre
   desk_pencil      over the city: at the case board
+  mood_tense       music that reacts: while a team is on you (made in code if missing; .mp3 or .wav)
+  mood_climax      music that reacts: at a drop or a pass, or an operation near its end
 
 Settings: sound on or off and its volume; the clicks; the background on or off and its volume.
 tools/make_sounds.sh in the source shows how these were cut and levelled from the original recordings.

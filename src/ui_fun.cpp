@@ -205,6 +205,190 @@ int App::brushGame(const Decision& d, float PW) {
     return out;
 }
 
+// ============================================================================ the reception, worked by hand
+static std::vector<std::string> splitTab(const std::string& s) {
+    std::vector<std::string> v;
+    size_t a = 0;
+    for (;;) { size_t t = s.find('\t', a); v.push_back(s.substr(a, t == std::string::npos ? std::string::npos : t - a)); if (t == std::string::npos) break; a = t + 1; }
+    return v;
+}
+int App::receptionGame(const Decision& d, float PW) {
+    if (recDec != d.id) { recDec = d.id; recMask = 0; }
+    const int BUDGET = 120;
+    int n = std::min(5, (int)d.opts.size()), used = 0;
+    std::vector<std::vector<std::string>> g;
+    for (int i = 0; i < n; i++) {
+        g.push_back(splitTab(d.opts[(size_t)i]));
+        while (g.back().size() < 4) g.back().push_back("30");
+        if (recMask & (1 << i)) used += atoi(g.back()[3].c_str());
+    }
+    // the room: a long salon, a chandelier, the guests standing about it
+    float W = PW, H = 120 * S;
+    ImVec2 a = ImGui::GetCursorScreenPos(), b = a + ImVec2(W, H);
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    dl->AddRectFilledMultiColor(a, b, rgb(0x4A3A2A), rgb(0x4A3A2A), rgb(0x2A2018), rgb(0x2A2018));
+    for (int i = 0; i < 6; i++) {                         // tall windows with the evening in them
+        float x0 = a.x + (i + 0.5f) * W / 6 - 18 * S;
+        dl->AddRectFilled(ImVec2(x0, a.y + 12 * S), ImVec2(x0 + 36 * S, a.y + H * 0.62f), rgb(0x23304A));
+        dl->AddRect(ImVec2(x0, a.y + 12 * S), ImVec2(x0 + 36 * S, a.y + H * 0.62f), rgb(skin::K_BRASS, 0.6f), 0, 0, 2 * S);
+    }
+    dl->AddRectFilled(ImVec2(a.x, a.y + H * 0.7f), b, rgb(0x5A2A22));          // the carpet
+    ImVec2 ch(a.x + W / 2, a.y + 16 * S);
+    for (int k = 0; k < 7; k++) dl->AddCircleFilled(ch + ImVec2((k - 3) * 9 * S, 6 * S + std::abs(k - 3) * -2 * S), 3 * S, rgb(0xFFE7A0));
+    dl->AddCircle(ch + ImVec2(0, 6 * S), 30 * S, rgb(0xFFE7A0, 0.15f), 24, 10 * S);
+    for (int i = 0; i < n; i++) {                         // the guests, those you talk to lit
+        float x = a.x + (i + 0.6f) * W / (n + 0.2f), yb = b.y - 10 * S;
+        bool on = recMask & (1 << i);
+        ImU32 coat = on ? rgb(0x7A2E14) : rgb(0x30302C);
+        dl->AddRectFilled(ImVec2(x - 8 * S, yb - 44 * S), ImVec2(x + 8 * S, yb - 6 * S), coat, 3 * S);
+        dl->AddCircleFilled(ImVec2(x, yb - 51 * S), 7 * S, rgb(0xD8B89A));
+        if (on) dl->AddCircle(ImVec2(x, yb - 30 * S), 26 * S, rgb(skin::K_BRASS_HI, 0.7f), 24, 2 * S);
+        std::string nm = fstr("%d", i + 1);
+        dl->AddText(F.uiBold, F.uiBold->FontSize, ImVec2(x - 4 * S, yb - 80 * S), rgb(skin::K_BRASS_HI), nm.c_str());
+    }
+    ImGui::Dummy(ImVec2(W, H + 6 * S));
+    // the guests, as cards: what anybody at a reception can see
+    int out = -1;
+    for (int i = 0; i < n; i++) {
+        ImGui::PushID(i);
+        int mins = atoi(g[(size_t)i][3].c_str());
+        bool on = recMask & (1 << i);
+        ImVec2 p = ImGui::GetCursorScreenPos();
+        float h = 58 * S;
+        skin::button(dl, p, p + ImVec2(PW, h), S, false, false, on ? skin::B_PRIMARY : skin::B_QUIET);
+        dl->AddText(F.uiBold, F.uiBold->FontSize, p + ImVec2(12 * S, 6 * S), rgb(skin::K_TEXT), (fstr("%d. ", i + 1) + g[(size_t)i][0]).c_str());
+        dl->AddText(F.uiSmall, F.uiSmall->FontSize, p + ImVec2(12 * S, 24 * S), rgb(0xD9C9A2), g[(size_t)i][1].c_str());
+        dl->AddText(F.uiSmall, F.uiSmall->FontSize, p + ImVec2(12 * S, 39 * S), rgb(0xA89A7E), g[(size_t)i][2].c_str(), nullptr, PW - 150 * S);
+        ImGui::SetCursorScreenPos(p + ImVec2(PW - 128 * S, (h - ImGui::GetFrameHeight()) / 2));
+        bool can = on || used + mins <= BUDGET;
+        if (!can) ImGui::BeginDisabled();
+        std::string lb = on ? fstr("Talking (%d min)", mins) : fstr("Talk (%d min)", mins);
+        if (uiBtn(lb.c_str(), ImVec2(120 * S, 0)) || (can && ImGui::IsKeyPressed((ImGuiKey)(ImGuiKey_1 + i), false))) recMask ^= 1 << i;
+        uiRec(fstr("rec:guest:%d", i));
+        if (!can) ImGui::EndDisabled();
+        ImGui::SetCursorScreenPos(p + ImVec2(0, h + 4 * S));
+        ImGui::PopID();
+    }
+    ImGui::Dummy(ImVec2(1, 4 * S));
+    ImGui::PushFont(F.uiSmall);
+    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(rgb(0xA89A7E)), "Time taken: %d of %d minutes. A conversation that seeks you out may not be what it seems.", used, BUDGET);
+    ImGui::PopFont();
+    if (uiPrimary("Leave the reception##rec", ImVec2(220 * S, 0))) out = 100 + recMask;
+    uiRec("rec:leave");
+    return out;
+}
+
+// ============================================================================ the dead drop, serviced by hand
+int App::dropGame(const Decision& d, float PW) {
+    if (dropDec != d.id) { dropDec = d.id; dropT0 = ImGui::GetTime(); }
+    float T = (float)(ImGui::GetTime() - dropT0);
+    const float LEN = 12.f;
+    float W = PW, H = 170 * S;
+    ImVec2 a = ImGui::GetCursorScreenPos(), b = a + ImVec2(W, H);
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    // a park wall, a bench, the path
+    dl->AddRectFilled(a, ImVec2(b.x, a.y + H * 0.5f), rgb(0x3E4A36));
+    for (int i = 0; i < 7; i++) dl->AddCircleFilled(ImVec2(a.x + (i + 0.5f) * W / 7, a.y + H * 0.22f), 26 * S, rgb(i % 2 ? 0x2E3E2A : 0x35462F));
+    dl->AddRectFilled(ImVec2(a.x, a.y + H * 0.42f), ImVec2(b.x, a.y + H * 0.52f), rgb(0x7A6E5E));            // the wall
+    for (int i = 0; i < 24; i++) dl->AddLine(ImVec2(a.x + i * W / 24, a.y + H * 0.42f), ImVec2(a.x + i * W / 24, a.y + H * 0.52f), rgb(0x5E544A), 1 * S);
+    dl->AddRectFilled(ImVec2(a.x, a.y + H * 0.52f), b, rgb(0x9A8E78));
+    float cx = a.x + W * 0.5f, ground = a.y + H * 0.84f;
+    dl->AddRectFilled(ImVec2(cx - 6 * S, a.y + H * 0.46f), ImVec2(cx + 6 * S, a.y + H * 0.50f), rgb(0x1A1A1A));   // the loose brick
+    auto person = [&](float x, float yb, ImU32 coat, float hgt) {
+        dl->AddRectFilled(ImVec2(x - 7 * S, yb - hgt), ImVec2(x + 7 * S, yb - 6 * S), coat, 3 * S);
+        dl->AddCircleFilled(ImVec2(x, yb - hgt - 7 * S), 6.5f * S, rgb(0xD8B89A));
+        dl->AddRectFilled(ImVec2(x - 6 * S, yb - 6 * S), ImVec2(x - 2 * S, yb), rgb(0x2A2622));
+        dl->AddRectFilled(ImVec2(x + 2 * S, yb - 6 * S), ImVec2(x + 6 * S, yb), rgb(0x2A2622));
+    };
+    uint32_t seed = (uint32_t)d.id * 2246822519u + 7;
+    auto rnd = [&seed]() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return (seed & 0xFFFF) / 65535.f; };
+    bool looking = false;
+    std::vector<ImVec2> eyes;
+    for (int i = 0; i < 7; i++) {                         // walkers on the path: a dog walker, a woman with a pram, and theirs
+        float sp = (0.04f + rnd() * 0.05f) * (rnd() < 0.5f ? -1.f : 1.f);
+        float x = a.x + W * std::fmod(std::fmod(rnd() + sp * T, 1.f) + 1.f, 1.f);
+        float yb = a.y + H * (0.70f + rnd() * 0.2f) + 14 * S;
+        bool theirs = i < 2;
+        person(x, yb, theirs ? rgb(0x4A463E) : rgb(i % 3 == 0 ? 0x6E3B2E : i % 3 == 1 ? 0x37465A : 0x5B5A3A), (32 + rnd() * 8) * S);
+        float period = 2.4f + rnd() * 1.6f, ph = rnd() * period;
+        bool near = std::fabs(x - cx) < W * 0.28f;          // anybody near enough to see your hand at the wall
+        if (near && (theirs || i % 3 == 0) && std::fmod(T + ph, period) < 1.0f) { looking = true; eyes.push_back(ImVec2(x, yb - 48 * S)); }
+    }
+    person(cx, ground, rgb(0x2D4C8A), 42 * S);
+    dl->AddText(F.uiBold, F.uiBold->FontSize * 0.85f, ImVec2(cx - 12 * S, ground + 2 * S), rgb(0x1E3360), "you");
+    for (auto& e : eyes) {
+        dl->AddLine(e, ImVec2(cx, ground - 50 * S), rgb(0xE8B44A, 0.55f), 1.5f * S);
+        dl->AddEllipseFilled(e, ImVec2(8 * S, 5 * S), rgb(0xFFF2C0));
+        dl->AddCircleFilled(e, 2.6f * S, rgb(0x1A1A1A));
+    }
+    float left = std::max(0.f, 1.f - T / LEN);                // how long you can stand here before it looks odd
+    dl->AddRectFilled(ImVec2(a.x, b.y - 5 * S), ImVec2(a.x + W * left, b.y), rgb(left > 0.3f ? skin::K_BRASS : 0xC0392B));
+    ImGui::Dummy(ImVec2(W, H + 6 * S));
+    ImGui::PushFont(F.uiSmall);
+    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(rgb(0xA89A7E)), "%s",
+                       looking ? "Somebody near is looking your way. Wait." : "Nobody near is looking. Now. (The bar is how long you can stand here before it looks odd.)");
+    ImGui::PopFont();
+    int out = -1;
+    if (uiPrimary("Do it now  (Space)##drop", ImVec2(220 * S, 0)) || ImGui::IsKeyPressed(ImGuiKey_Space, false)) out = looking ? 2 : 1;
+    uiRec("drop:go");
+    ImGui::SameLine();
+    if (uiBtn("Walk on##drop", ImVec2(150 * S, 0))) out = 0;
+    uiRec("decision:0");
+    if (out < 0 && T > LEN) out = 0;                          // you stood too long: walk on
+    return out;
+}
+
+// ============================================================================ agents' letters
+void App::lettersWindow() {
+    GameState& g = sim.g;
+    static bool opened = false;
+    if (lettersPerson >= 0 && !opened && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup)) { ImGui::OpenPopup("Letters"); opened = true; }
+    Person* p = nullptr;
+    for (auto& q : g.persons) if (q.id == lettersPerson) p = &q;
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(std::min(760 * S, vp->Size.x - 40 * S), std::min(620 * S, vp->Size.y - 60 * S)), ImGuiCond_Appearing);
+    bool open = true;
+    if (!uiModal("Letters", &open, 0, p ? ("In his own words: " + p->name).c_str() : "Letters")) { if (opened) { opened = false; lettersPerson = -1; } return; }
+    if (!p || !open) { ImGui::CloseCurrentPopup(); uiEndModal(); opened = false; lettersPerson = -1; return; }
+    ImGui::PushFont(F.uiSmall);
+    ImGui::PushTextWrapPos(ImGui::GetContentRegionAvail().x);
+    ImGui::TextColored(rgb4(0xA89A7E), "%s", "What he writes with his material, in his own voice. Read them as Centre would: a man run by the other side is often too eager; "
+                                         "one inventing his reports is vague about where they come from; a frightened one says so, if not in so many words. "
+                                         "Mark a letter that worries you, and Centre will look at him.");
+    ImGui::PopTextWrapPos();
+    ImGui::PopFont();
+    ImGui::Dummy(ImVec2(1, 6 * S));
+    if (p->letters.empty()) ImGui::TextUnformatted("No letters yet. He writes now and then, with the material he hands over.");
+    float w = ImGui::GetContentRegionAvail().x;
+    for (int i = (int)p->letters.size() - 1; i >= 0; i--) {
+        const Letter& L = p->letters[(size_t)i];
+        ImGui::PushID(i);
+        ImVec2 q = ImGui::GetCursorScreenPos();
+        ImFont* hf = F.hand ? F.hand : F.body;               // in his own hand
+        ImVec2 ts = hf->CalcTextSizeA(hf->FontSize, FLT_MAX, w - 40 * S, L.text.c_str());
+        float h = ts.y + 64 * S;
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        dl->AddRectFilled(q, q + ImVec2(w, h), rgb(0xEFE6D2), 3 * S);                 // a sheet of cheap paper
+        for (float y = q.y + 34 * S; y < q.y + h - 8 * S; y += hf->FontSize) dl->AddLine(ImVec2(q.x + 10 * S, y), ImVec2(q.x + w - 10 * S, y), rgb(0xBFD0DE, 0.35f), 1);
+        dl->AddText(F.uiSmall, F.uiSmall->FontSize, q + ImVec2(16 * S, 8 * S), rgb(0x6A5A44), fmtDay(L.day).c_str());
+        dl->AddText(hf, hf->FontSize, q + ImVec2(20 * S, 30 * S), rgb(0x1E2A44), L.text.c_str(), nullptr, w - 40 * S);
+        if (L.flagged) stamp(dl, q + ImVec2(w - 80 * S, 26 * S), "FLAGGED", rgb(0xC0392B, 0.8f), -6, F.stamp, 20 * S, 1);
+        else {
+            ImGui::SetCursorScreenPos(q + ImVec2(w - 210 * S, 4 * S));
+            if (uiBtn("Mark as suspect for Centre", ImVec2(200 * S, 0))) { note = sim.flagLetter(p->id, i); sfx("stamp"); autosave(); }
+            uiRec(fstr("letter:flag:%d", i));
+        }
+        ImGui::SetCursorScreenPos(q + ImVec2(0, h + 8 * S));
+        ImGui::Dummy(ImVec2(1, 1));
+        ImGui::PopID();
+    }
+    ImGui::Dummy(ImVec2(1, 6 * S));
+    if (uiBtn("Close##letters", ImVec2(120 * S, 0))) { ImGui::CloseCurrentPopup(); opened = false; lettersPerson = -1; }
+    uiRec("letters:close");
+    uiEndModal();
+}
+
 // ============================================================================ tradecraft
 void App::perkPanel(float h) {
     GameState& g = sim.g;
@@ -261,7 +445,8 @@ void App::readChallenges() {
 
 void App::recordChallenge() {
     GameState& g = sim.g;
-    if (chalRecorded || g.challenge <= 0 || g.phase != PH_OVER) return;
+    int key = g.week > 0 ? 1000000 + g.week : g.challenge;        // a weekly challenge is kept under 1000000 + its week
+    if (chalRecorded || key <= 0 || g.phase != PH_OVER) return;
     chalRecorded = true;
     if (!chalRead) readChallenges();
     int score = (int)std::lround(sim.scenarioScore());
@@ -269,10 +454,10 @@ void App::recordChallenge() {
         size_t k = g.overText.find("SCORE: ");
         score = atoi(g.overText.c_str() + k + 7);
     } else if (g.overText.find("SCORE: ") != std::string::npos) score = atoi(g.overText.c_str() + g.overText.find("SCORE: ") + 7);
-    chalBest[g.challenge] = std::max(chalBest[g.challenge], score);
+    chalBest[key] = std::max(chalBest[key], score);
     std::ofstream f(std::filesystem::u8path(saveDir + "/challenges.tsv"), std::ios::app);
-    f << g.challenge << "\t" << score << "\n";
-    if (on.state >= 4) onlineSend({"CHAL", std::to_string(g.challenge), std::to_string(score)}, nullptr);
+    f << key << "\t" << score << "\n";
+    if (on.state >= 4) onlineSend({"CHAL", std::to_string(key), std::to_string(score)}, nullptr);
 }
 
 void App::challengeRow(float w) {
@@ -294,5 +479,43 @@ void App::challengeRow(float w) {
         newScenario = sc;
         quickChallenge = day;
         quickGo = true; page = 1;
+    }
+}
+
+// ============================================================================ the weekly challenge
+void App::startCase(const Sim::CareerOpts& o, uint64_t seed) {
+    chalRecorded = false;
+    sim.newCareer(seed, newName.empty() ? std::string("Sokolov") : newName, o);
+    sim.g.wantRealtime = false;                               // a case is played a day at a time
+    sim.g.rtPace = 0;
+    inGame = true;
+    page = 0;
+    resetSelection();
+    forgetTextures("p");
+    wantTab = T_PLAN;
+    autosave();
+}
+
+void App::weekRow(float w) {
+    if (!chalRead) readChallenges();
+    int week = thisWeek();
+    int th, op; uint32_t seed;
+    Sim::weekCase(week, th, op, seed);
+    auto it = chalBest.find(1000000 + week);
+    int daysLeft = 7 - (todayUnix() + 3) % 7;
+    std::string sub = fstr("This week, harder and the same for everybody: %s in %s.  ", Sim::CASE_OP_NAME[op], THEATRES[th].city)
+                    + (it != chalBest.end() ? fstr("Your best: %d / 100", it->second) : fstr("%d day%s left", daysLeft, daysLeft == 1 ? "" : "s"));
+    if (on.state >= 4 && weekBoardWeek != week) {
+        weekBoardWeek = week;
+        onlineSend({"CHALTOP", std::to_string(1000000 + week)}, [this](const std::vector<std::string>& r) { weekBoard.clear(); for (size_t i = 2; i < r.size(); i++) weekBoard.push_back(net::splitSub(r[i])); });
+    }
+    if (!weekBoard.empty()) {
+        sub += "   \xC2\xB7   Leading: ";
+        for (size_t i = 0; i < weekBoard.size() && i < 3; i++) if (weekBoard[i].size() >= 2) sub += (i ? ", " : "") + weekBoard[i][0] + " " + weekBoard[i][1];
+    }
+    if (menuRow("Weekly challenge", "Weekly challenge", sub.c_str(), w, S, true, skin::IC_CHIEF)) {
+        Sim::CareerOpts o;
+        o.week = week; o.difficulty = 2;
+        startCase(o, seed);
     }
 }

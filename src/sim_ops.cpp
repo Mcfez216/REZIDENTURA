@@ -353,9 +353,10 @@ const int N_SCENARIO = (int)(sizeof SCENARIOS / sizeof SCENARIOS[0]);
 
 void Sim::scenarioSetup(int k) {
     const ScenarioDef& sc = SCENARIOS[k];
+    const int opKind = g.scenOp > 0 ? g.scenOp : sc.opKind;      // a case of your own: its own operation
     g.scenario = k;
     g.lastOpDay = g.day;
-    if (sc.opKind == OP_LEAK) {               // in this story there is a traitor, and he is already at work
+    if (opKind == OP_LEAK) {               // in this story there is a traitor, and he is already at work
         bool any = false;
         for (auto& o : g.officers) if (o.mole && !o.gone) { any = true; o.moleDay = std::min(o.moleDay, g.day); }
         if (!any) {
@@ -364,7 +365,7 @@ void Sim::scenarioSetup(int k) {
             if (!c.empty()) { Officer* m = c[r().n((int)c.size())]; m->mole = true; m->moleDay = g.day; }
         }
     }
-    if (sc.opKind == OP_RESCUE) {             // and here an agent of yours is already being looked at
+    if (opKind == OP_RESCUE) {             // and here an agent of yours is already being looked at
         for (auto& p : g.persons) if (p.stage == AGENT && p.handler == 0) {
             p.suspicion = std::max(p.suspicion, 50.f);
             p.warn.push_back("is certain he is followed from his office every evening. He asks what will happen to his family.");
@@ -373,10 +374,16 @@ void Sim::scenarioSetup(int k) {
             break;
         }
     }
-    opOffer(sc.opKind);
+    opOffer(opKind);
     for (auto& d : g.decisions) if (d.kind == DK_OP_OFFER) { g.decisions.erase(std::find_if(g.decisions.begin(), g.decisions.end(), [&](const Decision& x) { return x.id == d.id; })); break; }
     Operation* op = nullptr;
     for (auto& o : g.ops) if (o.state == OPS_OFFERED) { o.state = OPS_ACTIVE; op = &o; }
+    if (!op && opKind != OP_RECRUIT) {                   // nothing in this city for that story: a recruitment instead
+        g.scenOp = OP_RECRUIT;
+        opOffer(OP_RECRUIT);
+        for (auto& d : g.decisions) if (d.kind == DK_OP_OFFER) { g.decisions.erase(std::find_if(g.decisions.begin(), g.decisions.end(), [&](const Decision& x) { return x.id == d.id; })); break; }
+        for (auto& o : g.ops) if (o.state == OPS_OFFERED) { o.state = OPS_ACTIVE; op = &o; }
+    }
     g.scenarioEnd = op ? op->due + 1 : g.day + 120;
     Person* keep = subj; subj = nullptr;
     cable("Centre", std::string("SCENARIO: ") + sc.name, std::string(sc.blurb) + "\n\n" + (op ? "Operation " + op->name + ": " + op->title + ".\n\n" + op->brief + "\n\n" + op->stakes : std::string(""))
@@ -394,7 +401,8 @@ void Sim::scenarioFinish(bool forced, const std::string& why) {
     float score = (won ? 60.f : 0.f) + std::min(20.f, g.totValue / 40.f) + std::min(15, agents * 5) + std::min(10, g.totRecruited * 5) - g.totArrested * 10 - (forced ? 30 : 0);
     score = clampf(score, 0, 100);
     std::string grade = score >= 85 ? "Order of the Red Banner" : score >= 65 ? "Order of the Red Star" : score >= 45 ? "A commendation from the Chairman" : score >= 25 ? "A note on your file" : "A reprimand";
-    std::string sb = std::string(SCENARIOS[g.scenario].name) + "\n\n";
+    std::string sb = scenarioName() + "\n\n";
+    if (g.week > 0) { Date cd = dateOf(g.week * 7 - 3 + dayOf(1970, 1, 1)); sb = fstr("WEEKLY CHALLENGE, the week of %d %s %d\n", cd.d, MONTH[cd.m], cd.y) + sb; }
     if (g.challenge > 0) { Date cd = dateOf(g.challenge + dayOf(1970, 1, 1)); sb = fstr("DAILY CHALLENGE, %d %s %d\n", cd.d, MONTH[cd.m], cd.y) + sb; }
     sb += forced ? why + "\n\n" : (op ? std::string(won ? "The operation succeeded. " : "The operation failed. ") : std::string("")) + "\n";
     sb += fstr("Days: %d.   Material graded: %d (worth %d).   Recruited: %d.   Agents active at the end: %d.   Agents lost to arrest: %d.\n\n", g.day - g.postStart, g.totRolls, (int)std::lround(g.totValue), g.totRecruited, agents, g.totArrested);

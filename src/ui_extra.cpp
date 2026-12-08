@@ -45,6 +45,7 @@ void App::loadSettings() {
         else if (k == "musicOn") cfg.musicOn = b();
         else if (k == "musicLevel") cfg.musicVol = std::max(0, std::min(100, atoi(v.c_str())));
         else if (k == "musicInGame") cfg.musicInGame = b();
+        else if (k == "moodMusic") cfg.moodMusic = b();
         else if (k == "sfxOn") cfg.sfxOn = b();
         else if (k == "sfxVol") cfg.sfxVol = std::max(0, std::min(100, atoi(v.c_str())));
         else if (k == "sfxClicks") cfg.sfxClicks = b();
@@ -79,7 +80,7 @@ void App::saveSettings() {
     for (int i = 0; i < N_TAB; i++) pop += popped[i] ? '1' : '0';
     f << "multiMonitor=" << cfg.multiMonitor << "\nrememberWindows=" << cfg.rememberWindows << "\nuiScale=" << cfg.uiScale << "\nfullscreen=" << cfg.fullscreen
       << "\nmonthlyBackups=" << cfg.monthlyBackups << "\nrunStopMeeting=" << cfg.runStopMeeting << "\nrunStopCable=" << cfg.runStopCable << "\nrunStopAlert=" << cfg.runStopAlert
-      << "\nrunMaxDays=" << cfg.runMaxDays << "\njumpAfterDay=" << cfg.jumpAfterDay << "\nmusicOn=" << cfg.musicOn << "\nmusicLevel=" << cfg.musicVol << "\nmusicInGame=" << cfg.musicInGame << "\nsfxOn=" << cfg.sfxOn << "\nsfxVol=" << cfg.sfxVol << "\nsfxClicks=" << cfg.sfxClicks << "\nlang=" << cfg.lang << "\ncoach=" << cfg.coach << "\ntourDone=" << cfg.tourDone << "\nambOn=" << cfg.ambOn << "\nambVol=" << cfg.ambVol << "\ntooltips=" << cfg.tooltips << "\noneClickPlan=" << cfg.oneClickPlan << "\nconfirmEndDay=" << cfg.confirmEndDay << "\nstreetChoices=" << cfg.streetChoices << "\ncloseCalls=" << cfg.closeCalls << "\nscenes=" << cfg.scenes << "\ndayReplay=" << cfg.dayReplay << "\ntoasts=" << cfg.toasts << "\npalette=" << cfg.palette << "\ncontrast=" << cfg.contrast << "\nplain=" << cfg.plain << "\ncases=" << cfg.cases << "\ntextPct=" << cfg.textPct << "\npopped=" << pop << "\n";
+      << "\nrunMaxDays=" << cfg.runMaxDays << "\njumpAfterDay=" << cfg.jumpAfterDay << "\nmusicOn=" << cfg.musicOn << "\nmusicLevel=" << cfg.musicVol << "\nmusicInGame=" << cfg.musicInGame << "\nmoodMusic=" << cfg.moodMusic << "\nsfxOn=" << cfg.sfxOn << "\nsfxVol=" << cfg.sfxVol << "\nsfxClicks=" << cfg.sfxClicks << "\nlang=" << cfg.lang << "\ncoach=" << cfg.coach << "\ntourDone=" << cfg.tourDone << "\nambOn=" << cfg.ambOn << "\nambVol=" << cfg.ambVol << "\ntooltips=" << cfg.tooltips << "\noneClickPlan=" << cfg.oneClickPlan << "\nconfirmEndDay=" << cfg.confirmEndDay << "\nstreetChoices=" << cfg.streetChoices << "\ncloseCalls=" << cfg.closeCalls << "\nscenes=" << cfg.scenes << "\ndayReplay=" << cfg.dayReplay << "\ntoasts=" << cfg.toasts << "\npalette=" << cfg.palette << "\ncontrast=" << cfg.contrast << "\nplain=" << cfg.plain << "\ncases=" << cfg.cases << "\ntextPct=" << cfg.textPct << "\npopped=" << pop << "\n";
 }
 
 /** Keep the autosaves of the last three months: autosave-1 is the newest. */
@@ -332,6 +333,8 @@ void App::settingsPopup(ImVec2 centre) {
         changed |= uiCheck("Keep the music playing at the desk", &cfg.musicInGame);
         hint("Music: \"Soviet March\" by Shane Ivers, silvermansound.com (CC BY 4.0).");
     }
+    changed |= uiCheck("Music that reacts: a tense cue when a team is on you, a climax when an operation comes to its end", &cfg.moodMusic);
+    hint("Made in code; mood_tense.mp3 or mood_climax.mp3 in the 'sounds' folder replaces it. Its volume follows the music volume.");
     changed |= uiCheck("Ask before ending a day while something urgent is undone (see Checklist)", &cfg.confirmEndDay);
     changed |= uiCheck("Play my own long meetings and recruitment approaches as scenes (choose how to handle the man at the table)", &cfg.scenes);
     changed |= uiCheck("After End day, show the day on the map when something happened in the street", &cfg.dayReplay);

@@ -404,6 +404,92 @@ int main(int argc, char** argv) {
         for (int i = 0; i < 400 && c1.g.phase == PH_PLAY; i++) { int d0 = c1.g.day; bc.plan(); if (c1.g.day == d0) c1.endDay(); }
         check(c1.g.phase == PH_OVER && c1.g.overText.rfind("DAILY CHALLENGE", 0) == 0, "the challenge ends with its own heading: " + c1.g.overTitle);
     }
+    // ---- batch 7: a reception worked by hand, a drop serviced by hand, the man at the gate questioned, letters, cases of your own
+    {
+        Sim t;
+        Sim::CareerOpts o; o.start = TH_LONDON;
+        t.newCareer(93, "Petrov", o);
+        t.askInStreet = true; t.askScenes = true; t.g.deputy = false;
+        Bot bot(t, true);
+        int letters = 0;
+        size_t persons0 = t.g.persons.size();
+        for (int i = 0; i < 300 && t.g.phase != PH_OVER; i++) {
+            if (t.g.phase == PH_INTERLUDE) { t.chooseInterlude(0); continue; }
+            int d0 = t.g.day; bot.plan();
+            if (t.g.day == d0) t.endDay();
+        }
+        for (auto& p : t.g.persons) letters += (int)p.letters.size();
+        check(bot.recN > 0, fstr("a reception stops the evening to be worked by hand (%ld)", bot.recN));
+        check(bot.dropN > 0, fstr("a dead drop stops the day to be serviced by hand (%ld)", bot.dropN));
+        check(t.g.persons.size() > persons0, "people met in the course of the work go into the card index");
+        // letters: an agent writes, in his own voice; a false one's letters can be marked for Centre
+        Person* ag = nullptr;
+        for (auto& p : t.g.persons) if (p.stage == AGENT && p.handler == 0) { ag = &p; break; }
+        if (!ag) { for (auto& p : t.g.persons) if (p.live()) { p.stage = AGENT; p.handler = 0; ag = &p; break; } }
+        check(ag != nullptr, "an agent to write letters");
+        if (ag) {
+            ag->letters.clear();
+            ag->fabricator = true;
+            for (int k = 0; k < 6 && ag->letters.empty(); k++) t.agentLetter(*ag);
+            check(!ag->letters.empty() && ag->letters.back().text.find(ag->codename) != std::string::npos, "an agent writes with his material, and signs it: " + (ag->letters.empty() ? std::string() : ag->letters.back().text));
+            size_t n1 = ag->letters.size();
+            t.agentLetter(*ag);
+            check(ag->letters.size() == n1, "and not more than once in ten days");
+            float c0 = t.g.standCentre;
+            std::string fr = t.flagLetter(ag->id, (int)ag->letters.size() - 1);
+            check(ag->letters.back().flagged && t.g.standCentre > c0, "a fabricator's letter marked for Centre counts in your favour: " + fr);
+            check(t.flagLetter(ag->id, (int)ag->letters.size() - 1).find("already") != std::string::npos, "and is marked only once");
+            Sim w; check(w.load(t.save()) && w.person(ag->id) && !w.person(ag->id)->letters.empty() && w.person(ag->id)->letters.back().flagged, "the letters are kept in the save");
+            ag->fabricator = false;
+        }
+        letters += 0;
+        // the man at the gate, questioned before you decide
+        t.g.decisions.clear();
+        t.g.phase = PH_PLAY;
+        Decision gd; gd.id = t.g.nextId++; gd.kind = DK_GATE; gd.ref = 1; gd.day = t.g.day; gd.title = "A man at the gate";
+        gd.opts = {"Take him in and question him", "Take him on", "A meeting outside", "Show him out"};
+        t.g.decisions.push_back(gd);
+        t.decide(gd.id, 0);
+        const Decision* vd = nullptr;
+        for (auto& d : t.g.decisions) if (d.kind == DK_VET) vd = &d;
+        check(vd && vd->opts.size() == 7, "questioning him opens the questions");
+        if (vd) {
+            int id = vd->id;
+            t.decide(id, 2);
+            vd = nullptr;
+            for (auto& d : t.g.decisions) if (d.kind == DK_VET) vd = &d;
+            check(vd && vd->text.find("pass") != std::string::npos && vd->opts[2].rfind("(asked)", 0) == 0, "each answer is set beside what our files show: " + (vd ? vd->text.substr(vd->text.size() > 220 ? vd->text.size() - 220 : 0) : std::string()));
+            if (vd) { t.decide(vd->id, 6); }
+            bool left = false;
+            for (auto& d : t.g.decisions) if (d.kind == DK_VET) left = true;
+            check(!left, "and he is shown out at the end of it");
+        }
+        // cases of your own making: a short code that holds the city, the operation, the odds and the seed
+        int th, op, df; uint32_t sd;
+        std::string code = Sim::caseCode(TH_VIENNA, 2, 1, 123456);
+        check(code.size() == 8 && code[4] == '-' && Sim::parseCaseCode(code, th, op, df, sd) && th == TH_VIENNA && op == 2 && df == 1 && sd == 123456, "a case code reads back as it was made: " + code);
+        std::string low = code; for (auto& ch : low) ch = (char)tolower((unsigned char)ch);
+        check(Sim::parseCaseCode(low, th, op, df, sd) && th == TH_VIENNA, "in small letters too");
+        std::string bad = code; bad[0] = bad[0] == 'Z' ? 'Y' : 'Z';
+        check(!Sim::parseCaseCode(bad, th, op, df, sd), "and a mistyped code is refused");
+        Sim c1, c2;
+        Sim::CareerOpts oc; oc.caseTheatre = TH_VIENNA; oc.caseOp = Sim::caseOpKind(1); oc.difficulty = 2;
+        c1.newCareer(123456, "Petrov", oc); c2.newCareer(123456, "Ivanov", oc);
+        bool opOn = false;
+        for (auto& x : c1.g.ops) if (x.state == OPS_ACTIVE) opOn = true;
+        check(c1.g.scenario > 0 && c1.g.theatre == TH_VIENNA && opOn && c1.g.day == c2.g.day, "a case of your own begins in its city, with its operation running");
+        check(c1.scenarioName().find(THEATRES[TH_VIENNA].city) != std::string::npos, "and is named for it: " + c1.scenarioName());
+        // the weekly challenge
+        int wk = (int)((std::time(nullptr) / 86400 + 3) / 7), th1, op1, th2, op2; uint32_t s1, s2;
+        Sim::weekCase(wk, th1, op1, s1); Sim::weekCase(wk, th2, op2, s2);
+        check(th1 == th2 && op1 == op2 && s1 == s2 && !THEATRES[th1].training, "the week's case is the same for everybody");
+        Sim wc; Sim::CareerOpts ow; ow.week = wk; ow.difficulty = 2;
+        wc.newCareer(s1, "Petrov", ow);
+        check(wc.g.week == wk && wc.g.theatre == th1 && wc.g.scenario > 0, "the weekly challenge begins its case");
+        Bot bw(wc, true);
+        for (int i = 0; i < 400 && wc.g.phase == PH_PLAY; i++) { int d0 = wc.g.day; bw.plan(); if (wc.g.day == d0) wc.endDay(); }
+        check(wc.g.phase == PH_OVER && wc.g.overText.find("WEEKLY CHALLENGE") != std::string::npos, "and ends with its own heading: " + wc.g.overText.substr(0, 60));
+    }
     // ---- the service around you: Centre's line, a defector, decorations, Line N, the interrogation
     {
         Sim t;
@@ -520,7 +606,8 @@ int main(int argc, char** argv) {
         if (gd) {
             gd->ref = 0;
             size_t n = w.g.persons.size();
-            w.decide(gd->id, 0);
+            w.decide(gd->id, 0);                  // taken in and questioned first; then taken on
+            for (auto& d : w.g.decisions) if (d.kind == DK_VET) { w.decide(d.id, 4); break; }
             check(w.g.persons.size() == n + 1, "a genuine walk-in taken in goes into the card index");
         }
         // an agent's family
@@ -1862,6 +1949,8 @@ int main(int argc, char** argv) {
             if (!onScreen("decision:2")) { click("tab:Station"); frames(2); }
             shot(pitch ? "09-scene-pitch" : "09-scene-agent");
             click("decision:2");
+            // (a later moment of the same day, a reception or a drop, may stop it again: answered as it would be by default)
+            for (int k = 0; k < 6 && s.g.day == d0 && !s.g.decisions.empty(); k++) s.decide(s.g.decisions[0].id, s.defaultOption(s.g.decisions[0]));
             auto it = s.g.reports.find(d0);
             bool played = false;
             if (it != s.g.reports.end()) for (auto& l : it->second) if (l.find("You told him his work is read in Moscow") != std::string::npos || l.find("You told her her work") != std::string::npos || l.find("You made the approach on") != std::string::npos) played = true;
@@ -1908,6 +1997,7 @@ int main(int argc, char** argv) {
                 frames(3);
             }
             click("decision:0");
+            for (int k = 0; k < 6 && s.g.day == d0 && !s.g.decisions.empty(); k++) s.decide(s.g.decisions[0].id, s.defaultOption(s.g.decisions[0]));
             auto it = s.g.reports.find(d0);
             bool walked = false;
             if (it != s.g.reports.end()) for (auto& l : it->second) if (l.find("You walked on.") != std::string::npos) walked = true;
@@ -2484,6 +2574,95 @@ int main(int argc, char** argv) {
         frames(3);
         check(a.inGame && s.g.scenario > 0 && !s.g.realtime, "'One evening' begins a short case at once, a day at a time");
         shot("59-one-evening-begun");
+    }
+    // ---- batch 7 on screen: the reception, the drop, the letters, the music, a case of your own, the weekly challenge
+    {
+        a.inGame = false;
+        frames(2);
+        check(onScreen("Make a case") && onScreen("Weekly challenge"), "the title screen offers a case of your own and the weekly challenge");
+        click("Make a case");
+        frames(3);
+        check(onScreen("case:play") && onScreen("case:copy"), "a case is made from a city, an operation and the odds, and shown as a code");
+        a.caseTh = TH_VIENNA; a.caseOpIdx = 1; a.caseDiff = 1; a.caseSeedText = "4242";
+        frames(3);
+        shot("64-make-a-case");
+        a.casePaste = Sim::caseCode(TH_LONDON, 3, 2, 777);
+        click("case:open");
+        frames(2);
+        check(a.caseTh == TH_LONDON && a.caseOpIdx == 3 && a.caseDiff == 2 && a.caseSeedText == "777", "a friend's code opens their case");
+        click("case:play");
+        frames(3);
+        check(a.inGame && s.g.theatre == TH_LONDON && s.g.scenTheatre == TH_LONDON && !s.g.realtime, "and it is played");
+        shot("64-case-begun");
+        a.inGame = false;
+        frames(2);
+        click("Weekly challenge");
+        frames(3);
+        check(a.inGame && s.g.week == App::thisWeek(), "the weekly challenge begins this week's case");
+        // the reception
+        a.cfg.ambOn = true; a.cfg.moodMusic = true;
+        s.g.decisions.clear();
+        {
+            Decision d;
+            d.id = s.g.nextId++; d.kind = DK_RECEPTION; d.ref = 2; d.day = s.g.day; d.title = "A reception: political circle";
+            d.text = "Two hours, a glass in your hand, and five people worth a conversation.";
+            d.opts = {"Henry Archer\tPrincipal, Foreign Office\tTalks about his ministry as if he ran it. Complains about the cost of living.\t30",
+                      "Ruth Mallory\tResearcher, Chatham House\tMentions his work, then changes the subject.\t45",
+                      "Desmond Kale\tFirst Secretary, Board of Trade\tSeeks you out, and is very interested in what you do.\t45",
+                      "Peter Lowe\tJournalist, The Observer\tTalks about his garden and his children.\t30",
+                      "Gerald Fenn\tClerk, Ministry of Defence\tMentions his work, then changes the subject. Says nobody at work listens to him.\t30"};
+            s.g.decisions.push_back(d);
+        }
+        frames(6);
+        check(onScreen("rec:guest:0") && onScreen("rec:leave"), "the reception is a room: whom to talk to, and when to leave");
+        click("rec:guest:0"); frames(2);
+        click("rec:guest:1"); frames(2);
+        check(a.recMask == 3, "two conversations chosen");
+        shot("65-reception");
+        a.recMask = 0; s.g.decisions.clear(); frames(2);
+        // the drop
+        {
+            Decision d;
+            d.id = s.g.nextId++; d.kind = DK_DROP; d.ref = 1; d.day = s.g.day; d.title = "EMPTYING THE DROP: the loose brick";
+            d.text = "You are at the place. Ten seconds with your back to the street.";
+            d.opts = {"Walk on: not today", "Done cleanly", "Done in a hurry"};
+            s.g.decisions.push_back(d);
+        }
+        frames(30);
+        check(onScreen("drop:go") && onScreen("decision:0"), "the drop is a scene: do it now, or walk on");
+        check(audio::moodPlaying() == "mood_climax", "the music rises at the drop: " + audio::moodPlaying());
+        shot("66-drop");
+        s.g.decisions.clear();
+        for (auto& x : s.g.ops) if (x.state == OPS_ACTIVE) x.due = s.g.day + 30;     // (no operation at its end, for the moment)
+        frames(2);
+        s.g.krEst = 75;
+        frames(2);
+        check(audio::moodPlaying() == "mood_tense", "and is tense when Line KR says the watching is close: " + audio::moodPlaying());
+        s.g.krEst = 10;
+        frames(2);
+        check(audio::moodPlaying().empty(), "and quiet again on an ordinary day");
+        // letters
+        Person* ag = nullptr;
+        for (auto& p : s.g.persons) if (p.live()) { ag = &p; break; }
+        if (ag) {
+            ag->stage = AGENT; ag->handler = 0;
+            Letter l1; l1.day = s.g.day - 12; l1.text = "The money last time was welcome. The car needed new tyres, and my wife asked no questions. Little has crossed my desk this month.\n    " + ag->codename;
+            Letter l2; l2.day = s.g.day - 1; l2.tell = 3; l2.text = "I have not slept well. You know why. There was a car outside the house again on Tuesday. The same one, I think.\n    " + ag->codename;
+            ag->letters = {l1, l2};
+            a.lettersPerson = ag->id;
+            frames(4);
+            check(onScreen("letter:flag:1") && onScreen("letters:close"), "an agent's letters can be read, and marked for Centre");
+            shot("67-letters");
+            click("letter:flag:1");
+            frames(2);
+            check(ag->letters[1].flagged, "a letter is marked as suspect");
+            if (onScreen("OK##note")) click("OK##note");
+            frames(2);
+            if (onScreen("letters:close")) click("letters:close");
+            frames(2);
+            a.lettersPerson = -1;
+        }
+        a.inGame = false;
     }
     printf("%d texture(s) alive at the end; %.1f s in all\n", gfx::textureCount(), std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
     printf("%d failure(s)\n", fails);

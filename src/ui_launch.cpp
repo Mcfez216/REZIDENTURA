@@ -268,6 +268,7 @@ void App::titleScreen() {
     else if (page == 2) launchLoad();
     else if (page == 3) launchRecords();
     else if (page == 4) launchOnline();
+    else if (page == 6) launchCase();
     else launchHome();
     ImGui::PopStyleVar();
     ImGui::EndChild();
@@ -340,6 +341,8 @@ void App::launchHome() {
         quickGo = true; page = 1;
     }
     challengeRow(w);
+    weekRow(w);
+    if (menuRow("Make a case", "Make a case", "Choose a city, an operation and the odds; share it with a friend as a short code, or play one they sent", w, S, true, IC_PEN)) { page = 6; caseErr.clear(); }
     if (menuRow("Play online", "Play online", "The shared world, 1955-1991: other officers, every city, one calendar", w, S, true, IC_CABLE)) { page = 4; }
     menuHead("Your files", S);
     if (menuRow("Load a saved game", "Load a saved game", "Named saves, quick saves and the monthly backups", w, S, true, IC_LOAD)) { page = 2; loadList.clear(); }
@@ -878,4 +881,79 @@ void App::launchOnline() {
                            : on.status);
     ImGui::PopTextWrapPos();
     ImGui::EndGroup();
+}
+
+// ============================================================================ a case of your own making
+void App::launchCase() {
+    if (backLink(S)) { page = 0; return; }
+    pageTitle("Make a case");
+    float w = ImGui::GetContentRegionAvail().x, LW = 150 * S, FW = std::min(w - LW - 10 * S, 420 * S);
+    hint("A short case like 'One evening': one city, one operation, a few weeks and a score out of 100. "
+         "The code holds the city, the operation, the odds and the seed, so a friend who types it in plays exactly the same case.");
+    ImGui::Dummy(ImVec2(1, 6 * S));
+    auto row = [&](const char* label) {
+        ImGui::Dummy(ImVec2(1, 4 * S));
+        ImGui::AlignTextToFramePadding();
+        ImGui::PushFont(F.label);
+        ImGui::TextColored(rgb4(skin::K_BRASS), "%s", tr(label));
+        ImGui::PopFont();
+        ImGui::SameLine(LW);
+    };
+    std::vector<Opt> cities;
+    for (int t = 1; t < N_THEATRE; t++) if (!THEATRES[t].training) cities.push_back({fstr("%s, %d", THEATRES[t].city, THEATRES[t].sy), t});
+    if (caseTh <= 0 || caseTh >= N_THEATRE || THEATRES[caseTh].training) caseTh = cities.empty() ? 1 : cities[0].value;
+    row("City");
+    uiCombo("##casecity", caseTh, cities, FW);
+    uiRec("case:city");
+    row("Operation");
+    {
+        std::vector<Opt> ops;
+        for (int i = 0; i < 4; i++) ops.push_back({Sim::CASE_OP_NAME[i], i});
+        uiCombo("##caseop", caseOpIdx, ops, FW);
+        uiRec("case:op");
+    }
+    row("Odds");
+    {
+        std::vector<Opt> d = {{"Forgiving", 0}, {"Fair", 1}, {"Hard", 2}};
+        uiCombo("##casediff", caseDiff, d, FW);
+    }
+    row("Seed");
+    uiText("##caseseed", caseSeedText, ImVec2(160 * S, 0), false, "any number");
+    ImGui::SameLine();
+    if (uiBtn("Roll")) caseSeedText = std::to_string(1 + (int)((uint64_t)(ImGui::GetTime() * 7919.0) % 0xFFFFE));
+    uint32_t seed = (uint32_t)strtoul(caseSeedText.c_str(), nullptr, 10) & 0xFFFFF;
+    if (seed == 0) seed = 1 + (uint32_t)(caseTh * 131 + caseOpIdx * 17 + caseDiff) % 0xFFFFE;
+    std::string code = Sim::caseCode(caseTh, caseOpIdx, caseDiff, seed);
+    row("Code");
+    ImGui::PushFont(F.uiBig ? F.uiBig : F.uiBold);
+    ImGui::TextColored(rgb4(skin::K_BRASS_HI), "%s", code.c_str());
+    ImGui::PopFont();
+    ImGui::SameLine();
+    if (uiBtn("Copy##code")) { ImGui::SetClipboardText(code.c_str()); caseErr = "Copied: " + code; }
+    uiRec("case:copy");
+    ImGui::Dummy(ImVec2(1, 8 * S));
+    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + LW);
+    if (uiPrimary("Play this case", ImVec2(200 * S, 36 * S))) {
+        Sim::CareerOpts o;
+        o.caseTheatre = caseTh; o.caseOp = Sim::caseOpKind(caseOpIdx); o.difficulty = caseDiff;
+        startCase(o, seed);
+        return;
+    }
+    uiRec("case:play");
+    ImGui::Dummy(ImVec2(1, 14 * S));
+    skin::divider(ImGui::GetWindowDrawList(), ImGui::GetCursorScreenPos(), w, S);
+    ImGui::Dummy(ImVec2(1, 10 * S));
+    row("A friend's code");
+    uiText("##casepaste", casePaste, ImVec2(160 * S, 0), false, "XXXX-XXX");
+    uiRec("case:paste");
+    ImGui::SameLine();
+    if (uiBtn("Paste")) { const char* c = ImGui::GetClipboardText(); if (c) casePaste = c; }
+    ImGui::SameLine();
+    if (uiBtn("Open the case")) {
+        int th, op, df; uint32_t sd;
+        if (Sim::parseCaseCode(casePaste, th, op, df, sd)) { caseTh = th; caseOpIdx = op; caseDiff = df; caseSeedText = std::to_string(sd); caseErr = "Opened: " + Sim::caseCode(th, op, df, sd) + ". Press Play this case."; }
+        else caseErr = "That code does not read. A code is seven letters and digits, like 4KQ2-M7B.";
+    }
+    uiRec("case:open");
+    if (!caseErr.empty()) { ImGui::Dummy(ImVec2(1, 4 * S)); ImGui::SetCursorPosX(ImGui::GetCursorPosX() + LW); hint(caseErr); }
 }

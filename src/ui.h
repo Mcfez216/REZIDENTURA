@@ -31,6 +31,7 @@ struct Settings {
     bool musicOn = true;                      // the title music
     int musicVol = 40;                        // 0-100
     bool musicInGame = false;                 // and on the desk, not only on the title screen
+    bool moodMusic = true;                    // a tense cue when a team is on you, a climax when an operation comes to its end
     bool sfxOn = true;                        // sound effects
     int sfxVol = 70;
     bool sfxClicks = true;                    // a soft click on buttons
@@ -381,6 +382,24 @@ private:
     void readChallenges();
     void recordChallenge();                   // at the end of a challenge: keep the score, and send it if online
     void challengeRow(float w);
+public:                                   // (the tests make a case, and read the reception and the letters)
+    // cases of your own making, and the weekly challenge (ui_fun.cpp)
+    int caseTh = 1, caseOpIdx = 0, caseDiff = 1;
+    std::string caseSeedText, casePaste, caseErr;
+    void launchCase();                        // launcher page 6: make a case, share it as a code, or play one from a code
+    void weekRow(float w);
+    void startCase(const Sim::CareerOpts& o, uint64_t seed);
+    std::vector<std::vector<std::string>> weekBoard;
+    int weekBoardWeek = -1;
+    static int thisWeek() { return (todayUnix() + 3) / 7; }
+    int recDec = -1, recMask = 0;             // the reception: whom you have chosen to talk to
+    int receptionGame(const Decision& d, float PW);   // -1 while you choose; else 100 + the guests talked to (a bit each)
+    int dropDec = -1;                         // the dead drop serviced by hand
+    double dropT0 = 0;
+    int dropGame(const Decision& d, float PW);         // -1 while it runs; 0 walked on, 1 clean, 2 in a hurry
+    int lettersPerson = -1;                   // the agent whose letters are open
+    void lettersWindow();
+private:
     void reportView(const std::vector<std::string>& lines, int day);
     void tabStation();
     void tabSurveillance();

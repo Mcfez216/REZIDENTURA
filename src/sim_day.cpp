@@ -914,7 +914,8 @@ void Sim::resolve(const Order& o, int b) {
             talkTooMuch();
             money(-std::min(g.funds, P(3)), std::string("Function: fares, drinks (") + SECTOR_SHORT[o.sector] + " circle)");
             if (A->covered[b]) heat(-0.2f);
-            if (pct(20 + lang() * 0.2f + (me() ? bonus(BN_SPOT) : 0))) {
+            if (receptionScene(o, b)) { /* worked by hand: the guests you chose */ }
+            else if (pct(20 + lang() * 0.2f + (me() ? bonus(BN_SPOT) : 0))) {
                 spot(o.sector, "at a function", 0);
                 if (pct(10)) spot(o.sector, "at the same function", 0);
             } else {
@@ -1253,6 +1254,7 @@ void Sim::meetClan(const Order& o, int b) {
 void Sim::brushAgenda(const Order& o, Person& p) {
     if (o.collect && !p.held.empty()) {
         int n = 0;
+        agentLetter(p);                              // a few lines of his own with the film
         for (int id : p.held) if (Roll* x = roll(id)) { x->state = R_YOU; x->stateDay = g.day; n++; }
         p.held.clear();
         say(fstr("    Received %d exposed cassette%s.", n, n == 1 ? "" : "s"));
@@ -1484,6 +1486,7 @@ void Sim::loadDrop(const Order& o, int b) {
     say("    " + a.txt);
     if (a.abort) return;
     if (s.staked && stakeoutSeen(o, s)) return;
+    { bool skip = false; dropScene(s, b, true, a.observed, skip); if (skip) return; }      // played by hand; may stop the day to ask
     int cash = std::min(o.pay, g.funds), nf = std::min(o.film, g.film);
     bool cam = o.camera && g.cameras > 0;
     if (cash == 0 && nf == 0 && !cam && o.tempo < 0 && o.reqId == -2) { say("    Nothing to load."); return; }
@@ -1536,11 +1539,12 @@ void Sim::unloadDrop(const Order& o, int b) {
         }
         heat(20);
     }
+    { bool skip = false; dropScene(s, b, false, a.observed, skip); if (skip) return; }     // played by hand; may stop the day to ask
     s.uses++; s.lastUsed = g.day; s.exposure += 5; paper(1);
     if (g.wx == WX_SNOW) { s.exposure += 6; say("    Fresh snow: your footprints lead to the place and away again."); }
     if (!has) { say("    The drop was empty."); if (a.observed) { s.burned = true; heat(6); } return; }
     int n = 0;
-    for (int id : s.rolls) if (Roll* x = roll(id)) { x->state = R_YOU; x->stateDay = g.day; n++; }
+    for (int id : s.rolls) if (Roll* x = roll(id)) { x->state = R_YOU; x->stateDay = g.day; n++; if (n == 1) if (Person* ow = person(x->agentId)) agentLetter(*ow); }
     s.rolls.clear();
     if (n > 0) say(fstr("    Recovered %d exposed cassette%s.", n, n == 1 ? "" : "s"));
     if (s.cash > 0 || s.film > 0 || s.camera) {

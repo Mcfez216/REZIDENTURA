@@ -137,7 +137,7 @@ public:
     // ---- starting, saving, loading
     void newCareer(uint64_t seed, const std::string& officer, int difficulty = 1, bool withTraining = false);
     /** A career begun anywhere: at the course (TH_MOSCOW) or at any posting, with a background, difficulty and ironman rule. */
-    struct CareerOpts { int start = TH_MOSCOW; int background = 0; int difficulty = 1; bool ironman = false; int scenario = 0; int challenge = 0;
+    struct CareerOpts { int start = TH_MOSCOW; int background = 0; int difficulty = 1; bool ironman = false; int scenario = 0; int challenge = 0; int caseTheatre = -1, caseOp = 0, week = 0;
                         int worldDay = 0, worldEnd = 0;
                         bool illegal = false;           // under a false identity: no Embassy, no colleagues, no immunity
                         int internal = 0;               // a year: the Second Chief Directorate in Moscow from that year (0: a career abroad)
@@ -318,6 +318,7 @@ public:
     void moleDecide(const Decision& d, int option);
     void gateDawn();
     void gateDecide(const Decision& d, int option);
+    void gateOutcome(int kind, int option, bool questioned);
     void agFamDawn();
     void agFamDecide(const Decision& d, int option);
     void alumniLeave();                       // at the end of a posting: the agents you leave behind
@@ -402,6 +403,20 @@ public:
     /** The daily challenge: the same short case for everybody on a calendar day. */
     static int challengeScenario(int day);
     float scenarioScore() const;
+    // ---- (batch 7, sim_fun2.cpp) a reception and a dead drop played by hand, the man at the gate questioned, letters, cases of your own
+    bool receptionScene(const Order& o, int b);         // may stop the day to ask (DK_RECEPTION); true if the evening was played by hand
+    void dropScene(const Site& s, int b, bool load, bool& observed, bool& skip);    // may stop the day to ask (DK_DROP)
+    std::string vetText(int ref) const;
+    void vetStart(int kind);
+    void vetDecide(const Decision& d, int option);
+    void agentLetter(Person& p);                        // a few lines in his own words, with his material
+    std::string flagLetter(int personId, int idx);      // mark a letter as suspect for Centre's analysts
+    static const char* const CASE_OP_NAME[4];
+    static std::string caseCode(int theatre, int opIdx, int difficulty, uint32_t seed);
+    static bool parseCaseCode(const std::string& code, int& theatre, int& opIdx, int& difficulty, uint32_t& seed);
+    static void weekCase(int week, int& theatre, int& opIdx, uint32_t& seed);
+    static int caseOpKind(int opIdx);
+    std::string scenarioName() const;
     void materialEcho(const Roll& x, Person* p);
     void nemesisPosting();
     void nemesisDawn();

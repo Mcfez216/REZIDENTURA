@@ -672,6 +672,11 @@ void App::tabContacts() {
                         else { kompPerson = id; kompKind = 0; openKomp = true; }
                     }});
             }
+            if (!sel->letters.empty()) {
+                int unflagged = 0;
+                for (auto& L : sel->letters) if (!L.flagged) unflagged++;
+                acts.push_back({fstr("Letters (%d)", (int)sel->letters.size()), unflagged > 0 && sel->letters.back().day >= g.day - 3, [this, id] { lettersPerson = id; }});
+            }
             if (sel->stage == AGENT && !sim.training()) {
                 if (sel->handler == 0 && !g.illegal)
                     acts.push_back({"Small advertisement...", false, [this, id] {

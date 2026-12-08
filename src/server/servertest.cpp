@@ -152,6 +152,11 @@ int main(int argc, char** argv) {
         check(a.call({"CHAL", "1000", "50"})[0] == "ERR", "an old day's challenge is refused");
         auto ct = a.call({"CHALTOP", dd});
         check(ct.size() == 4 && ct[2].rfind("Volkov", 0) == 0 && ct[3].rfind("Sokolov", 0) == 0, "the board ranks the day's officers, best first");
+        std::string wk = std::to_string(1000000 + (net::unixNow() / 86400 + 3) / 7);
+        check(a.call({"CHAL", wk, "55"})[0] == "OK" && b.call({"CHAL", wk, "35"})[0] == "OK", "the weekly challenge keeps its own scores");
+        check(a.call({"CHAL", std::to_string(1000000 + 10), "50"})[0] == "ERR", "an old week's challenge is refused");
+        auto wt = a.call({"CHALTOP", wk});
+        check(wt.size() == 4 && wt[2].rfind("Sokolov", 0) == 0, "the weekly board is its own, best first");
     }
     Sim old = s;
     old.g.rtStart = worldStart - 3600;

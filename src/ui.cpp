@@ -126,6 +126,21 @@ void App::soundWatch() {
         bool atDesk = inGame && cfg.ambOn && sim.g.phase == PH_PLAY;
         std::string work = !atDesk ? std::string() : ImGui::GetFrameCount() - writingFrame <= 2 ? "desk_typing" : tab == T_BOARD ? "desk_pencil" : "";
         audio::desk(soundDir, work, !work.empty(), cfg.ambVol);
+        // music that answers the street: tense when a team is on you or Line KR says the watching is close; the climax
+        // when you are in the act on the street, or an operation is within days of its end
+        std::string mood;
+        if (atDesk && cfg.moodMusic) {
+            bool climax = false, tense = sim.g.krEst >= 60;
+            for (auto& d : sim.g.decisions) {
+                if (d.kind == DK_BRUSH || d.kind == DK_DROP || d.kind == DK_ESCAPE || d.kind == DK_TAIL) climax = true;
+                if (d.kind == DK_STREET && d.title.find("SURVEILLANCE") != std::string::npos) tense = true;
+                if (d.kind == DK_STREET || d.kind == DK_ENCOUNTER) tense = true;
+            }
+            for (auto& op : sim.g.ops)
+                if (op.state == OPS_ACTIVE && op.due > 0 && op.due - sim.g.day <= 3 && op.due >= sim.g.day) climax = true;
+            mood = climax ? "mood_climax" : tense ? "mood_tense" : "";
+        }
+        audio::mood(soundDir, mood, !mood.empty(), cfg.musicVol * 3 / 4);
     }
     if (!inGame) { lastSim = nullptr; return; }
     GameState& g = sim.g;
@@ -510,7 +525,7 @@ void App::frame() {
         int want = cfg.palette * 2 + (cfg.contrast ? 1 : 0);
         if (want != cfg.themeFor) { cfg.themeFor = want; theme(); }
     }
-    audio::music(musicPath, cfg.musicOn && (!inGame || cfg.musicInGame), cfg.musicVol);
+    audio::music(musicPath, cfg.musicOn && (!inGame || (cfg.musicInGame && audio::moodPlaying().empty())), cfg.musicVol);
     soundWatch();
     onlinePoll();
     realtimeTick();
@@ -1936,6 +1951,7 @@ void App::popups() {
 
     // ---- the day on the map
     if (inGame) replayWindow();
+    if (inGame) lettersWindow();
 
     // ---- a decision that cannot be put off
     bool otherOpen = ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
@@ -1977,7 +1993,11 @@ void App::popups() {
             // each choice a full-width row: its number (also a key), and what it means
             ImDrawList* dl = ImGui::GetWindowDrawList();
             int played = d.kind == DK_BRUSH ? brushGame(d, PW) : -1;      // the brush pass: played, not chosen from a list
-            for (size_t i = 0; i < d.opts.size(); i++) {
+            // the reception and the dead drop are played too, and answer with their own number
+            int playedOwn = d.kind == DK_RECEPTION ? receptionGame(d, PW) : d.kind == DK_DROP ? dropGame(d, PW) : -1;
+            bool ownGame = d.kind == DK_RECEPTION || d.kind == DK_DROP;
+            for (size_t i = 0; i < (ownGame ? (playedOwn >= 0 ? 1u : 0u) : d.opts.size()); i++) {
+              if (!ownGame) {
                 if (d.kind == DK_BRUSH && (int)i != played) continue;
                 ImGui::PushID((int)i);
                 ImVec2 p = ImGui::GetCursorScreenPos();
@@ -2002,16 +2022,19 @@ void App::popups() {
                 if (!why.empty()) dl->AddText(F.uiSmall, F.uiSmall->FontSize, p + ImVec2(42 * S, ty + ts.y + 4 * S), rgb(hov ? 0xD9C9A2 : 0xA89A7E), why.c_str(), nullptr, tw);
                 ImGui::Dummy(ImVec2(1, 2 * S));
                 ImGui::PopID();
-                if (hit) {
+                if (!hit) continue;
+              }
+                {
+                    int answer = ownGame ? playedOwn : (int)i;
                     int day0 = sim.g.day;
                     size_t cables0 = sim.g.cables.size();
                     sim.askInStreet = cfg.streetChoices; sim.askScenes = cfg.scenes;
                     sim.decideText.clear();
-                    sim.decide(d.id, (int)i);
+                    sim.decide(d.id, answer);
                     if (!sim.decideText.empty()) { note = sim.decideText; sim.decideText.clear(); }
                     autosave();
                     ImGui::CloseCurrentPopup();
-                    bool replays = d.kind == DK_STREET || d.kind == DK_SCENE || d.kind == DK_BRUSH || d.kind == DK_ENCOUNTER || d.kind == DK_SCENE2;
+                    bool replays = d.kind == DK_STREET || d.kind == DK_SCENE || d.kind == DK_BRUSH || d.kind == DK_ENCOUNTER || d.kind == DK_SCENE2 || d.kind == DK_RECEPTION || d.kind == DK_DROP || d.kind == DK_VET;
                     if (replays && sim.g.day != day0 && sim.g.phase == PH_PLAY) {    // the day ran on to its end
                         if (cfg.dayReplay && sim.g.decisions.empty()) for (auto& x : sim.trail) if (x.cov || x.signs > 0) { openReplay = true; break; }
                         reportDay = sim.g.day - 1; selRow = 0;

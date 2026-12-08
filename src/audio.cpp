@@ -115,6 +115,28 @@ static std::vector<float> make(const std::string& n) {
         // the start and the end meet without a click
         for (int i = 0; i < 2000; i++) { float k = i / 2000.f; b[i] = b[i] * k + b[b.size() - 2000 + i] * (1 - k); }
         b.resize(b.size() - 2000);
+    } else if (n == "mood_tense" || n == "mood_climax") {
+        // a cue under the city when the street turns against you: a low drone and a pulse, sixteen seconds that loop.
+        // tense: a slow heartbeat on a minor second; climax: a quicker ostinato and a high tremolo over it
+        bool hi = n == "mood_climax";
+        len(16.0);
+        const float root = hi ? 61.74f : 55.f;                  // B1 or A1
+        for (int i = 0; i < (int)b.size(); i++) {
+            float t = (float)i / RATE;
+            float sw = 0.75f + 0.25f * std::sin(6.2831853f * t / 8.f);          // two swells in sixteen seconds
+            b[i] += 0.10f * sw * (std::sin(6.2831853f * root * t) + 0.5f * std::sin(6.2831853f * root * 1.5f * t) + 0.35f * std::sin(6.2831853f * root * 2.12f * t));
+            if (hi) b[i] += 0.025f * std::sin(6.2831853f * root * 8.f * t) * (0.5f + 0.5f * std::sin(6.2831853f * 8.f * t)) * sw;
+        }
+        double beat = hi ? 0.25 : 0.8333;                         // 120 or 72 to the minute, a whole number of beats in the loop
+        int beats = (int)std::lround(16.0 / beat);
+        for (int k = 0; k < beats; k++) {
+            double at = k * 16.0 / beats;
+            if (hi) addTone(b, at, 0.22, (k % 8 == 6 || k % 8 == 7) ? root * 2.f * 1.0595f : root * 2.f, 0.22f, 14);
+            else { addHit(b, at, 0.12, 0.45f, 0.04f, root); addHit(b, at + 0.22, 0.1, 0.3f, 0.04f, root); }
+        }
+        if (hi) for (double t0 : {0.0, 8.0}) addTone(b, t0, 3.5, root * 4.f, 0.05f, 0.8f);
+        for (int i = 0; i < 1500; i++) { float k = i / 1500.f; b[i] = b[i] * k + b[b.size() - 1500 + i] * (1 - k); }
+        b.resize(b.size() - 1500);
     } else len(0.01);
     return b;
 }
@@ -158,7 +180,7 @@ void music(const std::string& path, bool play, int volume) {
 }
 /** A recording looped through MCI under its own alias (an .mp3 ambience or desk loop). An empty path closes it. */
 struct MciLoop { const wchar_t* alias; std::string path; int vol = -1; };
-static MciLoop ambMci{L"rezamb"}, deskMci{L"rezdesk"};
+static MciLoop ambMci{L"rezamb"}, deskMci{L"rezdesk"}, moodMci{L"rezmood"};
 static bool mciLoop(MciLoop& L, const std::string& path, int volume) {
     if (path.empty() || path != L.path) {
         if (!L.path.empty()) { mci(std::wstring(L"close ") + L.alias); L.path.clear(); }
@@ -174,7 +196,7 @@ static bool mciLoop(MciLoop& L, const std::string& path, int volume) {
 static bool fileThere(const std::string& path) { DWORD a = GetFileAttributesW(wide(path).c_str()); return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY); }
 void shutdown() {
     if (opened) { mci(L"close rezmusic"); opened = false; playing = false; openPath.clear(); }
-    mciLoop(ambMci, "", 0); mciLoop(deskMci, "", 0);
+    mciLoop(ambMci, "", 0); mciLoop(deskMci, "", 0); mciLoop(moodMci, "", 0);
 }
 }  // namespace audio
 namespace audio {
@@ -253,6 +275,44 @@ void ambience(const std::string& dir, const std::string& name, bool play, int vo
     waveOutWrite(v->h, &v->hdr, sizeof v->hdr);
     amb = v; ambName = name; ambVol = volume;
 }
+static Voice* moodV = nullptr;
+static std::string moodName;
+static int moodVol = -1;
+const std::string& moodPlaying() { return moodName; }
+void mood(const std::string& dir, const std::string& name, bool play, int volume) {
+    if (!play || name.empty() || volume <= 0) {
+        if (moodV) { waveOutReset(moodV->h); waveOutUnprepareHeader(moodV->h, &moodV->hdr, sizeof moodV->hdr); waveOutClose(moodV->h); delete moodV; moodV = nullptr; }
+        mciLoop(moodMci, "", 0);
+        moodName.clear();
+        return;
+    }
+    if (moodName == name && !moodMci.path.empty()) { mciLoop(moodMci, moodMci.path, volume); return; }
+    if (moodV && moodName == name) {
+        if (volume != moodVol) { DWORD v = (DWORD)(0xFFFF * std::max(0, std::min(100, volume)) / 100); waveOutSetVolume(moodV->h, v | (v << 16)); moodVol = volume; }
+        return;
+    }
+    mood(dir, "", false, 0);
+    if (!dir.empty() && fileThere(dir + "\\" + name + ".mp3") && mciLoop(moodMci, dir + "\\" + name + ".mp3", volume)) { moodName = name; return; }
+    Sample s;
+    if (dir.empty() || !loadWav(dir + "\\" + name + ".wav", s)) {
+        std::vector<float> f = make(name);
+        s.fmt.wFormatTag = WAVE_FORMAT_PCM; s.fmt.nChannels = 1; s.fmt.nSamplesPerSec = RATE; s.fmt.wBitsPerSample = 16; s.fmt.nBlockAlign = 2; s.fmt.nAvgBytesPerSec = RATE * 2;
+        s.pcm.resize(f.size());
+        for (size_t i = 0; i < f.size(); i++) s.pcm[i] = (int16_t)std::max(-32767.f, std::min(32767.f, f[i] * 26000.f));
+    }
+    Voice* v = new Voice;
+    v->data = s.pcm;
+    if (waveOutOpen(&v->h, WAVE_MAPPER, &s.fmt, 0, 0, CALLBACK_NULL) != MMSYSERR_NOERROR) { delete v; return; }
+    v->hdr.lpData = (LPSTR)v->data.data();
+    v->hdr.dwBufferLength = (DWORD)(v->data.size() * 2);
+    v->hdr.dwFlags = WHDR_BEGINLOOP | WHDR_ENDLOOP;
+    v->hdr.dwLoops = 0xFFFFFFFF;
+    waveOutPrepareHeader(v->h, &v->hdr, sizeof v->hdr);
+    DWORD vol = (DWORD)(0xFFFF * std::max(0, std::min(100, volume)) / 100);
+    waveOutSetVolume(v->h, vol | (vol << 16));
+    waveOutWrite(v->h, &v->hdr, sizeof v->hdr);
+    moodV = v; moodName = name; moodVol = volume;
+}
 static std::string deskName;
 const std::string& deskPlaying() { return deskName; }
 void desk(const std::string& dir, const std::string& name, bool play, int volume) {
@@ -309,7 +369,7 @@ struct Play { std::shared_ptr<Pcm> p; double pos = 0; float vol = 1; bool loop =
 static SDL_AudioDeviceID dev = 0;
 static bool devFailed = false;
 static std::mutex mx;
-static Play mus, ambP, deskP;
+static Play mus, ambP, deskP, moodP;
 static std::vector<Play> fx;
 static std::map<std::string, std::shared_ptr<Pcm>> fxCache;
 
@@ -332,7 +392,7 @@ static void callback(void*, Uint8* stream, int len) {
     int frames = len / (int)(2 * sizeof(float));
     std::memset(stream, 0, (size_t)len);
     std::lock_guard<std::mutex> g(mx);
-    mixOne(mus, out, frames); mixOne(ambP, out, frames); mixOne(deskP, out, frames);
+    mixOne(mus, out, frames); mixOne(ambP, out, frames); mixOne(deskP, out, frames); mixOne(moodP, out, frames);
     for (auto& f : fx) mixOne(f, out, frames);
     fx.erase(std::remove_if(fx.begin(), fx.end(), [](const Play& p) { return !p.p; }), fx.end());
     for (int i = 0; i < frames * 2; i++) out[i] = std::max(-1.f, std::min(1.f, out[i]));
@@ -412,7 +472,7 @@ void music(const std::string& path, bool play, int volume) {
 }
 void shutdown() {
     if (dev) { SDL_CloseAudioDevice(dev); dev = 0; }
-    mus = ambP = deskP = Play(); fx.clear(); musPath.clear();
+    mus = ambP = deskP = moodP = Play(); fx.clear(); musPath.clear();
 }
 static std::string ambName;
 const std::string& ambiencePlaying() { return ambName; }
@@ -429,6 +489,22 @@ void ambience(const std::string& dir, const std::string& name, bool play, int vo
     }
     std::lock_guard<std::mutex> g(mx);
     ambP.vol = std::max(0, std::min(100, volume)) / 100.f;
+}
+static std::string moodName;
+const std::string& moodPlaying() { return moodName; }
+void mood(const std::string& dir, const std::string& name, bool play, int volume) {
+    if (!play || name.empty() || volume <= 0) { std::lock_guard<std::mutex> g(mx); moodP = Play(); moodName.clear(); return; }
+    if (name != moodName) {
+        if (!open()) return;
+        std::shared_ptr<Pcm> p;
+        if (!dir.empty() && fileThere(dir + "/" + name + ".mp3")) p = loadMp3(dir + "/" + name + ".mp3");
+        if (!p && !dir.empty()) p = loadWav(dir + "/" + name + ".wav");
+        if (!p) p = made(name);
+        std::lock_guard<std::mutex> g(mx);
+        moodP = Play(); moodP.p = p; moodP.loop = true; moodName = name;
+    }
+    std::lock_guard<std::mutex> g(mx);
+    moodP.vol = std::max(0, std::min(100, volume)) / 100.f;
 }
 static std::string deskName;
 const std::string& deskPlaying() { return deskName; }
@@ -474,6 +550,12 @@ void ambience(const std::string&, const std::string& name, bool play, int volume
 static std::string deskName;
 const std::string& deskPlaying() { return deskName; }
 void desk(const std::string&, const std::string& name, bool play, int volume) { deskName = play && volume > 0 ? name : std::string(); }
+static std::string moodName;
+const std::string& moodPlaying() { return moodName; }
+void mood(const std::string&, const std::string& name, bool play, int volume) {
+    if (!play || name.empty() || volume <= 0) { moodName.clear(); return; }
+    if (name != moodName) { (void)make(name); moodName = name; }
+}
 void sfx(const std::string&, const std::string& name, int volume) {
     if (volume <= 0) return;
     (void)make(name);                                        // made all the same, so that the tests run the code

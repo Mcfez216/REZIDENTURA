@@ -356,6 +356,7 @@ private:
     void tabMaterial();
     void tabCentre();
     void tabReport();
+    void reportView(const std::vector<std::string>& lines, int day);
     void tabStation();
     void tabSurveillance();
     void tabAccounts();

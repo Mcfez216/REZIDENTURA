@@ -81,6 +81,9 @@ WHAT YOU MANAGE
   - The real calendar of 1968-1991 in the background.
 
 REFINEMENTS SINCE 1.6
+  - EASIER TO READ: the Daily report is laid out by part of the day in plain type, with green and
+    red marks for surveillance and the instructor's debrief in its own box. The course guide
+    explains how things work, only when something new is taught, with no "Why:" labels.
   - TIGHTER WORDING AND DEEPER FEATURES: the odds, the week plan, the daily note and the
     suggestions say less and say it plainly; the Rezident's note no longer repeats itself.
     The order form puts a detection route before an act in one press; the Planner marks risky

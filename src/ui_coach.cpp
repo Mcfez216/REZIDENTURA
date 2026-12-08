@@ -22,45 +22,46 @@ struct Step { std::string key, text; std::function<bool()> done; };
 
 static const char* const BLOCK_NAME[] = {"morning", "afternoon", "evening"};
 
-/** Why the step is worth doing: the reasoning a trainee is meant to carry out of the School, one line beside each click. */
+/** How the thing in this step works, in a sentence or two. Steps that need no explanation (or that were explained in an
+ *  earlier lesson) get none, so the box stays short. */
 static std::string coachWhy(const std::string& key, int tut, int activity) {
-    if (key == "tab:Planner") return "Every act starts here. A day has three blocks and each takes one order, so time is the thing you spend most carefully.";
+    bool first = tut <= 1;                                   // the general steps are explained once, in the first lesson
+    if (key == "tab:Planner") return first ? "The Planner is your week. Each day has three blocks (morning, afternoon, evening) and each block holds one order." : "";
     if (key.rfind("plan:", 0) == 0) {
-        if (activity == O_SDR) return "The afternoon, because a detection route protects only the block straight after it: the evening's act.";
-        if (tut == 6 && key == "plan:1:2") return "Meetings happen only on the agreed evening, so whatever he needs must be on the agenda before you go.";
-        return "One block, one order. What you do not plan does not happen.";
+        if (activity == O_SDR) return "A detection route covers only the block straight after it, so it goes in the afternoon, before the evening's act.";
+        if (tut == 6 && key == "plan:1:2") return "Meetings take place only on the evening agreed with him. What you want from him goes on the agenda in the order form.";
+        return "";
     }
     if (key == "combo:##type") {
         switch (activity) {
-            case O_SCOUT: return "You cannot meet anyone or hide anything until you have places to do it. Scouting finds them.";
-            case O_CASE: return "A first look can be a whole step wrong. A site you misjudge is where you get caught; every casing narrows the error.";
-            case O_SDR: return "A route makes anyone following you show himself before you reach the site. Seen in time, you lose an evening, not an agent.";
-            case O_MEET_OVERT: return "An open lunch is something every diplomat does, so it risks nothing. It is how you size a man up before you ask him for anything.";
-            case O_OFFICE: return "Every act adds hours of reports. More than 8 in arrears counts against you with your chief, so paperwork gets a block of its own.";
-            case O_READ_SIGNAL: return "The mark tells you whether the drop is loaded, and whether he has warned you off, before you go anywhere near it.";
-            case O_UNLOAD_DROP: return "A drop lets him pass film without meeting you: no meeting means no photograph of the two of you together.";
+            case O_SCOUT: return "Scouting walks a district looking for one kind of place. Anything found goes on the Sites screen, with a rough first estimate of how good it is.";
+            case O_CASE: return "Casing goes back to a site you already know. Each visit makes your estimate more accurate; a first look can be a whole step out.";
+            case O_SDR: return "A detection route is a walk planned to draw out anyone following you. If you are followed, you will probably notice before your next act.";
+            case O_MEET_OVERT: return "An open meeting is a lunch in public, as any diplomat has. It carries no risk and shows you what kind of man he is.";
+            case O_OFFICE: return "Every act leaves hours of reports to write, and paperwork clears them. More than 8 hours behind and your chief marks you down.";
+            case O_READ_SIGNAL: return "A signal is a chalk mark in a place you pass. Reading it tells you whether the drop is loaded, or whether he has warned you off.";
+            case O_UNLOAD_DROP: return "Emptying the drop collects what he left there. You never meet him, so nobody can photograph you together.";
             default: return "";
         }
     }
     if (key == "combo:##district") {
-        if (tut == 1) return "Busy places (parks, stations, markets) give natural cover: a man standing about there looks ordinary.";
+        if (tut == 1) return "Districts differ. Busy places (parks, stations, markets) hide you better.";
         if (tut == 3 && activity == O_SCOUT) return "Each district suits some kinds of site better than others. The City map shows which.";
     }
-    if (key == "combo:##kind") return "Meeting site, dead drop, signal site: an agent needs all three, so that he can be met, can leave things, and can say so.";
+    if (key == "combo:##kind") return first ? "There are three kinds of site: meeting sites, dead drops and signal sites. An agent needs one of each." : "";
     if (key == "combo:##site") {
-        if (tut == 2) return "You case the place you found yesterday, because yesterday's impression is only a guess.";
-        if (tut == 4) return "The default: break off if you are sure you are followed, go on if you are not. An aborted evening costs a day; a watched one can cost an agent.";
-        if (tut == 8) return "The order matters: signal first, then the route, then the drop. Each step protects the next.";
+        if (tut == 2) return "Yesterday's estimate was a first guess. Casing the same place now sharpens it.";
+        if (tut == 4) return "This setting says what you do if you see surveillance. The default breaks the act off only when you are sure.";
+        if (tut == 8) return "The three acts run in order: the signal says the drop is loaded, the route checks you are clean, then you empty the drop.";
     }
-    if (key == "combo:##person") return "He is a contact, not an agent. You meet him in the open first, because nothing has been asked of him yet.";
-    if (key.rfind("Requisition film", 0) == 0) return "Without film his camera is useless, and film takes days to come. You order it before you need it.";
-    if (key.rfind("Give instruction", 0) == 0) return "Paying what is owed keeps his commitment up; an unpaid agent wonders why he is taking the risk. The instruction teaches him to work safely.";
-    if (key == "More actions" || key == "Terminate contact" || key == "Yes")
-        return "A controlled man feeds you what the other side wants believed and shows them your methods. Drop the wrong one and you lose a real source, so read first.";
-    if (key == "tab:Contacts") return "The answer is in the files: small notes, a manner that does not fit, a man who is never in difficulty.";
-    if (key == "tab:Material") return "Material is what Centre judges you by: film, reports, and the chain that gets them to Moscow.";
-    if (key == "OK") return "An order is a plan, not an act. Nothing happens until the day is played.";
-    if (key == "END DAY >") return "The day is played as you ordered it. The instructor's debrief, at the bottom of the Daily report, explains why it went as it did.";
+    if (key == "combo:##person") return "He is still a contact: someone you know, not yet an agent. Open meetings are how a contact becomes a candidate.";
+    if (key.rfind("Requisition film", 0) == 0) return "Film comes from Centre and takes days to arrive. An agent with a camera uses it up, so you order it before it runs out.";
+    if (key.rfind("Give instruction", 0) == 0) return "At a meeting you can pay what he is owed and teach him tradecraft. Pay keeps his commitment up; instruction makes his work safer.";
+    if (key == "More actions") return "One of the two is controlled by the other side. Terminating a contact closes his file for good, so be sure first.";
+    if (key == "tab:Contacts") return "Each contact has a file: notes, manner, history. The clues are in the details.";
+    if (key == "tab:Material") return "The Material screen holds what your agents produce and the supplies they need.";
+    if (key == "OK") return first ? "OK files the order. Nothing happens until the day is played." : "";
+    if (key == "END DAY >") return first ? "The day plays out block by block. The Daily report says what happened, and the instructor's notes at the bottom explain it." : "";
     return "";
 }
 
@@ -82,7 +83,7 @@ std::vector<App::CoachStep> App::coachSteps() {
         if (detail2Key) v.push_back({detail2Key, detail2, [=]() { return set() || (editing() && detailDone() && detail2Done()); }});
         v.push_back({"OK", "Press OK to give the order.", set});
     };
-    auto endDay = [&](const std::string& why) { v.push_back({"END DAY >", why.empty() ? "Press End day. The day plays out, and the instructor marks the exercise in the Daily report." : why, []() { return false; }}); };
+    auto endDay = [&](const std::string& why) { v.push_back({"END DAY >", why.empty() ? "Press End day." : why, []() { return false; }}); };
     if (sim.training()) {
         const Theatre& t = sim.T();
         switch (g.tut) {
@@ -210,7 +211,7 @@ void App::coachDraw() {
     // a note or a decision on the screen comes first
     bool note2 = !note.empty();
     std::string text = note2 ? std::string("Read the note, then press OK.") : st.text;
-    std::string why = note2 || st.why.empty() ? std::string() : "Why: " + st.why;
+    std::string why = note2 ? std::string() : st.why;
     std::string key = note2 ? std::string("OK##note") : st.key;
     const ImGuiViewport* vp = ImGui::GetMainViewport();
     ImDrawList* fg = ImGui::GetForegroundDrawList(const_cast<ImGuiViewport*>(vp));

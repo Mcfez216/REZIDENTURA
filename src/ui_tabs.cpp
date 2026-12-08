@@ -427,7 +427,7 @@ void App::tabPlanner() {
                 ImGui::PushTextWrapPos(0);
                 ImGui::TextColored(rgb4(C_PENCIL_BLUE), "NEXT: %s", adv[0].text.c_str());
                 uiRec("nextAdvice");
-                if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("Why: %s\n\nMore on the Checklist screen, under WHAT NEXT?", adv[0].why.c_str());
+                if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s\n\nMore on the Checklist screen, under WHAT NEXT?", adv[0].why.c_str());
                 if (ImGui::IsItemClicked()) wantTab = T_NOTES;
                 ImGui::PopTextWrapPos();
                 ImGui::PopFont();
@@ -1789,6 +1789,219 @@ void App::tabCentre() {
 }
 
 // ============================================================================ OPERATIONS REPORT
+/** "MORNING: Cover duties" -> label "MORNING", rest "Cover duties"; only an upper-case label of a few words counts. */
+static bool reportLabel(const std::string& l, std::string& label, std::string& rest) {
+    size_t c = l.find(": ");
+    if (c == std::string::npos || c < 3 || c > 28 || l[0] == ' ') return false;
+    int letters = 0;
+    for (size_t i = 0; i < c; i++) {
+        char ch = l[i];
+        if (islower((unsigned char)ch)) return false;
+        if (isupper((unsigned char)ch)) letters++;
+        else if (ch != ' ' && ch != '-' && ch != '\'') return false;
+    }
+    if (letters < 3) return false;
+    label = l.substr(0, c); rest = l.substr(c + 2);
+    return true;
+}
+
+/** The day's report as a readable page: the parts of the day as rows, details beneath each with a coloured mark where
+ *  surveillance was or was not seen, other notices as short labelled paragraphs, and the instructor's debrief in a box of
+ *  its own (the scale explanation folded away once you have seen it). */
+void App::reportView(const std::vector<std::string>& lines, int day) {
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    float full = ImGui::GetContentRegionAvail().x;
+    float wrapW = std::min(full, 820 * S);
+    float x0 = ImGui::GetCursorPosX();
+    float labelW = 128 * S;
+    const ImU32 ink = rgb(C_INK), faded = rgb(C_INK_FADED), blue = rgb(0x26407A);
+    auto wrapped = [&](ImFont* f, ImU32 col, const std::string& t, float indent) {
+        ImGui::PushFont(f);
+        ImGui::SetCursorPosX(x0 + indent);
+        ImGui::PushTextWrapPos(x0 + wrapW);
+        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(col));
+        ImGui::TextWrapped("%s", t.c_str());
+        ImGui::PopStyleColor();
+        ImGui::PopTextWrapPos();
+        ImGui::PopFont();
+    };
+    auto mark = [&](const std::string& t) -> ImU32 {         // 0: none
+        std::string u = t;
+        for (auto& ch : u) ch = (char)tolower((unsigned char)ch);
+        if (has(t, "***") || has(u, "possible surveillance") || has(u, "surveillance seen") || (has(u, "surveillance detected") && !has(u, "no surveillance detected"))
+            || has(u, "were followed") || has(u, "arrested") || has(u, "compromised")) return rgb(C_RED);
+        if (has(u, "no surveillance") || has(u, "clean")) return rgb(0x3E7A3A);
+        return 0;
+    };
+    // the instructor's section starts at its heading and runs to the end
+    size_t instr = lines.size();
+    for (size_t i = 0; i < lines.size(); i++) if (lines[i].rfind("THE INSTRUCTOR", 0) == 0) { instr = i; break; }
+    bool firstBlock = true, afterBlocks = false;
+    for (size_t i = 0; i < instr; i++) {
+        const std::string& l = lines[i];
+        if (l.empty()) { ImGui::Dummy(ImVec2(1, 6 * S)); continue; }
+        size_t ind = l.find_first_not_of(' ');
+        std::string t = ind == std::string::npos ? "" : l.substr(ind);
+        std::string label, rest;
+        if (i == 0 && (l.rfind("OPERATIONS REPORT", 0) == 0 || l.rfind("DAY REPORT", 0) == 0)) {
+            size_t c = l.find(": ");
+            ImGui::PushFont(F.uiCaps);
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(faded), "%s", l.substr(0, c).c_str());
+            ImGui::PopFont();
+            ImGui::PushFont(F.uiTitle);
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ink), "%s", c == std::string::npos ? "" : l.substr(c + 2).c_str());
+            ImGui::PopFont();
+            ImGui::Dummy(ImVec2(1, 4 * S));
+            continue;
+        }
+        if (ind > 0) {                                       // a detail of the act above
+            float indent = labelW + (ind > 2 ? 14 * S : 0);
+            ImU32 m = mark(t);
+            ImVec2 p = ImGui::GetCursorScreenPos();
+            if (m) dl->AddCircleFilled(ImVec2(p.x + indent - 9 * S, p.y + F.ui->FontSize * 0.55f), 3.5f * S, m);
+            wrapped(F.ui, m == rgb(C_RED) ? m : ink, t, indent);
+            ImGui::Dummy(ImVec2(1, 2 * S));
+            continue;
+        }
+        if (reportLabel(l, label, rest)) {
+            bool block = label == "MORNING" || label == "AFTERNOON" || label == "EVENING" || label == "NIGHT" || label == "LUNCH";
+            if (block) {
+                ImVec2 p = ImGui::GetCursorScreenPos();
+                if (!firstBlock) dl->AddLine(ImVec2(p.x, p.y + 2 * S), ImVec2(p.x + wrapW, p.y + 2 * S), rgb(C_RULE, 0.45f), 1);
+                firstBlock = false;
+                ImGui::Dummy(ImVec2(1, 8 * S));
+            }
+            if (!block && !firstBlock && !afterBlocks) {      // the day's acts are over: a rule before the other notices
+                afterBlocks = true;
+                ImVec2 p = ImGui::GetCursorScreenPos();
+                dl->AddLine(ImVec2(p.x, p.y + 2 * S), ImVec2(p.x + wrapW, p.y + 2 * S), rgb(C_RULE, 0.45f), 1);
+                ImGui::Dummy(ImVec2(1, 8 * S));
+            }
+            float y = ImGui::GetCursorPosY();
+            ImGui::SetCursorPosX(x0);
+            std::string nice = label;
+            for (size_t k = 1; k < nice.size(); k++) if (nice[k - 1] != ' ') nice[k] = (char)tolower((unsigned char)nice[k]);
+            ImGui::PushFont(F.uiMed ? F.uiMed : F.ui);
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(has(l, "***") ? rgb(C_RED) : faded), "%s", nice.c_str());
+            ImGui::PopFont();
+            ImGui::SetCursorPosY(y);
+            wrapped(block ? F.uiBold : F.ui, has(l, "***") ? rgb(C_RED) : ink, rest, labelW);
+            ImGui::Dummy(ImVec2(1, 3 * S));
+            continue;
+        }
+        if (heading(t)) {                                     // a section heading of its own
+            ImGui::Dummy(ImVec2(1, 6 * S));
+            ImGui::PushFont(F.uiCaps);
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(faded), "%s", t.c_str());
+            ImGui::PopFont();
+            continue;
+        }
+        if (!firstBlock && !afterBlocks) {
+            afterBlocks = true;
+            ImVec2 p = ImGui::GetCursorScreenPos();
+            dl->AddLine(ImVec2(p.x, p.y + 2 * S), ImVec2(p.x + wrapW, p.y + 2 * S), rgb(C_RULE, 0.45f), 1);
+            ImGui::Dummy(ImVec2(1, 8 * S));
+        }
+        ImU32 m = mark(t);
+        wrapped(F.ui, m == rgb(C_RED) ? m : ink, t, 0);
+        ImGui::Dummy(ImVec2(1, 3 * S));
+    }
+    if (instr >= lines.size()) return;
+    // the instructor's debrief, in a tinted box
+    ImGui::Dummy(ImVec2(1, 14 * S));
+    dl->ChannelsSplit(2);
+    dl->ChannelsSetCurrent(1);
+    ImVec2 box0 = ImGui::GetCursorScreenPos();
+    float pad = 14 * S;
+    ImGui::Dummy(ImVec2(1, pad * 0.7f));
+    std::string title = lines[instr].substr(std::min(lines[instr].size(), lines[instr].find(':') == std::string::npos ? lines[instr].size() : lines[instr].find(':') + 1));
+    size_t tb = title.find_first_not_of(' ');
+    title = tb == std::string::npos ? "" : title.substr(tb);
+    {
+        std::string tl = title;                               // "FINDING A PLACE  (to be done again)" -> "Finding a place (to be done again)"
+        bool start = true;
+        size_t paren = tl.find('(');
+        for (size_t k = 0; k < tl.size() && k < paren; k++) {
+            char& ch = tl[k];
+            if (isalpha((unsigned char)ch)) { ch = start ? ch : (char)tolower((unsigned char)ch); start = false; }
+        }
+        while (tl.find("  ") != std::string::npos) tl.replace(tl.find("  "), 2, " ");
+        ImGui::SetCursorPosX(x0 + pad);
+        ImGui::PushFont(F.uiCaps);
+        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(rgb(C_PENCIL_BLUE)), "INSTRUCTOR'S DEBRIEF");
+        ImGui::PopFont();
+        float keep = x0;
+        x0 += pad; wrapW -= 2 * pad;
+        wrapped(F.uiBold, has(tl, "again") ? rgb(C_RED) : blue, tl, 0);
+        x0 = keep; wrapW += 2 * pad;
+    }
+    ImGui::Dummy(ImVec2(1, 4 * S));
+    // "HOW TO READ THIS" and what follows it: open the first time it appears, folded away after that
+    size_t how = lines.size();
+    for (size_t i = instr + 1; i < lines.size(); i++) if (lines[i] == "HOW TO READ THIS") { how = i; break; }
+    float keepX = x0;
+    x0 += pad; wrapW -= 2 * pad;
+    for (size_t i = instr + 1; i < how; i++) {
+        const std::string& l = lines[i];
+        if (l.empty()) { ImGui::Dummy(ImVec2(1, 5 * S)); continue; }
+        size_t ind = l.find_first_not_of(' ');
+        std::string t = l.substr(ind);
+        std::string label, rest;
+        if (reportLabel(t, label, rest)) {
+            ImGui::PushFont(F.uiCaps); ImGui::SetCursorPosX(x0);
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(blue), "%s", label.c_str()); ImGui::PopFont();
+            wrapped(F.ui, ink, rest, 0);
+        } else if (heading(t)) {
+            ImGui::PushFont(F.uiCaps); ImGui::SetCursorPosX(x0);
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(blue), "%s", t.c_str()); ImGui::PopFont();
+        } else wrapped(F.ui, ink, (ind > 0 ? "\xE2\x80\xA2  " : "") + t, ind > 0 ? 10 * S : 0);
+        ImGui::Dummy(ImVec2(1, 3 * S));
+    }
+    if (how < lines.size()) {
+        bool seenBefore = false;
+        for (auto& r : sim.g.reports) {
+            if (r.first >= day) break;
+            for (auto& l : r.second) if (l == "HOW TO READ THIS") { seenBefore = true; break; }
+            if (seenBefore) break;
+        }
+        ImGui::Dummy(ImVec2(1, 4 * S));
+        ImGui::SetCursorPosX(x0);
+        ImGui::PushFont(F.uiBold);
+        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(rgb(C_PENCIL_BLUE)));
+        ImGui::SetNextItemOpen(!seenBefore, ImGuiCond_Once);
+        bool open = ImGui::TreeNodeEx(fstr("How to read these words##how%d", day).c_str(), ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanTextWidth);
+        uiRec("report:how");
+        ImGui::PopStyleColor();
+        ImGui::PopFont();
+        if (open)
+            for (size_t i = how + 1; i < lines.size(); i++) {
+                const std::string& l = lines[i];
+                if (l.empty()) { ImGui::Dummy(ImVec2(1, 4 * S)); continue; }
+                size_t ind = l.find_first_not_of(' ');
+                std::string t = l.substr(ind);
+                size_t c = t.find(": ");
+                if (c != std::string::npos && c < 30) {           // "Natural cover: how ordinary..." -> the term in bold
+                    float y = ImGui::GetCursorPosY();
+                    ImGui::SetCursorPosX(x0 + 10 * S);
+                    ImGui::PushFont(F.uiBold);
+                    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ink), "%s", t.substr(0, c).c_str());
+                    float lw = ImGui::GetItemRectSize().x;
+                    ImGui::PopFont();
+                    ImGui::SetCursorPosY(y);
+                    wrapped(F.ui, ink, t.substr(c + 2), 10 * S + std::max(lw + 8 * S, 120 * S));
+                } else wrapped(F.ui, faded, t, 10 * S);
+                ImGui::Dummy(ImVec2(1, 2 * S));
+            }
+    }
+    x0 = keepX; wrapW += 2 * pad;
+    ImGui::Dummy(ImVec2(1, pad * 0.7f));
+    ImVec2 box1 = ImVec2(box0.x + wrapW, ImGui::GetCursorScreenPos().y);
+    dl->ChannelsSetCurrent(0);
+    dl->AddRectFilled(box0, box1, rgb(0xDCE4F0, 0.55f), 4 * S);
+    dl->AddRectFilled(box0, ImVec2(box0.x + 4 * S, box1.y), rgb(C_PENCIL_BLUE, 0.8f), 0);
+    dl->ChannelsMerge();
+}
+
 void App::tabReport() {
     GameState& g = sim.g;
     if (reportDay < 0 || !g.reports.count(reportDay)) reportDay = g.reports.empty() ? -1 : g.reports.rbegin()->first;
@@ -1807,7 +2020,6 @@ void App::tabReport() {
         }
     std::string hint = reportDay < 0 ? std::string("No reports yet: plan your day and press End day") : "for " + fmtDay(reportDay);
     if (docPanel("report", ImVec2(w, 0), C_PAPER, 22, "Daily report", hint.c_str())) {
-        bool instructor = false;
         float tw = ImGui::GetContentRegionAvail().x - (watched ? 250 * S : 0);
         if (watched) {
             ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -1816,12 +2028,13 @@ void App::tabReport() {
             pencil(dl, pp + ImVec2(40 * S, 166 * S), "они?", rgb(C_PENCIL_RED, 0.85f), -4, F.handBig);
         }
         ImGui::BeginChild("rtext", ImVec2(tw, 0), ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoScrollbar);
-        uiTyped(text, rgb(C_INK), F.body, [&instructor](const std::string& l, ImU32& c, ImFont*& f) {
-            if (l.rfind("THE INSTRUCTOR", 0) == 0) { instructor = true; f = F.bold; c = rgb(C_PENCIL_BLUE); return; }
-            if (instructor) { f = F.hand; c = rgb(0x26407A); return; }      // his remarks, in his own hand
-            if (has(l, "***")) c = rgb(C_RED);
-            else if (heading(l)) f = F.bold;
-        }, (uint32_t)reportDay);
+        std::vector<std::string> lines;                     // an entry can hold several lines
+        if (it != g.reports.end())
+            for (auto& e : it->second) {
+                size_t a = 0;
+                while (true) { size_t b = e.find('\n', a); lines.push_back(e.substr(a, b == std::string::npos ? std::string::npos : b - a)); if (b == std::string::npos) break; a = b + 1; }
+            }
+        reportView(lines, reportDay);
         ImGui::EndChild();
     }
     docEnd();

@@ -481,7 +481,7 @@ void App::tabNotes() {
                     ImVec2 p0 = ImGui::GetCursorScreenPos();
                     ImVec2 t1 = ImGui::CalcTextSize(a.text.c_str(), nullptr, false, aw);
                     ImGui::PushFont(F.uiSmall);
-                    ImVec2 t2 = ImGui::CalcTextSize(("Why: " + a.why).c_str(), nullptr, false, aw);
+                    ImVec2 t2 = ImGui::CalcTextSize(a.why.c_str(), nullptr, false, aw);
                     ImGui::PopFont();
                     if (ImGui::Selectable("##adv", false, 0, ImVec2(0, t1.y + t2.y + 4 * S))) wantTab = TO_TAB[std::max(0, std::min(7, a.tab))];
                     uiRec(fstr("advice:%d", k));
@@ -489,7 +489,7 @@ void App::tabNotes() {
                     ImDrawList* dl = ImGui::GetWindowDrawList();
                     dl->AddText(F.uiBold, F.uiBold->FontSize, p0 + ImVec2(2 * S, 0), rgb(C_PENCIL_BLUE), fstr("%d.", k + 1).c_str());
                     dl->AddText(nullptr, 0, p0 + ImVec2(22 * S, 0), rgb(C_INK), a.text.c_str(), nullptr, aw);
-                    dl->AddText(F.uiSmall, F.uiSmall->FontSize, p0 + ImVec2(22 * S, t1.y + 2 * S), rgb(C_INK_FADED), ("Why: " + a.why).c_str(), nullptr, aw);
+                    dl->AddText(F.uiSmall, F.uiSmall->FontSize, p0 + ImVec2(22 * S, t1.y + 2 * S), rgb(C_INK_FADED), a.why.c_str(), nullptr, aw);
                     ImGui::PopID();
                     k++;
                 }

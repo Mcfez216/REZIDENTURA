@@ -117,7 +117,9 @@ struct DayStat { std::string date; std::set<std::string> seen; int joined = 0, s
 static std::map<std::string, DayStat> stats;            // by real date: who signed in, who joined, lines said, the most on at once
 static int64_t lastBackup = 0;
 static std::string today() { time_t t = (time_t)net::unixNow(); char b[16]; strftime(b, sizeof b, "%Y-%m-%d", localtime(&t)); return b; }                        // --admin-remote: the admin pages answer through the tunnel too                 // each side's account of the whole war: material, and the security service's catches
-static std::vector<std::vector<std::string>> hall;       // the hall of fame: one line for every war fought in this world
+static std::vector<std::vector<std::string>> hall;
+static std::map<long long, std::map<std::string, int>> chal;   // the daily challenge: day -> officer -> best score
+       // the hall of fame: one line for every war fought in this world
 static const int CITIES[] = {TH_LONDON, TH_VIENNA, TH_HELSINKI, TH_ROME, TH_DELHI, TH_WASHINGTON, TH_PARIS, TH_BERLIN1, TH_BONN};
 static int cityKey(int th) { return th == TH_BERLIN2 ? TH_BERLIN1 : th; }    // Karlshorst is one city, whichever decade
 static bool sameCity(int a, int b) { return a >= 0 && b >= 0 && cityKey(a) == cityKey(b); }
@@ -455,6 +457,7 @@ static void loadAll() {
         writeAtomic(fs::path(dataDir) / "world.tsv", "# the real moment the war began, which war this is, and the year it began in\n" + net::join({std::to_string(worldStart), std::to_string(era), "1955"}) + "\n");
     }
     hall = readTsv(fs::path(dataDir) / "halloffame.tsv");
+    for (auto& r : readTsv(fs::path(dataDir) / "challenges.tsv")) if (r.size() >= 3) chal[atoll(r[0].c_str())][r[1]] = atoi(r[2].c_str());
     loadAdminFiles();
     loadReportsStats();
     loadNotesJoints();
@@ -831,6 +834,17 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
         ok({"If that is the address the officer joined with, a new password is on its way to it."});      // the same answer either way
         return;
     }
+    if (cmd == "CHALTOP") {
+        // CHALTOP day -> the ten best scores of that day's challenge: name, score
+        auto it = chal.find(atoll(arg(1).c_str()));
+        std::vector<std::pair<int, std::string>> r;
+        if (it != chal.end()) for (auto& kv : it->second) r.push_back({-kv.second, kv.first});
+        std::sort(r.begin(), r.end());
+        std::vector<std::string> v;
+        for (size_t i = 0; i < r.size() && i < 10; i++) v.push_back(net::joinSub({r[i].second, std::to_string(-r[i].first)}));
+        ok(v);
+        return;
+    }
     if (cmd == "HALL") { std::vector<std::string> v; for (auto& h : hall) v.push_back(net::joinSub(h)); ok(v); return; }
     if (cmd == "REGISTER" || cmd == "LOGIN") {
         // REGISTER name email mailing faction city -> the server makes the password and says it once
@@ -882,6 +896,23 @@ static void handle(Client& cl, const std::vector<std::string>& f) {
     }
     if (!me) { err("Log in first."); return; }
     me->lastSeen = now;
+
+    if (cmd == "CHAL") {
+        // CHAL day score: the officer's result in that day's challenge; the best one is kept
+        long long day = atoll(arg(1).c_str()), today0 = now / 86400;
+        int score = atoi(arg(2).c_str());
+        if (day < today0 - 1 || day > today0 + 1 || score < 0 || score > 100) { err("That is not today's challenge."); return; }
+        int& b = chal[day][me->name];
+        if (score > b) {
+            b = score;
+            for (auto it = chal.begin(); it != chal.end();) { if (it->first < today0 - 30) it = chal.erase(it); else ++it; }
+            std::string out = "# the daily challenge: day, officer, best score\n";
+            for (auto& d : chal) for (auto& kv : d.second) out += net::join({std::to_string(d.first), kv.first, std::to_string(kv.second)}) + "\n";
+            writeAtomic(fs::path(dataDir) / "challenges.tsv", out);
+        }
+        ok({std::to_string(b)});
+        return;
+    }
 
     if (cmd == "GETSAVE") {
         std::vector<uint8_t> d;

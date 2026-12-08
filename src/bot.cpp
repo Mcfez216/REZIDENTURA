@@ -95,7 +95,7 @@ int main(int argc, char** argv) {
     if (internal) return botInternal(n, first, careful);
     int reached[N_THEATRE] = {}, n91 = 0, saveFail = 0;
     double score[N_THEATRE] = {}, value[N_THEATRE] = {}, recruited[N_THEATRE] = {}, arrested[N_THEATRE] = {};
-    long streetAsked = 0, opsW = 0, opsL = 0, scenes = 0, writeUps = 0;
+    long streetAsked = 0, opsW = 0, opsL = 0, scenes = 0, writeUps = 0, brushes = 0, encounters = 0, seconds = 0;
     long opK[8][2] = {};
     auto opTally = [&](const GameState& g) { for (auto& o : g.ops) if (o.kind >= 0 && o.kind < 8 && (o.state == OPS_WON || o.state == OPS_LOST)) opK[o.kind][o.state == OPS_WON ? 0 : 1]++; };
     int how[N_THEATRE][4] = {}, cnt[N_THEATRE] = {}, moleCaught = 0, moles = 0, cause[N_THEATRE][8] = {}, exfil = 0, courses = 0, coursePass = 0;
@@ -124,7 +124,7 @@ int main(int argc, char** argv) {
         while (s.g.phase != PH_OVER && guard++ < (world ? 16000 : 12000)) {
             if (s.g.phase == PH_INTERLUDE) { opsW += s.g.opsWon; opsL += s.g.opsLost; opTally(s.g); if (immortal) { s.g.png = 0; s.g.recalls = 0; s.g.poorPostings = 0; } s.chooseInterlude((int)(seed % 3)); continue; }
             int dPlan = s.g.day;
-            for (auto& d : s.g.decisions) if (d.kind == DK_STREET) streetAsked++; else if (d.kind == DK_SCENE) scenes++;
+            for (auto& d : s.g.decisions) if (d.kind == DK_STREET) streetAsked++; else if (d.kind == DK_SCENE) scenes++; else if (d.kind == DK_BRUSH) brushes++; else if (d.kind == DK_ENCOUNTER) encounters++;
             if (seed % 2 == 0)                               // half the careers write their material up, rating every source B2
                 for (auto& x : s.g.rolls) if (s.canWriteUp(x)) { s.writeUp(x.id, 1, 1, 1, x.sector, x.id % 2 == 0); writeUps++; }
             bot.plan();
@@ -164,6 +164,7 @@ int main(int argc, char** argv) {
             if (s.g.funds < 0 || s.g.fatigue != s.g.fatigue || s.g.standCentre != s.g.standCentre) { printf("BAD STATE seed %llu day %d (funds %d fatigue %.1f centre %.1f)\n", (unsigned long long)seed, s.g.day, s.g.funds, s.g.fatigue, s.g.standCentre); for (size_t li = s.g.ledger.size() > 4 ? s.g.ledger.size() - 4 : 0; li < s.g.ledger.size(); li++) printf("    ledger %+d -> %d  %s\n", s.g.ledger[li].amt, s.g.ledger[li].bal, s.g.ledger[li].what.c_str()); break; }
         }
         opsW += s.g.opsWon; opsL += s.g.opsLost; opTally(s.g);
+        seconds += bot.asked2;
         for (auto& rcd : s.g.record) {
             int t = rcd.theatre;
             reached[t]++; score[t] += rcd.score; value[t] += rcd.value; recruited[t] += rcd.recruited; arrested[t] += rcd.arrested; how[t][rcd.how]++; cnt[t]++; cause[t][rcd.cause & 7]++; days[t] += rcd.endDay - rcd.startDay;
@@ -184,6 +185,7 @@ int main(int argc, char** argv) {
     printf("  traitors in stations: %d, removed before the end of the tour: %d\n", moles, moleCaught);
     printf("  exfiltrated agents: %d   courses taken: %d, completed: %d\n", exfil, courses, coursePass);
     printf("  decisions taken in the street: %ld   meetings played as scenes: %ld   operations won %ld, lost %ld\n", streetAsked, scenes, opsW, opsL);
+    printf("  brush passes played: %ld   street encounters: %ld   second exchanges of a pitch: %ld\n", brushes, encounters, seconds);
     { static const char* const OK[] = {"", "recruit", "leak", "rescue", "flash", "crash", "double"};
       printf("  operations by kind (won/lost):");
       for (int k = 1; k <= 6; k++) printf("  %s %ld/%ld", OK[k], opK[k][0], opK[k][1]);

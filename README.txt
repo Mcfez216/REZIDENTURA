@@ -81,6 +81,14 @@ WHAT YOU MANAGE
   - The real calendar of 1968-1991 in the background.
 
 REFINEMENTS SINCE 1.6
+  - MORE FUN (saved games are now version 37; older ones still load; update the server first):
+    the day plays back on the city map after End day: your route, then where their team really
+    was. A brush pass is a short scene you time yourself, against a crowd that glances your
+    way. A recruitment approach has a second exchange: see how he takes it, then press on,
+    soften it or withdraw. Chance encounters in the street (a journalist, a document check, a
+    stranger who knows your name...). Results earn points of tradecraft to spend on the Career
+    screen. The Daily challenge on the title screen: the same short case for everybody that
+    day, with your best score kept and an online board.
   - EASIER TO READ: the Daily report is laid out by part of the day in plain type, with green and
     red marks for surveillance and the instructor's debrief in its own box. The course guide
     explains how things work, only when something new is taught, with no "Why:" labels.

@@ -441,6 +441,17 @@ AUGUST 1991. A career that reaches the last posting ends with a decision of your
 
 RANK. Captain to Major to Lieutenant-Colonel to Colonel, one step for each good tour (or earlier, for exceptional standing with Centre). A general's stars only for an outstanding tour as Rezident.
 
+TRADECRAFT. Results earn points of tradecraft: a recruitment (1), a top grade in a monthly review (1), an operation won (2), a promotion (2). Spend them on the Career screen, under Tradecraft, on things you have learned to do: Eyes in the back of your head (you see surveillance a little more often), Breaking contact (a team now and then loses you early), A memory for faces (more contacts at receptions), Fast typist (paperwork clears faster), A diplomat's diplomat (your cover suffers less from neglect), What Centre wants to read (material graded a little higher; 2 points), A careful caser (closer site estimates), Iron constitution (fatigue dulls your eyes half as much), Sleight of hand (brush passes harder to see) and A silver tongue (approaches a little more likely to succeed; 2 points). What you learn stays with you for the whole career.
+
+THE DAY ON THE MAP. After End day, when something happened in the street, the day plays back on the city map: your route, block by block, then where their team really was. A "!" is a team you saw; a "?" is one you sensed; red dots are the team itself, which nobody in the field ever sees. "Watch the day on the map" on the Daily report shows it again; Settings can turn the automatic replay off.
+
+MOMENTS PLAYED BY HAND.
+  The brush pass. A pass at an agreed meeting is played as a scene: he walks towards you through the crowd, and some of the crowd glance your way now and then (an eye over a head). Press "Make the pass" (or Space) when he is within reach and nobody is looking: a clean pass is almost never seen. Make it while someone is looking, and it is fumbled. "Walk past him" puts it off to another day.
+  The approach. After you choose the angle of a recruitment approach, you see how he takes the first words. Press on (better odds if the angle is right for him, worse if it is not), soften it into an idea for next time, or withdraw and laugh it off.
+  Chance encounters. About one day in fifteen with a trip into the city, something happens on the way: a journalist who wants a word, a document check, a stranger who knows your name, a compatriot in trouble, the same face twice. One choice each, with what it may cost you.
+
+THE DAILY CHALLENGE. On the title screen, under One evening: one short case for everybody on a calendar day, the same city, the same world and the same rules. Your best score for the day is kept on this computer; if you are signed in to the online world, it goes onto the day's board, and the title screen shows who is leading.
+
 ============================================================
 14. YOUR FIRST WEEK (LONDON, SEPTEMBER 1968)
 ============================================================

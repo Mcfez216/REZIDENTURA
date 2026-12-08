@@ -608,6 +608,7 @@ void Sim::csWitness(Person* p, Site* s) {
  */
 Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     Ap a;
+    if (me()) encounter(b, district);                // something not in anybody's plan; may stop the day to ask
     bool cov = A->covered[b];
     int q = A->teamQ[b];
     if (!cov && g.hot[district] && pct(25)) { cov = true; q = 55; }
@@ -624,6 +625,7 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     if (!cs && me() && o.person >= 0) if (Person* jp = person(o.person)) if (!jp->jointWith.empty()) { cs = true; helper = jp->jointWith; }   // the joint operation's partner is behind you
     float fat = fatigueNow();
     float fatPen = fat > 70 ? 15 : (fat > 50 ? 6 : 0);
+    if (me() && hasPerk(7)) fatPen *= 0.5f;      // tradecraft: an iron constitution
     if (me()) fatPen += fieldPenalty();          // drink and illness slow the eyes
     float det = (longSdr ? 66 : 36) + (A->tradecraft - 50) * 0.5f + A->street * 0.25f - q * 0.3f - fatPen
                 + (cs ? 25 : 0) + (g.secBonusUntil >= g.day ? 10 : 0) + (st ? (st->sight - 50) * 0.15f : 0) + (me() ? bonus(BN_SIGHT) : 0);
@@ -787,6 +789,14 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
         auto join = [](const std::vector<std::string>& v) { std::string s; for (size_t i = 0; i < v.size(); i++) s += (i ? ", " : "") + v[i]; return s; };
         a.txt += " Your check was " + std::string(up.empty() ? "" : "helped by " + join(up)) + (up.empty() || dn.empty() ? "" : ", and ") + (dn.empty() ? "" : "hindered by " + join(dn)) + ".";
     }
+    if (me()) {                                  // for the day on the map
+        Trail t;
+        t.block = b; t.district = district; t.site = st ? st->id : -1; t.route = route ? route->id : -1; t.travel = tr;
+        t.cov = cov; t.q = q; t.team = 3 + q / 20; t.signs = signs; t.abort = a.abort; t.home = home;
+        t.act = OTYPE_LABEL[o.type]; t.where = st ? st->name : std::string(T().district[district]);
+        if (trailDay != g.day) { trail.clear(); trailDay = g.day; }
+        trail.push_back(t);
+    }
     if (me()) {
         SdrLog l;
         l.day = g.day; l.block = b; l.district = district; l.signs = signs; l.abort = a.abort;
@@ -875,7 +885,7 @@ void Sim::spot(int sector, const std::string& how, int handler) {
 }
 
 void Sim::casingEstimate(Site& s) {
-    float n = (3 - s.casing) * 11 + 3.f;
+    float n = ((3 - s.casing) * 11 + 3.f) * (hasPerk(6) ? 0.6f : 1.f);     // tradecraft: a careful caser
     s.estCover = clampf(s.cover + r().gauss() * n, 0, 100);
     s.estSight = clampf(s.sight + r().gauss() * n, 0, 100);
 }
@@ -927,6 +937,13 @@ void Sim::resolve(const Order& o, int b) {
                 if (A->covered[b] && pct(50)) rt->burned = true;
                 if (rt->exposure > 45) say("    You have walked this route too often. A team that knows it need not follow you round it.");
             } else say("  Two hours of buses, shops and back streets, watching your own back.");
+            if (me()) {
+                Trail t;
+                t.block = b; t.route = rt ? rt->id : -1; t.district = rt ? rt->district : 0; t.cov = A->covered[b]; t.q = A->teamQ[b]; t.team = 3 + t.q / 20;
+                t.act = OTYPE_LABEL[o.type]; t.where = rt ? rt->name : std::string("");
+                if (trailDay != g.day) { trail.clear(); trailDay = g.day; }
+                trail.push_back(t);
+            }
             if (b == 2 || !isOp(order(g.day, b + 1).type)) say("  (No operational act followed the route.)");
             break;
         }
@@ -1200,7 +1217,13 @@ void Sim::meetClan(const Order& o, int b) {
         if (observed && p.suspicion >= 75 && pct(35 * hard())) { flagrante(&p, &s); return; }
     }
 
-    if (brush) { say("    The pass was made: twelve seconds, no words."); brushAgenda(o, p); }
+    if (brush) {
+        bool skip = false;
+        brushScene(o, p, b, observed, skip);       // played by hand; may stop the day to ask
+        if (skip) return;
+        if (g.brushForce[b] < 0 || !askScenes) say("    The pass was made: twelve seconds, no words.");
+        brushAgenda(o, p);
+    }
     else {
         say(std::string("    Meeting held (") + (o.longMeet ? "about two hours" : "ten minutes") + ").");
         Order oo = o;
@@ -1384,7 +1407,8 @@ void Sim::pitch(const Order& o, Person& p, Site& s) {
     if (p.service != SVC_NONE) score -= 8;               // he knows exactly what is being asked of him, and what it costs
     if (!p.jointWith.empty()) score += 5;      // a colleague worked on him too, and has his own view of the man
     if (g.agency == 2 && (g.theatre == TH_BONN || g.theatre == TH_BERLIN1 || g.theatre == TH_BERLIN2)) score += 6;     // the friends' officer speaks as a German to a German
-    float chance = clampf(score / 50.f * 100.f, 2, 92);
+    float chance = clampf(score / 50.f * 100.f + pitchMod + (me() && hasPerk(9) ? 8 : 0), 2, 92);
+    pitchMod = 0;
     bool yes = controlled(p) ? pct(92) : pct(chance);
     if (yes) {
         p.stage = AGENT;
@@ -1411,6 +1435,7 @@ void Sim::pitch(const Order& o, Person& p, Site& s) {
         int np = std::min(o.pads, g.pads);
         if (np > 0) { g.pads -= np; p.pads += np; p.radio = true; }
         g.totRecruited++; g.standRez = clampf(g.standRez + 8, 0, 100); g.standCentre = clampf(g.standCentre + 4, 0, 100);
+        if (me()) earnPerk(1, "a recruitment");
         std::string lower = PITCH[o.pitch];
         for (auto& ch : lower) ch = (char)tolower((unsigned char)ch);
         file(p, "RECRUITED" + (me() ? std::string("") : " by " + O->title()) + " on the basis of " + lower + ". Codename " + p.codename

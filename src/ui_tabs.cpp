@@ -971,8 +971,8 @@ void App::drawMap(ImVec2 a, ImVec2 b) {
         }
         if (sel) pencilRing(dl, c, 14 * S, 13 * S, rgb(C_PENCIL_BLUE), 2 * S, (uint32_t)s.id);
     }
-    // today's plan, pencilled in
-    for (int bl = 0; bl < 3; bl++) {
+    // today's plan, pencilled in (not in the replay of a day gone)
+    for (int bl = 0; bl < 3 && !mapReplay; bl++) {
         Order o = sim.order(g.day, bl);
         Site* s = sim.site(o.site);
         ImVec2 to;
@@ -1001,7 +1001,7 @@ void App::drawMap(ImVec2 a, ImVec2 b) {
     // ---- real time: the grid, where you are, and where you are going
     ImVec2 mouse = ImGui::GetIO().MousePos;
     int hx = -1, hy = -1;
-    if (g.realtime) {
+    if (g.realtime && !mapReplay) {
         int64_t nm = nowGameMin();
         float cw = W / Sim::GRID_W, ch = H / Sim::GRID_H;
         for (int i = 1; i < Sim::GRID_W; i++) dl->AddLine(P((float)i / Sim::GRID_W, 0), P((float)i / Sim::GRID_W, 1), rgb(C_INK, 0.14f), 1);
@@ -1114,6 +1114,7 @@ void App::drawMap(ImVec2 a, ImVec2 b) {
             }
     }
     dl->PopClipRect();
+    if (mapReplay) return;
     // clicking: the nearest site, else the nearest district
     ImGui::SetCursorScreenPos(a);
     ImGui::InvisibleButton("map", b - a);
@@ -2043,6 +2044,14 @@ void App::tabReport() {
         ImVec2 keep = ImGui::GetCursorScreenPos();
         float bw = 96 * S, bh = 24 * S;
         ImGui::SetCursorScreenPos(ImVec2(p0.x + w - 3 * bw - 12 * S - 14 * S, p0.y + std::floor((skin::titleBarH(S) - bh) / 2) + 1));
+        bool canReplay = replayReady() && reportDay == sim.g.day - 1;
+        if (canReplay) {
+            ImGui::SetCursorScreenPos(ImVec2(p0.x + w - 3 * bw - 12 * S - 14 * S - 196 * S, p0.y + std::floor((skin::titleBarH(S) - bh) / 2) + 1));
+            if (uiPrimary("Watch the day on the map##replay", ImVec2(190 * S, bh))) openReplay = true;
+            uiRec("report:replay");
+            if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("Your trips into the city today, played on the map, and then the truth: where their team really was.");
+            ImGui::SameLine(0, 6 * S);
+        }
         if (uiBtn("Newspaper", ImVec2(bw, bh))) { openPaper = true; sfx("page"); }
         ImGui::SameLine(0, 6 * S);
         if (uiBtn("\xE2\x80\xB9 Earlier", ImVec2(bw, bh))) { auto i2 = g.reports.find(reportDay); if (i2 != g.reports.end() && i2 != g.reports.begin()) reportDay = std::prev(i2)->first; }
@@ -2772,14 +2781,24 @@ void App::tabCareer() {
         docEnd();
         ImGui::Dummy(ImVec2(1, 6 * S));
     }
-    if (docPanel("career", ImVec2(avail.x - sideW - 16 * S, chart ? avail.y - chartH - 10 * S : avail.y), C_PAPER_OLD, 22, "Service record", nullptr)) {
+    if (!chart) ImGui::BeginGroup();
+    float perkH = sim.training() || g.internal ? 0.f : std::min(330 * S, avail.y * 0.42f);
+    if (docPanel("career", ImVec2(avail.x - sideW - 16 * S, (chart ? avail.y - chartH - 10 * S : avail.y) - (perkH > 0 ? perkH + 10 * S : 0)), C_PAPER_OLD, 22, "Service record", nullptr)) {
         uiTyped(sim.careerText(), rgb(C_INK), F.small, [](const std::string& l, ImU32& c, ImFont*& f) {
             if (heading(l)) f = F.bold;
             if (has(l, "PERSONA NON GRATA") || has(l, "RECALLED") || has(l, "YOU ARE HERE")) c = rgb(C_RED);
         }, 51);
     }
     docEnd();
-    if (chart) ImGui::EndGroup();
+    if (perkH > 0) {
+        ImGui::Dummy(ImVec2(1, 4 * S));
+        ImGui::PushID("perks");
+        ImGui::BeginChild("perkwrap", ImVec2(avail.x - sideW - 16 * S, perkH), 0, ImGuiWindowFlags_NoBackground);
+        perkPanel(perkH);
+        ImGui::EndChild();
+        ImGui::PopID();
+    }
+    ImGui::EndGroup();
     ImGui::SameLine(0, 16 * S);
     ImDrawList* dl = ImGui::GetWindowDrawList();
     ImVec2 p = ImGui::GetCursorScreenPos();

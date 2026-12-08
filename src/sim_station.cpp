@@ -55,8 +55,8 @@ float Sim::lineEffect(int line) const {
 }
 
 float Sim::bonus(int k) const {
-    if (!stationLayer()) return 0;
-    float b = 0;
+    float b = perkBonus(k);                 // what you have learned yourself, with or without a station to run
+    if (!stationLayer()) return b;
     for (int i : g.projDone) {
         const Project& p = PROJECTS[std::max(0, std::min(NPROJ - 1, i))];
         if (p.b1 == k) b += p.a1;

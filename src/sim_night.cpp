@@ -17,13 +17,24 @@ void Sim::endDay() {
     if (g.internal) { internalDay(); return; }
     deputyPlan();
     bool mayAsk = (askInStreet || askScenes) && !training();
+    // a chance encounter in the street: about one day in fifteen with a trip into the city (decided from the day itself,
+    // not from the random numbers, so that the day played again meets it too)
+    encPlanned = false;
+    if (askInStreet && !training() && !g.realtime) {
+        bool street = false;
+        for (int b = 0; b < 3; b++) { int t = order(g.day, b).type; if (t == O_SCOUT || t == O_CASE || isOp(t)) street = true; }
+        uint32_t h = (uint32_t)g.day * 2246822519u ^ (uint32_t)g.seed * 3266489917u;
+        h ^= h >> 15; h *= 2654435761u; h ^= h >> 13;
+        encPlanned = street && h % 100 < 7;
+    }
     if (mayAsk) {
-        mayAsk = false;
+        mayAsk = encPlanned;
         for (int b = 0; b < 3; b++) {
             int t = order(g.day, b).type;
             if ((askInStreet && (t == O_MEET_CLAN || t == O_LOAD_DROP || t == O_UNLOAD_DROP || t == O_LINE_N)) || (askScenes && t == O_MEET_CLAN)) mayAsk = true;
         }
     }
+    if (!mayAsk) encPlanned = false;
     if (!mayAsk) { endDayInner(); return; }
     GameState morning = g;
     try {
@@ -44,6 +55,7 @@ void Sim::endDayInner() {
     std::vector<std::string> earlier = *rep;          // what you did on the spot during the day (real time)
     rep->clear();
     attempted.clear();
+    trail.clear(); trailDay = g.day; encUsed = false; pitchMod = 0; encNew.clear();
     say("OPERATIONS REPORT: " + upper(fmtDay(g.day)) + ", " + upper(T().city));
     say("");
     if (!earlier.empty()) { say("IN THE CITY"); for (auto& l : earlier) rep->push_back(l); say(""); }
@@ -79,6 +91,8 @@ void Sim::endDayInner() {
             if (b == 2 && g.phase == PH_PLAY) embassyReception(b);
         }
     }
+    for (auto& np : encNew) g.persons.push_back(np);      // people met by chance join the card index once the day's trips are over
+    encNew.clear();
     if (g.phase == PH_PLAY) officersDay();
     if (g.phase == PH_PLAY) night();
     if (g.phase == PH_PLAY && training()) tutorialNight();
@@ -87,6 +101,9 @@ void Sim::endDayInner() {
     for (int& f : g.streetForce) f = -1;
     for (int& f : g.streetMoves) f = 0;
     for (int& f : g.sceneForce) f = -1;
+    for (int& f : g.brushForce) f = -1;
+    for (int& f : g.encForce) f = -1;
+    for (int& f : g.scene2Force) f = -1;
     if (g.phase == PH_PLAY) { g.day++; dawn(); }
     if (g.phase == PH_PLAY && g.deputy) {          // he plans the new day before you see it, so that you can change what he did
         deputyPlan();
@@ -751,7 +768,9 @@ void Sim::dawn() {
     if (g.game == 2) gameRound();
     if (g.rank < std::min(3, T().slot + 1) && g.standCentre >= 72 && g.day - g.postStart > 365) {
         g.rank++;
-        cable("Centre", "Promotion", std::string("By order of the Chairman of the Committee you are promoted to the rank of ") + RANK[g.rank] + ".\n\n" + promotionCitation() + "\n\nCENTRE");
+        g.perkPts += 2; g.perkEarned += 2;
+        cable("Centre", "Promotion", std::string("By order of the Chairman of the Committee you are promoted to the rank of ") + RANK[g.rank] + ".\n\n" + promotionCitation()
+              + "\n\nCENTRE\n\n(Two points of tradecraft to spend on the Career screen.)");
     }
     g.standRez = clampf(g.standRez, 0, 100); g.standCentre = clampf(g.standCentre, 0, 100);
     statDawn(); ambitionDawn(); agentAskDawn(); serviceDawn();

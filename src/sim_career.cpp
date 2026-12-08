@@ -21,7 +21,7 @@ bool Sim::load(const std::vector<uint8_t>& data) {
     a.writing = false; a.buf = data; a.pos = 4;
     GameState t;
     a & t;
-    if (!a.ok || a.ver < 22 || a.ver > 36 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
+    if (!a.ok || a.ver < 22 || a.ver > 37 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
     g = t;
     if (g.patronName.empty()) g.patronName = RU_LAST[(size_t)(g.seed % RU_LAST.size())];     // a save from before version 1.2
     if (a.ver < 9) g.planYear = dateOf(g.day).y;                                             // no plan until next January
@@ -207,6 +207,7 @@ void Sim::newCareer(uint64_t seed, const std::string& officerName_, const Career
     g.patronName = RU_LAST[r().n((int)RU_LAST.size())];
     int start = std::max(0, std::min((int)N_THEATRE - 1, opt.start));
     int scen = std::max(0, std::min(N_SCENARIO - 1, opt.scenario));
+    if (opt.challenge > 0) { scen = challengeScenario(opt.challenge); g.challenge = opt.challenge; }       // the daily challenge: the same case for everybody today
     if (scen) start = SCENARIOS[scen].theatre;
     g.background = std::max(0, std::min(3, opt.background));
     g.ironman = opt.ironman;
@@ -586,7 +587,7 @@ void Sim::endPosting(int how, const std::string& title, const std::string& text)
     if (score >= 50 && g.rank < (g.world ? 3 : std::min(3, t.slot + 1))) g.rank++;
     else if (score >= 30 && g.rank < (g.world ? 2 : t.slot)) g.rank++;
     if (t.slot == 3 && t.role == 3 && score >= 72 && g.rank == 3) g.rank = 4;
-    if (g.rank > before) notes += std::string("Promoted to ") + RANK[g.rank] + ".\n";
+    if (g.rank > before) { notes += std::string("Promoted to ") + RANK[g.rank] + ". Two points of tradecraft to spend on the Career screen.\n"; g.perkPts += 2; g.perkEarned += 2; }
     if (score >= 72) rec.award = "Order of the Red Banner";
     else if (score >= 58) rec.award = "Order of the Red Star";
     if (!rec.award.empty()) { g.awards.push_back(fstr("%d  ", dateOf(g.day).y) + rec.award + " (" + t.city + ")"); notes += "Awarded the " + rec.award + ".\n"; }
@@ -754,6 +755,12 @@ void Sim::decide(int decisionId, int option) {
             int b = std::max(0, std::min(2, d.ref));
             g.sceneForce[b] = option;
             endDay();                               // the evening is played again, from the morning, as you chose to play it
+            return;
+        }
+        case DK_BRUSH: case DK_ENCOUNTER: case DK_SCENE2: {
+            int b = std::max(0, std::min(2, d.ref));
+            (d.kind == DK_BRUSH ? g.brushForce : d.kind == DK_ENCOUNTER ? g.encForce : g.scene2Force)[b] = std::max(0, option);
+            endDay();                               // played again from the morning, with your answer in it
             return;
         }
         case DK_STREET: {

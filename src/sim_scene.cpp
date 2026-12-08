@@ -48,7 +48,39 @@ void Sim::scene(Order& o, Person& p, int b) {
     }
     // ---- the scene, as you chose to play it
     if (!agent) {
-        if (f >= 0 && f <= 3) { o.pitch = f; say(std::string("    You made the approach on: ") + PITCH[f] + "."); }
+        if (f >= 0 && f <= 3) {
+            o.pitch = f;
+            say(std::string("    You made the approach on: ") + PITCH[f] + ".");
+            // the second exchange: how he takes the first words, and what you do about it
+            int f2 = g.scene2Force[b];
+            std::string tell = pitchTell(p, f);
+            if (f2 < 0) {
+                StreetHalt h;
+                h.block = b; h.kind = DK_SCENE2;
+                h.title = gx(&p, "The approach: " + p.name);
+                h.text = gx(&p, std::string("You have said it: ") + PITCH[f] + ".\n\n" + tell + "\n\nWhat now?");
+                h.opts = {"Press on: make it concrete, now", "Soften it: leave it as an idea, and see him again", "Withdraw: laugh it off as a joke"};
+                h.whys = {"If you have read him right, this is the moment. If not, a refusal now is a refusal he may report.",
+                          "No answer tonight. He goes home with the idea; next time, on the same footing, he is readier.",
+                          "No approach tonight after all. He will wonder what that was, and so will you."};
+                throw h;
+            }
+            say("    " + gx(&p, tell));
+            static const int attr[] = {A_MONEY, A_IDEO, A_EGO, A_VULN};
+            bool right = p.tru[attr[f]] >= 52 || controlled(p);
+            if (f2 == 0) { pitchMod = right ? 12.f : -12.f; say("    You pressed on, and made it concrete."); }
+            else if (f2 == 1) {
+                o.pitch = -1;
+                p.commitment = clampf(p.commitment + (right ? 8 : 2), 0, 100);
+                p.rapport = clampf(p.rapport + 2, 0, 100);
+                say(gx(&p, "    You let it rest as an idea between friends. He went home with it."));
+                file(p, std::string("An approach was opened (") + PITCH[f] + ") and left open. He has the idea.");
+            } else {
+                o.pitch = -1;
+                p.rapport = clampf(p.rapport - 3, 0, 100);
+                say(gx(&p, "    You laughed it off. He laughed too, a little late."));
+            }
+        }
         else { o.pitch = -1; say("    You judged the moment was not right, and talked of other things."); file(p, "An approach was considered at a meeting, and put off."); }
         return;
     }

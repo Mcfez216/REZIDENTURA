@@ -137,7 +137,7 @@ public:
     // ---- starting, saving, loading
     void newCareer(uint64_t seed, const std::string& officer, int difficulty = 1, bool withTraining = false);
     /** A career begun anywhere: at the course (TH_MOSCOW) or at any posting, with a background, difficulty and ironman rule. */
-    struct CareerOpts { int start = TH_MOSCOW; int background = 0; int difficulty = 1; bool ironman = false; int scenario = 0;
+    struct CareerOpts { int start = TH_MOSCOW; int background = 0; int difficulty = 1; bool ironman = false; int scenario = 0; int challenge = 0;
                         int worldDay = 0, worldEnd = 0;
                         bool illegal = false;           // under a false identity: no Embassy, no colleagues, no immunity
                         int internal = 0;               // a year: the Second Chief Directorate in Moscow from that year (0: a career abroad)
@@ -378,6 +378,30 @@ public:
     std::string fillWeek();
     std::string routeBefore(int day, int b);
     std::string decideText;                  // what came of the last decision answered at the desk (the UI shows it)
+    // ---- (fun batch, sim_fun.cpp) the day on the map, moments played by hand, tradecraft, the daily challenge
+    /** One of your trips into the city today, as it really was: what you did, and whether a team was on you. Not saved. */
+    struct Trail { int block = 0, district = 0, site = -1, route = -1, travel = 0, q = 0, signs = 0, team = 0; bool cov = false, abort = false, home = false; std::string act, where; };
+    std::vector<Trail> trail;                // today's trips (filled as the day is played)
+    int trailDay = -1;                       // the day they belong to
+    std::string trailCaption(const Trail& t) const;     // one line for the replay: what you did, what you saw, what was there
+    bool encPlanned = false, encUsed = false;           // a chance encounter is due today; it has happened
+    std::vector<Person> encNew;              // people met by chance today (added to g.persons when the trips are over: references into it are live)
+    void encounter(int b, int district);                // may stop the day to ask (DK_ENCOUNTER)
+    void encounterDecide(int b, int option);
+    float pitchMod = 0;                      // the second exchange of an approach, added to its chance (transient)
+    std::string pitchTell(const Person& p, int angle) const;   // how he takes the first words
+    void brushScene(const Order& o, Person& p, int b, bool& observed, bool& skip);   // may stop the day to ask (DK_BRUSH)
+    /** Tradecraft: points earned by results, spent on things you have learned to do. */
+    struct Perk { const char* name; const char* what; int cost; };
+    static const Perk PERKS[];
+    static const int N_PERK;
+    bool hasPerk(int k) const { return (g.perks >> k) & 1; }
+    std::string buyPerk(int k);
+    void earnPerk(int n, const std::string& why);
+    float perkBonus(int k) const;
+    /** The daily challenge: the same short case for everybody on a calendar day. */
+    static int challengeScenario(int day);
+    float scenarioScore() const;
     void materialEcho(const Roll& x, Person* p);
     void nemesisPosting();
     void nemesisDawn();

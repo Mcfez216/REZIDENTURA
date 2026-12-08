@@ -144,6 +144,15 @@ int main(int argc, char** argv) {
     auto cs = a.call({"CORPS"});
     check(cs.size() > 2 && cs[2].find("Sokolov") != std::string::npos, "the corporation lists its members");
     check(a.call({"LOGIN", "Sokolov", "wrong"})[0] == "ERR", "a wrong password is refused");
+    {
+        // the daily challenge: the best score of each officer is kept and the board ranks them
+        std::string dd = std::to_string(net::unixNow() / 86400);
+        check(a.call({"CHAL", dd, "61"})[0] == "OK" && a.call({"CHAL", dd, "40"})[2] == "61", "a challenge score is kept, and a worse one does not replace it");
+        check(b.call({"CHAL", dd, "77"})[0] == "OK", "a second officer plays the same challenge");
+        check(a.call({"CHAL", "1000", "50"})[0] == "ERR", "an old day's challenge is refused");
+        auto ct = a.call({"CHALTOP", dd});
+        check(ct.size() == 4 && ct[2].rfind("Volkov", 0) == 0 && ct[3].rfind("Sokolov", 0) == 0, "the board ranks the day's officers, best first");
+    }
     Sim old = s;
     old.g.rtStart = worldStart - 3600;
     auto po = a.call({"PUTSAVE", "1", net::base64(old.save())});

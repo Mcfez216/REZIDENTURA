@@ -44,6 +44,7 @@ struct Settings {
     bool toasts = true;                       // after each day, short notices of what happened
     bool streetChoices = true;
     bool closeCalls = true;                   // after a close call with surveillance, show the replay
+    bool dayReplay = true;                   // after End day, show the day on the map when something happened in the street
     bool scenes = true;                       // play your own long meetings and recruitment approaches as scenes                // decide yourself when a meeting or a drop meets surveillance
     bool confirmEndDay = false;               // ask before ending a day on which something urgent is still undone
     int palette = 0;                          // 0 the usual inks, 1 for colour-blind eyes (blue and vermilion)
@@ -357,6 +358,28 @@ private:
     void tabMaterial();
     void tabCentre();
     void tabReport();
+    // ---- (ui_fun.cpp) the day on the map, the brush pass, tradecraft, the daily challenge
+public:                                   // (the tests open the replay and read the day)
+    bool openReplay = false;
+    static int todayUnix();
+private:
+    bool mapReplay = false;
+    double replayT0 = 0;
+    int replayStep = 0;
+    void replayWindow();
+    bool replayReady() const;                 // the last day played has trips to show
+    int brushDec = -1;                        // the decision the brush pass game was started for
+    double brushT0 = 0;
+    int brushGame(const Decision& d, float PW);    // -1 while it runs; else the option chosen
+    void perkPanel(float h);
+    int quickChallenge = 0;                   // the daily challenge: begin today's case at once
+    std::map<int, int> chalBest;              // your best score on each day's challenge (kept in challenges.tsv)
+    std::vector<std::vector<std::string>> chalBoard;   // today's board, from the server
+    int chalBoardDay = -1;
+    bool chalRead = false, chalRecorded = false;
+    void readChallenges();
+    void recordChallenge();                   // at the end of a challenge: keep the score, and send it if online
+    void challengeRow(float w);
     void reportView(const std::vector<std::string>& lines, int day);
     void tabStation();
     void tabSurveillance();

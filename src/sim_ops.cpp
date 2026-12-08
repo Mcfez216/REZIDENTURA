@@ -257,6 +257,7 @@ void Sim::opEnd(Operation& o, bool won, const std::string& why) {
     Person* keep = subj; subj = nullptr;
     if (won) {
         g.opsWon++;
+        if (!g.scenario) { g.perkPts += 2; g.perkEarned += 2; }
         g.standCentre = clampf(g.standCentre + (o.kind == OP_LEAK ? 12 : 8), 0, 100);
         g.standRez = clampf(g.standRez + 5, 0, 100);
         if (o.kind != OP_LEAK) money(P(50), "Bonus from Centre: operation " + o.name);
@@ -394,6 +395,7 @@ void Sim::scenarioFinish(bool forced, const std::string& why) {
     score = clampf(score, 0, 100);
     std::string grade = score >= 85 ? "Order of the Red Banner" : score >= 65 ? "Order of the Red Star" : score >= 45 ? "A commendation from the Chairman" : score >= 25 ? "A note on your file" : "A reprimand";
     std::string sb = std::string(SCENARIOS[g.scenario].name) + "\n\n";
+    if (g.challenge > 0) { Date cd = dateOf(g.challenge + dayOf(1970, 1, 1)); sb = fstr("DAILY CHALLENGE, %d %s %d\n", cd.d, MONTH[cd.m], cd.y) + sb; }
     sb += forced ? why + "\n\n" : (op ? std::string(won ? "The operation succeeded. " : "The operation failed. ") : std::string("")) + "\n";
     sb += fstr("Days: %d.   Material graded: %d (worth %d).   Recruited: %d.   Agents active at the end: %d.   Agents lost to arrest: %d.\n\n", g.day - g.postStart, g.totRolls, (int)std::lround(g.totValue), g.totRecruited, agents, g.totArrested);
     sb += fstr("SCORE: %d / 100, ", (int)std::lround(score)) + grade + ".\n\n";

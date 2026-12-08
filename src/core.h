@@ -518,7 +518,8 @@ struct Decision {
 enum { DK_APPROACH = 1, DK_RYAN, DK_ORPHANS, DK_POSTED, DK_GAME, DK_GAME_OFFER, DK_EVENT, DK_PLAN, DK_LEAVE, DK_WIFE, DK_WALKIN, DK_SUMMONS, DK_STREET,
        DK_OP_OFFER, DK_OP_NAME, DK_SCENE, DK_PLAYER_PITCH, DK_WEST, DK_ESCAPE, DK_CONFRONT, DK_CENTRE, DK_FAMILY, DK_RIVAL, DK_AMBITION, DK_AGENTASK,
        DK_BETRAYED, DK_LINEN, DK_INTERRO, DK_COUP, DK_MOLE, DK_GATE, DK_AGFAM, DK_ALUMNUS,
-       DK_HONEY, DK_HEALTH, DK_DEFECT, DK_WIFEFRIEND, DK_INTERNAL, DK_FIRSTCASE, DK_TAIL, DK_OPPO, DK_ARC };
+       DK_HONEY, DK_HEALTH, DK_DEFECT, DK_WIFEFRIEND, DK_INTERNAL, DK_FIRSTCASE, DK_TAIL, DK_OPPO, DK_ARC,
+       DK_BRUSH, DK_ENCOUNTER, DK_SCENE2 };
 enum { FEAT_ADS = 1, FEAT_DESK = 2, FEAT_WIFE = 4, FEAT_HONEY = 8 };
 
 /** An operation: a piece of work with a name, a goal, a deadline, stages you can see, and a reckoning at the end (sim_ops.cpp). */
@@ -738,7 +739,7 @@ struct IState {
 };
 
 struct GameState {
-    uint32_t version = 36;
+    uint32_t version = 37;
     std::string notes;                       // the player's notebook
     int background = 0;                      // where the officer came from (BACKGROUND_LABEL)
     int startTheatre = 0;                    // where the career was begun
@@ -885,6 +886,12 @@ struct GameState {
     std::vector<Operation> ops;              // operations offered, running and finished this posting (version 16)
     int lastOpDay = -9999, opsWon = 0, opsLost = 0;
     int sceneForce[3] = {-1, -1, -1};
+    // ---- (version 37) moments played by hand, and what you have learned to do
+    int brushForce[3] = {-1, -1, -1};        // how the brush pass went, played by hand (0 walked past, 1 clean, 2 fumbled)
+    int encForce[3] = {-1, -1, -1};          // your answer to a chance encounter in the street
+    int scene2Force[3] = {-1, -1, -1};       // the second exchange of a recruitment approach (0 press, 1 soften, 2 withdraw)
+    int perkPts = 0, perkEarned = 0, perks = 0;   // tradecraft: points to spend, points ever earned, what you have learned (bits of PERK_*)
+    int challenge = 0;                       // a daily challenge: the calendar day (days since 1970) whose case this is; 0 for none
     int scenario = 0, scenarioEnd = -1;      // a short scenario instead of a career (version 17)
     // ---- real time (version 18): one real day is one game week, and the world runs while you are away
     bool realtime = false, wantRealtime = false;    // wantRealtime: chosen at the start, begins with the first real posting
@@ -1018,7 +1025,7 @@ struct GameState {
     template <class A> void io(A& a) {
         a & version;
         a.ver = version;
-        if (!a.writing) version = 36;          // a loaded game is saved again in the present version
+        if (!a.writing) version = 37;          // a loaded game is saved again in the present version
         a & difficulty & nextTheatre & wallDown & bugs & totExfil & tut & tutTries & tutMarks & tutMax & tutA & tutB
           & tutMeet & tutDrop & tutSignal & tutRoll & tutText & tutLog & courseReport & pool & watchers & replateDay & months & krEst
           & wx & wxNext & temp & tempNext & sunset & sunrise & forecast & game & gameNext & gameRounds & gameFound & gameDoubt & gameSuspect & gameName & gameLog
@@ -1069,5 +1076,6 @@ struct GameState {
                            & goalKind & goalN & goalBase & grades & cardText & cardNew;
         else if (!a.writing) fcStage = 6;            // an older career is past its first case
         if (a.ver >= 36) a & oppName & oppLook & oppStage & oppNext & oppPost & oppScore & oppFile & echoes & echoDays & echoLast;
+        if (a.ver >= 37) a & brushForce & encForce & scene2Force & perkPts & perkEarned & perks & challenge;
     }
 };

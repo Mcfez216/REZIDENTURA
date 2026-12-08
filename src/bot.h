@@ -79,6 +79,7 @@ struct Bot {
     }
 
     /** The bot's answer to a question put to it. It never goes over to the other side. */
+    long asked2 = 0;                          // second exchanges of an approach answered (they come up inside the day played again)
     int choose(const Decision& d) {
         int n = (int)d.opts.size();
         switch (d.kind) {
@@ -94,6 +95,9 @@ struct Bot {
                 if (careful) return n > fin && g.day % 2 ? fin + 1 : 1;
                 return n - 1;
             }
+            case DK_BRUSH: return careful ? (g.day % 3 ? 1 : 0) : (g.day % 2 ? 2 : 1);   // the pass made cleanly, fumbled, or not tried
+            case DK_ENCOUNTER: return std::min(n - 1, careful ? 0 : (int)(g.day % n));
+            case DK_SCENE2: asked2++; return careful ? (int)(g.day % 3) : 0;
             case DK_ORPHANS: return (int)(g.seed % 3);
             case DK_OP_OFFER: return careful || g.seed % 3 ? 0 : 1;
             case DK_WEST: return d.ref == 1 ? 0 : d.ref == 2 ? (int)(g.seed % 2) : d.ref == 4 ? (int)(g.seed % 3 == 0) : (g.westMeets % 4 == 3 || !g.escapeReady ? 3 : (int)(g.westMeets % 3));
@@ -277,6 +281,8 @@ struct Bot {
             if (g.bugs > 0 && p.bug == 0 && p.estV[A_ACCESS] > 62 && !late) { o.bug = true; o.longMeet = true; }
             o.tempo = (careful && warned(p)) ? 0 : (careful ? 1 : 2);
             if (careful && (warned(p) || hotNow())) { o.collect = !warned(p); o.longMeet = !warned(p); o.policy = 0; }
+            // now and then, when only material is to change hands, a brush pass instead of an evening together
+            if (careful && p.stage == AGENT && !warned(p) && !o.exfil && !o.standing && !o.bug && !o.docs && day % 5 == 0) { o.brush = true; o.longMeet = false; o.present = false; }
             auto cs = g.csDays.find(day);
             o.cs = cs != g.csDays.end() && cs->second.state == 2;
             for (auto& q : g.reqs) if (!q.closed && q.kind == RK_COLLECT && q.sector == p.sector) { o.reqId = q.id; break; }

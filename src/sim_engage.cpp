@@ -392,6 +392,7 @@ void Sim::reportCard(float score, float par) {
         } else g.standRez = clampf(g.standRez - 1, 0, 100);
     }
     g.grades.push_back(grade);
+    if (grade == 0) { g.perkPts++; g.perkEarned++; }          // an A: a point of tradecraft
     Date prev = dateOf(g.day - 1);
     std::string t = upper(fstr("%s %d", MONTH[prev.m], prev.y)) + "\n\n";
     t += fstr("New contacts         %d\n", g.mSpotted);

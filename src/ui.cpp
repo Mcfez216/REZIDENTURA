@@ -640,6 +640,7 @@ void App::interludeScreen() {
 void App::overScreen() {
     GameState& g = sim.g;
     recordCareer();
+    recordChallenge();
     ImDrawList* dl = ImGui::GetWindowDrawList();
     ImVec2 a = ImGui::GetWindowPos(), sz = ImGui::GetWindowSize();
     float w = std::min(sz.x - 120 * S, 1180 * S);
@@ -743,6 +744,8 @@ void App::doEndDay(bool run) {
         skipText = t;
     }
     pushToasts(day0, cables0);
+    if (!run && cfg.dayReplay && replayReady() && sim.g.decisions.empty() && !sim.training())     // something happened in the street: show it on the map
+        for (auto& x : sim.trail) if (x.cov || x.signs > 0) { openReplay = true; break; }
     auto it = sim.g.reports.find(sim.g.day - 1);
     bool longReport = it != sim.g.reports.end() && it->second.size() > 5;
     if (sim.training()) wantTab = T_REPORT;
@@ -1929,6 +1932,9 @@ void App::popups() {
         uiEndModal();
     }
 
+    // ---- the day on the map
+    if (inGame) replayWindow();
+
     // ---- a decision that cannot be put off
     bool otherOpen = ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
     if (inGame && g.phase == PH_PLAY && !g.decisions.empty() && !otherOpen && note.empty()) ImGui::OpenPopup("Decision");
@@ -1968,7 +1974,9 @@ void App::popups() {
             ImGui::Dummy(ImVec2(1, 8 * S));
             // each choice a full-width row: its number (also a key), and what it means
             ImDrawList* dl = ImGui::GetWindowDrawList();
+            int played = d.kind == DK_BRUSH ? brushGame(d, PW) : -1;      // the brush pass: played, not chosen from a list
             for (size_t i = 0; i < d.opts.size(); i++) {
+                if (d.kind == DK_BRUSH && (int)i != played) continue;
                 ImGui::PushID((int)i);
                 ImVec2 p = ImGui::GetCursorScreenPos();
                 float tw = PW - 46 * S;
@@ -1976,8 +1984,9 @@ void App::popups() {
                 const std::string why = i < d.whys.size() ? d.whys[i] : std::string();
                 ImVec2 ws = why.empty() ? ImVec2(0, 0) : F.uiSmall->CalcTextSizeA(F.uiSmall->FontSize, FLT_MAX, tw, why.c_str());
                 float h = std::max(34 * S, ts.y + 16 * S + (why.empty() ? 0 : ws.y + 4 * S));
-                bool hit = ImGui::InvisibleButton("opt", ImVec2(PW, h));
-                uiRec(fstr("decision:%d", (int)i));
+                bool hit = d.kind == DK_BRUSH ? true : ImGui::InvisibleButton("opt", ImVec2(PW, h));
+                if (d.kind == DK_BRUSH) ImGui::Dummy(ImVec2(1, 1));
+                else uiRec(fstr("decision:%d", (int)i));
                 bool hov = ImGui::IsItemHovered();
                 if (!hit && ImGui::IsKeyPressed((ImGuiKey)(ImGuiKey_1 + (int)i), false) && i < 9) hit = true;
                 skin::button(dl, p, p + ImVec2(PW, h), S, hov, ImGui::IsItemActive(), skin::B_QUIET);
@@ -2000,7 +2009,9 @@ void App::popups() {
                     if (!sim.decideText.empty()) { note = sim.decideText; sim.decideText.clear(); }
                     autosave();
                     ImGui::CloseCurrentPopup();
-                    if ((d.kind == DK_STREET || d.kind == DK_SCENE) && sim.g.day != day0 && sim.g.phase == PH_PLAY) {    // the day ran on to its end
+                    bool replays = d.kind == DK_STREET || d.kind == DK_SCENE || d.kind == DK_BRUSH || d.kind == DK_ENCOUNTER || d.kind == DK_SCENE2;
+                    if (replays && sim.g.day != day0 && sim.g.phase == PH_PLAY) {    // the day ran on to its end
+                        if (cfg.dayReplay && sim.g.decisions.empty()) for (auto& x : sim.trail) if (x.cov || x.signs > 0) { openReplay = true; break; }
                         reportDay = sim.g.day - 1; selRow = 0;
                         pushToasts(day0, cables0);
                         if (cfg.jumpAfterDay) wantTab = T_REPORT;

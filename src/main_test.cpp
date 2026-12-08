@@ -166,6 +166,8 @@ static bool click(const std::string& key, bool dbl) {
     // the month's report card, or the summary of a run of days, that opened by themselves: read, and put away
     if (key.find("##card") == std::string::npos && App::rects.count("Back to work##card")) { clickRaw("Back to work##card", false); frames(2); }
     if (key.find("##skip") == std::string::npos && App::rects.count("Back to work##skip")) { clickRaw("Back to work##skip", false); frames(2); }
+    // the day on the map, opened by itself after something happened in the street: watched, and closed
+    if (key.find("##replay") == std::string::npos && key.rfind("replay:", 0) != 0 && App::rects.count("Close##replay")) { clickRaw("Close##replay", false); frames(2); }
     // a decision that came up on its own in the course of play (an offered operation, a task for the illegal, a defector):
     // a player answers it before going on; the test answers it as the deputy would, unless it is the thing being clicked
     if (!App::rects.count(key) && app->inGame && !app->sim.g.decisions.empty() && key.rfind("dec", 0) != 0 && key.rfind("opt", 0) != 0) {
@@ -346,6 +348,49 @@ int main(int argc, char** argv) {
         int t1 = s.rezident()->temper;
         s.newCareer(5, "Ivanov", o);
         check(s.rezident()->temper == t1, "the same world number gives the same Rezident");
+    }
+    // ---- the fun batch: the day on the map, the pass, chance encounters, the second exchange, tradecraft, the daily challenge
+    {
+        Sim t;
+        Sim::CareerOpts o; o.start = TH_LONDON;
+        t.newCareer(91, "Petrov", o);
+        t.askInStreet = true; t.askScenes = true; t.g.deputy = false;
+        Bot bot(t, true);
+        int brush = 0, enc = 0, sc2 = 0, trails = 0;
+        for (int i = 0; i < 260 && t.g.phase != PH_OVER; i++) {
+            if (t.g.phase == PH_INTERLUDE) { t.chooseInterlude(0); continue; }
+            for (auto& d : t.g.decisions) { if (d.kind == DK_BRUSH) brush++; if (d.kind == DK_ENCOUNTER) enc++; if (d.kind == DK_SCENE2) sc2++; }
+            int d0 = t.g.day; bot.plan();
+            for (auto& d : t.g.decisions) { if (d.kind == DK_BRUSH) brush++; if (d.kind == DK_ENCOUNTER) enc++; if (d.kind == DK_SCENE2) sc2++; }
+            if (t.g.day == d0) t.endDay();
+            if (t.trailDay == t.g.day - 1 && !t.trail.empty()) trails++;
+        }
+        check(trails > 20, fstr("the day's trips are kept for the map (%d days with a trail)", trails));
+        check(brush > 0, fstr("a brush pass stops the day to be played by hand (%d)", brush));
+        check(enc > 0, fstr("a chance encounter in the street stops the day (%d)", enc));
+        check(bot.asked2 + sc2 > 0, fstr("an approach has a second exchange (%ld)", bot.asked2 + sc2));
+        // tradecraft: points for results, spent on what you have learned
+        t.g.perkPts = 3;
+        float b0 = t.perkBonus(BN_SIGHT);
+        std::string r1 = t.buyPerk(0);
+        check(t.hasPerk(0) && t.g.perkPts == 2 && t.perkBonus(BN_SIGHT) > b0, "a tradecraft point buys a sharper eye: " + r1);
+        std::string r2 = t.buyPerk(0);
+        check(t.g.perkPts == 2, "the same thing cannot be learned twice: " + r2);
+        t.g.perkPts = 0;
+        std::string r3 = t.buyPerk(5);
+        check(!t.hasPerk(5), "nor learned without the points: " + r3);
+        { Sim w; check(w.load(t.save()) && w.hasPerk(0) && w.g.perkPts == 0, "what you have learned is saved"); }
+        // the daily challenge: one case for everybody on a calendar day
+        int day = (int)(std::time(nullptr) / 86400);
+        int sc = Sim::challengeScenario(day);
+        check(sc >= 1 && sc < N_SCENARIO && sc == Sim::challengeScenario(day), "the day's challenge is the same case for everybody");
+        Sim c1, c2;
+        Sim::CareerOpts oc; oc.challenge = day; oc.scenario = sc; oc.difficulty = 1;
+        c1.newCareer((uint64_t)day, "Petrov", oc); c2.newCareer((uint64_t)day, "Ivanov", oc);
+        check(c1.g.challenge == day && c1.g.scenario == sc && c1.g.theatre == c2.g.theatre && c1.g.day == c2.g.day, "and it begins the same way for everybody");
+        Bot bc(c1, true);
+        for (int i = 0; i < 400 && c1.g.phase == PH_PLAY; i++) { int d0 = c1.g.day; bc.plan(); if (c1.g.day == d0) c1.endDay(); }
+        check(c1.g.phase == PH_OVER && c1.g.overText.rfind("DAILY CHALLENGE", 0) == 0, "the challenge ends with its own heading: " + c1.g.overTitle);
     }
     // ---- the service around you: Centre's line, a defector, decorations, Line N, the interrogation
     {
@@ -2251,7 +2296,8 @@ int main(int argc, char** argv) {
             quiet(26);
             check(s.onLeave(s.g.day) && s.g.fatigue < 5, "leave rests you");
             quiet(4);
-            check(!s.onLeave(s.g.day), "and it ends");
+            for (int k = 0; k < 40 && s.g.phase == PH_PLAY && s.onLeave(s.g.day); k++) quiet(1);     // (leave can be lengthened, or replaced by a family's)
+            check(!s.onLeave(s.g.day), fstr("and it ends (day %d, leave %d to %d, %d decisions)", s.g.day, s.g.leaveFrom, s.g.leaveTo, (int)s.g.decisions.size()));
             }
             check(s.load(snap), "the posting is put back as it was");
             click("tab:Planner");
@@ -2351,6 +2397,70 @@ int main(int argc, char** argv) {
         frames(2);
         shot("58-russian-title");
         a.cfg.lang = 0; g_lang = 0;
+    }
+    // ---- the fun batch on screen: the day on the map, the pass, tradecraft, the daily challenge
+    {
+        Sim::CareerOpts o; o.start = TH_LONDON;
+        s.newCareer(93, "Petrov", o);
+        s.g.deputy = false; s.g.cardNew = false;
+        a.inGame = true;
+        frames(3);
+        play(6);
+        while (!s.g.decisions.empty()) s.decide(s.g.decisions[0].id, s.defaultOption(s.g.decisions[0]));
+        if (s.trail.empty() || s.trailDay != s.g.day - 1) {       // a day at the desk: give the map a walk to show
+            Sim::Trail tr; tr.block = 1; tr.district = 2; tr.route = 0; tr.travel = 40; tr.act = "Scouting"; tr.where = "Hyde Park";
+            s.trail = {tr}; s.trailDay = s.g.day - 1;
+        }
+        s.trail[0].cov = true; s.trail[0].signs = 2; s.trail[0].team = 1;
+        a.openReplay = true;
+        frames(4);
+        check(onScreen("Close##replay"), "the day can be watched on the map");
+        shot("60-replay-start");
+        frames(420);
+        shot("60-replay-reveal");
+        click("Close##replay");
+        frames(2);
+        check(!onScreen("Close##replay"), "and put away");
+        click("tab:Daily report");
+        frames(3);
+        check(onScreen("report:replay"), "the daily report offers to show the day on the map");
+        // the pass, played by hand
+        {
+            Decision d;
+            d.id = s.g.nextId++; d.kind = DK_BRUSH; d.ref = 1; d.day = s.g.day; d.title = "THE PASS: Hyde Park Corner";
+            d.text = "RAVEN is coming towards you through the crowd, the package in his left hand. Twelve seconds.";
+            d.opts = {"Walk past him: no pass tonight", "The pass: clean", "The pass: fumbled"};
+            s.g.decisions.push_back(d);
+        }
+        frames(30);
+        check(onScreen("brush:pass") && onScreen("decision:0"), "the pass is a scene: make it, or walk past");
+        shot("61-brush-pass");
+        frames(240);
+        shot("61-brush-pass-close");
+        s.g.decisions.clear();
+        frames(2);
+        // tradecraft
+        s.g.perkPts = 3;
+        click("tab:Career");
+        frames(3);
+        check(onScreen("perk:0"), "the career screen lists tradecraft to learn");
+        shot("62-tradecraft");
+        click("perk:0");
+        frames(2);
+        check(s.hasPerk(0) && s.g.perkPts == 2, "a point is spent on it");
+        if (onScreen("OK##note")) click("OK##note");
+        // the daily challenge, from the title screen
+        a.inGame = false;
+        frames(3);
+        check(onScreen("Daily challenge"), "the title screen offers the daily challenge");
+        shot("63-title-challenge");
+        click("Daily challenge");
+        frames(3);
+        if (onScreen("Begin career")) click("Begin career");
+        frames(3);
+        check(a.inGame && s.g.challenge == App::todayUnix() && s.g.scenario == Sim::challengeScenario(App::todayUnix()), "the daily challenge begins today's case");
+        shot("63-challenge-begun");
+        a.inGame = false;
     }
     // ---- one evening: a short case from the title screen, in one press
     {

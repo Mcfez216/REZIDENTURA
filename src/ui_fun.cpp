@@ -1,0 +1,298 @@
+// ui_fun.cpp - the day on the map, the brush pass played by hand, tradecraft, and the daily challenge.
+#include "ui.h"
+#include "imgui_internal.h"
+#include <cmath>
+#include <ctime>
+#include <fstream>
+#include <filesystem>
+
+using namespace gfx;
+bool menuRow(const char* id, const char* titleIn, const char* subIn, float w, float S, bool enabled = true, int ic = -1);
+
+// ============================================================================ the day on the map
+bool App::replayReady() const { return sim.trailDay >= 0 && sim.trailDay == sim.g.day - 1 && !sim.trail.empty(); }
+
+void App::replayWindow() {
+    GameState& g = sim.g;
+    if (openReplay && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup)) {
+        ImGui::OpenPopup("Day replay");
+        openReplay = false;
+        replayT0 = ImGui::GetTime();
+        replayStep = 0;
+    }
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    if (!uiModal("Day replay", nullptr, ImGuiWindowFlags_AlwaysAutoResize, ("The day on the map: " + fmtDay(std::max(0, sim.trailDay))).c_str())) return;
+    if (sim.trail.empty() || !inGame) { ImGui::CloseCurrentPopup(); uiEndModal(); return; }
+    const Theatre& t = sim.T();
+    int n = (int)sim.trail.size();
+    replayStep = std::max(0, std::min(n - 1, replayStep));
+    const Sim::Trail& tr = sim.trail[(size_t)replayStep];
+    float MW = std::floor(std::min(vp->WorkSize.x * 0.62f, 940 * S)), MH = std::floor(std::min(MW * 0.6f, vp->WorkSize.y * 0.55f));
+    ImVec2 a = ImGui::GetCursorScreenPos(), b = a + ImVec2(MW, MH);
+    mapReplay = true;
+    drawMap(a, b);
+    mapReplay = false;
+    ImGui::SetCursorScreenPos(a);
+    ImGui::Dummy(ImVec2(MW, MH));
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    dl->PushClipRect(a, b, true);
+    auto P = [&](float x, float y) { return ImVec2(a.x + x * MW, a.y + y * MH); };
+    int home = 0;
+    for (int i = 0; i < 8; i++) if (t.dist[i] == 0) { home = i; break; }
+    ImVec2 emb = P(t.at[home].x, t.at[home].y) + ImVec2(0, 6 * S);
+    const Site* dst = sim.site(tr.site >= 0 ? tr.site : tr.route);
+    ImVec2 to = dst ? [&]() { Pt q = sim.sitePt(*dst); return P(q.x, q.y); }() : P(t.at[tr.district].x, t.at[tr.district].y);
+    if (to.x == emb.x && to.y == emb.y) to = to + ImVec2(40 * S, -30 * S);
+    ImVec2 mid = (emb + to) * 0.5f + ImVec2((to.y - emb.y) * 0.18f, (emb.x - to.x) * 0.18f);
+    auto at = [&](float u) { u = clampf(u, 0, 1); return emb * ((1 - u) * (1 - u)) + mid * (2 * u * (1 - u)) + to * (u * u); };
+    // the timing of one trip: the walk out (with what you noticed), then the truth
+    const float DUR = 6.5f, WALK = 3.4f;
+    float lt = (float)(ImGui::GetTime() - replayT0);
+    float u = clampf(lt / WALK, 0, 1);
+    float reveal = clampf((lt - WALK - 0.2f) / 0.8f, 0, 1);
+    // the road taken, in pencil
+    ImVec2 prev = emb;
+    for (int k = 1; k <= 48; k++) {
+        float uu = k / 48.f;
+        if (uu > u) break;
+        ImVec2 q = at(uu);
+        if (k % 2 == 0) dl->AddLine(prev, q, rgb(C_PENCIL_BLUE, 0.9f), 2.2f * S);
+        prev = q;
+    }
+    // what you noticed on the way: a question mark where you thought you saw them
+    if (tr.signs > 0 && u > 0.45f) {
+        ImVec2 q = at(0.45f) + ImVec2(10 * S, -26 * S);
+        dl->AddCircleFilled(q, 11 * S, rgb(0xF4EEDA));
+        dl->AddCircle(q, 11 * S, rgb(tr.signs == 2 ? C_RED : 0xB07A1A), 0, 2 * S);
+        const char* qm = tr.signs == 2 ? "!" : "?";
+        ImVec2 ts = F.uiBold->CalcTextSizeA(F.uiBold->FontSize, FLT_MAX, 0, qm);
+        dl->AddText(F.uiBold, F.uiBold->FontSize, q - ts * 0.5f, rgb(tr.signs == 2 ? C_RED : 0xB07A1A), qm);
+    }
+    // the truth: the team behind you, if there was one
+    if (tr.cov && reveal > 0) {
+        float ub = tr.abort ? std::min(u, 0.55f) : u;
+        for (int k = 0; k < tr.team; k++) {
+            float lag = 0.07f * (k + 1);
+            ImVec2 q = at(std::max(0.f, ub - lag)) + ImVec2(std::sin(k * 2.1f) * 9 * S, std::cos(k * 1.7f) * 9 * S);
+            dl->AddCircleFilled(q + ImVec2(1, 1.5f), 6 * S, rgb(0, 0.3f * reveal));
+            dl->AddCircleFilled(q, 6 * S, rgb(0xB3171B, reveal));
+            dl->AddCircle(q, 6 * S, rgb(0xFFFFFF, reveal), 0, 1.5f * S);
+        }
+        ImVec2 lab = at(std::max(0.f, ub - 0.07f)) + ImVec2(12 * S, 10 * S);
+        dl->AddText(F.uiBold, F.uiBold->FontSize, lab, rgb(0x8C1E1E, reveal), fstr("their team (%d)", tr.team).c_str());
+    } else if (!tr.cov && !tr.home && reveal > 0) {
+        dl->AddText(F.uiBold, F.uiBold->FontSize, to + ImVec2(14 * S, 8 * S), rgb(0x2F6B3A, reveal), "nobody behind you");
+    }
+    // you
+    ImVec2 me = at(tr.abort ? std::min(u, 0.55f) : u);
+    float pulse = 1.f + 0.12f * std::sin((float)ImGui::GetTime() * 6);
+    dl->AddCircleFilled(me + ImVec2(1, 2), 8 * S * pulse, rgb(0, 0.35f));
+    dl->AddCircleFilled(me, 8 * S * pulse, rgb(C_PENCIL_BLUE));
+    dl->AddCircle(me, 8 * S * pulse, rgb(0xFFFFFF), 0, 2 * S);
+    dl->AddText(F.uiBold, F.uiBold->FontSize * 0.9f, me + ImVec2(11 * S, -9 * S), rgb(0x1E3360), "you");
+    if (tr.abort && u >= 0.55f) dl->AddText(F.uiBold, F.uiBold->FontSize, me + ImVec2(11 * S, 8 * S), rgb(0x8C1E1E), "broke off");
+    dl->PopClipRect();
+    // the trips of the day, and what this one was
+    ImGui::Dummy(ImVec2(1, 6 * S));
+    for (int i = 0; i < n; i++) {
+        const Sim::Trail& x = sim.trail[(size_t)i];
+        std::string lbl = fstr("%d. ", i + 1) + BLOCK_LABEL[std::max(0, std::min(2, x.block))] + fstr("##trip%d", i);
+        if (i == replayStep ? uiPrimary(lbl.c_str()) : uiBtn(lbl.c_str())) { replayStep = i; replayT0 = ImGui::GetTime(); }
+        ImGui::SameLine();
+    }
+    ImGui::NewLine();
+    std::string cap = reveal > 0 ? sim.trailCaption(tr)
+                                 : std::string(BLOCK_LABEL[std::max(0, std::min(2, tr.block))]) + ": " + tr.act + (tr.where.empty() ? "" : ", " + tr.where) + ".";
+    if (reveal <= 0 && !cap.empty()) cap[0] = (char)toupper((unsigned char)cap[0]);
+    ImU32 col = reveal <= 0 ? rgb(skin::K_TEXT) : tr.home ? rgb(skin::K_TEXT) : tr.cov ? (tr.abort ? rgb(0xE0B060) : rgb(0xFF8A80)) : rgb(0xA8D8A0);
+    ImGui::PushFont(F.uiMed ? F.uiMed : F.ui);
+    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(col));
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + MW);
+    ImGui::TextWrapped("%s", cap.c_str());
+    ImGui::PopTextWrapPos();
+    ImGui::PopStyleColor();
+    ImGui::PopFont();
+    ImGui::PushFont(F.uiSmall);
+    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(rgb(0xA89A7E)), "%s", "Your route, then the truth: where their team really was. Nobody in the field ever sees this part; the replay is for learning.");
+    ImGui::PopFont();
+    ImGui::Dummy(ImVec2(1, 4 * S));
+    if (lt > DUR && replayStep + 1 < n) { replayStep++; replayT0 = ImGui::GetTime(); }      // on to the next trip by itself
+    if (uiBtn("Play again##replay")) { replayStep = 0; replayT0 = ImGui::GetTime(); }
+    uiRec("replay:again");
+    ImGui::SameLine();
+    if (uiPrimary("Close##replay", ImVec2(120 * S, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
+    uiRec("Close##replay");
+    (void)g;
+    uiEndModal();
+}
+
+// ============================================================================ the brush pass, by hand
+// A street from the side: people walking both ways, your agent coming towards you from the right with the package.
+// Some of the walkers are theirs: now and then one of them looks your way (an eye, and a line to you). Make the pass
+// while he is beside you and nobody is looking; or walk past him. Waiting too long is walking past.
+int App::brushGame(const Decision& d, float PW) {
+    if (brushDec != d.id) { brushDec = d.id; brushT0 = ImGui::GetTime(); }
+    float T = (float)(ImGui::GetTime() - brushT0);
+    const float LEN = 10.f;                                   // seconds for him to cross the street
+    float W = PW, H = 190 * S;
+    ImVec2 a = ImGui::GetCursorScreenPos(), b = a + ImVec2(W, H);
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    // the street: a pavement, shop fronts, the kerb
+    dl->AddRectFilled(a, ImVec2(b.x, a.y + H * 0.45f), rgb(0x3B342C));
+    for (int i = 0; i < 9; i++) {
+        float x0 = a.x + i * W / 9 + 6 * S;
+        dl->AddRectFilled(ImVec2(x0, a.y + 14 * S), ImVec2(x0 + W / 9 - 12 * S, a.y + H * 0.40f), rgb(i % 3 == 0 ? 0x5A4A36 : i % 3 == 1 ? 0x4A5058 : 0x54443A));
+        dl->AddRectFilled(ImVec2(x0 + 6 * S, a.y + 24 * S), ImVec2(x0 + W / 9 - 18 * S, a.y + H * 0.30f), rgb(0xB8C4C8, 0.25f));
+    }
+    dl->AddRectFilled(ImVec2(a.x, a.y + H * 0.45f), b, rgb(0x8A8174));
+    dl->AddLine(ImVec2(a.x, b.y - 10 * S), ImVec2(b.x, b.y - 10 * S), rgb(0x5E574D), 3 * S);
+    float cx = a.x + W * 0.42f, ground = a.y + H * 0.86f;
+    auto person = [&](float x, float yb, ImU32 coat, float hgt) {
+        dl->AddRectFilled(ImVec2(x - 7 * S, yb - hgt), ImVec2(x + 7 * S, yb - 6 * S), coat, 3 * S);
+        dl->AddCircleFilled(ImVec2(x, yb - hgt - 7 * S), 6.5f * S, rgb(0xD8B89A));
+        dl->AddRectFilled(ImVec2(x - 6 * S, yb - 6 * S), ImVec2(x - 2 * S, yb), rgb(0x2A2622));
+        dl->AddRectFilled(ImVec2(x + 2 * S, yb - 6 * S), ImVec2(x + 6 * S, yb), rgb(0x2A2622));
+    };
+    // the crowd (theirs among them), from the decision's own number so that it is the same street each time
+    uint32_t seed = (uint32_t)d.id * 2654435761u;
+    auto rnd = [&seed]() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return (seed & 0xFFFF) / 65535.f; };
+    bool looking = false;
+    std::vector<ImVec2> eyes;
+    for (int i = 0; i < 13; i++) {
+        float sp = (0.05f + rnd() * 0.06f) * (rnd() < 0.5f ? -1.f : 1.f);
+        float x0 = rnd();
+        float lane = 0.55f + rnd() * 0.32f;
+        bool theirs = i < 3;
+        float x = a.x + W * std::fmod(std::fmod(x0 + sp * T, 1.f) + 1.f, 1.f);
+        float yb = a.y + H * lane + 18 * S;
+        ImU32 coat = theirs ? rgb(0x4A463E) : rgb(i % 4 == 0 ? 0x6E3B2E : i % 4 == 1 ? 0x37465A : i % 4 == 2 ? 0x5B5A3A : 0x4E3E55);
+        person(x, yb, coat, (34 + rnd() * 8) * S);
+        if (theirs) {                                         // looks your way for a second or so, now and then
+            float period = 2.6f + rnd() * 1.8f, ph = rnd() * period;
+            bool look = std::fmod(T + ph, period) < 1.05f;
+            if (look) { looking = true; eyes.push_back(ImVec2(x, yb - 52 * S)); }
+        }
+    }
+    // you, standing at a shop window; him, walking towards you
+    person(cx, ground, rgb(0x2D4C8A), 42 * S);
+    dl->AddText(F.uiBold, F.uiBold->FontSize * 0.85f, ImVec2(cx - 12 * S, ground + 2 * S), rgb(0x1E3360), "you");
+    float ax = b.x - (W * 1.05f) * (T / LEN);
+    person(ax, ground, rgb(0x7A2E14), 40 * S);
+    dl->AddRectFilled(ImVec2(ax - 13 * S, ground - 26 * S), ImVec2(ax - 5 * S, ground - 18 * S), rgb(0xC9B48A));
+    dl->AddText(F.uiBold, F.uiBold->FontSize * 0.85f, ImVec2(ax - 10 * S, ground + 2 * S), rgb(0x5A1A0E), "him");
+    bool inWindow = std::fabs(ax - cx) < 34 * S;
+    if (inWindow) dl->AddRect(ImVec2(cx - 40 * S, ground - 70 * S), ImVec2(cx + 40 * S, ground + 4 * S), rgb(0xE8B44A, 0.9f), 6 * S, 0, 2.5f * S);
+    for (auto& e : eyes) {
+        dl->AddLine(e, ImVec2(cx, ground - 50 * S), rgb(0xE8B44A, 0.55f), 1.5f * S);
+        dl->AddEllipseFilled(e, ImVec2(8 * S, 5 * S), rgb(0xFFF2C0));
+        dl->AddCircleFilled(e, 2.6f * S, rgb(0x1A1A1A));
+    }
+    ImGui::Dummy(ImVec2(W, H + 6 * S));
+    ImGui::PushFont(F.uiSmall);
+    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(rgb(0xA89A7E)), "%s",
+                       inWindow ? (looking ? "He is beside you, but somebody is looking your way." : "He is beside you. Nobody is looking. Now.")
+                                : ax > cx ? "He is coming. Watch the crowd: an eye means one of them is looking your way."
+                                          : "He has gone past.");
+    ImGui::PopFont();
+    int out = -1;
+    if (uiPrimary("Make the pass  (Space)##brush", ImVec2(230 * S, 0)) || ImGui::IsKeyPressed(ImGuiKey_Space, false)) out = inWindow && !looking ? 1 : 2;
+    uiRec("brush:pass");
+    ImGui::SameLine();
+    if (uiBtn("Walk past him##brush", ImVec2(170 * S, 0))) out = 0;
+    uiRec("decision:0");
+    if (out < 0 && ax < cx - 60 * S) out = 0;                // he has gone by: the pass was not made
+    return out;
+}
+
+// ============================================================================ tradecraft
+void App::perkPanel(float h) {
+    GameState& g = sim.g;
+    std::string hint = fstr("%d point%s to spend", g.perkPts, g.perkPts == 1 ? "" : "s");
+    if (docPanel("tradecraft", ImVec2(0, h), C_CARD, 14, "Tradecraft", hint.c_str())) {
+        ImGui::PushFont(F.uiSmall);
+        ImGui::TextColored(rgb4(C_INK_FADED), "%s", "Points come with results: a recruitment (1), a top monthly grade (1), an operation won (2), a promotion (2).");
+        ImGui::PopFont();
+        ImGui::Dummy(ImVec2(1, 4 * S));
+        float w = ImGui::GetContentRegionAvail().x;
+        for (int k = 0; k < Sim::N_PERK; k++) {
+            const Sim::Perk& pk = Sim::PERKS[k];
+            ImGui::PushID(k);
+            bool have = sim.hasPerk(k);
+            ImGui::BeginGroup();
+            ImGui::PushFont(F.uiBold);
+            ImGui::TextColored(have ? rgb4(0x2F6B3A) : rgb4(C_INK), "%s%s", have ? "\xE2\x9C\x93 " : "", pk.name);
+            ImGui::PopFont();
+            ImGui::PushFont(F.uiSmall);
+            ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + w - 120 * S);
+            ImGui::TextColored(rgb4(C_INK_FADED), "%s", pk.what);
+            ImGui::PopTextWrapPos();
+            ImGui::PopFont();
+            ImGui::EndGroup();
+            ImGui::SameLine(w - 104 * S);
+            if (have) ImGui::TextColored(rgb4(0x2F6B3A), "learned");
+            else {
+                std::string lb = fstr("Learn (%d)", pk.cost);
+                if (uiBtn(lb.c_str(), ImVec2(100 * S, 0))) { std::string e = sim.buyPerk(k); if (!e.empty()) note = e; else { sfx("stamp"); autosave(); } }
+                uiRec(fstr("perk:%d", k));
+            }
+            ImGui::PopID();
+            ImGui::Dummy(ImVec2(1, 3 * S));
+        }
+    }
+    docEnd();
+}
+
+// ============================================================================ the daily challenge
+int App::todayUnix() { return (int)(std::time(nullptr) / 86400); }
+
+void App::readChallenges() {
+    chalRead = true;
+    chalBest.clear();
+    std::ifstream f(std::filesystem::u8path(saveDir + "/challenges.tsv"));
+    std::string l;
+    while (std::getline(f, l)) {
+        size_t t = l.find('\t');
+        if (t == std::string::npos) continue;
+        int d = atoi(l.substr(0, t).c_str()), s = atoi(l.substr(t + 1).c_str());
+        if (d > 0) chalBest[d] = std::max(chalBest[d], s);
+    }
+}
+
+void App::recordChallenge() {
+    GameState& g = sim.g;
+    if (chalRecorded || g.challenge <= 0 || g.phase != PH_OVER) return;
+    chalRecorded = true;
+    if (!chalRead) readChallenges();
+    int score = (int)std::lround(sim.scenarioScore());
+    if (g.overTitle.find("LOST") != std::string::npos && g.overText.find("SCORE:") != std::string::npos) {
+        size_t k = g.overText.find("SCORE: ");
+        score = atoi(g.overText.c_str() + k + 7);
+    } else if (g.overText.find("SCORE: ") != std::string::npos) score = atoi(g.overText.c_str() + g.overText.find("SCORE: ") + 7);
+    chalBest[g.challenge] = std::max(chalBest[g.challenge], score);
+    std::ofstream f(std::filesystem::u8path(saveDir + "/challenges.tsv"), std::ios::app);
+    f << g.challenge << "\t" << score << "\n";
+    if (on.state >= 4) onlineSend({"CHAL", std::to_string(g.challenge), std::to_string(score)}, nullptr);
+}
+
+void App::challengeRow(float w) {
+    if (!chalRead) readChallenges();
+    int day = todayUnix();
+    int sc = Sim::challengeScenario(day);
+    auto it = chalBest.find(day);
+    std::string name = SCENARIOS[sc].name;
+    std::string sub = "Today's case for everybody: " + name + (it != chalBest.end() ? fstr(".  Your best today: %d / 100", it->second) : std::string(". Same city, same seed, one score"));
+    if (on.state >= 4 && chalBoardDay != day) {
+        chalBoardDay = day;
+        onlineSend({"CHALTOP", std::to_string(day)}, [this](const std::vector<std::string>& r) { chalBoard.clear(); for (size_t i = 2; i < r.size(); i++) chalBoard.push_back(net::splitSub(r[i])); });
+    }
+    if (!chalBoard.empty()) {
+        sub += "   \xC2\xB7   Leading online: ";
+        for (size_t i = 0; i < chalBoard.size() && i < 3; i++) if (chalBoard[i].size() >= 2) sub += (i ? ", " : "") + chalBoard[i][0] + " " + chalBoard[i][1];
+    }
+    if (menuRow("Daily challenge", "Daily challenge", sub.c_str(), w, S, true, skin::IC_RECORDS)) {
+        newScenario = sc;
+        quickChallenge = day;
+        quickGo = true; page = 1;
+    }
+}

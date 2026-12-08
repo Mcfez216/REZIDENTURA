@@ -15,6 +15,8 @@
 
 using namespace gfx;
 
+bool menuRow(const char* id, const char* titleIn, const char* subIn, float w, float S, bool enabled = true, int ic = -1);
+
 namespace {
 const char* const DIFF_LABEL[] = {"Forgiving", "Standard", "Unforgiving"};
 const char* const DIFF_TEXT[] = {
@@ -42,8 +44,30 @@ std::string startText(int th) {
     return s;
 }
 
+
+/** A heading in brass capitals with a rule to the right. */
+void caption(const char* t, float S) { (void)S; uiSection(t); }
+void hint(const std::string& t) {
+    ImGui::PushFont(F.uiSmall);
+    ImGui::PushStyleColor(ImGuiCol_Text, rgb4(skin::K_DIM));
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x);
+    ImGui::TextUnformatted(t.c_str());
+    ImGui::PopTextWrapPos();
+    ImGui::PopStyleColor();
+    ImGui::PopFont();
+}
+
+std::vector<std::string> split(const std::string& s, char sep) {
+    std::vector<std::string> v;
+    std::string cur;
+    for (char c : s) { if (c == sep) { v.push_back(cur); cur.clear(); } else cur += c; }
+    v.push_back(cur);
+    return v;
+}
+}  // namespace
+
 /** A row of a menu: an icon in a brass ring, a title in capitals and a line under it, the whole row clickable. */
-bool menuRow(const char* id, const char* titleIn, const char* subIn, float w, float S, bool enabled = true, int ic = -1) {
+bool menuRow(const char* id, const char* titleIn, const char* subIn, float w, float S, bool enabled, int ic) {
     using namespace skin;
     const char* title = tr(titleIn);
     const char* sub = subIn ? tr(subIn) : nullptr;
@@ -73,27 +97,6 @@ bool menuRow(const char* id, const char* titleIn, const char* subIn, float w, fl
     dl->AddLine(c + ImVec2(2 * S, 0), c + ImVec2(-4 * S, 6 * S), rgb(hov ? K_BRASS_HI : K_BRASS_LO, al), 1.8f * S);
     return r && enabled;
 }
-
-/** A heading in brass capitals with a rule to the right. */
-void caption(const char* t, float S) { (void)S; uiSection(t); }
-void hint(const std::string& t) {
-    ImGui::PushFont(F.uiSmall);
-    ImGui::PushStyleColor(ImGuiCol_Text, rgb4(skin::K_DIM));
-    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x);
-    ImGui::TextUnformatted(t.c_str());
-    ImGui::PopTextWrapPos();
-    ImGui::PopStyleColor();
-    ImGui::PopFont();
-}
-
-std::vector<std::string> split(const std::string& s, char sep) {
-    std::vector<std::string> v;
-    std::string cur;
-    for (char c : s) { if (c == sep) { v.push_back(cur); cur.clear(); } else cur += c; }
-    v.push_back(cur);
-    return v;
-}
-}  // namespace
 
 // ---------------------------------------------------------------------------- the service records
 void App::readArchive() {
@@ -311,6 +314,7 @@ void App::launchHome() {
         newScenario = 1 + (int)((uint64_t)(ImGui::GetTime() * 1000) % (uint64_t)std::max(1, N_SCENARIO - 1));
         quickGo = true; page = 1;
     }
+    challengeRow(w);
     if (menuRow("New career", "New career", "Choose where to begin, your background and the rules", w, S, true, IC_NEW)) { page = 1; }
     if (menuRow("Play online", "Play online", "The shared world, 1955-1991: other officers, every city, one calendar", w, S, true, IC_CABLE)) { page = 4; }
     if (menuRow("Load a saved game", "Load a saved game", "Named saves, quick saves and the monthly backups", w, S, true, IC_LOAD)) { page = 2; loadList.clear(); }
@@ -627,6 +631,13 @@ void App::launchNew() {
     o.delegate = depthPreset(newDepth); o.sbWatch = newSbWatch; o.sbBudget = newSbBudget; o.sbEvents = newSbEvents;
         if (newInternal && !newScenario) { o.internal = newInternal; o.agency = 0; o.illegal = false; }
         if (o.agency == 2 && o.start != TH_MOSCOW && o.start != TH_BONN && o.start != TH_BERLIN1 && o.start != TH_BERLIN2 && !o.scenario) o.start = TH_BERLIN1;      // the friends work the Germanies
+        if (quick && quickChallenge > 0) {         // today's challenge: the same case, the same seed and the same rules for everybody
+            o = Sim::CareerOpts();
+            o.challenge = quickChallenge; o.scenario = newScenario; o.difficulty = 1;
+            seed = (uint64_t)quickChallenge;
+        }
+        quickChallenge = 0;
+        chalRecorded = false;
         sim.newCareer(seed, newName.empty() ? std::string("Sokolov") : newName, o);
         bool rt = newRealtime && !sim.g.internal && !quick;        // the internal career and the one-evening case are played a day at a time
         sim.g.wantRealtime = rt;

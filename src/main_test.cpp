@@ -943,6 +943,11 @@ int main(int argc, char** argv) {
         frames(3);
         shot("02-guide-step");
         check(cur() == "plan:0:1", "then at this afternoon's block: " + cur());
+        a.openSettings = true;                               // the guide must not point through Settings at the block under it
+        frames(4);
+        shot("02-guide-under-settings");
+        click("Close##settings");
+        frames(3);
         click("plan:0:1", true);
         check(cur() == "combo:##type", "then at the Activity: " + cur());
         shot("02-guide-in-form");

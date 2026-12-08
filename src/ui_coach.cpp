@@ -14,6 +14,7 @@
 using namespace gfx;
 
 std::map<std::string, int> App::rectFrame;
+std::map<std::string, void*> App::rectRoot;
 int App::comboOpenFrame = -1;
 
 namespace {
@@ -219,6 +220,17 @@ void App::coachDraw() {
     float pulse = 0.5f + 0.5f * std::sin(t * 5.5f);
     auto it = rects.find(key);
     bool visible = it != rects.end() && rectFrame.count(key) && rectFrame[key] >= ImGui::GetFrameCount() - 1;
+    // a window over the desk (Settings, the Handbook, any form) that does not hold the control: the guide waits until it
+    // is closed, rather than pointing through it at something hidden underneath
+    ImGuiWindow* over = nullptr;                             // the guide is drawn before the windows of this frame: look at the last one's
+    for (int i = GImGui->OpenPopupStack.Size - 1; i >= 0 && !over; i--) {
+        ImGuiWindow* w = GImGui->OpenPopupStack[i].Window;
+        if (w && (w->Active || w->WasActive) && (w->Flags & ImGuiWindowFlags_Modal)) over = w;
+    }
+    if (over) {
+        bool inside = visible && rectRoot.count(key) && rectRoot[key] == (void*)over->RootWindow;
+        if (!inside && !note2) return;
+    }
     ImVec2 a, b;
     if (visible) {
         a = ImVec2(it->second[0], it->second[1]) - ImVec2(5 * S, 5 * S);

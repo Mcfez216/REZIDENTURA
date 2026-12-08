@@ -26,6 +26,7 @@ void uiRec(const std::string& key) {
     ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
     App::rects[key] = {a.x, a.y, b.x, b.y};
     App::rectFrame[key] = ImGui::GetFrameCount();
+    App::rectRoot[key] = ImGui::GetCurrentWindow()->RootWindow;
 }
 /** A button drawn in the game's style: a dark plate with a brass edge, or (primary) a red one. */
 static bool skinButton(const char* labelIn, ImVec2 sizeArg, int kind) {
@@ -283,11 +284,13 @@ bool uiCombo(const char* label, int& value, const std::vector<Opt>& opts, float 
             ImGui::OpenPopupEx(pid, ImGuiPopupFlags_None);
         if (ImGui::IsPopupOpen(pid, ImGuiPopupFlags_None)) { openPrev = pid; openPrevFrame = fr; }
     }
+    void* rootW = ImGui::GetCurrentWindow()->RootWindow;
     bool open = ImGui::BeginCombo(label, "", ImGuiComboFlags_HeightLarge | ImGuiComboFlags_NoArrowButton);
     {   // the box itself (once the list is open, ImGui's "last item" is inside the list)
         std::string k = std::string("combo:") + label;
         App::rects[k] = {p.x, p.y, p.x + w, p.y + h};
         App::rectFrame[k] = ImGui::GetFrameCount();
+        App::rectRoot[k] = rootW;
         if (open) App::comboOpenFrame = ImGui::GetFrameCount();
     }
     if (!win->SkipItems) {

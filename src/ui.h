@@ -136,6 +136,7 @@ struct App {
     // --- for the automated UI test: where each named widget was drawn last frame
     static bool recordRects;
     static std::map<std::string, std::array<float, 4>> rects;
+    static std::map<std::string, std::array<float, 4>> rectClip;   // the visible part of the window it was drawn in (a list scrolled past it)
     static std::map<std::string, void*> rectRoot;        // the top window each control was drawn in (the guide: is it under a form?)
     static std::map<std::string, int> rectFrame;        // the frame each control was last drawn in (for the guide)
     static int comboOpenFrame;                          // the last frame a drop-down list was open (the guide keeps out of its way)

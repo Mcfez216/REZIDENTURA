@@ -15,6 +15,7 @@ using namespace gfx;
 
 std::map<std::string, int> App::rectFrame;
 std::map<std::string, void*> App::rectRoot;
+std::map<std::string, std::array<float, 4>> App::rectClip;
 int App::comboOpenFrame = -1;
 
 namespace {
@@ -77,7 +78,8 @@ std::vector<App::CoachStep> App::coachSteps() {
                      const char* detail2Key = nullptr, const std::string& detail2 = "", std::function<bool()> detail2Done = nullptr) {
         auto set = [=]() { return isOrder(row, block, type); };
         auto editing = [=]() { return orderOpen && edDay == g.day + row && edBlock == block; };
-        v.push_back({"tab:Planner", "Open the Planner (the first tab on the left).", [=]() { return set() || tab == T_PLAN || orderOpen; }});
+        if (!set() && tab != T_PLAN && !orderOpen)          // (only when you are on another screen: the course starts on the Planner)
+            v.push_back({"tab:Planner", "Open the Planner (the first tab on the left).", [=]() { return set() || tab == T_PLAN || orderOpen; }});
         v.push_back({fstr("plan:%d:%d", row, block), std::string(cfg.oneClickPlan ? "Click " : "Double-click ") + day(row) + " " + BLOCK_NAME[block] + " block to open its order form.", [=]() { return set() || editing(); }});
         v.push_back({"combo:##type", std::string("Set the Activity to \"") + OTYPE_LABEL[type] + "\".", [=]() { return set() || (editing() && ed.type == type); }});
         if (detailKey) v.push_back({detailKey, detail, [=]() { return set() || (editing() && detailDone()); }});

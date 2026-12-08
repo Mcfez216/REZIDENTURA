@@ -72,7 +72,7 @@ bool menuRow(const char* id, const char* titleIn, const char* subIn, float w, fl
     const char* title = tr(titleIn);
     const char* sub = subIn ? tr(subIn) : nullptr;
     ImVec2 p = ImGui::GetCursorScreenPos();
-    float h = (sub && *sub ? 52 : 42) * S;
+    float h = (sub && *sub ? 50 : 38) * S;
     ImGui::BeginDisabled(!enabled);
     bool r = ImGui::InvisibleButton(id, ImVec2(w, h));
     ImGui::EndDisabled();
@@ -81,21 +81,44 @@ bool menuRow(const char* id, const char* titleIn, const char* subIn, float w, fl
     bool held = hov && ImGui::IsItemActive();
     ImDrawList* dl = ImGui::GetWindowDrawList();
     float al = enabled ? 1 : 0.45f;
-    if (hov) {
-        dl->AddRectFilledMultiColor(p, p + ImVec2(w, h), rgb(K_RED_LO, 0.75f), rgb(K_RED_LO, 0.0f), rgb(K_RED_LO, 0.0f), rgb(K_RED_LO, 0.75f));
-        dl->AddRectFilled(p, p + ImVec2(3 * S, h), rgb(K_BRASS_HI));
-    }
-    dl->AddRectFilled(ImVec2(p.x, p.y + h - 1), ImVec2(p.x + w, p.y + h), rgb(K_BRASS, 0.12f));
+    // each row is a card of its own: a raised panel with a thin brass edge, a red wash and a brass bar when hovered
+    ImVec2 q = p + ImVec2(w, h);
+    float rr = 4 * S;
+    dl->AddRectFilledMultiColor(p, q, rgb(held ? K_PANEL_LO : K_ROW), rgb(held ? K_PANEL_LO : K_ROW), rgb(K_PANEL_LO), rgb(K_PANEL_LO));
+    if (hov) dl->AddRectFilledMultiColor(p, q, rgb(K_RED_LO, 0.85f), rgb(K_RED_LO, 0.0f), rgb(K_RED_LO, 0.0f), rgb(K_RED_LO, 0.85f));
+    dl->AddRect(p, q, rgb(hov ? K_BRASS : K_BRASS_LO, hov ? 0.9f : 0.45f), rr, 0, 1);
+    if (hov) dl->AddRectFilled(p + ImVec2(1, 1), ImVec2(p.x + 4 * S, q.y - 1), rgb(K_BRASS_HI));
+    // the icon in a brass ring
     float x = p.x + 16 * S;
-    (void)ic; (void)held;
-    float ty = p.y + (sub && *sub ? 8 : (h - F.uiMed->FontSize) / 2 / S) * S;
+    if (ic >= 0) {
+        ImVec2 c(p.x + 30 * S, p.y + h / 2);
+        dl->AddCircleFilled(c, 15 * S, rgb(hov ? K_RED : K_INSET, al), 32);
+        dl->AddCircle(c, 15 * S, rgb(hov ? K_BRASS_HI : K_BRASS, 0.8f * al), 32, 1.3f * S);
+        icon(dl, ic, c, 17 * S, rgb(hov ? K_BRASS_HI : K_BRASS, al));
+        x = p.x + 58 * S;
+    }
+    float ty = p.y + (sub && *sub ? 7 * S : (h - F.uiMed->FontSize) / 2);
     dl->AddText(F.uiMed, F.uiMed->FontSize, ImVec2(x, ty), rgb(hov ? K_BRASS_HI : K_TEXT, al), title);
-    if (sub && *sub) dl->AddText(F.uiSmall, F.uiSmall->FontSize, ImVec2(x, ty + F.uiMed->FontSize + 3 * S), rgb(K_DIM, al), sub);
+    if (sub && *sub) {
+        ImGui::PushClipRect(ImVec2(x, p.y), ImVec2(q.x - 36 * S, q.y), true);
+        dl->AddText(F.uiSmall, F.uiSmall->FontSize, ImVec2(x, ty + F.uiMed->FontSize + 4 * S), rgb(K_DIM, al), sub);
+        ImGui::PopClipRect();
+    }
     // a chevron on the right
-    ImVec2 c(p.x + w - 20 * S + (hov ? 3 * S : 0), p.y + h / 2);
+    ImVec2 c(q.x - 20 * S + (hov ? 3 * S : 0), p.y + h / 2);
     dl->AddLine(c + ImVec2(-4 * S, -6 * S), c + ImVec2(2 * S, 0), rgb(hov ? K_BRASS_HI : K_BRASS_LO, al), 1.8f * S);
     dl->AddLine(c + ImVec2(2 * S, 0), c + ImVec2(-4 * S, 6 * S), rgb(hov ? K_BRASS_HI : K_BRASS_LO, al), 1.8f * S);
     return r && enabled;
+}
+
+/** A small heading over a group of menu rows. */
+static void menuHead(const char* label, float S) {
+    using namespace skin;
+    ImGui::Dummy(ImVec2(1, 4 * S));
+    ImVec2 p = ImGui::GetCursorScreenPos();
+    std::string t = upper(tr(label));
+    tracked(ImGui::GetWindowDrawList(), F.uiCaps, F.uiCaps->FontSize, p + ImVec2(2 * S, 0), rgb(K_BRASS), t.c_str(), 2 * S);
+    ImGui::Dummy(ImVec2(1, F.uiCaps->FontSize + 2 * S));
 }
 
 // ---------------------------------------------------------------------------- the service records
@@ -310,13 +333,15 @@ void App::launchHome() {
     int n = 0;
     for (bool x : got) n += x;
     std::string rec = archive.empty() ? std::string("No career has ended yet") : fstr("%d career%s on file  \xC2\xB7  %d of %d citations", (int)archive.size(), archive.size() == 1 ? "" : "s", n, N_CITATION);
+    menuHead("Play", S);
+    if (menuRow("New career", "New career", "Choose where to begin, your background and the rules", w, S, true, IC_NEW)) { page = 1; }
     if (menuRow("One evening", "One evening  (20-30 minutes)", "A short case in one city: one operation, a few weeks, a score out of 100. The quickest way in", w, S, true, IC_SKIP)) {
         newScenario = 1 + (int)((uint64_t)(ImGui::GetTime() * 1000) % (uint64_t)std::max(1, N_SCENARIO - 1));
         quickGo = true; page = 1;
     }
     challengeRow(w);
-    if (menuRow("New career", "New career", "Choose where to begin, your background and the rules", w, S, true, IC_NEW)) { page = 1; }
     if (menuRow("Play online", "Play online", "The shared world, 1955-1991: other officers, every city, one calendar", w, S, true, IC_CABLE)) { page = 4; }
+    menuHead("Your files", S);
     if (menuRow("Load a saved game", "Load a saved game", "Named saves, quick saves and the monthly backups", w, S, true, IC_LOAD)) { page = 2; loadList.clear(); }
     if (menuRow("Service records", "Service records", rec.c_str(), w, S, true, IC_RECORDS)) { page = 3; readArchive(); }
     {
@@ -325,6 +350,7 @@ void App::launchHome() {
         std::string sub = done ? fstr("Training drills: %d of %d files marked in full", done, nf) : std::string("Training drills: short cases to read and solve, one system at a time");
         if (menuRow("Case files", "Case files", sub.c_str(), w, S, true, IC_SURV)) openCases = true;
     }
+    menuHead("Help and settings", S);
     if (menuRow("Settings", "Settings", "Display, windows and keys", w, S, true, IC_GEAR)) openSettings = true;
     if (!pdfPath.empty() && openFile && menuRow("Handbook", "Officer's Handbook", "The manual, as a PDF", w, S, true, IC_BOOK)) openFile(pdfPath);
     if (menuRow("Quit", "Quit", nullptr, w, S, true, IC_QUIT)) wantQuit = true;

@@ -27,6 +27,8 @@ void uiRec(const std::string& key) {
     App::rects[key] = {a.x, a.y, b.x, b.y};
     App::rectFrame[key] = ImGui::GetFrameCount();
     App::rectRoot[key] = ImGui::GetCurrentWindow()->RootWindow;
+    ImRect cl = ImGui::GetCurrentWindow()->ClipRect;
+    App::rectClip[key] = {cl.Min.x, cl.Min.y, cl.Max.x, cl.Max.y};
 }
 /** A button drawn in the game's style: a dark plate with a brass edge, or (primary) a red one. */
 static bool skinButton(const char* labelIn, ImVec2 sizeArg, int kind) {

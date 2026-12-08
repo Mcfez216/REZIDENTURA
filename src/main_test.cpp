@@ -189,6 +189,18 @@ static bool click(const std::string& key, bool dbl) {
                 io.AddMouseWheelEvent(0, (float)dir);
                 frames(2);
             }
+    // a row below (or above) the visible part of a scrolling list: scroll it into view, as a player would
+    for (int k = 0; k < 30 && App::rects.count(key); k++) {
+        auto rc = App::rects[key];
+        auto cl = App::rectClip.count(key) ? App::rectClip[key] : std::array<float, 4>{0, 0, (float)W, (float)H};
+        float cy = (rc[1] + rc[3]) / 2;
+        float dir = cy > cl[3] - 4 ? -1.f : cy < cl[1] + 4 ? 1.f : 0.f;
+        if (dir == 0) break;
+        ImGuiIO& io = ImGui::GetIO();
+        io.AddMousePosEvent((cl[0] + cl[2]) / 2, (cl[1] + cl[3]) / 2);
+        io.AddMouseWheelEvent(0, dir);
+        frames(2);
+    }
     return clickRaw(key, dbl);
 }
 static bool clickRaw(const std::string& key, bool dbl) {
@@ -988,6 +1000,7 @@ int main(int argc, char** argv) {
         frames(3);
         shot("02-guide-step");
         check(cur() == "plan:0:1", "then at this afternoon's block: " + cur());
+        check(!a.coachSteps().empty() && a.coachSteps()[0].key == "plan:0:1", "on the Planner, the block is step 1 (no step already done)");
         a.openSettings = true;                               // the guide must not point through Settings at the block under it
         frames(4);
         shot("02-guide-under-settings");

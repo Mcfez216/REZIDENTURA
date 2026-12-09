@@ -51,6 +51,7 @@ void App::loadSettings() {
         else if (k == "sfxClicks") cfg.sfxClicks = b();
         else if (k == "ambOn") cfg.ambOn = b();
         else if (k == "coach") cfg.coach = b();
+        else if (k == "simple") cfg.simple = b();
         else if (k == "tourDone") cfg.tourDone = b();
         else if (k == "lang") { cfg.lang = atoi(v.c_str()) == 1 ? 1 : 0; g_lang = cfg.lang; }
         else if (k == "ambVol") cfg.ambVol = std::max(0, std::min(100, atoi(v.c_str())));
@@ -80,7 +81,7 @@ void App::saveSettings() {
     for (int i = 0; i < N_TAB; i++) pop += popped[i] ? '1' : '0';
     f << "multiMonitor=" << cfg.multiMonitor << "\nrememberWindows=" << cfg.rememberWindows << "\nuiScale=" << cfg.uiScale << "\nfullscreen=" << cfg.fullscreen
       << "\nmonthlyBackups=" << cfg.monthlyBackups << "\nrunStopMeeting=" << cfg.runStopMeeting << "\nrunStopCable=" << cfg.runStopCable << "\nrunStopAlert=" << cfg.runStopAlert
-      << "\nrunMaxDays=" << cfg.runMaxDays << "\njumpAfterDay=" << cfg.jumpAfterDay << "\nmusicOn=" << cfg.musicOn << "\nmusicLevel=" << cfg.musicVol << "\nmusicInGame=" << cfg.musicInGame << "\nmoodMusic=" << cfg.moodMusic << "\nsfxOn=" << cfg.sfxOn << "\nsfxVol=" << cfg.sfxVol << "\nsfxClicks=" << cfg.sfxClicks << "\nlang=" << cfg.lang << "\ncoach=" << cfg.coach << "\ntourDone=" << cfg.tourDone << "\nambOn=" << cfg.ambOn << "\nambVol=" << cfg.ambVol << "\ntooltips=" << cfg.tooltips << "\noneClickPlan=" << cfg.oneClickPlan << "\nconfirmEndDay=" << cfg.confirmEndDay << "\nstreetChoices=" << cfg.streetChoices << "\ncloseCalls=" << cfg.closeCalls << "\nscenes=" << cfg.scenes << "\ndayReplay=" << cfg.dayReplay << "\ntoasts=" << cfg.toasts << "\npalette=" << cfg.palette << "\ncontrast=" << cfg.contrast << "\nplain=" << cfg.plain << "\ncases=" << cfg.cases << "\ntextPct=" << cfg.textPct << "\npopped=" << pop << "\n";
+      << "\nrunMaxDays=" << cfg.runMaxDays << "\njumpAfterDay=" << cfg.jumpAfterDay << "\nmusicOn=" << cfg.musicOn << "\nmusicLevel=" << cfg.musicVol << "\nmusicInGame=" << cfg.musicInGame << "\nmoodMusic=" << cfg.moodMusic << "\nsfxOn=" << cfg.sfxOn << "\nsfxVol=" << cfg.sfxVol << "\nsfxClicks=" << cfg.sfxClicks << "\nlang=" << cfg.lang << "\ncoach=" << cfg.coach << "\nsimple=" << cfg.simple << "\ntourDone=" << cfg.tourDone << "\nambOn=" << cfg.ambOn << "\nambVol=" << cfg.ambVol << "\ntooltips=" << cfg.tooltips << "\noneClickPlan=" << cfg.oneClickPlan << "\nconfirmEndDay=" << cfg.confirmEndDay << "\nstreetChoices=" << cfg.streetChoices << "\ncloseCalls=" << cfg.closeCalls << "\nscenes=" << cfg.scenes << "\ndayReplay=" << cfg.dayReplay << "\ntoasts=" << cfg.toasts << "\npalette=" << cfg.palette << "\ncontrast=" << cfg.contrast << "\nplain=" << cfg.plain << "\ncases=" << cfg.cases << "\ntextPct=" << cfg.textPct << "\npopped=" << pop << "\n";
 }
 
 /** Keep the autosaves of the last three months: autosave-1 is the newest. */
@@ -237,7 +238,9 @@ void App::shortcuts() {
     if (ImGui::IsKeyPressed(ImGuiKey_F2, false)) wantTab = T_NOTES;
     if (!io.KeyCtrl && !io.KeyAlt && !io.KeyShift) {
         static const ImGuiKey DIG[] = {ImGuiKey_1, ImGuiKey_2, ImGuiKey_3, ImGuiKey_4, ImGuiKey_5, ImGuiKey_6, ImGuiKey_7, ImGuiKey_8, ImGuiKey_9, ImGuiKey_0};
-        for (int i = 0; i < 10 && i < N_TAB; i++) if (ImGui::IsKeyPressed(DIG[i], false)) wantTab = i;
+        std::vector<int> shown;
+        for (int i = 0; i < N_TAB; i++) if (tabShown(i)) shown.push_back(i);
+        for (int i = 0; i < 10 && i < (int)shown.size(); i++) if (ImGui::IsKeyPressed(DIG[i], false)) wantTab = shown[(size_t)i];
     }
 }
 
@@ -296,6 +299,8 @@ void App::settingsPopup(ImVec2 centre) {
     changed |= uiCheck("One click on a Planner block opens its order form", &cfg.oneClickPlan);
 
     head("ХОД ИГРЫ", "The game");
+    changed |= uiCheck("Simple mode: only the screens you need; your deputy keeps the routine", &cfg.simple);
+    if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s", "Leaves the specialist screens (Case board, Material, Station, Surveillance, Accounts, Results) out of the list.\nThey open by themselves when something there needs you. Turn this off for the full game.");
     ImGui::TextUnformatted("'Skip ahead' stops:");
     ImGui::BeginDisabled(); bool yes = true; ImGui::Checkbox("when a decision is asked of you", &yes); ImGui::EndDisabled();
     changed |= uiCheck("on the morning of a meeting with one of your own agents", &cfg.runStopMeeting);

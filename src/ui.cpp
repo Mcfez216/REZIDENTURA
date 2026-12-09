@@ -1075,6 +1075,12 @@ void App::header(ImVec2 a, ImVec2 b) {
     }
 }
 
+bool App::tabShown(int i) const {
+    if (!cfg.simple || sim.g.internal || tab == i || popped[i]) return true;
+    if (i == T_ONLINE) return online();
+    return !(i == T_BOARD || i == T_MAT || i == T_STATION || i == T_SURV || i == T_ACC || i == T_STATS);
+}
+
 void App::nav(ImVec2 a, ImVec2 b) {
     using namespace skin;
     GameState& g = sim.g;
@@ -1090,9 +1096,17 @@ void App::nav(ImVec2 a, ImVec2 b) {
     float th = std::floor(std::min(34 * S, avail / (N_TAB + 5 * 0.9f))), gh = std::floor(th * 0.9f), y = a.y + 6 * S;
     int urgent = 0;
     for (auto& t : sim.todo()) if (t.level == 2) urgent++;
+    const char* grpPending = nullptr;
+    int shownN = 0;
+    for (int i = 0; i < N_TAB; i++) if (tabShown(i)) shownN++;
+    th = std::floor(std::min(34 * S, avail / (shownN + 5 * 0.9f + (sim.training() ? 0 : 1.5f)))); gh = std::floor(th * 0.9f);
     for (int i = 0; i < N_TAB; i++) {
         if (g.internal && !internalTab(i)) continue;
-        const char* grp = g.internal ? internalGroup(i) : GROUP[i];
+        const char* grp0 = g.internal ? internalGroup(i) : GROUP[i];
+        if (grp0) grpPending = grp0;
+        if (!tabShown(i)) continue;
+        const char* grp = grpPending;
+        grpPending = nullptr;
         if (grp) {
             std::string G = tr(grp);
             float gy = y + gh - F.uiSmall->FontSize - 4 * S;
@@ -1156,7 +1170,17 @@ void App::nav(ImVec2 a, ImVec2 b) {
             confirmText = "Leave the course now and fly to London?\n\nThe passing-out report will say that the course was not completed.";
             confirmAction = [this]() { sim.skipTraining(); forgetTextures("p"); resetSelection(); wantTab = T_CENTRE; };
         }
-    } else if (b.y - y > 120 * S) {
+    } else {
+        // Simple mode or the full game: one click either way
+        ImGui::SetCursorScreenPos(ImVec2(a.x + 14 * S, y + 10 * S));
+        ImGui::PushFont(F.uiSmall);
+        if (uiBtn(cfg.simple ? "Show all screens##simple" : "Fewer screens (Simple)##simple", ImVec2(b.x - a.x - 28 * S, 0))) { cfg.simple = !cfg.simple; saveSettings(); }
+        ImGui::PopFont();
+        uiRec("nav:simple");
+        if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s", cfg.simple ? "Simple mode: the specialist screens are left out of this list.\nShow them all (the full game)." : "Leave the specialist screens out of this list (Simple mode).");
+        y += 10 * S + ImGui::GetFrameHeight();
+    }
+    if (!sim.training() && b.y - y > 120 * S) {
         // the emblem, embossed, in the empty foot of the rail
         ImVec2 ec((a.x + b.x) / 2, b.y - std::min(70 * S, (b.y - y) / 2));
         hammerSickle(dl, ec + ImVec2(0, 1.5f * S), 54 * S, rgb(0, 0.5f));

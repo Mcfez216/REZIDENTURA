@@ -571,6 +571,78 @@ std::string Sim::fillWeek() {
     return s + "\nOnly blocks left to routine were filled. Change anything you like.";
 }
 
+bool Sim::freeBlock(int& d, int& b, const Order& o, bool evening) {
+    int from = g.realtime ? g.day + 1 : g.day;               // on the clock, today has already begun
+    for (int dd = from; dd <= std::min(g.postEnd, g.day + 7); dd++) {
+        if (dd <= g.busyUntil || onLeave(dd) || dd <= g.standDownUntil) continue;
+        static const int AFT[] = {1, 0, 2}, EVE[] = {2};
+        const int* bs = evening ? EVE : AFT; int nb = evening ? 1 : 3;
+        for (int k = 0; k < nb; k++) {
+            int bb = bs[k];
+            if (isSet(dd, bb) || !validate(o, dd, bb).empty()) continue;
+            if (bb < 2 && isSet(dd, bb + 1) && isOp(order(dd, bb + 1).type) && o.type != O_SDR) continue;   // that one may want a route
+            d = dd; b = bb; return true;
+        }
+    }
+    return false;
+}
+
+std::string Sim::doAdvice(const Advice& a) {
+    if (g.phase != PH_PLAY) return "";
+    auto placed = [&](const Order& o, int d, int b) { setOrder(d, b, o); return describe(o) + ": " + fmtShort(d) + ", " + BLOCK_LABEL[b] + "."; };
+    auto one = [&](Order o, bool evening = false) -> std::string {
+        int d, b; if (!freeBlock(d, b, o, evening)) return "No free part of a day in the coming week. Clear something in the Planner first.";
+        return "Planned. " + placed(o, d, b);
+    };
+    switch (a.act) {
+        case AV_REST: { Order o; o.type = O_REST; return one(o); }
+        case AV_PAPER: { Order o; o.type = O_OFFICE; return one(o); }
+        case AV_FUNCTION: { Order o; o.type = O_FUNCTION; o.sector = (g.day / 7) % N_SECTOR; return one(o, true); }
+        case AV_ROUTE: {
+            Order r; r.type = O_SDR;
+            Site* best = nullptr;
+            for (auto& s : g.sites) if (s.type == ST_ROUTE && !s.retired && s.casing >= 1 && s.exposure < 40 && (!best || s.exposure < best->exposure)) best = &s;
+            r.route = best ? best->id : -1;
+            if (a.d < 0 || isSet(a.d, a.b) || !validate(r, a.d, a.b).empty()) return "That part of the day is already taken. Open the Planner to change it.";
+            return "Planned. " + placed(r, a.d, a.b);
+        }
+        case AV_SCOUT: {
+            Order o; o.type = O_SCOUT; o.siteType = ST_MEET;
+            int bestD = 0, fewest = 1 << 20;
+            for (int k = 0; k < 8; k++) {
+                if (eastSide(k)) continue;
+                int n = 0; for (auto& s : g.sites) if (s.district == k && !s.retired) n++;
+                if (n < fewest) { fewest = n; bestD = k; }
+            }
+            o.district = bestD;
+            return one(o);
+        }
+        case AV_CASE: {
+            Site* least = nullptr;
+            for (auto& s : g.sites) if (!s.retired && (!least || s.casing < least->casing)) least = &s;
+            if (!least) return "You have no places yet.";
+            Order o; o.type = O_CASE; o.site = least->id;
+            return one(o);
+        }
+        case AV_LIELOW: {
+            // the risky work of the coming week is left where it is (an agent expects you); the empty parts filled with safe work
+            int n = 0;
+            for (int d = g.day + (g.realtime ? 1 : 0); d <= std::min(g.postEnd, g.day + 7); d++) {
+                if (d <= g.busyUntil || onLeave(d)) continue;
+                for (int b = 0; b < 3; b++) {
+                    if (isSet(d, b)) continue;
+                    Order o; o.type = b == 2 ? (dateOf(d).dow == 2 ? O_FUNCTION : O_REST) : g.paperwork > 2 && b == 1 ? O_OFFICE : O_COVER;
+                    if (o.type == O_FUNCTION) o.sector = (g.day / 7) % N_SECTOR;
+                    if (validate(o, d, b).empty()) { setOrder(d, b, o); n++; }
+                }
+            }
+            return n ? fstr("Planned: a quiet week. %d parts of days given to ordinary diplomatic work, reports and rest.", n) : "The week is already planned. Open the Planner to change it.";
+        }
+        case AV_PLANWEEK: return fillWeek();
+    }
+    return "";
+}
+
 // ============================================================================ what your material did
 namespace {
 struct Echo { const char* centre; const char* head; const char* story; const char* said; };
@@ -953,28 +1025,36 @@ void Sim::rezNote() {
 std::vector<Sim::Advice> Sim::advice() {
     std::vector<Advice> v;
     if (g.phase != PH_PLAY || g.internal) return v;
-    auto add = [&](int tab, const std::string& t, const std::string& why) {
+    auto add = [&](int tab, const std::string& t, const std::string& why, int act = AV_NONE, int d = -1, int b = -1) {
         if (v.size() >= 3) return;
         for (auto& x : v) if (x.text == t) return;
-        v.push_back({tab, t, why});
+        Advice a; a.tab = tab; a.text = t; a.why = why; a.act = act; a.d = d; a.b = b;
+        v.push_back(a);
     };
+    bool funcBooked = false, scoutBooked = false, restBooked = false;
+    for (int d = g.day; d <= g.day + 7; d++) for (int b = 0; b < 3; b++) if (isSet(d, b)) {
+        int t = order(d, b).type;
+        funcBooked |= t == O_FUNCTION; scoutBooked |= t == O_SCOUT && order(d, b).siteType == ST_MEET; restBooked |= t == O_REST && d <= g.day + 1;
+    }
     for (auto& t : todo()) if (t.level == 2) add(t.tab, t.text, "It is due today.");
     if (!g.decisions.empty()) add(TD_PLAN, "Answer the decision that is waiting.", "Nothing moves until you do.");
-    if (g.krEst >= 60) add(TD_PLAN, "Lie low for a week: cover work, functions, paperwork.", fstr("Line KR puts the interest in you at %d. A quiet week brings it down.", (int)g.krEst));
-    if (g.fatigue > 70) add(TD_PLAN, "Rest for an afternoon or two.", fstr("Fatigue %d. Tired officers miss the team behind them.", (int)g.fatigue));
+    if (g.krEst >= 60) add(TD_PLAN, "Lie low for a week: only safe, ordinary work.", fstr("The other side's interest in you is high (%d). A quiet week brings it down.", (int)g.krEst), AV_LIELOW);
+    if (g.fatigue > 70 && !restBooked) add(TD_PLAN, "Rest for an afternoon.", fstr("Fatigue %d. A tired officer misses the people following him.", (int)g.fatigue), AV_REST);
     for (int d = g.day; d < g.day + 7 && v.size() < 3; d++) {
         bool found = false;
         for (int b = 1; b < 3 && !found; b++) {
             int t = order(d, b).type;
             bool hot = t == O_MEET_CLAN || t == O_LOAD_DROP || t == O_UNLOAD_DROP || t == O_LINE_N;
             if (hot && order(d, b - 1).type != O_SDR) {
-                add(TD_PLAN, "Put a detection route before " + describe(order(d, b)) + " (" + fmtShort(d) + ").", "Otherwise you cannot know whether you were followed.");
+                add(TD_PLAN, "Check for a tail (SDR) before " + describe(order(d, b)) + " (" + fmtShort(d) + ").", "Otherwise you cannot know whether you were followed.", isSet(d, b - 1) ? AV_NONE : AV_ROUTE, d, b - 1);
                 found = true;
             }
         }
         if (found) break;
     }
-    if (g.paperwork > 7) add(TD_PLAN, fstr("Write up your reports: %.0f hours owed.", g.paperwork), "Arrears count against you on the report card.");
+    bool paperBooked = false;
+    for (int d = g.day; d <= g.day + 2; d++) for (int b = 0; b < 3; b++) if (isSet(d, b) && order(d, b).type == O_OFFICE) paperBooked = true;
+    if (g.paperwork > 7 && !paperBooked) add(TD_PLAN, fstr("Write up your reports: %.0f hours owed.", g.paperwork), "Unwritten reports count against you.", AV_PAPER);
     int dev = 0, agents = 0; Person* readyP = nullptr;
     for (auto& p : g.persons) {
         if (p.handler != 0 || !p.live()) continue;
@@ -983,10 +1063,10 @@ std::vector<Sim::Advice> Sim::advice() {
     }
     int meetSites = 0, uncased = 0;
     for (auto& s : g.sites) if (!s.retired) { meetSites += s.type == ST_MEET; uncased += s.casing == 0; }
-    if (readyP) add(TD_PEOPLE, "Is " + readyP->label() + " ready to recruit? Look at his file.", "His rapport is high. A contact kept waiting cools.");
-    if (dev < 2 && agents < 3) add(TD_PLAN, "Go to a function or two this week.", "Every agent starts as a contact met at a function.");
-    if (meetSites < 2) add(TD_PLAN, "Scout a district for a meeting site.", "You cannot meet anyone privately without one.");
-    if (uncased > 0) add(TD_SITES, uncased == 1 ? std::string("Case the site you have never walked.") : fstr("Case your sites: %d never walked.", uncased), "An uncased site hides its watchers from you.");
+    if (readyP) add(TD_PEOPLE, "Is " + readyP->label() + " ready to be recruited? Look at his file.", "He trusts you now. A contact kept waiting cools.");
+    if (dev < 2 && agents < 3 && !funcBooked) add(TD_PLAN, "Go to a reception to meet new people.", "Every agent starts as someone you met at a reception.", AV_FUNCTION);
+    if (meetSites < 2 && !scoutBooked) add(TD_PLAN, "Find a meeting place.", "You cannot meet anyone in secret without one.", AV_SCOUT);
+    if (uncased > 0) add(TD_SITES, uncased == 1 ? std::string("Re-check the place you have never walked (casing).") : fstr("Re-check your places: %d never walked (casing).", uncased), "Until you have walked a place, you cannot tell whether it is watched.", AV_CASE);
     if (g.goalKind >= 0) {
         int now = goalNow();
         bool met = g.goalKind == 3 ? now <= g.goalN : g.goalKind == 4 ? now == 0 : now >= g.goalN;
@@ -994,7 +1074,7 @@ std::vector<Sim::Advice> Sim::advice() {
     }
     int empty = 0;
     for (int d = g.day + 1; d <= g.day + 7; d++) if (!dayOff(d)) for (int b = 1; b < 3; b++) empty += !isSet(d, b);
-    if (empty >= 4) add(TD_PLAN, "Press 'Plan my week' in the Planner.", "It fills the empty blocks with a sound week's work.");
-    if (v.empty()) add(TD_PLAN, "Nothing presses. Case a site, or end the day.", "Quiet days are when the groundwork gets done.");
+    if (empty >= 4) add(TD_PLAN, "Plan the coming week.", "Fills the empty days with a sound week's work. Nothing you ordered is changed.", AV_PLANWEEK);
+    if (v.empty()) add(TD_PLAN, "Nothing presses. Play on to the next moment.", "Quiet days are when the groundwork gets done.");
     return v;
 }

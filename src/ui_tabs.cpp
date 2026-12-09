@@ -473,19 +473,6 @@ void App::tabPlanner() {
             if (ImGui::IsItemHovered() && cfg.tooltips)
                 ImGui::SetTooltip("%s", "Your deputy puts the routine in order each morning, in blocks you have left to routine:\nstores on order, the agenda of agreed meetings, a detection route before every act,\nreports written up, rest when you are tired, signal sites read. He never changes an order you gave.\nWhat he did is in the morning brief and the daily report.");
         }
-        if (!sim.training()) {
-            auto adv = sim.advice();
-            if (!adv.empty()) {
-                ImGui::PushFont(F.uiSmall);
-                ImGui::PushTextWrapPos(0);
-                ImGui::TextColored(rgb4(C_PENCIL_BLUE), "NEXT: %s", adv[0].text.c_str());
-                uiRec("nextAdvice");
-                if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s\n\nMore on the Checklist screen, under WHAT NEXT?", adv[0].why.c_str());
-                if (ImGui::IsItemClicked()) wantTab = T_NOTES;
-                ImGui::PopTextWrapPos();
-                ImGui::PopFont();
-            }
-        }
         std::string selTxt = "  " + fmtDay(day) + ", " + BLOCK_LABEL[std::max(0, b)];
         ImGui::SameLine();
         if (ImGui::CalcTextSize(selTxt.c_str()).x > ImGui::GetContentRegionAvail().x) ImGui::NewLine();
@@ -531,6 +518,52 @@ void App::tabPlanner() {
             }
             docEnd();
             opH += 10 * S;
+        }
+        if (!g.internal) {                 // what now: the few things worth doing, each one click away, and a way on to the next moment
+            static const int TO_TAB[] = {T_PLAN, T_PEOPLE, T_SITES, T_MAT, T_CENTRE, T_STATION, T_ACC, T_HOME};
+            auto adv = sim.advice();
+            float rowH = std::floor(F.uiBold->FontSize + F.uiSmall->FontSize + 14 * S);
+            float wh = std::floor(58 * S + rowH * adv.size() + ImGui::GetFrameHeight() + 10 * S);
+            if (docPanel("whatNow", ImVec2(rw, wh), C_MANILA, 14, "What now?", "one click does it", ImGuiWindowFlags_NoScrollbar)) {
+                float iw = ImGui::GetContentRegionAvail().x, bw = 104 * S;
+                for (size_t i = 0; i < adv.size(); i++) {
+                    const auto& a = adv[i];
+                    ImGui::PushID((int)i + 7000);
+                    ImVec2 p0 = ImGui::GetCursorScreenPos();
+                    ImDrawList* wdl = ImGui::GetWindowDrawList();
+                    float tw = iw - bw - 12 * S;
+                    std::string t1 = a.text, t2 = a.why;
+                    // one line each: long ones are cut, and the whole is in the tooltip
+                    auto fit = [&](ImFont* f, std::string& t) {
+                        auto w = [&](const std::string& x) { return f->CalcTextSizeA(f->FontSize, FLT_MAX, 0, x.c_str()).x; };
+                        if (w(t) <= tw) return;
+                        while (t.size() > 3 && (w(t + "...") > tw || (t.back() & 0xC0) == 0x80)) t.pop_back();
+                        if (!t.empty() && (unsigned char)t.back() >= 0xC0) t.pop_back();
+                        t += "...";
+                    };
+                    fit(F.uiBold, t1); fit(F.uiSmall, t2);
+                    wdl->AddText(F.uiBold, F.uiBold->FontSize, p0, rgb(C_INK), t1.c_str());
+                    wdl->AddText(F.uiSmall, F.uiSmall->FontSize, p0 + ImVec2(0, F.uiBold->FontSize + 2 * S), rgb(C_INK_FADED), t2.c_str());
+                    ImGui::SetCursorScreenPos(p0);
+                    ImGui::InvisibleButton("##wn", ImVec2(tw, rowH - 6 * S));
+                    if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s\n\n%s", a.text.c_str(), a.why.c_str());
+                    ImGui::SetCursorScreenPos(p0 + ImVec2(iw - bw, 2 * S));
+                    bool act = a.act != Sim::AV_NONE;
+                    if (act ? uiPrimary("Do it", ImVec2(bw, 0)) : uiBtn("Show me", ImVec2(bw, 0))) {
+                        if (act) { for (int d = g.day; d <= g.day + 7; d++) for (int k = 0; k < 3; k++) rememberForUndo(d, k); note = sim.doAdvice(a); }
+                        else wantTab = TO_TAB[std::max(0, std::min(7, a.tab))];
+                    }
+                    uiRec(fstr("whatnow:%d", (int)i));
+                    if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s", act ? "Puts it in the Planner for you. Undo with Ctrl+Z." : "Opens the screen where it is done.");
+                    ImGui::SetCursorScreenPos(p0 + ImVec2(0, rowH));
+                    ImGui::PopID();
+                }
+                if (uiPrimary(g.realtime ? "Run on to the next moment  >>" : "Play to the next moment  >>", ImVec2(-1, 0))) doEndDay(true);
+                uiRec("whatnow:play");
+                if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s", "Plays day after day until something happens that needs you: a meeting, a cable, a decision.");
+            }
+            docEnd();
+            opH += wh + 10 * S;
         }
         ImDrawList* dl = ImGui::GetWindowDrawList();
         ImVec2 p = ImGui::GetCursorScreenPos();

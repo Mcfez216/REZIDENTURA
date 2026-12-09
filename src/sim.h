@@ -431,8 +431,11 @@ public:
     void arcDawn();
     bool arcKindness(const Person& p) const;
     void rezNote();
-    struct Advice { int tab; std::string text, why; };
+    enum AdviceAct { AV_NONE, AV_LIELOW, AV_REST, AV_ROUTE, AV_PAPER, AV_FUNCTION, AV_SCOUT, AV_CASE, AV_PLANWEEK };
+    struct Advice { int tab; std::string text, why; int act = AV_NONE, d = -1, b = -1; };
     std::vector<Advice> advice();
+    std::string doAdvice(const Advice& a);    // the one-click version: puts the orders in the planner, says what it did
+    bool freeBlock(int& d, int& b, const Order& o, bool evening = false);   // the first block from today that is left to routine and takes o
     void arcDecide(const Decision& d, int option);
     int goalNow() const;
     std::string adBlocked(const Person& p) const;

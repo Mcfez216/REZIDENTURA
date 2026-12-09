@@ -137,21 +137,21 @@ std::string Sim::describe(const Order& o) {
     std::string tr = isOp(o.type) && o.travel ? (o.travel == 1 ? "  (car)" : "  (taxi)") : "";
     std::string d = [&]() -> std::string {
     switch (o.type) {
-        case O_COVER: return "Cover duties";
+        case O_COVER: return "Day job";
         case O_OFFICE: return "Paperwork";
         case O_REST: return "Rest";
-        case O_FUNCTION: return std::string("Function: ") + SECTOR_SHORT[o.sector];
-        case O_CASE: return "Case: " + shortSite(s);
+        case O_FUNCTION: return std::string("Reception: ") + SECTOR_SHORT[o.sector];
+        case O_CASE: return "Re-check: " + shortSite(s);
         case O_SCOUT: return std::string("Scout ") + T().district[o.district] + " (" + SITETYPE_LABEL[o.siteType] + ")";
-        case O_SDR: return o.route >= 0 && site(o.route) ? "SDR: " + shortSite(site(o.route)) : "SDR: improvised route";
-        case O_MEET_OVERT: return "Social: " + pn + (o.am >= 0 ? " [Service A]" : "");
+        case O_SDR: return o.route >= 0 && site(o.route) ? "Tail check: " + shortSite(site(o.route)) : "Tail check (SDR)";
+        case O_MEET_OVERT: return "Lunch: " + pn + (o.am >= 0 ? " [Service A]" : "");
         case O_MEET_CLAN: return std::string(o.appointment ? "MEET* " : "MEET ") + pn + (o.pitch >= 0 ? " [PITCH]" : "") + (o.brush ? " [BRUSH]" : "") + (o.exfil ? " [EXFIL]" : "") + " @ " + shortSite(s);
-        case O_LOAD_DROP: return "LOAD drop for " + pn + ": " + shortSite(s);
-        case O_UNLOAD_DROP: return "UNLOAD drop: " + shortSite(s);
-        case O_READ_SIGNAL: return "Read signal: " + shortSite(s);
-        case O_PLACE_SIGNAL: return "Call-out signal for " + pn;
-        case O_LINE_N: return "LINE N load: " + shortSite(s);
-        case O_CONTROL: return "CONTROL op: " + shortSite(s);
+        case O_LOAD_DROP: return "Fill hiding place for " + pn + ": " + shortSite(s);
+        case O_UNLOAD_DROP: return "Empty hiding place: " + shortSite(s);
+        case O_READ_SIGNAL: return "Check chalk mark: " + shortSite(s);
+        case O_PLACE_SIGNAL: return "Leave chalk mark for " + pn;
+        case O_LINE_N: return "Line N hiding place: " + shortSite(s);
+        case O_CONTROL: return "Control operation: " + shortSite(s);
         default: return "?";
     }
     }();

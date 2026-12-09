@@ -39,6 +39,7 @@ struct Settings {
     int ambVol = 30;
     int lang = 0;                             // the interface: 0 English, 1 Russian
     bool coach = true;                        // the guide on the course: each step outlined
+    bool simple = true;                       // Simple mode: only the screens a new player needs; the rest a click away
     bool tourDone = false;                    // the tour of the desk has been seen
     bool tooltips = true;
     bool oneClickPlan = true;                 // one click on a planner block opens its order form
@@ -215,6 +216,7 @@ struct App {
     int onlineWorldDay() const;                // today's date in the world, from its clock
     void onlineCreds(bool write);              // the name and password remembered on this computer
     bool online() const { return on.state == 4; }
+    bool tabShown(int i) const;               // in Simple mode the specialist screens are left out of the list
     void onlineConnect(bool reg);
     void onlinePoll();                        // every frame
     void onlineSend(const std::vector<std::string>& req, std::function<void(const std::vector<std::string>&)> cb = nullptr);

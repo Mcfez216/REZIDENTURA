@@ -276,6 +276,7 @@ int main(int argc, char** argv) {
     a.cfg.streetChoices = false;                        // and so are the decisions in the street
     a.cfg.scenes = false;                               // and the meetings played as scenes
     a.cfg.oneClickPlan = false;                         // the old double click, for the steps below; one click is tested on its own
+    a.cfg.simple = false;                               // the full list of screens; Simple mode is tested on its own
     Sim& s = a.sim;
 
     auto t0 = std::chrono::steady_clock::now();
@@ -1437,7 +1438,29 @@ int main(int argc, char** argv) {
         check(setAfter > setBefore && a.noteText().find("Added to the coming week") != std::string::npos, fstr("'Plan my week' fills the empty blocks and says why (%d orders placed)", setAfter - setBefore));
         shot("10-plan-week");
         if (onScreen("OK##note")) click("OK##note");
-        check(!s.advice().empty() && onScreen("nextAdvice"), "the Planner shows what to do next");
+        check(!s.advice().empty() && onScreen("whatnow:0") && onScreen("whatnow:play"), "the Planner shows what to do now, with a button for each");
+        {   // one click on Do it puts the advice in the planner
+            auto adv = s.advice();
+            int k = -1;
+            for (size_t i = 0; i < adv.size(); i++) if (adv[i].act != Sim::AV_NONE && adv[i].act != Sim::AV_PLANWEEK) { k = (int)i; break; }
+            if (k >= 0) {
+                int before = 0, after = 0;
+                for (int d = s.g.day; d <= s.g.day + 7; d++) for (int b = 0; b < 3; b++) before += s.isSet(d, b);
+                click(fstr("whatnow:%d", k).c_str());
+                for (int d = s.g.day; d <= s.g.day + 7; d++) for (int b = 0; b < 3; b++) after += s.isSet(d, b);
+                check(after > before || a.noteText().find("No free") != std::string::npos || a.noteText().find("already") != std::string::npos, "'Do it' plans the advice: " + a.noteText());
+                shot("10-what-now");
+                if (onScreen("OK##note")) click("OK##note");
+                a.undoPlan();
+            }
+        }
+        // Simple mode: the specialist screens leave the list, and come back with one click
+        a.cfg.simple = true; frames(2);
+        check(onScreen("tab:Planner") && onScreen("tab:Contacts") && !onScreen("tab:Station") && !onScreen("tab:Accounts") && !onScreen("tab:Case board") && onScreen("nav:simple"), "Simple mode leaves the specialist screens out of the list");
+        shot("10-simple-mode");
+        click("nav:simple"); frames(2);
+        check(!a.cfg.simple && onScreen("tab:Station") && onScreen("tab:Accounts"), "one click shows all the screens again");
+        a.cfg.simple = false;
         click("tab:Checklist");
         check(onScreen("advice:0"), "the Checklist begins with WHAT NEXT?, each with its reason");
         shot("10-what-next");

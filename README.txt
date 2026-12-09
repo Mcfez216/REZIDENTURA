@@ -81,6 +81,13 @@ WHAT YOU MANAGE
   - The real calendar of 1968-1991 in the background.
 
 REFINEMENTS SINCE 1.6
+  - EASIER TO PICK UP: the course is seven short exercises, each card one line of purpose and
+    a DO THIS list; "Fill in today's orders for me" does it for you; the debrief opens with
+    PASSED or NOT YET; the guide spotlights the control to press; the agent always comes to the
+    training meeting. Simple mode (the default) shows only the everyday screens ("Show all
+    screens" brings the rest back). WHAT NOW? on the Planner: the few things worth doing, each
+    with a "Do it" button, and "Play to the next moment". Plain words everywhere, with the trade
+    term in brackets: "Check for a tail (SDR)", "Hiding place (dead drop)".
   - MORE MOMENTS, AND CASES TO SHARE (saved games are now version 38; older ones still load;
     update the server first): an evening at a reception is a room of five guests and two hours
     (choose whom to talk to; one of them may be theirs). Emptying a dead drop is a ten-second

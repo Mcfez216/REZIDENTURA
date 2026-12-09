@@ -119,6 +119,11 @@ public:
     bool askInStreet = false;
     /** When set, your own meetings with agents, and recruitment approaches, are played as a scene (DK_SCENE). */
     bool askScenes = false;
+    /** When set, the walk to each of your own meetings and drops is played by hand on a street map (DK_WALK). */
+    bool askWalk = false;
+    /** The walk's set-up, packed into the decision's ref (see approach()). */
+    struct Walk { int block = 0, watchers = 0, skill = 0; bool sdr = false, cs = false, meet = false; uint32_t seed = 0; };
+    static Walk walkOf(int ref);
     /** Your own operational acts, as your surveillance log records them: when and where. Nothing hidden. */
     struct Pattern { int grid[7][3] = {}; int dist[8] = {}; int n = 0, slotDow = -1, slotB = -1, slotN = 0, topDist = -1, topDistN = 0; };
     Pattern myPattern(int days) const;

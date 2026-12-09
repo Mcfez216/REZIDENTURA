@@ -132,7 +132,7 @@ void App::soundWatch() {
         if (atDesk && cfg.moodMusic) {
             bool climax = false, tense = sim.g.krEst >= 60;
             for (auto& d : sim.g.decisions) {
-                if (d.kind == DK_BRUSH || d.kind == DK_DROP || d.kind == DK_ESCAPE || d.kind == DK_TAIL) climax = true;
+                if (d.kind == DK_BRUSH || d.kind == DK_DROP || d.kind == DK_ESCAPE || d.kind == DK_TAIL || d.kind == DK_WALK) climax = true;
                 if (d.kind == DK_STREET && d.title.find("SURVEILLANCE") != std::string::npos) tense = true;
                 if (d.kind == DK_STREET || d.kind == DK_ENCOUNTER) tense = true;
             }
@@ -695,7 +695,7 @@ void App::overScreen() {
 void App::doEndDay(bool run) {
     if (sim.g.realtime) { note = "In a real-time career the day ends by itself, at midnight game time."; return; }
     if (!sim.g.decisions.empty()) { note = "A decision is waiting for you."; return; }
-    sim.askInStreet = cfg.streetChoices; sim.askScenes = cfg.scenes;
+    sim.askInStreet = cfg.streetChoices; sim.askScenes = cfg.scenes; sim.askWalk = cfg.walks;
     if (cfg.confirmEndDay && !sureEndDay && sim.g.phase == PH_PLAY) {
         std::string undone;
         for (auto& t : sim.todo()) if (t.level == 2 && t.text.find("Agreed meeting") != 0 && t.text.find("detection route") == std::string::npos) undone += ": " + t.text + "\n";
@@ -2018,8 +2018,8 @@ void App::popups() {
             ImDrawList* dl = ImGui::GetWindowDrawList();
             int played = d.kind == DK_BRUSH ? brushGame(d, PW) : -1;      // the brush pass: played, not chosen from a list
             // the reception and the dead drop are played too, and answer with their own number
-            int playedOwn = d.kind == DK_RECEPTION ? receptionGame(d, PW) : d.kind == DK_DROP ? dropGame(d, PW) : -1;
-            bool ownGame = d.kind == DK_RECEPTION || d.kind == DK_DROP;
+            int playedOwn = d.kind == DK_RECEPTION ? receptionGame(d, PW) : d.kind == DK_DROP ? dropGame(d, PW) : d.kind == DK_WALK ? walkGame(d, PW) : -1;
+            bool ownGame = d.kind == DK_RECEPTION || d.kind == DK_DROP || d.kind == DK_WALK;
             for (size_t i = 0; i < (ownGame ? (playedOwn >= 0 ? 1u : 0u) : d.opts.size()); i++) {
               if (!ownGame) {
                 if (d.kind == DK_BRUSH && (int)i != played) continue;
@@ -2052,13 +2052,13 @@ void App::popups() {
                     int answer = ownGame ? playedOwn : (int)i;
                     int day0 = sim.g.day;
                     size_t cables0 = sim.g.cables.size();
-                    sim.askInStreet = cfg.streetChoices; sim.askScenes = cfg.scenes;
+                    sim.askInStreet = cfg.streetChoices; sim.askScenes = cfg.scenes; sim.askWalk = cfg.walks;
                     sim.decideText.clear();
                     sim.decide(d.id, answer);
                     if (!sim.decideText.empty()) { note = sim.decideText; sim.decideText.clear(); }
                     autosave();
                     ImGui::CloseCurrentPopup();
-                    bool replays = d.kind == DK_STREET || d.kind == DK_SCENE || d.kind == DK_BRUSH || d.kind == DK_ENCOUNTER || d.kind == DK_SCENE2 || d.kind == DK_RECEPTION || d.kind == DK_DROP || d.kind == DK_VET;
+                    bool replays = d.kind == DK_STREET || d.kind == DK_SCENE || d.kind == DK_BRUSH || d.kind == DK_ENCOUNTER || d.kind == DK_SCENE2 || d.kind == DK_RECEPTION || d.kind == DK_DROP || d.kind == DK_VET || d.kind == DK_WALK;
                     if (replays && sim.g.day != day0 && sim.g.phase == PH_PLAY) {    // the day ran on to its end
                         if (cfg.dayReplay && sim.g.decisions.empty()) for (auto& x : sim.trail) if (x.cov || x.signs > 0) { openReplay = true; break; }
                         reportDay = sim.g.day - 1; selRow = 0;

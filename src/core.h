@@ -530,7 +530,7 @@ enum { DK_APPROACH = 1, DK_RYAN, DK_ORPHANS, DK_POSTED, DK_GAME, DK_GAME_OFFER, 
        DK_OP_OFFER, DK_OP_NAME, DK_SCENE, DK_PLAYER_PITCH, DK_WEST, DK_ESCAPE, DK_CONFRONT, DK_CENTRE, DK_FAMILY, DK_RIVAL, DK_AMBITION, DK_AGENTASK,
        DK_BETRAYED, DK_LINEN, DK_INTERRO, DK_COUP, DK_MOLE, DK_GATE, DK_AGFAM, DK_ALUMNUS,
        DK_HONEY, DK_HEALTH, DK_DEFECT, DK_WIFEFRIEND, DK_INTERNAL, DK_FIRSTCASE, DK_TAIL, DK_OPPO, DK_ARC,
-       DK_BRUSH, DK_ENCOUNTER, DK_SCENE2, DK_RECEPTION, DK_DROP, DK_VET };
+       DK_BRUSH, DK_ENCOUNTER, DK_SCENE2, DK_RECEPTION, DK_DROP, DK_VET, DK_WALK };
 enum { FEAT_ADS = 1, FEAT_DESK = 2, FEAT_WIFE = 4, FEAT_HONEY = 8 };
 
 /** An operation: a piece of work with a name, a goal, a deadline, stages you can see, and a reckoning at the end (sim_ops.cpp). */
@@ -750,7 +750,7 @@ struct IState {
 };
 
 struct GameState {
-    uint32_t version = 38;
+    uint32_t version = 39;
     std::string notes;                       // the player's notebook
     int background = 0;                      // where the officer came from (BACKGROUND_LABEL)
     int startTheatre = 0;                    // where the career was begun
@@ -906,6 +906,7 @@ struct GameState {
     // ---- (version 38) more moments played by hand; your own cases
     int recForce[3] = {-1, -1, -1};          // a reception worked by hand: 100 + the guests you talked to (bits)
     int dropForce[3] = {-1, -1, -1};         // a dead drop serviced by hand (0 walked on, 1 clean, 2 hurried)
+    int walkForce[3] = {-1, -1, -1};         // (39) the walk to an act, played by hand: 0 turned back, 1 clean, 2 followed, 3 late; +4 shook them in the metro; 8 left to chance
     int scenTheatre = -1, scenOp = 0;        // a case of your own making (the scenario editor): the city and the operation
     int week = 0;                            // the weekly challenge: the week number (weeks since 1970); 0 for none
     int scenario = 0, scenarioEnd = -1;      // a short scenario instead of a career (version 17)
@@ -1041,7 +1042,7 @@ struct GameState {
     template <class A> void io(A& a) {
         a & version;
         a.ver = version;
-        if (!a.writing) version = 38;          // a loaded game is saved again in the present version
+        if (!a.writing) version = 39;          // a loaded game is saved again in the present version
         a & difficulty & nextTheatre & wallDown & bugs & totExfil & tut & tutTries & tutMarks & tutMax & tutA & tutB
           & tutMeet & tutDrop & tutSignal & tutRoll & tutText & tutLog & courseReport & pool & watchers & replateDay & months & krEst
           & wx & wxNext & temp & tempNext & sunset & sunrise & forecast & game & gameNext & gameRounds & gameFound & gameDoubt & gameSuspect & gameName & gameLog
@@ -1094,5 +1095,6 @@ struct GameState {
         if (a.ver >= 36) a & oppName & oppLook & oppStage & oppNext & oppPost & oppScore & oppFile & echoes & echoDays & echoLast;
         if (a.ver >= 37) a & brushForce & encForce & scene2Force & perkPts & perkEarned & perks & challenge;
         if (a.ver >= 38) a & recForce & dropForce & scenTheatre & scenOp & week;
+        if (a.ver >= 39) a & walkForce;
     }
 };

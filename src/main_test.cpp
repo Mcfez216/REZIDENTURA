@@ -277,6 +277,7 @@ int main(int argc, char** argv) {
     a.cfg.scenes = false;                               // and the meetings played as scenes
     a.cfg.oneClickPlan = false;                         // the old double click, for the steps below; one click is tested on its own
     a.cfg.simple = false;                               // the full list of screens; Simple mode is tested on its own
+    a.cfg.walks = false;                                // and the walks to the acts are tested on their own
     Sim& s = a.sim;
 
     auto t0 = std::chrono::steady_clock::now();
@@ -2656,6 +2657,35 @@ int main(int argc, char** argv) {
         check(audio::moodPlaying() == "mood_climax", "the music rises at the drop: " + audio::moodPlaying());
         shot("66-drop");
         s.g.decisions.clear();
+        frames(2);
+        // the walk to a meeting, played on the street map
+        {
+            Decision d;
+            d.id = s.g.nextId++; d.kind = DK_WALK; d.day = s.g.day; d.title = "THE WALK: TO MEET GRANIT";
+            d.ref = 1 | (2 << 2) | (1 << 4) | (1 << 6) | (1 << 8) | (4321 << 9);
+            d.text = "Wednesday, Evening. From the Embassy to the Italian restaurant, on foot.";
+            d.opts = {"Turn back", "Go through with it", "Go through with it, still followed", "Too late", "", "", "", "", "Let it play out (no walk)"};
+            s.g.decisions.push_back(d);
+            int day0 = s.g.day;
+            frames(4);
+            check(onScreen("walk:1:4") && onScreen("walk:0:3") && onScreen("walk:back") && onScreen("walk:home"), "the walk is a street map: the corners next to you, look back, go home");
+            check(audio::moodPlaying() == "mood_climax", "the music rises on the walk: " + audio::moodPlaying());
+            click("walk:back"); frames(2);
+            check(a.walk.looks == 1 && a.walk.seen.size() == 1, "looking back shows who is near you");
+            for (int x = 1; x <= 7; x++) { click(fstr("walk:%d:4", x).c_str()); frames(1); }
+            shot("66-walk");
+            if (onScreen("walkfig:0")) { click("walkfig:0"); frames(1); check(a.walk.marked.size() == 1, "a figure can be marked as suspect"); }
+            for (int y = 3; y >= 0; y--) { click(fstr("walk:7:%d", y).c_str()); frames(1); }
+            check(a.walk.phase == 1 && onScreen("walk:go") && onScreen("walk:past"), "at the place: go through with it, or walk past");
+            click("walk:go"); frames(2);
+            check(a.walk.phase == 2 && onScreen("walk:continue"), "then the truth: who was really behind you");
+            shot("66-walk-truth");
+            int res = a.walk.result;
+            click("walk:continue"); frames(3);
+            check(s.g.day == day0 + 1 && (res == 1 || res == 2), fstr("the walk's result goes back to the day (%d), and the day is played", res));
+            while (!s.g.decisions.empty()) s.g.decisions.clear();
+            frames(2);
+        }
         for (auto& x : s.g.ops) if (x.state == OPS_ACTIVE) x.due = s.g.day + 30;     // (no operation at its end, for the moment)
         frames(2);
         s.g.krEst = 75;

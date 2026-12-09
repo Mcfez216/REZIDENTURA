@@ -606,6 +606,13 @@ void Sim::csWitness(Person* p, Site* s) {
  * Everything that happens between leaving the Embassy and reaching the place.
  * A full route in the block before gives a much better chance of seeing watchers than the short check en route.
  */
+Sim::Walk Sim::walkOf(int ref) {
+    Walk w;
+    w.block = ref & 3; w.watchers = (ref >> 2) & 3; w.skill = (ref >> 4) & 3;
+    w.sdr = (ref >> 6) & 1; w.cs = (ref >> 7) & 1; w.meet = (ref >> 8) & 1; w.seed = (uint32_t)(ref >> 9) & 0xFFFFF;
+    return w;
+}
+
 Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     Ap a;
     if (me()) encounter(b, district);                // something not in anybody's plan; may stop the day to ask
@@ -667,6 +674,29 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     if (home) cov = false;
     bool tailOn = tailOnTeam(cov, home, det);       // the watcher you know by sight, who knows your tricks as well
     det = clampf(det, 4, 95);
+    // the walk to your own act, played by hand: you look for them yourself, and you decide
+    int walkRes = -1;
+    bool hotWalk = o.type == O_MEET_CLAN || o.type == O_LOAD_DROP || o.type == O_UNLOAD_DROP || o.type == O_LINE_N;
+    if (me() && hotWalk && askWalk && !training() && rep && !freeAct && !g.realtime && !home) {
+        int f = g.walkForce[b];
+        if (f < 0) {
+            StreetHalt h;
+            h.kind = DK_WALK;
+            int n = !cov ? 0 : q < 45 ? 1 : q < 70 ? 2 : 3;
+            int sk = std::max(0, std::min(3, q / 25));
+            bool meet = o.type == O_MEET_CLAN;
+            uint32_t seed = (uint32_t)(g.day * 131 + b * 17 + district * 7 + o.site * 3) & 0xFFFFF;
+            h.block = b | (n << 2) | (sk << 4) | ((longSdr ? 1 : 0) << 6) | ((cs ? 1 : 0) << 7) | ((meet ? 1 : 0) << 8) | ((int)seed << 9);
+            Person* p = person(o.person);
+            std::string where = st ? st->name : std::string(T().district[district]);
+            h.title = "THE WALK: " + std::string(meet ? "TO MEET " + (p ? p->codename : std::string("YOUR AGENT")) : std::string(OTYPE_LABEL[o.type])) ;
+            for (auto& ch : h.title) ch = (char)toupper((unsigned char)ch);
+            h.text = fstr("%s, %s%s. From the Embassy to %s, on foot.", DOW[dateOf(g.day).dow], BLOCK_LABEL[b], wx.c_str(), where.c_str());
+            h.opts = {"Turn back", "Go through with it", "Go through with it, still followed", "Too late", "", "", "", "", "Let it play out (no walk)"};
+            throw h;
+        }
+        if (f != 8) walkRes = f;
+    }
     int signs = 0;
     if (cov) {
         float x = r().f() * 100;
@@ -690,9 +720,21 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     else a.txt = "On the way (" + how + "): SURVEILLANCE CONFIRMED, " + pick(STRONG) + ".";
     tailSighting(signs, cov, home, tailOn, a.txt);
     a.abort = (signs == 2 && o.policy != 2) || (signs == 1 && o.policy == 0);
+    if (walkRes >= 0) {                              // what you saw and did yourself replaces the dice
+        int code = walkRes & 3;
+        bool real = cov;
+        if (code == 1) cov = false;                 // nobody behind you at the end: there was none, or you lost them
+        a.abort = code == 0 || code == 3;
+        signs = code == 0 && real ? 2 : 0;
+        a.txt = "On the way (on foot" + wx + "): " + std::string(code == 0 ? (real ? "you saw them, turned back and made it an innocent errand." : "you turned back. Nobody was there, as it happens.")
+                : code == 1 ? (real ? "you shook them off, and went on alone." : "nobody behind you, and you went on.")
+                : code == 2 ? "you went on, and they were still behind you." : "you arrived too late.");
+        if (walkRes & 4) { heat(1.0f); a.txt += " Diving into the metro with a team on you is the kind of trick they write down."; }
+        if (code == 0 && real) A->tradecraft = std::min(92.f, A->tradecraft + 0.4f);
+    }
     // your own meeting or drop, with something seen: the decision is yours, on the spot
     bool hotAct = o.type == O_MEET_CLAN || o.type == O_LOAD_DROP || o.type == O_UNLOAD_DROP || o.type == O_LINE_N;
-    if (me() && signs > 0 && hotAct && askInStreet && !training() && rep && !freeAct) {
+    if (me() && signs > 0 && hotAct && askInStreet && !training() && rep && !freeAct && walkRes < 0) {
         std::string walk = streetWalk(b, cov, signs, q, tailOn);        // what you did in the street before deciding
         int f = g.streetForce[b];
         if (signs == 0) f = 3;

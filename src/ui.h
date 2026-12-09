@@ -39,6 +39,7 @@ struct Settings {
     int ambVol = 30;
     int lang = 0;                             // the interface: 0 English, 1 Russian
     bool coach = true;                        // the guide on the course: each step outlined
+    bool walks = true;                        // play the walk to each of your meetings and drops on a street map
     bool simple = true;                       // Simple mode: only the screens a new player needs; the rest a click away
     bool tourDone = false;                    // the tour of the desk has been seen
     bool tooltips = true;
@@ -397,6 +398,21 @@ public:                                   // (the tests make a case, and read th
     int recDec = -1, recMask = 0;             // the reception: whom you have chosen to talk to
     int receptionGame(const Decision& d, float PW);   // -1 while you choose; else 100 + the guests talked to (a bit each)
     int dropDec = -1;                         // the dead drop serviced by hand
+    struct WalkPed { int x = 0, y = 0, coat = 0, hat = 0, extra = 0, base = 2; bool watcher = false, lost = false; };
+    struct WalkSeen { int step = 0, kind = 0; std::vector<int> who; };
+    struct WalkState {
+        int dec = -1, x = 0, y = 0, steps = 0, looks = 0, limit = 0, phase = 0, result = -1, csLeft = 1;  // phase 0 walking, 1 at the place, 2 the truth
+        bool metroHot = false;
+        uint32_t rng = 1;
+        std::vector<int> node;                // 0 street, 1 shop window, 2 metro, 3 department store
+        std::vector<std::pair<int, int>> path;
+        std::vector<WalkPed> peds;
+        std::vector<WalkSeen> seen;
+        std::set<int> marked;                 // looks (coat, hat, extra) you have marked as suspect
+        std::set<int> flagged;                // people your own team signalled
+        std::string msg;
+    } walk;
+    int walkGame(const Decision& d, float PW);         // -1 while it runs; then the walk's result (Sim: walkForce)
     double dropT0 = 0;
     int dropGame(const Decision& d, float PW);         // -1 while it runs; 0 walked on, 1 clean, 2 in a hurry
     int lettersPerson = -1;                   // the agent whose letters are open

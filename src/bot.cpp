@@ -118,6 +118,7 @@ int main(int argc, char** argv) {
         } else s.newCareer(seed, "Testov", 1, course);
         s.askInStreet = seed % 2 == 0;
         s.askScenes = seed % 3 == 0;            // a third play their meetings as scenes
+        s.askWalk = seed % 4 == 1;              // a quarter walk to their acts by hand (answering at random)
         s.g.deputy = false;                      // the test player does its own routine           // half the careers decide in the street, the other half leave it to the abort policy
         Bot bot(s, careful);
         int guard = 0, checked = 0;
@@ -138,6 +139,7 @@ int main(int argc, char** argv) {
                     Sim u; u.load(buf);
                     t.askInStreet = u.askInStreet = s.askInStreet;
                     t.askScenes = u.askScenes = s.askScenes;
+                    t.askWalk = u.askWalk = s.askWalk;
                     Bot b1(t, careful), b2(u, careful);
                     for (int k = 0; k < 25 && t.g.phase == PH_PLAY; k++) {
                         int d0 = t.g.day; b1.plan(); if (t.g.day == d0) t.endDay();

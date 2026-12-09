@@ -16,7 +16,7 @@ void Sim::endDay() {
     if (g.phase != PH_PLAY || !g.decisions.empty()) return;
     if (g.internal) { internalDay(); return; }
     deputyPlan();
-    bool mayAsk = (askInStreet || askScenes) && !training();
+    bool mayAsk = (askInStreet || askScenes || askWalk) && !training();
     // a chance encounter in the street: about one day in fifteen with a trip into the city (decided from the day itself,
     // not from the random numbers, so that the day played again meets it too)
     encPlanned = false;
@@ -31,7 +31,8 @@ void Sim::endDay() {
         mayAsk = encPlanned;
         for (int b = 0; b < 3; b++) {
             int t = order(g.day, b).type;
-            if ((askInStreet && (t == O_MEET_CLAN || t == O_LOAD_DROP || t == O_UNLOAD_DROP || t == O_LINE_N)) || (askScenes && (t == O_MEET_CLAN || t == O_FUNCTION || t == O_LOAD_DROP || t == O_UNLOAD_DROP))) mayAsk = true;
+            if ((askInStreet && (t == O_MEET_CLAN || t == O_LOAD_DROP || t == O_UNLOAD_DROP || t == O_LINE_N)) || (askScenes && (t == O_MEET_CLAN || t == O_FUNCTION || t == O_LOAD_DROP || t == O_UNLOAD_DROP))
+                || (askWalk && !g.realtime && (t == O_MEET_CLAN || t == O_LOAD_DROP || t == O_UNLOAD_DROP || t == O_LINE_N))) mayAsk = true;
         }
     }
     if (!mayAsk) encPlanned = false;
@@ -106,6 +107,7 @@ void Sim::endDayInner() {
     for (int& f : g.scene2Force) f = -1;
     for (int& f : g.recForce) f = -1;
     for (int& f : g.dropForce) f = -1;
+    for (int& f : g.walkForce) f = -1;
     if (g.phase == PH_PLAY) { g.day++; dawn(); }
     if (g.phase == PH_PLAY && g.deputy) {          // he plans the new day before you see it, so that you can change what he did
         deputyPlan();

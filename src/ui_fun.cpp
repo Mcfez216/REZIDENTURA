@@ -519,3 +519,331 @@ void App::weekRow(float w) {
         startCase(o, seed);
     }
 }
+
+// ============================================================================ the walk to an act, played by hand
+// A grid of streets between the Embassy and the place. Nobody is seen except when you stop at a shop window or look back;
+// a person seen in two different streets is following you. The metro and a department store with two doors can lose them.
+namespace {
+const int WG_W = 8, WG_H = 5;
+const unsigned WALK_COAT[6] = {0x3A3A3A, 0x6B4A2E, 0x2E4A6B, 0x9A8A62, 0x3E5A3A, 0x7A2E2E};
+const char* const WALK_COAT_N[6] = {"charcoal", "brown", "navy", "fawn", "green", "maroon"};
+const char* const WALK_HAT_N[3] = {"bare-headed", "a trilby", "a flat cap"};
+const char* const WALK_EXTRA_N[3] = {"", ", a newspaper", ", a briefcase"};
+int lookKey(const App::WalkPed& p) { return p.coat * 9 + p.hat * 3 + p.extra; }
+std::string lookName(const App::WalkPed& p) { return std::string(WALK_COAT_N[p.coat]) + " coat, " + WALK_HAT_N[p.hat] + WALK_EXTRA_N[p.extra]; }
+
+void walkFigure(ImDrawList* dl, ImVec2 f, float h, const App::WalkPed& p, bool mark, bool tick, float S) {
+    float w = h * 0.34f;
+    dl->AddRectFilled(ImVec2(f.x - w * 0.42f, f.y - h * 0.22f), ImVec2(f.x - w * 0.08f, f.y), rgb(0x24201C));            // legs
+    dl->AddRectFilled(ImVec2(f.x + w * 0.08f, f.y - h * 0.22f), ImVec2(f.x + w * 0.42f, f.y), rgb(0x24201C));
+    dl->AddRectFilled(ImVec2(f.x - w * 0.5f, f.y - h * 0.80f), ImVec2(f.x + w * 0.5f, f.y - h * 0.18f), rgb(WALK_COAT[p.coat]), 3 * S);   // the coat
+    ImVec2 hd(f.x, f.y - h * 0.89f);
+    dl->AddCircleFilled(hd, h * 0.10f, rgb(0xD9B99A));
+    if (p.hat == 1) {                                     // a trilby
+        dl->AddRectFilled(ImVec2(hd.x - h * 0.16f, hd.y - h * 0.07f), ImVec2(hd.x + h * 0.16f, hd.y - h * 0.04f), rgb(0x2A2622));
+        dl->AddRectFilled(ImVec2(hd.x - h * 0.09f, hd.y - h * 0.15f), ImVec2(hd.x + h * 0.09f, hd.y - h * 0.05f), rgb(0x2A2622), 2 * S);
+    } else if (p.hat == 2) {                              // a flat cap
+        dl->AddRectFilled(ImVec2(hd.x - h * 0.11f, hd.y - h * 0.12f), ImVec2(hd.x + h * 0.15f, hd.y - h * 0.05f), rgb(0x6A5E4A), 3 * S);
+    }
+    if (p.extra == 1) dl->AddRectFilled(ImVec2(f.x + w * 0.35f, f.y - h * 0.62f), ImVec2(f.x + w * 0.85f, f.y - h * 0.40f), rgb(0xEDE8DA));   // a newspaper under the arm
+    if (p.extra == 2) dl->AddRectFilled(ImVec2(f.x + w * 0.45f, f.y - h * 0.34f), ImVec2(f.x + w * 1.05f, f.y - h * 0.16f), rgb(0x5A3A1E), 1.5f * S);   // a briefcase
+    if (mark) dl->AddRect(ImVec2(f.x - w * 1.1f, f.y - h * 1.08f), ImVec2(f.x + w * 1.25f, f.y + 2 * S), rgb(0xC0392B), 3 * S, 0, 2.2f * S);
+    if (tick) dl->AddText(ImVec2(f.x - w, f.y - h * 1.30f), rgb(0xC0392B), "!");
+}
+}
+
+int App::walkGame(const Decision& d, float PW) {
+    Sim::Walk wk = Sim::walkOf(d.ref);
+    WalkState& W = walk;
+    auto R = [&W](int n) { W.rng ^= W.rng << 13; W.rng ^= W.rng >> 17; W.rng ^= W.rng << 5; return n <= 0 ? 0 : (int)(W.rng % (uint32_t)n); };
+    auto at = [](int x, int y) { return y * WG_W + x; };
+    auto inGrid = [](int x, int y) { return x >= 0 && y >= 0 && x < WG_W && y < WG_H; };
+    const int GX = WG_W - 1, GY = 0;                      // the place, top right; the Embassy bottom left
+    if (W.dec != d.id) {
+        W = WalkState();
+        W.dec = d.id;
+        W.rng = (wk.seed * 2654435761u) ^ ((uint32_t)d.id * 97u) ^ 0x9E3779B9u;
+        if (!W.rng) W.rng = 1;
+        W.x = 0; W.y = WG_H - 1;
+        W.path = {{W.x, W.y}};
+        W.node.assign(WG_W * WG_H, 0);
+        auto freeNode = [&](int x0, int x1) {
+            for (int k = 0; k < 200; k++) {
+                int x = x0 + R(x1 - x0 + 1), y = R(WG_H);
+                if ((x == 0 && y == WG_H - 1) || (x == GX && y == GY) || W.node[(size_t)at(x, y)]) continue;
+                return at(x, y);
+            }
+            return -1;
+        };
+        for (int i = 0; i < (wk.sdr ? 4 : 2); i++) { int n = freeNode(0, WG_W - 2); if (n >= 0) W.node[(size_t)n] = 1; }
+        int m1 = freeNode(0, WG_W / 2 - 1), m2 = freeNode(WG_W / 2, WG_W - 1);
+        if (m1 >= 0 && m2 >= 0) { W.node[(size_t)m1] = 2; W.node[(size_t)m2] = 2; }
+        int st = freeNode(1, WG_W - 2);
+        if (st >= 0) W.node[(size_t)st] = 3;
+        W.limit = (WG_W - 1) + (WG_H - 1) + 7 + (wk.sdr ? 2 : 0);
+        for (int i = 0; i < 12; i++) {                     // the people in the street
+            WalkPed p; p.x = R(WG_W); p.y = R(WG_H); p.coat = R(6); p.hat = R(3); p.extra = R(3);
+            W.peds.push_back(p);
+        }
+        for (int i = 0; i < wk.watchers; i++) {            // and theirs, if there are any: behind you from the Embassy door
+            WalkPed p; p.watcher = true; p.x = 0; p.y = WG_H - 1; p.coat = (R(6) + i * 2) % 6; p.hat = R(3); p.extra = R(3);   // no two of them dressed alike
+            p.base = 1 + i + (wk.skill >= 2 ? 1 : 0);
+            W.peds.push_back(p);
+        }
+        W.msg = "You leave the Embassy. Nobody is seen unless you stop at a shop window or look back.";
+    }
+    auto activeTeam = [&]() { int n = 0; for (auto& p : W.peds) if (p.watcher && !p.lost) n++; return n; };
+    auto stepWorld = [&](int cost) {
+        W.steps += cost;
+        int L = (int)W.path.size();
+        int wi = 0;
+        for (auto& p : W.peds) {
+            if (p.watcher && !p.lost) {
+                int k = p.base + (wk.watchers >= 2 ? (((W.steps + wi * 2) / 3) % 2) * 2 : 0);      // a team takes turns: one close, the others back
+                k = std::max(1, std::min(k, L - 1));
+                auto q = W.path[(size_t)std::max(0, L - 1 - k)];
+                if (wk.skill >= 2 && R(100) < 35) {         // a good team walks the parallel street
+                    static const int DX[] = {1, -1, 0, 0}, DY[] = {0, 0, 1, -1};
+                    int j = R(4);
+                    if (inGrid(q.first + DX[j], q.second + DY[j])) { q.first += DX[j]; q.second += DY[j]; }
+                }
+                p.x = q.first; p.y = q.second;
+                if (wk.skill >= 2 && wi == 0 && W.steps >= 6 && W.steps - cost < 6) p.hat = (p.hat + 1) % 3;    // a hat into a pocket: the look changes
+                wi++;
+            } else {
+                if (p.watcher) wi++;
+                if (R(100) < 60) {
+                    static const int DX[] = {1, -1, 0, 0}, DY[] = {0, 0, 1, -1};
+                    int j = R(4);
+                    if (inGrid(p.x + DX[j], p.y + DY[j])) { p.x += DX[j]; p.y += DY[j]; }
+                }
+            }
+        }
+    };
+    auto glimpse = [&](int kind) {                         // kind: 1 a shop window, 0 a look back
+        WalkSeen s; s.step = W.steps; s.kind = kind;
+        std::vector<std::pair<int, int>> near;
+        for (size_t i = 0; i < W.peds.size(); i++) {
+            const WalkPed& p = W.peds[i];
+            int dist = std::abs(p.x - W.x) + std::abs(p.y - W.y);
+            if (dist > 2) continue;
+            if (p.watcher && !p.lost && R(100) >= 100 - wk.skill * 15 + (kind == 1 ? 15 : 0)) continue;    // a good team keeps out of sight
+            near.push_back({dist, (int)i});
+        }
+        std::sort(near.begin(), near.end());
+        for (size_t i = 0; i < near.size() && i < 5; i++) s.who.push_back(near[i].second);
+        if (wk.cs && W.csLeft > 0)
+            for (int i : s.who) if (W.peds[(size_t)i].watcher && !W.peds[(size_t)i].lost) { W.flagged.insert(i); W.csLeft = 0; W.msg = "Your own team, across the street, signals: the one marked ! is theirs."; break; }
+        W.seen.push_back(s);
+    };
+    auto finish = [&](int res) { W.result = res; W.phase = 2; };
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    float S_ = S;
+    // ---- what to do, and the clock
+    ImGui::PushFont(F.uiSmall);
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + PW);
+    ImGui::TextColored(rgb4(0xA89A7E), "%s", "Walk to the place (red pin) one street at a time: click a corner next to you, or use the arrow keys. People are only seen at a shop window (blue) "
+                                             "or when you look back. The same person in two different streets is following you: click a figure to mark that look. "
+                                             "Lose them in the metro (M) or a department store, or turn back.");
+    ImGui::PopTextWrapPos();
+    ImGui::PopFont();
+    {
+        int left = (W.limit - W.steps) * 5;
+        std::string clock = wk.meet ? (left >= 0 ? fstr("He waits %d more minutes", left) : fstr("LATE by %d minutes: he will not wait", -left)) : fstr("%d minutes in the street", W.steps * 5);
+        ImGui::TextColored(rgb4(wk.meet && left < 10 ? 0xE0603A : skin::K_BRASS_HI), "%s", clock.c_str());
+        ImGui::SameLine(0, 24 * S);
+        ImGui::TextDisabled("Looks back left: %d   Marked: %d", 3 - W.looks, (int)W.marked.size());
+    }
+    // ---- the map
+    float MW = PW, MH = 250 * S, mg = 26 * S;
+    ImVec2 a = ImGui::GetCursorScreenPos();
+    float sx = (MW - 2 * mg) / (WG_W - 1), sy = (MH - 2 * mg) / (WG_H - 1);
+    auto P = [&](int x, int y) { return a + ImVec2(mg + x * sx, mg + y * sy); };
+    dl->AddRectFilled(a, a + ImVec2(MW, MH), rgb(0xCFC3A6), 4 * S);
+    for (int x = 0; x < WG_W - 1; x++) for (int y = 0; y < WG_H - 1; y++) {      // the blocks of houses
+        ImVec2 p0 = P(x, y) + ImVec2(9 * S, 9 * S), p1 = P(x + 1, y + 1) - ImVec2(9 * S, 9 * S);
+        dl->AddRectFilled(p0, p1, rgb(((x * 7 + y * 3) % 3) ? 0xB3A485 : 0xA99A7B), 2 * S);
+        dl->AddRect(p0, p1, rgb(0x8E8064), 2 * S, 0, 1);
+    }
+    for (int y = 0; y < WG_H; y++) dl->AddLine(P(0, y), P(WG_W - 1, y), rgb(0xE8DFC8), 9 * S);
+    for (int x = 0; x < WG_W; x++) dl->AddLine(P(x, 0), P(x, WG_H - 1), rgb(0xE8DFC8), 9 * S);
+    for (size_t i = 1; i < W.path.size(); i++) {           // where you have walked, in pencil
+        auto p0 = W.path[i - 1], p1 = W.path[i];
+        bool jump = std::abs(p0.first - p1.first) + std::abs(p0.second - p1.second) > 1;
+        if (!jump) dl->AddLine(P(p0.first, p0.second), P(p1.first, p1.second), rgb(0x3A5A9A, 0.6f), 2.5f * S);
+    }
+    for (int y = 0; y < WG_H; y++) for (int x = 0; x < WG_W; x++) {
+        int k = W.node[(size_t)at(x, y)];
+        ImVec2 c = P(x, y);
+        if (k == 1) { dl->AddRectFilled(c - ImVec2(8 * S, 6 * S), c + ImVec2(8 * S, 6 * S), rgb(0x5A86B8)); dl->AddRect(c - ImVec2(8 * S, 6 * S), c + ImVec2(8 * S, 6 * S), rgb(0x1E3A5A), 0, 0, 1.5f * S); }
+        if (k == 2) { dl->AddCircleFilled(c, 10 * S, rgb(0xB0281A)); ImVec2 ts = ImGui::CalcTextSize("M"); dl->AddText(c - ts * 0.5f, rgb(0xFFFFFF), "M"); }
+        if (k == 3) { dl->AddRectFilled(c - ImVec2(10 * S, 8 * S), c + ImVec2(10 * S, 8 * S), rgb(0x6A4A2A), 2 * S); dl->AddText(F.uiSmall, F.uiSmall->FontSize * 0.8f, c - ImVec2(9 * S, 6 * S), rgb(0xF0E6D0), "shop"); }
+    }
+    {   // the Embassy and the place
+        ImVec2 e = P(0, WG_H - 1);
+        dl->AddRectFilled(e - ImVec2(10 * S, 10 * S), e + ImVec2(10 * S, 10 * S), rgb(0x8A1E14), 2 * S);
+        dl->AddText(F.uiSmall, F.uiSmall->FontSize, e + ImVec2(-20 * S, 11 * S), rgb(0x3A2A1A), "Embassy");
+        ImVec2 g = P(GX, GY);
+        dl->AddCircleFilled(g - ImVec2(0, 8 * S), 8 * S, rgb(0xC0392B));
+        dl->AddTriangleFilled(g - ImVec2(6 * S, 5 * S), g + ImVec2(6 * S, -5 * S), g + ImVec2(0, 6 * S), rgb(0xC0392B));
+        dl->AddText(F.uiSmall, F.uiSmall->FontSize, g + ImVec2(-44 * S, 8 * S), rgb(0x3A2A1A), wk.meet ? "the meeting" : "the place");
+    }
+    // the people you saw at the last look, where they stood (or, at the end, where theirs really were)
+    if (W.phase == 2) {
+        for (auto& p : W.peds) if (p.watcher) {
+            ImVec2 c = P(p.x, p.y) + ImVec2(12 * S, -2 * S);
+            walkFigure(dl, c, 24 * S, p, true, false, S_);
+        }
+    } else if (!W.seen.empty() && W.seen.back().step == W.steps) {
+        int n = 0;
+        for (int i : W.seen.back().who) {
+            const WalkPed& p = W.peds[(size_t)i];
+            walkFigure(dl, P(p.x, p.y) + ImVec2((n % 3 - 1) * 9 * S + 12 * S, -2 * S + (n / 3) * 6 * S), 22 * S, p, W.marked.count(lookKey(p)) > 0, W.flagged.count(i) > 0, S_);
+            n++;
+        }
+    }
+    {   // you
+        ImVec2 c = P(W.x, W.y);
+        float pulse = 0.5f + 0.5f * std::sin((float)ImGui::GetTime() * 4);
+        dl->AddCircleFilled(c, 9 * S, rgb(0x2D4C8A));
+        dl->AddCircle(c, 12 * S + 2 * S * pulse, rgb(0x2D4C8A, 0.6f), 0, 2 * S);
+    }
+    int moveTo = -1;
+    if (W.phase == 0) {                                     // the corners you can walk to
+        static const int DX[] = {1, -1, 0, 0}, DY[] = {0, 0, 1, -1};
+        static const ImGuiKey KEY[] = {ImGuiKey_RightArrow, ImGuiKey_LeftArrow, ImGuiKey_DownArrow, ImGuiKey_UpArrow};
+        for (int j = 0; j < 4; j++) {
+            int nx = W.x + DX[j], ny = W.y + DY[j];
+            if (!inGrid(nx, ny)) continue;
+            ImVec2 c = P(nx, ny);
+            ImGui::SetCursorScreenPos(c - ImVec2(14 * S, 14 * S));
+            ImGui::PushID(j + 900);
+            bool hit = ImGui::InvisibleButton("##wk", ImVec2(28 * S, 28 * S));
+            ImGui::PopID();
+            uiRec(fstr("walk:%d:%d", nx, ny));
+            bool hov = ImGui::IsItemHovered();
+            dl->AddCircle(c, 13 * S, rgb(0x2D4C8A, hov ? 0.95f : 0.45f), 0, hov ? 3 * S : 2 * S);
+            if (hit || ImGui::IsKeyPressed(KEY[j], false)) moveTo = at(nx, ny);
+        }
+    }
+    ImGui::SetCursorScreenPos(a + ImVec2(0, MH + 6 * S));
+    if (moveTo >= 0) {
+        W.x = moveTo % WG_W; W.y = moveTo / WG_W;
+        W.path.push_back({W.x, W.y});
+        stepWorld(1);
+        int k = W.node[(size_t)moveTo];
+        if (k == 1) { glimpse(1); W.msg = "A shop window. You look at the hats in it, and at the street behind you in the glass."; }
+        else if (k == 2) W.msg = "A metro station. Go down, and change at the last moment: anyone behind you must show himself or lose you.";
+        else if (k == 3) W.msg = "A department store with a door on two streets.";
+        else W.msg.clear();
+        if (W.x == GX && W.y == GY) { W.phase = 1; W.msg = wk.meet ? "You are at the place. He is waiting. Go through with it, or walk past and go home?" : "You are at the place. Do it, or walk past and go home?"; }
+    }
+    if (!W.msg.empty()) {
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + PW);
+        ImGui::TextColored(rgb4(0xE8D9B0), "%s", W.msg.c_str());
+        ImGui::PopTextWrapPos();
+    }
+    // ---- what you have seen: the latest look first
+    if (W.phase < 2) {
+        ImGui::PushFont(F.uiSmall);
+        ImGui::TextDisabled("%s", W.seen.empty() ? "Nobody seen yet." : "What you have seen (click a figure to mark that look):");
+        ImGui::PopFont();
+        float fh = 44 * S;
+        int rows = 0;
+        for (int r = (int)W.seen.size() - 1; r >= 0 && rows < 3; r--, rows++) {
+            const WalkSeen& s = W.seen[(size_t)r];
+            ImVec2 q = ImGui::GetCursorScreenPos();
+            std::string lab = fstr("%d min, %s", s.step * 5, s.kind == 1 ? "shop window" : "looking back");
+            dl->AddText(F.uiSmall, F.uiSmall->FontSize, q + ImVec2(0, fh * 0.3f), rgb(0xA89A7E), lab.c_str());
+            if (s.who.empty()) dl->AddText(F.uiSmall, F.uiSmall->FontSize, q + ImVec2(150 * S, fh * 0.3f), rgb(0x8A7E66), "nobody near");
+            for (size_t j = 0; j < s.who.size(); j++) {
+                const WalkPed& p = W.peds[(size_t)s.who[j]];
+                ImVec2 c = q + ImVec2(160 * S + j * 46 * S, fh);
+                ImGui::SetCursorScreenPos(c - ImVec2(16 * S, fh));
+                ImGui::PushID(r * 16 + (int)j + 2000);
+                if (ImGui::InvisibleButton("##fig", ImVec2(32 * S, fh))) { int k = lookKey(p); if (!W.marked.erase(k)) W.marked.insert(k); }
+                ImGui::PopID();
+                if (rows == 0) uiRec(fstr("walkfig:%d", (int)j));
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", lookName(p).c_str());
+                walkFigure(dl, c, fh - 4 * S, p, W.marked.count(lookKey(p)) > 0, W.flagged.count(s.who[j]) > 0, S_);
+            }
+            ImGui::SetCursorScreenPos(q + ImVec2(0, fh + 6 * S));
+        }
+        ImGui::Dummy(ImVec2(PW, 4 * S));
+    }
+    // ---- what you can do
+    int out = -1;
+    if (W.phase == 0) {
+        ImGui::BeginDisabled(W.looks >= 3);
+        if (uiBtn("Look back##walk", ImVec2(130 * S, 0))) {
+            W.looks++;
+            glimpse(0);
+            for (auto& p : W.peds) if (p.watcher && !p.lost) p.base = std::min(4, p.base + 1);      // if they are there, they drop back
+            W.msg = "You turn round, as if to read a street sign. If anyone is behind you, he knows now that you look.";
+        }
+        ImGui::EndDisabled();
+        uiRec("walk:back");
+        int k = W.node[(size_t)at(W.x, W.y)];
+        if (k == 2) {
+            ImGui::SameLine();
+            if (uiBtn("Take the metro##walk", ImVec2(170 * S, 0))) {
+                int other = -1;
+                for (int i = 0; i < WG_W * WG_H; i++) if (W.node[(size_t)i] == 2 && i != at(W.x, W.y)) other = i;
+                if (other >= 0) {
+                    if (activeTeam() > 0) W.metroHot = true;
+                    int lost = 0;
+                    for (auto& p : W.peds) if (p.watcher && !p.lost && R(100) < 62 - wk.skill * 12) { p.lost = true; lost++; }
+                    W.x = other % WG_W; W.y = other / WG_W;
+                    W.path.push_back({W.x, W.y});
+                    stepWorld(2);
+                    for (auto& p : W.peds) if (p.watcher && p.lost) { p.x = R(WG_W); p.y = R(WG_H); }
+                    W.msg = "Down the escalator, on to the train, off again as the doors close. You come up at the other station.";
+                    (void)lost;
+                }
+            }
+            uiRec("walk:metro");
+        }
+        if (k == 3) {
+            ImGui::SameLine();
+            if (uiBtn("Through the store, out the back##walk", ImVec2(250 * S, 0))) {
+                for (auto& p : W.peds) if (p.watcher && !p.lost && R(100) < 40 - wk.skill * 8) { p.lost = true; p.x = R(WG_W); p.y = R(WG_H); }
+                stepWorld(1);
+                W.msg = "In through the perfume counter, out through the door on the other street.";
+            }
+            uiRec("walk:store");
+        }
+        ImGui::SameLine();
+        if (uiBtn("Turn back, go home##walk", ImVec2(170 * S, 0))) finish(0);
+        uiRec("walk:home");
+    } else if (W.phase == 1) {
+        if (uiPrimary(wk.meet ? "Go through with it##walk" : "Do it##walk", ImVec2(220 * S, 0))) finish(wk.meet && W.steps > W.limit ? 3 : activeTeam() > 0 ? 2 : 1);
+        uiRec("walk:go");
+        ImGui::SameLine();
+        if (uiBtn("Walk past, go home##walk", ImVec2(180 * S, 0))) finish(0);
+        uiRec("walk:past");
+    } else {
+        // the truth, at once: what was really behind you
+        int n = 0, still = 0;
+        for (auto& p : W.peds) if (p.watcher) { n++; if (!p.lost) still++; }
+        std::string t;
+        if (n == 0) t = W.result == 0 ? "Nobody was following you. You turned back for nothing: the errand waits for another day." : W.result == 3 ? "Nobody was following you, but you were too late: he had gone." : "Nobody was following you. Clean.";
+        else {
+            t = fstr("There %s %d of them (marked on the map):\n", n == 1 ? "was" : "were", n);
+            for (auto& p : W.peds) if (p.watcher) t += "  - " + lookName(p) + (p.lost ? ": lost on the way.\n" : ": with you to the end.\n");
+            if (W.result == 0) t += "\nYou turned back. They learned nothing: the agent and the place are safe.";
+            else if (W.result == 2) t += wk.meet ? "\nThey saw the meeting. Your agent's face is in their files now." : "\nThey saw where you went. The place is known to them.";
+            else if (W.result == 1) t += "\nYou shook them off and went on alone. Nobody saw it.";
+            else t += "\nYou were too late: he had gone.";
+        }
+        if (W.metroHot) t += "\nThe trick in the metro will be in their report on you.";
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + PW);
+        ImGui::PushFont(F.uiBold);
+        ImGui::TextColored(rgb4(W.result == 2 ? 0xE0603A : W.result == 0 || W.result == 1 ? 0x8BC08B : 0xE8D9B0), "%s", W.result == 2 ? "FOLLOWED" : W.result == 1 ? "CLEAN" : W.result == 0 ? "TURNED BACK" : "TOO LATE");
+        ImGui::PopFont();
+        ImGui::TextUnformatted(t.c_str());
+        ImGui::PopTextWrapPos();
+        if (uiPrimary("Continue##walk", ImVec2(160 * S, 0)) || ImGui::IsKeyPressed(ImGuiKey_Enter, false)) out = W.result + (W.metroHot ? 4 : 0);
+        uiRec("walk:continue");
+    }
+    return out;
+}

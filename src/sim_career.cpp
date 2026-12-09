@@ -21,7 +21,7 @@ bool Sim::load(const std::vector<uint8_t>& data) {
     a.writing = false; a.buf = data; a.pos = 4;
     GameState t;
     a & t;
-    if (!a.ok || a.ver < 22 || a.ver > 38 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
+    if (!a.ok || a.ver < 22 || a.ver > 39 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
     g = t;
     if (g.patronName.empty()) g.patronName = RU_LAST[(size_t)(g.seed % RU_LAST.size())];     // a save from before version 1.2
     if (a.ver < 9) g.planYear = dateOf(g.day).y;                                             // no plan until next January
@@ -762,6 +762,11 @@ void Sim::decide(int decisionId, int option) {
             return;
         }
         case DK_VET: vetDecide(d, option); break;
+        case DK_WALK: {
+            g.walkForce[d.ref & 3] = option < 0 ? 0 : option;
+            endDay();                               // the day is played again, from the morning, with the walk as you walked it
+            return;
+        }
         case DK_RECEPTION: case DK_DROP: {
             int b = std::max(0, std::min(2, d.ref));
             (d.kind == DK_RECEPTION ? g.recForce : g.dropForce)[b] = std::max(0, option);

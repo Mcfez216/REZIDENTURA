@@ -81,6 +81,11 @@ WHAT YOU MANAGE
   - The real calendar of 1968-1991 in the background.
 
 REFINEMENTS SINCE 1.6
+  - THE WALK (saved games are now version 39; older ones still load; update the server first):
+    before each of your own meetings and drops you walk there yourself on a street map. Stop at
+    shop windows or look back, notice who keeps turning up, lose them in the metro or a store,
+    and decide at the place whether to go through with it. Then you are shown who was really
+    behind you, and what it cost.
   - EASIER TO PICK UP: the course is seven short exercises, each card one line of purpose and
     a DO THIS list; "Fill in today's orders for me" does it for you; the debrief opens with
     PASSED or NOT YET; the guide spotlights the control to press; the agent always comes to the

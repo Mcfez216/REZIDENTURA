@@ -44,6 +44,8 @@ std::string upper(const std::string& s);
 extern int g_lang;
 const char* tr(const char* en);
 std::string tr(const std::string& en);              // A-Z and Cyrillic
+std::string trn(const std::string& en);             // also a sentence with sums of money in it, and the woman's form of a man's sentence
+inline const char* bi(const char* en, const char* ru) { return g_lang ? ru : en; }   // an English text written beside its Russian
 
 // ---------------------------------------------------------------------------- buttons
 enum { B_NORMAL, B_PRIMARY, B_QUIET, B_TAB };

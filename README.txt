@@ -91,6 +91,8 @@ REFINEMENTS SINCE 1.6
     fit, wants more money, or thinks he is watched. Read him right; a wrong read costs.
   - LOSING AN AGENT: the morning paper, how they took him, a letter from his family, and what
     you do for them, which your other agents hear about.
+  - RUSSIAN: the walk, WHAT NOW?, Simple mode, the course card, the activities in the order
+    form, and the choices in the new meeting and lost-agent scenes are in Russian too.
   - EASIER TO PICK UP: the course is seven short exercises, each card one line of purpose and
     a DO THIS list; "Fill in today's orders for me" does it for you; the debrief opens with
     PASSED or NOT YET; the guide spotlights the control to press; the agent always comes to the

@@ -2589,6 +2589,26 @@ int main(int argc, char** argv) {
         click("tab:Planner");
         shot("57-russian-desk");
         check(onScreen("tab:Planner") && std::string(tr("Planner")) == "План работы", "the interface in Russian");
+        check(skin::trn("Faster and warmer, 12 pounds out of the station's purse. But it is money going to a house the police are watching: you add to the heat on yourself.")
+                  == "Быстрее и теплее, 12 фунтов из кассы резидентуры. Но это деньги в дом, за которым следит полиция: интерес к вам растёт.",
+              "a sum of money in a choice is put into the Russian");
+        check(skin::trn("Remind her of what we know about her") == "Напомнить ей, что мы о ней знаем", "and a woman agent's choices are said of a woman");
+        check(skin::trn("Some sentence nobody translated, 30 pounds") == "Some sentence nobody translated, 30 pounds", "a text with no Russian stays as it was");
+        {   // the loss of an agent, in Russian
+            Person* ag = nullptr;
+            for (auto& p : s.g.persons) if (p.live()) { ag = &p; break; }
+            if (ag) {
+                std::vector<uint8_t> before = s.save();
+                s.g.decisions.clear(); ag->stage = ARRESTED; ag->handler = 0;
+                s.lossScene(*ag);
+                frames(3);
+                if (onScreen("Close the newspaper##paper")) { click("Close the newspaper##paper"); frames(2); }
+                check(onScreen("decision:0"), "the loss of an agent, in Russian");
+                shot("57-russian-agent-lost");
+                s.load(before);
+                frames(2);
+            }
+        }
         a.inGame = false;
         frames(2);
         shot("58-russian-title");
@@ -2762,12 +2782,14 @@ int main(int argc, char** argv) {
             };
             for (int k = 0; k < 5 && a.walk.phase == 0; k++) stepToward();
             shot("66-walk");
+            g_lang = 1; frames(2); shot("66-walk-ru"); g_lang = 0; frames(1);     // and in Russian
             if (onScreen("walkfig:0")) { click("walkfig:0"); frames(1); check(a.walk.marked.size() == 1, "a figure can be marked as suspect"); }
             for (int k = 0; k < 40 && a.walk.phase == 0; k++) stepToward();
             check(a.walk.phase == 1 && onScreen("walk:go") && onScreen("walk:past"), "at the place: go through with it, or walk past");
             click("walk:go"); frames(2);
             check(a.walk.phase == 2 && onScreen("walk:continue"), "then the truth: who was really behind you");
             shot("66-walk-truth");
+            g_lang = 1; frames(2); shot("66-walk-truth-ru"); g_lang = 0; frames(1);     // and in Russian
             int res = a.walk.result;
             click("walk:continue"); frames(3);
             check(s.g.day == day0 + 1 && (res == 1 || res == 2), fstr("the walk's result goes back to the day (%d), and the day is played", res));

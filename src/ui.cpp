@@ -11,6 +11,7 @@
 #include <fstream>
 
 using namespace gfx;
+using skin::bi; using skin::tr; using skin::trn; using skin::g_lang;
 
 extern const char* const TAB_RU[App::N_TAB];
 extern const char* const TAB_EN[App::N_TAB];
@@ -277,7 +278,8 @@ bool uiCheck(const char* label, bool* v) {
 
 bool uiCombo(const char* label, int& value, const std::vector<Opt>& opts, float width) {
     const char* preview = "";
-    for (auto& o : opts) if (o.value == value) preview = o.label.c_str();
+    std::string previewT;
+    for (auto& o : opts) if (o.value == value) { previewT = tr(o.label); preview = previewT.c_str(); }
     if (width != 0) ImGui::SetNextItemWidth(width);
     bool changed = false;
     // the box is drawn by ImGui; the value and a brass chevron in a well at its right end are drawn here
@@ -328,7 +330,7 @@ bool uiCombo(const char* label, int& value, const std::vector<Opt>& opts, float 
         for (size_t i = 0; i < opts.size(); i++) {
             ImGui::PushID((int)i);
             bool sel = opts[i].value == value;
-            if (ImGui::Selectable(opts[i].label.c_str(), sel)) { value = opts[i].value; changed = true; }
+            if (ImGui::Selectable((tr(opts[i].label) + "##" + std::to_string(i)).c_str(), sel)) { value = opts[i].value; changed = true; }
             uiRec("opt:" + opts[i].label);
             if (sel) ImGui::SetItemDefaultFocus();
             ImGui::PopID();
@@ -2010,7 +2012,7 @@ void App::popups() {
                 ImVec2 c0 = ImGui::GetCursorScreenPos() + ImVec2((PW - cw) / 2, 8 * S);
                 pdl->AddRectFilled(c0 + ImVec2(4 * S, 5 * S), c0 + ImVec2(cw + 4 * S, ch + 5 * S), IM_COL32(0, 0, 0, 90));
                 pdl->AddRectFilled(c0, c0 + ImVec2(cw, ch), IM_COL32(226, 219, 199, 255));
-                pdl->AddText(F.ui, F.ui->FontSize * 0.8f, c0 + ImVec2(12 * S, 8 * S), IM_COL32(70, 64, 56, 255), "THE MORNING PAPER   -   PAGE ONE");
+                pdl->AddText(F.ui, F.ui->FontSize * 0.8f, c0 + ImVec2(12 * S, 8 * S), IM_COL32(70, 64, 56, 255), tr("THE MORNING PAPER   -   PAGE ONE"));
                 pdl->AddLine(c0 + ImVec2(12 * S, 24 * S), c0 + ImVec2(cw - 12 * S, 24 * S), IM_COL32(40, 36, 30, 255), 1.5f * S);
                 pdl->AddText(F.uiTitle, F.uiTitle->FontSize, c0 + ImVec2(12 * S, 30 * S), IM_COL32(20, 18, 16, 255), head.c_str(), nullptr, hw);
                 if (Person* sp = sim.person(d.ref))
@@ -2026,7 +2028,9 @@ void App::popups() {
                 if (sim.g.streetReal >= 0) spotPanel(d, PW);
             }
             ImGui::PushFont(F.uiTitle);
-            ImGui::TextColored(rgb4(skin::K_BRASS_HI), "%s", d.title.c_str());
+            std::string titleT = d.title;
+            if (g_lang && d.kind == DK_LOSS && titleT.compare(0, 6, "Lost: ") == 0) titleT = "Потерян: " + titleT.substr(6);
+            ImGui::TextColored(rgb4(skin::K_BRASS_HI), "%s", titleT.c_str());
             ImGui::PopFont();
             ImGui::Dummy(ImVec2(1, 2 * S));
             ImGui::PushTextWrapPos(PW);
@@ -2047,8 +2051,9 @@ void App::popups() {
                 ImGui::PushID((int)i);
                 ImVec2 p = ImGui::GetCursorScreenPos();
                 float tw = PW - 46 * S;
-                ImVec2 ts = F.ui->CalcTextSizeA(F.ui->FontSize, FLT_MAX, tw, d.opts[i].c_str());
-                const std::string why = i < d.whys.size() ? d.whys[i] : std::string();
+                const std::string optT = trn(d.opts[i]);
+                ImVec2 ts = F.ui->CalcTextSizeA(F.ui->FontSize, FLT_MAX, tw, optT.c_str());
+                const std::string why = i < d.whys.size() ? trn(d.whys[i]) : std::string();
                 ImVec2 ws = why.empty() ? ImVec2(0, 0) : F.uiSmall->CalcTextSizeA(F.uiSmall->FontSize, FLT_MAX, tw, why.c_str());
                 float h = std::max(34 * S, ts.y + 16 * S + (why.empty() ? 0 : ws.y + 4 * S));
                 bool hit = d.kind == DK_BRUSH ? true : ImGui::InvisibleButton("opt", ImVec2(PW, h));
@@ -2063,7 +2068,7 @@ void App::popups() {
                 ImVec2 ns = F.uiCaps->CalcTextSizeA(F.uiCaps->FontSize, FLT_MAX, 0, n.c_str());
                 dl->AddText(F.uiCaps, F.uiCaps->FontSize, p + ImVec2(21 * S, h / 2) - ns * 0.5f, rgb(skin::K_BRASS_HI), n.c_str());
                 float ty = why.empty() ? (h - ts.y) / 2 : 8 * S;
-                dl->AddText(F.ui, F.ui->FontSize, p + ImVec2(42 * S, ty), rgb(hov ? 0xFFF6E2 : skin::K_TEXT), d.opts[i].c_str(), nullptr, tw);
+                dl->AddText(F.ui, F.ui->FontSize, p + ImVec2(42 * S, ty), rgb(hov ? 0xFFF6E2 : skin::K_TEXT), optT.c_str(), nullptr, tw);
                 if (!why.empty()) dl->AddText(F.uiSmall, F.uiSmall->FontSize, p + ImVec2(42 * S, ty + ts.y + 4 * S), rgb(hov ? 0xD9C9A2 : 0xA89A7E), why.c_str(), nullptr, tw);
                 ImGui::Dummy(ImVec2(1, 2 * S));
                 ImGui::PopID();

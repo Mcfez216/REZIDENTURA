@@ -10,6 +10,7 @@
 #include <cmath>
 
 using namespace gfx;
+using skin::bi; using skin::tr; using skin::trn; using skin::g_lang;
 
 // ============================================================================ small helpers
 namespace {
@@ -325,7 +326,7 @@ void App::instructorCard(float width) {
         if (!todo.empty()) {
             ImGui::Dummy(ImVec2(1, 8 * S));
             ImGui::PushFont(F.uiCaps);
-            ImGui::TextColored(rgb4(C_RED), "DO THIS");
+            ImGui::TextColored(rgb4(C_RED), "%s", tr("DO THIS"));
             ImGui::PopFont();
             ImGui::PushFont(F.ui);
             ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + w);
@@ -347,7 +348,7 @@ void App::instructorCard(float width) {
             ImGui::Dummy(ImVec2(1, 6 * S));
             ImGui::PushFont(F.uiBold);
             ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(rgb(C_PENCIL_BLUE)));
-            bool open = ImGui::TreeNodeEx("Tell me more (why it matters)##card", ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanTextWidth);
+            bool open = ImGui::TreeNodeEx(tr(std::string("Tell me more (why it matters)##card")).c_str(), ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanTextWidth);
             ImGui::PopStyleColor();
             ImGui::PopFont();
             if (open) {
@@ -536,8 +537,8 @@ void App::tabPlanner() {
                     float f = g.goalKind >= 3 ? (met ? 1.f : 0.3f) : std::min(1.f, g.goalN > 0 ? (float)now / g.goalN : 1.f);
                     ImVec2 q = ImGui::GetCursorScreenPos();
                     ImDrawList* gdl = ImGui::GetWindowDrawList();
-                    std::string head = "THIS MONTH: " + sim.goalText();
-                    std::string tail = met ? std::string("DONE") : g.goalKind < 3 ? fstr("%d of %d, %d days left", now, g.goalN, left) : fstr("%d days left", left);
+                    std::string head = bi("THIS MONTH: ", "В ЭТОМ МЕСЯЦЕ: ") + sim.goalText();
+                    std::string tail = met ? std::string(bi("DONE", "ВЫПОЛНЕНО")) : g.goalKind < 3 ? fstr(bi("%d of %d, %d days left", "%d из %d, осталось дней: %d"), now, g.goalN, left) : fstr(bi("%d days left", "осталось дней: %d"), left);
                     ImVec2 ts = F.uiSmall->CalcTextSizeA(F.uiSmall->FontSize, FLT_MAX, 0, tail.c_str());
                     std::string h2 = head;
                     while (h2.size() > 8 && F.uiBold->CalcTextSizeA(F.uiBold->FontSize, FLT_MAX, 0, h2.c_str()).x > iw - ts.x - 16 * S) { h2.resize(h2.size() - 4); h2 += "..."; }
@@ -2051,7 +2052,7 @@ void App::reportView(const std::vector<std::string>& lines, int day) {
         bool passed = has(tl, "passed");
         std::string name = tl.substr(0, std::min(tl.size(), tl.find('(')));
         while (!name.empty() && name.back() == ' ') name.pop_back();
-        if (again || passed) tl = (again ? "NOT YET: " : "PASSED: ") + name + (again ? "  (try again tomorrow)" : "");
+        if (again || passed) tl = (again ? bi("NOT YET: ", "НЕ ЗАЧТЕНО: ") : bi("PASSED: ", "ЗАЧТЕНО: ")) + name + (again ? bi("  (try again tomorrow)", "  (повторить завтра)") : "");
         float keep = x0;
         x0 += pad; wrapW -= 2 * pad;
         wrapped(F.uiTitle ? F.uiTitle : F.uiBold, again ? rgb(C_RED) : passed ? rgb(0x2F6B3A) : blue, tl, 0);
@@ -2092,7 +2093,7 @@ void App::reportView(const std::vector<std::string>& lines, int day) {
         ImGui::PushFont(F.uiBold);
         ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(rgb(C_PENCIL_BLUE)));
         ImGui::SetNextItemOpen(!seenBefore && !more, ImGuiCond_Once);
-        bool open = ImGui::TreeNodeEx(fstr(more ? "Tell me more##how%d" : "How to read these words##how%d", day).c_str(), ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanTextWidth);
+        bool open = ImGui::TreeNodeEx(tr(fstr(more ? "Tell me more##how%d" : "How to read these words##how%d", day)).c_str(), ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanTextWidth);
         uiRec("report:how");
         ImGui::PopStyleColor();
         ImGui::PopFont();

@@ -7,6 +7,7 @@
 #include <filesystem>
 
 using namespace gfx;
+using skin::bi; using skin::tr; using skin::trn; using skin::g_lang;
 bool menuRow(const char* id, const char* titleIn, const char* subIn, float w, float S, bool enabled = true, int ic = -1);
 
 // ============================================================================ the day on the map
@@ -530,7 +531,13 @@ const char* const WALK_COAT_N[6] = {"charcoal", "brown", "navy", "fawn", "green"
 const char* const WALK_HAT_N[3] = {"bare-headed", "a trilby", "a flat cap"};
 const char* const WALK_EXTRA_N[3] = {"", ", a newspaper", ", a briefcase"};
 int lookKey(const App::WalkPed& p) { return p.coat * 9 + p.hat * 3 + p.extra; }
-std::string lookName(const App::WalkPed& p) { return std::string(WALK_COAT_N[p.coat]) + " coat, " + WALK_HAT_N[p.hat] + WALK_EXTRA_N[p.extra]; }
+static const char* const WALK_COAT_RU[6] = {"тёмно-серое", "коричневое", "тёмно-синее", "бежевое", "зелёное", "бордовое"};
+static const char* const WALK_HAT_RU[3] = {"без шляпы", "шляпа", "кепка"};
+static const char* const WALK_EXTRA_RU[3] = {"", ", газета", ", портфель"};
+std::string lookName(const App::WalkPed& p) {
+    if (g_lang) return std::string(WALK_COAT_RU[p.coat]) + " пальто, " + WALK_HAT_RU[p.hat] + WALK_EXTRA_RU[p.extra];
+    return std::string(WALK_COAT_N[p.coat]) + " coat, " + WALK_HAT_N[p.hat] + WALK_EXTRA_N[p.extra];
+}
 
 void walkFigure(ImDrawList* dl, ImVec2 f, float h, const App::WalkPed& p, bool mark, bool tick, float S) {
     float w = h * 0.34f;
@@ -614,7 +621,7 @@ int App::walkGame(const Decision& d, float PW) {
             p.base = 1 + i + (wk.skill >= 2 ? 1 : 0);
             W.peds.push_back(p);
         }
-        W.msg = "You leave the Embassy. Nobody is seen unless you stop at a shop window or look back.";
+        W.msg = bi("You leave the Embassy. Nobody is seen unless you stop at a shop window or look back.", "Вы выходите из посольства. Никого не видно, пока не остановитесь у витрины или не оглянетесь.");
         GX = W.gx; GY = W.gy;
     }
     auto activeTeam = [&]() { int n = 0; for (auto& p : W.peds) if (p.watcher && !p.lost) n++; return n; };
@@ -658,7 +665,7 @@ int App::walkGame(const Decision& d, float PW) {
         std::sort(near.begin(), near.end());
         for (size_t i = 0; i < near.size() && i < 5; i++) s.who.push_back(near[i].second);
         if (wk.cs && W.csLeft > 0)
-            for (int i : s.who) if (W.peds[(size_t)i].watcher && !W.peds[(size_t)i].lost) { W.flagged.insert(i); W.csLeft = 0; W.msg = "Your own team, across the street, signals: the one marked ! is theirs."; break; }
+            for (int i : s.who) if (W.peds[(size_t)i].watcher && !W.peds[(size_t)i].lost) { W.flagged.insert(i); W.csLeft = 0; W.msg = bi("Your own team, across the street, signals: the one marked ! is theirs.", "Ваша группа контрнаблюдения с другой стороны улицы подаёт знак: отмеченный ! из наружки."); break; }
         W.seen.push_back(s);
     };
     auto finish = [&](int res) { W.result = res; W.phase = 2; };
@@ -667,17 +674,20 @@ int App::walkGame(const Decision& d, float PW) {
     // ---- what to do, and the clock
     ImGui::PushFont(F.uiSmall);
     ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + PW);
-    ImGui::TextColored(rgb4(0xA89A7E), "%s", "Walk to the red pin: click a corner next to you, or use the arrow keys. You see people only at a shop window (blue) or when you look back (L). "
+    ImGui::TextColored(rgb4(0xA89A7E), "%s", bi("Walk to the red pin: click a corner next to you, or use the arrow keys. You see people only at a shop window (blue) or when you look back (L). "
                                              "The same person in two different streets is following you: click a figure to mark that look. "
-                                             "Lose them in the metro (M), a department store (S), or by doubling back; or turn back.");
+                                             "Lose them in the metro (M), a department store (S), or by doubling back; or turn back.",
+                                             "Идите к красной булавке: щёлкните по соседнему перекрёстку или нажимайте стрелки. Людей видно только у витрины (синие) или когда вы оглядываетесь (L). "
+                                             "Один и тот же человек на двух разных улицах идёт за вами: щёлкните по фигуре, чтобы отметить этот облик. "
+                                             "Оторваться можно в метро (M), в универмаге (S) или вернувшись назад; или повернуть домой."));
     ImGui::PopTextWrapPos();
     ImGui::PopFont();
     {
         int left = (W.limit - W.steps) * 5;
-        std::string clock = wk.meet ? (left >= 0 ? fstr("He waits %d more minutes", left) : fstr("LATE by %d minutes: he will not wait", -left)) : fstr("%d minutes in the street", W.steps * 5);
+        std::string clock = wk.meet ? (left >= 0 ? fstr(bi("He waits %d more minutes", "Он ждёт ещё %d мин."), left) : fstr(bi("LATE by %d minutes: he will not wait", "ОПОЗДАНИЕ на %d мин.: он не дождётся"), -left)) : fstr(bi("%d minutes in the street", "%d мин. на улице"), W.steps * 5);
         ImGui::TextColored(rgb4(wk.meet && left < 10 ? 0xE0603A : skin::K_BRASS_HI), "%s", clock.c_str());
         ImGui::SameLine(0, 24 * S);
-        ImGui::TextDisabled("Looks back left: %d   Marked: %d", 3 - W.looks, (int)W.marked.size());
+        ImGui::TextDisabled(bi("Looks back left: %d   Marked: %d", "Можно оглянуться: %d   Отмечено: %d"), 3 - W.looks, (int)W.marked.size());
         if (wk.meet) {                                    // how long he waits, as a bar that runs down
             ImVec2 q = ImGui::GetCursorScreenPos();
             float f = std::max(0.f, std::min(1.f, (float)(W.limit - W.steps) / (float)W.limit));
@@ -721,17 +731,17 @@ int App::walkGame(const Decision& d, float PW) {
         ImVec2 c = P(x, y);
         if (k == 1) { dl->AddRectFilled(c - ImVec2(8 * S, 6 * S), c + ImVec2(8 * S, 6 * S), rgb(0x5A86B8)); dl->AddRect(c - ImVec2(8 * S, 6 * S), c + ImVec2(8 * S, 6 * S), rgb(0x1E3A5A), 0, 0, 1.5f * S); }
         if (k == 2) { dl->AddCircleFilled(c, 10 * S, rgb(0xB0281A)); ImVec2 ts = ImGui::CalcTextSize("M"); dl->AddText(c - ts * 0.5f, rgb(0xFFFFFF), "M"); }
-        if (k == 3) { dl->AddRectFilled(c - ImVec2(10 * S, 8 * S), c + ImVec2(10 * S, 8 * S), rgb(0x6A4A2A), 2 * S); dl->AddText(F.uiSmall, F.uiSmall->FontSize * 0.8f, c - ImVec2(9 * S, 6 * S), rgb(0xF0E6D0), "shop"); }
+        if (k == 3) { dl->AddRectFilled(c - ImVec2(10 * S, 8 * S), c + ImVec2(10 * S, 8 * S), rgb(0x6A4A2A), 2 * S); dl->AddText(F.uiSmall, F.uiSmall->FontSize * 0.8f, c - ImVec2(9 * S, 6 * S), rgb(0xF0E6D0), bi("shop", "маг.")); }
     }
     {   // the Embassy and the place
         ImVec2 e = P(0, WG_H - 1);
         dl->AddRectFilled(e - ImVec2(10 * S, 10 * S), e + ImVec2(10 * S, 10 * S), rgb(0x8A1E14), 2 * S);
-        dl->AddText(F.uiSmall, F.uiSmall->FontSize, e + ImVec2(-20 * S, 11 * S), rgb(0x3A2A1A), "Embassy");
+        dl->AddText(F.uiSmall, F.uiSmall->FontSize, e + ImVec2(-20 * S, 11 * S), rgb(0x3A2A1A), bi("Embassy", "Посольство"));
         ImVec2 g = P(GX, GY);
         dl->AddCircleFilled(g - ImVec2(0, 8 * S), 8 * S, rgb(0xC0392B));
         dl->AddTriangleFilled(g - ImVec2(6 * S, 5 * S), g + ImVec2(6 * S, -5 * S), g + ImVec2(0, 6 * S), rgb(0xC0392B));
         bool gone = wk.meet && W.steps > W.limit;
-        dl->AddText(F.uiSmall, F.uiSmall->FontSize, g + ImVec2(GX == WG_W - 1 ? -64 * S : -30 * S, 8 * S), rgb(gone ? 0xA0281A : 0x3A2A1A), gone ? "he has gone" : wk.meet ? "he is waiting" : "the place");
+        dl->AddText(F.uiSmall, F.uiSmall->FontSize, g + ImVec2(GX == WG_W - 1 ? -64 * S : -30 * S, 8 * S), rgb(gone ? 0xA0281A : 0x3A2A1A), gone ? bi("he has gone", "он ушёл") : wk.meet ? bi("he is waiting", "он ждёт") : bi("the place", "место"));
         if (wk.meet && !gone) { WalkPed ag; ag.coat = 3; ag.hat = 1; ag.extra = 1; walkFigure(dl, g + ImVec2(-16 * S, 6 * S), 22 * S, ag, false, false, S_); }
     }
     // the people you saw at the last look, where they stood (or, at the end, where theirs really were)
@@ -781,10 +791,10 @@ int App::walkGame(const Decision& d, float PW) {
                 ImVec2 c = P(x, y);
                 if (std::fabs(mp.x - c.x) > 11 * S || std::fabs(mp.y - c.y) > 11 * S) continue;
                 int k = W.node[(size_t)at(x, y)];
-                const char* tip = k == 1 ? "A shop window: stopping here shows you the street behind you, in the glass. Nobody notices."
-                                : k == 2 ? "The metro: down, on to a train, off as the doors close, and up at the other station.\nThe surest way to lose them. A team that is lost this way writes it down."
-                                : k == 3 ? "A department store with doors on two streets: in one, out the other. Loses some teams; looks innocent."
-                                : (x == GX && y == GY) ? (wk.meet ? "The meeting place." : "The place.") : (x == 0 && y == WG_H - 1) ? "The Embassy." : nullptr;
+                const char* tip = k == 1 ? bi("A shop window: stopping here shows you the street behind you, in the glass. Nobody notices.", "Витрина: остановившись здесь, вы видите в стекле улицу за спиной. Никто не замечает.")
+                                : k == 2 ? bi("The metro: down, on to a train, off as the doors close, and up at the other station.\nThe surest way to lose them. A team that is lost this way writes it down.", "Метро: вниз, в вагон, наружу, когда закрываются двери, и наверх на другой станции.\nВернейший способ оторваться. Бригада, которую так сбросили, это запишет.")
+                                : k == 3 ? bi("A department store with doors on two streets: in one, out the other. Loses some teams; looks innocent.", "Универмаг с дверями на две улицы: вошли в одну, вышли в другую. Сбрасывает часть бригад и выглядит невинно.")
+                                : (x == GX && y == GY) ? (wk.meet ? bi("The meeting place.", "Место встречи.") : bi("The place.", "Место.")) : (x == 0 && y == WG_H - 1) ? bi("The Embassy.", "Посольство.") : nullptr;
                 if (tip) ImGui::SetTooltip("%s", tip);
             }
     }
@@ -801,12 +811,12 @@ int App::walkGame(const Decision& d, float PW) {
             W.doubles++;
             for (auto& p : W.peds) if (p.watcher && !p.lost && std::abs(p.x - W.x) + std::abs(p.y - W.y) <= 1) { p.lost = true; W.metroHot = true; p.x = R(WG_W); p.y = R(WG_H); }
             glimpse(0);
-            W.msg = "You turn on your heel and walk back the way you came, face to face with whoever was behind you. Anyone following that close has to walk past you and drop off. A team notes a man who does that.";
-        } else if (k == 1) { glimpse(1); sfx("bell"); W.msg = "A shop window. You look at the hats in it, and at the street behind you in the glass."; }
-        else if (k == 2) W.msg = "A metro station. Go down, and change at the last moment: anyone behind you must show himself or lose you.";
-        else if (k == 3) W.msg = "A department store with a door on two streets.";
+            W.msg = bi("You turn on your heel and walk back the way you came, face to face with whoever was behind you. Anyone following that close has to walk past you and drop off. A team notes a man who does that.", "Вы разворачиваетесь и идёте назад, лицом к тем, кто шёл за вами. Кто шёл вплотную, вынужден пройти мимо и отстать. Наружка запоминает того, кто так делает.");
+        } else if (k == 1) { glimpse(1); sfx("bell"); W.msg = bi("A shop window. You look at the hats in it, and at the street behind you in the glass.", "Витрина. Вы разглядываете шляпы, а в стекле улицу за спиной."); }
+        else if (k == 2) W.msg = bi("A metro station. Go down, and change at the last moment: anyone behind you must show himself or lose you.", "Станция метро. Спуститесь и пересядьте в последний момент: тот, кто идёт за вами, должен либо выдать себя, либо потерять вас.");
+        else if (k == 3) W.msg = bi("A department store with a door on two streets.", "Универмаг с выходами на две улицы.");
         else W.msg.clear();
-        if (W.x == GX && W.y == GY) { W.phase = 1; W.msg = wk.meet ? "You are at the place. He is waiting. Go through with it, or walk past and go home?" : "You are at the place. Do it, or walk past and go home?"; }
+        if (W.x == GX && W.y == GY) { W.phase = 1; W.msg = wk.meet ? bi("You are at the place. He is waiting. Go through with it, or walk past and go home?", "Вы на месте. Он ждёт. Идти на встречу или пройти мимо и вернуться?") : bi("You are at the place. Do it, or walk past and go home?", "Вы на месте. Выполнить или пройти мимо и вернуться?"); }
     }
     if (!W.msg.empty()) {
         ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + PW);
@@ -816,16 +826,16 @@ int App::walkGame(const Decision& d, float PW) {
     // ---- what you have seen: the latest look first
     if (W.phase < 2) {
         ImGui::PushFont(F.uiSmall);
-        ImGui::TextDisabled("%s", W.seen.empty() ? "Nobody seen yet." : "What you have seen (click a figure to mark that look):");
+        ImGui::TextDisabled("%s", W.seen.empty() ? bi("Nobody seen yet.", "Пока никого не видно.") : bi("What you have seen (click a figure to mark that look):", "Кого вы видели (щёлкните по фигуре, чтобы отметить облик):"));
         ImGui::PopFont();
         float fh = 44 * S;
         int rows = 0;
         for (int r = (int)W.seen.size() - 1; r >= 0 && rows < 3; r--, rows++) {
             const WalkSeen& s = W.seen[(size_t)r];
             ImVec2 q = ImGui::GetCursorScreenPos();
-            std::string lab = fstr("%d min, %s", s.step * 5, s.kind == 1 ? "shop window" : "looking back");
+            std::string lab = fstr(bi("%d min, %s", "%d мин., %s"), s.step * 5, s.kind == 1 ? bi("shop window", "витрина") : bi("looking back", "оглянулись"));
             dl->AddText(F.uiSmall, F.uiSmall->FontSize, q + ImVec2(0, fh * 0.3f), rgb(0xA89A7E), lab.c_str());
-            if (s.who.empty()) dl->AddText(F.uiSmall, F.uiSmall->FontSize, q + ImVec2(150 * S, fh * 0.3f), rgb(0x8A7E66), "nobody near");
+            if (s.who.empty()) dl->AddText(F.uiSmall, F.uiSmall->FontSize, q + ImVec2(150 * S, fh * 0.3f), rgb(0x8A7E66), bi("nobody near", "рядом никого"));
             for (size_t j = 0; j < s.who.size(); j++) {
                 const WalkPed& p = W.peds[(size_t)s.who[j]];
                 ImVec2 c = q + ImVec2(160 * S + j * 46 * S, fh);
@@ -849,7 +859,7 @@ int App::walkGame(const Decision& d, float PW) {
             W.looks++;
             glimpse(0);
             for (auto& p : W.peds) if (p.watcher && !p.lost) p.base = std::min(4, p.base + 1);      // if they are there, they drop back
-            W.msg = "You turn round, as if to read a street sign. If anyone is behind you, he knows now that you look.";
+            W.msg = bi("You turn round, as if to read a street sign. If anyone is behind you, he knows now that you look.", "Вы оборачиваетесь, будто читаете табличку с названием улицы. Если кто-то идёт следом, теперь он знает, что вы проверяетесь.");
         }
         ImGui::EndDisabled();
         uiRec("walk:back");
@@ -869,7 +879,7 @@ int App::walkGame(const Decision& d, float PW) {
                     stepWorld(2);
                     sfx("car");
                     for (auto& p : W.peds) if (p.watcher && p.lost) { p.x = R(WG_W); p.y = R(WG_H); }
-                    W.msg = "Down the escalator, on to the train, off again as the doors close. You come up at the other station.";
+                    W.msg = bi("Down the escalator, on to the train, off again as the doors close. You come up at the other station.", "Вниз по эскалатору, в вагон, и наружу, когда двери уже закрываются. Вы выходите на другой станции.");
                     (void)lost;
                 }
             }
@@ -880,7 +890,7 @@ int App::walkGame(const Decision& d, float PW) {
             if (uiBtn("Through the store (S)##walk", ImVec2(190 * S, 0)) || ImGui::IsKeyPressed(ImGuiKey_S, false)) {
                 for (auto& p : W.peds) if (p.watcher && !p.lost && R(100) < 40 - wk.skill * 8) { p.lost = true; p.x = R(WG_W); p.y = R(WG_H); }
                 stepWorld(1);
-                W.msg = "In through the perfume counter, out through the door on the other street.";
+                W.msg = bi("In through the perfume counter, out through the door on the other street.", "Внутрь мимо парфюмерного отдела, наружу через дверь на другую улицу.");
             }
             uiRec("walk:store");
         }
@@ -898,16 +908,16 @@ int App::walkGame(const Decision& d, float PW) {
         int n = 0, still = 0;
         for (auto& p : W.peds) if (p.watcher) { n++; if (!p.lost) still++; }
         std::string t;
-        if (n == 0) t = W.result == 0 ? "Nobody was following you. You turned back for nothing: the errand waits for another day." : W.result == 3 ? "Nobody was following you, but you were too late: he had gone." : "Nobody was following you. Clean.";
+        if (n == 0) t = W.result == 0 ? bi("Nobody was following you. You turned back for nothing: the errand waits for another day.", "За вами никто не шёл. Вы повернули зря: дело ждёт другого дня.") : W.result == 3 ? bi("Nobody was following you, but you were too late: he had gone.", "За вами никто не шёл, но вы опоздали: он ушёл.") : bi("Nobody was following you. Clean.", "За вами никто не шёл. Чисто.");
         else {
-            t = fstr("There %s %d of them (marked on the map):\n", n == 1 ? "was" : "were", n);
-            for (auto& p : W.peds) if (p.watcher) t += "  - " + lookName(p) + (p.lost ? ": lost on the way.\n" : ": with you to the end.\n");
-            if (W.result == 0) t += "\nYou turned back. They learned nothing: the agent and the place are safe.";
-            else if (W.result == 2) t += wk.meet ? "\nThey saw the meeting. Your agent's face is in their files now." : "\nThey saw where you went. The place is known to them.";
-            else if (W.result == 1) t += "\nYou shook them off and went on alone. Nobody saw it.";
-            else t += "\nYou were too late: he had gone.";
+            t = g_lang ? fstr("За вами шли: %d (отмечены на карте):\n", n) : fstr("There %s %d of them (marked on the map):\n", n == 1 ? "was" : "were", n);
+            for (auto& p : W.peds) if (p.watcher) t += "  - " + lookName(p) + (p.lost ? bi(": lost on the way.\n", ": отстал по дороге.\n") : bi(": with you to the end.\n", ": шёл до конца.\n"));
+            if (W.result == 0) t += bi("\nYou turned back. They learned nothing: the agent and the place are safe.", "\nВы повернули назад. Они ничего не узнали: агент и место в безопасности.");
+            else if (W.result == 2) t += wk.meet ? bi("\nThey saw the meeting. Your agent's face is in their files now.", "\nОни видели встречу. Лицо вашего агента теперь в их картотеке.") : bi("\nThey saw where you went. The place is known to them.", "\nОни видели, куда вы шли. Место им известно.");
+            else if (W.result == 1) t += bi("\nYou shook them off and went on alone. Nobody saw it.", "\nВы оторвались и пошли дальше один. Никто ничего не видел.");
+            else t += bi("\nYou were too late: he had gone.", "\nВы опоздали: он ушёл.");
         }
-        if (W.metroHot) t += "\nYour tricks (the metro, doubling back) will be in their report on you.";
+        if (W.metroHot) t += bi("\nYour tricks (the metro, doubling back) will be in their report on you.", "\nВаши приёмы (метро, возврат назад) попадут в их отчёт о вас.");
         if (n > 0) {                                        // where they could have been seen: the lesson for next time
             int seenN = 0, twice = 0;
             for (auto& p : W.peds) if (p.watcher) {
@@ -915,14 +925,14 @@ int App::walkGame(const Decision& d, float PW) {
                 for (auto& sn : W.seen) for (int i : sn.who) if (&W.peds[(size_t)i] == &p) c++;
                 seenN += c > 0; twice += c >= 2;
             }
-            if (W.seen.empty()) t += "\n\nYou never stopped to look. A shop window or two on the way would have shown them.";
-            else if (seenN == 0) t += "\n\nThey never came into sight: a good team. More shop windows, or a tail check before, give you more chances.";
-            else if (twice > 0) t += fstr("\n\n%d of them could be seen twice, in different streets: that is the sign. Below, ringed in red.", twice);
-            else t += "\n\nEach was seen only once: not enough to be sure. One more look would have told you.";
+            if (W.seen.empty()) t += bi("\n\nYou never stopped to look. A shop window or two on the way would have shown them.", "\n\nВы ни разу не остановились посмотреть. Пара витрин по дороге показала бы их.");
+            else if (seenN == 0) t += bi("\n\nThey never came into sight: a good team. More shop windows, or a tail check before, give you more chances.", "\n\nОни ни разу не попались на глаза: хорошая бригада. Больше витрин или проверочный маршрут перед этим дают больше шансов.");
+            else if (twice > 0) t += fstr(bi("\n\n%d of them could be seen twice, in different streets: that is the sign. Below, ringed in red.", "\n\nВидно дважды, на разных улицах: %d. Это и есть признак. Ниже они обведены красным."), twice);
+            else t += bi("\n\nEach was seen only once: not enough to be sure. One more look would have told you.", "\n\nКаждого видели только раз: этого мало, чтобы быть уверенным. Ещё один взгляд всё бы прояснил.");
         }
         ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + PW);
         ImGui::PushFont(F.uiBold);
-        ImGui::TextColored(rgb4(W.result == 2 ? 0xE0603A : W.result == 0 || W.result == 1 ? 0x8BC08B : 0xE8D9B0), "%s", W.result == 2 ? "FOLLOWED" : W.result == 1 ? "CLEAN" : W.result == 0 ? "TURNED BACK" : "TOO LATE");
+        ImGui::TextColored(rgb4(W.result == 2 ? 0xE0603A : W.result == 0 || W.result == 1 ? 0x8BC08B : 0xE8D9B0), "%s", W.result == 2 ? bi("FOLLOWED", "СЛЕЖКА") : W.result == 1 ? bi("CLEAN", "ЧИСТО") : W.result == 0 ? bi("TURNED BACK", "ПОВЕРНУЛИ НАЗАД") : bi("TOO LATE", "ОПОЗДАЛИ"));
         ImGui::PopFont();
         ImGui::TextUnformatted(t.c_str());
         ImGui::PopTextWrapPos();
@@ -936,7 +946,7 @@ int App::walkGame(const Decision& d, float PW) {
                 if (!any) continue;
                 rows++;
                 ImVec2 q = ImGui::GetCursorScreenPos();
-                dl->AddText(F.uiSmall, F.uiSmall->FontSize, q + ImVec2(0, fh * 0.3f), rgb(0xA89A7E), fstr("%d min, %s", sn.step * 5, sn.kind == 1 ? "shop window" : "looking back").c_str());
+                dl->AddText(F.uiSmall, F.uiSmall->FontSize, q + ImVec2(0, fh * 0.3f), rgb(0xA89A7E), fstr(bi("%d min, %s", "%d мин., %s"), sn.step * 5, sn.kind == 1 ? bi("shop window", "витрина") : bi("looking back", "оглянулись")).c_str());
                 for (size_t j = 0; j < sn.who.size(); j++) {
                     const WalkPed& p = W.peds[(size_t)sn.who[j]];
                     walkFigure(dl, q + ImVec2(160 * S + j * 44 * S, fh), fh - 4 * S, p, p.watcher, false, S_);

@@ -5,6 +5,7 @@
 #include <cstring>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace skin {
 int g_lang = 0;
@@ -118,6 +119,72 @@ static const std::unordered_map<std::string, const char*>& dict() {
         {"THE DESK: THREE CASES FROM OTHER STATIONS", "ЗА СТОЛОМ: ТРИ ДЕЛА ИЗ ДРУГИХ РЕЗИДЕНТУР"}, {"THE MEMORANDUM", "ЗАПИСКА"}, {"THE CODEBOOK", "КОДОВАЯ ТАБЛИЦА"},
         {"Heard", "Принято"}, {"Pad sheet", "Лист блокнота"}, {"Your working", "Расчёт"},
         {"A decision", "Решение"}, {"Note", "Записка"}, {"Writing it up", "Отчёт в Центр"}, {"The week's newspaper", "Газета недели"}, {"Save to a file", "Сохранить в файл"},
+        // the course, simple mode, WHAT NOW? (version 1.7 refinements)
+        {"What now?", "Что теперь?"}, {"one click does it", "всё одним щелчком"}, {"Do it", "Сделать"}, {"Show me", "Показать"},
+        {"Play to the next moment  >>", "Играть до следующего события  >>"}, {"Run on to the next moment  >>", "Дальше до следующего события  >>"},
+        {"Show all screens", "Показать все экраны"}, {"Fewer screens (Simple)", "Меньше экранов (простой режим)"},
+        {"Simple mode: only the screens you need; your deputy keeps the routine", "Простой режим: только нужные экраны; рутину ведёт заместитель"},
+        {"Walk to your meetings and drops yourself, on a street map", "Ходить на встречи и к тайникам самому, по карте улиц"},
+        {"Fill in today's orders for me", "Заполнить приказы на сегодня за меня"}, {"Tell me more (why it matters)", "Подробнее (зачем это нужно)"},
+        {"Tell me more", "Подробнее"}, {"How to read these words", "Как понимать эти слова"}, {"DO THIS", "СДЕЛАЙТЕ ЭТО"},
+        {"THE MORNING PAPER   -   PAGE ONE", "УТРЕННЯЯ ГАЗЕТА   -   ПЕРВАЯ ПОЛОСА"},
+        // the activities and the kinds of place, in plain words
+        {"Diplomat's day job (cover duties)", "Работа дипломата (прикрытие)"}, {"Write reports (paperwork)", "Писать отчёты (бумаги)"}, {"Rest", "Отдых"},
+        {"Reception: meet new people", "Приём: новые знакомства"}, {"Re-check a place (casing)", "Перепроверить место (изучение)"},
+        {"Scout for a new place", "Искать новое место"}, {"Check for a tail (SDR)", "Проверка на слежку (проверочный маршрут)"},
+        {"Open lunch with a contact", "Открытый обед со связью"}, {"Secret meeting", "Тайная встреча"},
+        {"Fill a hiding place (load dead drop)", "Заложить тайник"}, {"Empty a hiding place (dead drop)", "Изъять из тайника"},
+        {"Check a chalk mark (signal site)", "Проверить метку мелом (место сигнала)"}, {"Leave a chalk mark (call-out signal)", "Оставить метку мелом (сигнал вызова)"},
+        {"Line N: fill a hiding place for an illegal", "Линия Н: тайник для нелегала"}, {"Control operation (marked card)", "Контрольная операция (меченая карта)"},
+        {"Meeting place", "Место встреч"}, {"Hiding place (dead drop)", "Тайник"}, {"Chalk-mark place (signal site)", "Место метки (место сигнала)"},
+        {"Tail-check walk (detection route)", "Проверочный маршрут"},
+        // the walk
+        {"Look back (L)", "Оглянуться (L)"}, {"Take the metro (M)", "В метро (M)"}, {"Through the store (S)", "Через универмаг (S)"},
+        {"Turn back, go home", "Повернуть, домой"}, {"Walk past, go home", "Пройти мимо, домой"}, {"Go through with it (Enter)", "Идти на встречу (Enter)"},
+        {"Do it (Enter)", "Выполнить (Enter)"}, {"Continue", "Продолжить"},
+        // losing an agent
+        {"Ask Centre to look after the family", "Просить Центр позаботиться о семье"}, {"Send them money quietly, yourself", "Тайно передать им деньги самому"},
+        {"Nothing. It is the job", "Ничего. Такая работа"},
+        {"Ask the Zentrale to look after the family", "Просить Центр позаботиться о семье"},           // (an East German career)
+        {"Say nothing; check his pages against the Zentrale's files", "Промолчать и сверить его листы с делами Центра"},
+        {"The proper way: Centre pays a lawyer and a pension through a third country. It costs the station # ¤ and a cable, and the others learn that we look after our own.",
+         "Как положено: Центр оплачивает адвоката и пенсию через третью страну. Резидентуре это стоит # ¤ и одну телеграмму, а остальные агенты узнают, что мы своих не бросаем."},
+        {"Faster and warmer, # ¤ out of the station's purse. But it is money going to a house the police are watching: you add to the heat on yourself.",
+         "Быстрее и теплее, # ¤ из кассы резидентуры. Но это деньги в дом, за которым следит полиция: интерес к вам растёт."},
+        {"Costs nothing today. The family is left alone, and agents talk to each other more than you think: the rest of your network will be colder, and so will you.",
+         "Сегодня это ничего не стоит. Семья остаётся одна, а агенты говорят друг с другом больше, чем вы думаете: остальная сеть охладеет, и вы тоже."},
+        // a meeting with a problem: he wants out
+        {"Give him a month off. No contact, a holiday, no questions", "Дать ему месяц отдыха. Без связи, отпуск, без вопросов"},
+        {"Remind him of what we know about him", "Напомнить ему, что мы о нём знаем"}, {"Put money on the table (# ¤)", "Положить деньги на стол (# ¤)"},
+        {"Let him go, with a handshake", "Отпустить его, пожав руку"},
+        {"Right if he is worn out. If it is his belief that has gone, a month alone with his doubts will not bring it back.",
+         "Верно, если всё дело в усталости. Если ушла вера, месяц наедине с сомнениями её не вернёт."},
+        {"Works only if there really is something to hold, and he knows it. If not, you have made an enemy who knows your face.",
+         "Сработает, только если держать его действительно есть чем, и он это знает. Иначе вы наживёте врага, который знает вас в лицо."},
+        {"Right if money is what keeps him. If it is not, you have insulted him.", "Верно, если его держат деньги. Если нет, вы его оскорбите."},
+        {"You lose the agent, cleanly. The others hear that we keep our word.", "Вы теряете агента, но чисто. Остальные узнают, что мы держим слово."},
+        // ... his story does not fit
+        {"Confront him: tell him you know he is lying", "Прямо сказать ему, что он лжёт"},
+        {"Say nothing; check his pages against Centre's files", "Промолчать и сверить его листы с делами Центра"}, {"Let it pass", "Пропустить мимо ушей"},
+        {"If he is lying, you may get the truth tonight. If he is not, you have called a loyal man a liar to his face.",
+         "Если он лжёт, сегодня можно добиться правды. Если нет, вы назовёте лжецом в лицо верного вам человека."},
+        {"Slower, and an evening at the desk. You learn without showing your hand.", "Медленнее, и вечер за столом. Вы узнаёте правду, не раскрывая карт."},
+        {"Costs nothing tonight. If he is lying, Moscow will find out before you do.", "Сегодня это ничего не стоит. Если он лжёт, Москва узнает об этом раньше вас."},
+        // ... he wants more money
+        {"Pay, and raise his monthly money", "Заплатить и повысить ему ежемесячную плату"}, {"Refuse", "Отказать"},
+        {"Ask him what it is for", "Спросить его, зачем ему деньги"},
+        {"Keeps him happy. If he is greedy rather than needy, he learns that asking works.",
+         "Это его порадует. Но если это жадность, а не нужда, он поймёт, что просить выгодно."},
+        {"Saves money. A man who is in it for the money may take his work elsewhere.", "Экономит деньги. Тот, кто работает ради денег, может уйти к другим."},
+        {"Tells you whether it is need or greed, at the price of an answer tonight.", "Покажет, нужда это или жадность, но ответа сегодня не будет."},
+        // ... he thinks he is watched
+        {"Stop all contact for a month", "Прекратить всякую связь на месяц"}, {"Reassure him: it is nerves", "Успокоить его: это нервы"},
+        {"Change the places and the times", "Сменить места и время встреч"},
+        {"Safest if it is real: there is nothing for them to see. If it is nerves, a month of work is lost.",
+         "Надёжнее всего, если слежка настоящая: им нечего будет увидеть. Если это нервы, месяц работы потерян."},
+        {"Right if it is nerves. If it is real, he goes on as before, straight into their hands.",
+         "Верно, если это нервы. Если слежка настоящая, он продолжит как прежде, прямо к ним в руки."},
+        {"A middle course: cheap, and helps a little either way.", "Средний путь: дёшево и немного помогает в любом случае."},
     };
     return D;
 }
@@ -134,5 +201,73 @@ std::string tr(const std::string& en) {
     auto it = dict().find(shown);
     if (it == dict().end()) return en;
     return std::string(it->second) + (h == std::string::npos ? std::string() : en.substr(h));
+}
+
+// ---- sentences with sums of money in them, and a woman's form of a man's sentence
+static bool letterAt(unsigned char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c >= 0x80; }
+static std::string swapWords(const std::string& s, const char* const (*M)[2], size_t n) {
+    std::string out;
+    size_t i = 0;
+    while (i < s.size()) {
+        if (letterAt((unsigned char)s[i])) {
+            size_t j = i;
+            while (j < s.size() && letterAt((unsigned char)s[j])) j++;
+            std::string w = s.substr(i, j - i);
+            for (size_t k = 0; k < n; k++) if (w == M[k][0]) { w = M[k][1]; break; }
+            out += w; i = j;
+        } else out += s[i++];
+    }
+    return out;
+}
+static const char* const EN_SHE[][2] = {{"himself", "herself"}, {"he", "she"}, {"He", "She"}, {"HE", "SHE"}, {"his", "her"}, {"His", "Her"}, {"him", "her"}};
+static const char* const RU_SHE[][2] = {{"его", "её"}, {"Его", "Её"}, {"ему", "ей"}, {"Ему", "Ей"}, {"он", "она"}, {"Он", "Она"}, {"нём", "ней"}};
+static const std::unordered_map<std::string, std::string>& sheDict() {       // the same sentences, said of a woman
+    static std::unordered_map<std::string, std::string> D;
+    if (D.empty())
+        for (auto& kv : dict()) {
+            std::string en = swapWords(kv.first, EN_SHE, 7);
+            if (en != kv.first && !dict().count(en)) D[en] = swapWords(kv.second, RU_SHE, 7);
+        }
+    return D;
+}
+static const char* const CURRENCY[][2] = {{"pounds", "фунтов"}, {"dollars", "долларов"}, {"francs", "франков"}, {"lire", "лир"}, {"marks", "марок"},
+                                         {"markkaa", "марок"}, {"rupees", "рупий"}, {"roubles", "рублей"}, {"schillings", "шиллингов"}};
+std::string trn(const std::string& en) {
+    if (!g_lang) return en;
+    auto look = [](const std::string& k, std::string& out) {
+        auto it = dict().find(k);
+        if (it != dict().end()) { out = it->second; return true; }
+        auto jt = sheDict().find(k);
+        if (jt != sheDict().end()) { out = jt->second; return true; }
+        return false;
+    };
+    std::string r;
+    if (look(en, r)) return r;
+    // sums of money: "30 pounds" is looked up as "# ¤", and put back in Russian
+    std::vector<std::string> nums;
+    const char* cur = nullptr;
+    std::string key;
+    for (size_t i = 0; i < en.size();) {
+        if (en[i] >= '0' && en[i] <= '9') {
+            size_t j = i;
+            while (j < en.size() && en[j] >= '0' && en[j] <= '9') j++;
+            nums.push_back(en.substr(i, j - i));
+            key += "#";
+            i = j;
+            for (auto& c : CURRENCY) {
+                size_t n = strlen(c[0]);
+                if (en.compare(i, 1 + n, std::string(" ") + c[0]) == 0 && (i + 1 + n >= en.size() || !letterAt((unsigned char)en[i + 1 + n]))) { key += " ¤"; cur = c[1]; i += 1 + n; break; }
+            }
+        } else key += en[i++];
+    }
+    if (nums.empty() || !look(key, r)) return en;
+    std::string out;
+    size_t k = 0;
+    for (size_t i = 0; i < r.size();) {
+        if (r[i] == '#') { out += k < nums.size() ? nums[k++] : std::string("?"); i++; }
+        else if (r.compare(i, 2, "¤") == 0) { out += cur ? cur : ""; i += 2; }
+        else out += r[i++];
+    }
+    return out;
 }
 }  // namespace skin

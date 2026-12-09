@@ -156,6 +156,10 @@ public:
     std::vector<int> careerCitations() const;
     std::string archiveLine() const;
     void skipTraining();
+    /** The course: fill in today's orders exactly as the exercise card gives them; what to tell the trainee. */
+    std::string tutorialAutoPlan();
+    /** The number of an exercise as the trainee sees it (1 to 7). */
+    static int tutorialNumber(int tut);
     std::vector<uint8_t> save();
     bool load(const std::vector<uint8_t>& data);
 

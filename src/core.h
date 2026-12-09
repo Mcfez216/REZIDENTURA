@@ -142,7 +142,7 @@ enum Service { SVC_NONE, SVC_SECURITY, SVC_ADVERSARY, SVC_THIRD };
 inline const char* SERVICE_LABEL[] = {"", "local security service", "adversary's intelligence service", "third-country service"};
 
 enum SiteType { ST_MEET, ST_DROP, ST_SIGNAL, ST_ROUTE, N_SITETYPE };
-inline const char* SITETYPE_LABEL[] = {"Meeting site", "Dead drop", "Signal site", "Detection route"};
+inline const char* SITETYPE_LABEL[] = {"Meeting place", "Hiding place (dead drop)", "Chalk-mark place (signal site)", "Tail-check walk (detection route)"};
 
 inline const char* BLOCK_LABEL[] = {"Morning", "Afternoon", "Evening"};
 
@@ -150,10 +150,10 @@ inline const char* BLOCK_LABEL[] = {"Morning", "Afternoon", "Evening"};
 enum OType { O_COVER, O_OFFICE, O_REST, O_FUNCTION, O_CASE, O_SCOUT, O_SDR, O_MEET_OVERT, O_MEET_CLAN,
              O_LOAD_DROP, O_UNLOAD_DROP, O_READ_SIGNAL, O_PLACE_SIGNAL, O_LINE_N, O_CONTROL, N_OTYPE };
 inline const char* OTYPE_LABEL[] = {
-    "Cover duties", "Rezidentura: paperwork", "Rest", "Attend function / spot contacts", "Case a site or walk a route",
-    "Scout district for a new site or route", "Surveillance detection route", "Overt social meeting", "Clandestine meeting",
-    "Load dead drop", "Unload dead drop", "Read signal site", "Place call-out signal",
-    "Line N task: load drop for an illegal", "Control operation (marked card)"};
+    "Diplomat's day job (cover duties)", "Write reports (paperwork)", "Rest", "Reception: meet new people", "Re-check a place (casing)",
+    "Scout for a new place", "Check for a tail (SDR)", "Open lunch with a contact", "Secret meeting",
+    "Fill a hiding place (load dead drop)", "Empty a hiding place (dead drop)", "Check a chalk mark (signal site)", "Leave a chalk mark (call-out signal)",
+    "Line N: fill a hiding place for an illegal", "Control operation (marked card)"};
 
 // Attribute indexes for a person. tru[] is reality, app[] is what they SHOW, est*[] is your file.
 enum { A_ACCESS, A_MONEY, A_IDEO, A_EGO, A_VULN, A_NERVE, A_DISC, A_HONEST, A_INFL, N_ATTR };

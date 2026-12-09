@@ -19,6 +19,7 @@ static const std::unordered_map<std::string, const char*>& dict() {
         // the top bar
         {"Funds", "Средства"}, {"Fatigue", "Усталость"}, {"Cover", "Прикрытие"}, {"Reports", "Отчёты"}, {"Rezident", "Резидент"}, {"Department", "Отдел"}, {"Watched", "Наблюдение"}, {"Surveillance", "Наблюдение"},
         {"End day", "Конец дня"}, {"Skip ahead", "Вперёд"}, {"Decision waiting", "Ждёт решения"}, {"Stand-down", "Затишье"}, {"On leave", "В отпуске"},
+        {"Your boss", "Начальник"}, {"Moscow", "Москва"}, {"Watched", "Слежка"}, {"Paperwork", "Отчёты"},
         {"Taken up", "Занят"}, {"Over-tired", "Переутомление"}, {"Reports in arrears", "Отчёты просрочены"},
         // the launcher
         {"New career", "Новая карьера"}, {"Play online", "Игра по сети"}, {"Load a saved game", "Загрузить игру"}, {"Service records", "Послужные списки"}, {"Settings", "Настройки"},

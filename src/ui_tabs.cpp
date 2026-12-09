@@ -302,10 +302,63 @@ void App::instructorCard(float width) {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18 * S, 8 * S));
     ImGui::BeginChild("card", ImVec2(width, b.y - a.y - 56 * S), ImGuiChildFlags_AlwaysUseWindowPadding, ImGuiWindowFlags_NoBackground);
     ImGui::PopStyleVar();
-    uiTyped(g.tutText.empty() ? std::string("The course is over.") : g.tutText, rgb(C_INK), F.small, [](const std::string& l, ImU32& c, ImFont*& f) {
-        if (has(l, "EXERCISE")) { f = F.bold; c = rgb(C_PENCIL_BLUE); }
-        else if (has(l, "Today's order") || has(l, "TODAY") || has(l, "THIS ")) c = rgb(C_RED);
-    }, 21);
+    {   // the card: the exercise, its goal in large type, what to do, a button that does it, and the rest folded away
+        std::string t = g.tutText.empty() ? std::string("The course is over.") : g.tutText;
+        std::string head, goal, todo, more;
+        size_t p1 = t.find("\n\n");
+        head = t.substr(0, p1);
+        std::string rest = p1 == std::string::npos ? "" : t.substr(p1 + 2);
+        size_t pd = rest.find("\n\nDO THIS\n"), pm = rest.find("\n\nTELL ME MORE\n");
+        goal = rest.substr(0, pd);
+        if (pd != std::string::npos) todo = rest.substr(pd + 10, pm == std::string::npos ? std::string::npos : pm - pd - 10);
+        if (pm != std::string::npos) more = rest.substr(pm + 15);
+        float w = ImGui::GetContentRegionAvail().x;
+        ImGui::PushFont(F.uiCaps);
+        ImGui::TextColored(rgb4(C_PENCIL_BLUE), "%s", head.c_str());
+        ImGui::PopFont();
+        ImGui::Dummy(ImVec2(1, 4 * S));
+        ImGui::PushFont(F.uiTitle ? F.uiTitle : F.uiBold);
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + w);
+        ImGui::TextColored(rgb4(C_INK), "%s", goal.c_str());
+        ImGui::PopTextWrapPos();
+        ImGui::PopFont();
+        if (!todo.empty()) {
+            ImGui::Dummy(ImVec2(1, 8 * S));
+            ImGui::PushFont(F.uiCaps);
+            ImGui::TextColored(rgb4(C_RED), "DO THIS");
+            ImGui::PopFont();
+            ImGui::PushFont(F.ui);
+            ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + w);
+            std::string line;
+            for (size_t k = 0, e; k < todo.size(); k = e + 1) {
+                e = todo.find('\n', k); if (e == std::string::npos) e = todo.size();
+                line = todo.substr(k, e - k);
+                size_t f = line.find_first_not_of(' ');
+                ImGui::TextColored(rgb4(C_INK), "%s", f == std::string::npos ? "" : line.substr(f).c_str());
+            }
+            ImGui::PopTextWrapPos();
+            ImGui::PopFont();
+            ImGui::Dummy(ImVec2(1, 6 * S));
+            if (sim.training() && g.tut != 9 && uiPrimary("Fill in today's orders for me", ImVec2(std::min(w, 280 * S), 0))) { std::string r = sim.tutorialAutoPlan(); if (!r.empty()) note = r; autosave(); }
+            uiRec("course:autoplan");
+            if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s", "Puts today's orders in the Planner exactly as the card says. You still press End day.");
+        }
+        if (!more.empty()) {
+            ImGui::Dummy(ImVec2(1, 6 * S));
+            ImGui::PushFont(F.uiBold);
+            ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(rgb(C_PENCIL_BLUE)));
+            bool open = ImGui::TreeNodeEx("Tell me more (why it matters)##card", ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanTextWidth);
+            ImGui::PopStyleColor();
+            ImGui::PopFont();
+            if (open) {
+                ImGui::PushFont(F.ui);
+                ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + w);
+                ImGui::TextColored(rgb4(C_INK_FADED), "%s", more.c_str());
+                ImGui::PopTextWrapPos();
+                ImGui::PopFont();
+            }
+        }
+    }
     if (!g.tutLog.empty()) {
         ImGui::Dummy(ImVec2(1, 8 * S));
         ImGui::PushFont(F.hand);
@@ -1936,15 +1989,22 @@ void App::reportView(const std::vector<std::string>& lines, int day) {
         ImGui::PushFont(F.uiCaps);
         ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(rgb(C_PENCIL_BLUE)), "INSTRUCTOR'S DEBRIEF");
         ImGui::PopFont();
+        // the verdict first, large: passed, or not yet
+        bool again = has(tl, "again") || has(tl, "not yet");
+        bool passed = has(tl, "passed");
+        std::string name = tl.substr(0, std::min(tl.size(), tl.find('(')));
+        while (!name.empty() && name.back() == ' ') name.pop_back();
+        if (again || passed) tl = (again ? "NOT YET: " : "PASSED: ") + name + (again ? "  (try again tomorrow)" : "");
         float keep = x0;
         x0 += pad; wrapW -= 2 * pad;
-        wrapped(F.uiBold, has(tl, "again") ? rgb(C_RED) : blue, tl, 0);
+        wrapped(F.uiTitle ? F.uiTitle : F.uiBold, again ? rgb(C_RED) : passed ? rgb(0x2F6B3A) : blue, tl, 0);
         x0 = keep; wrapW += 2 * pad;
     }
     ImGui::Dummy(ImVec2(1, 4 * S));
     // "HOW TO READ THIS" and what follows it: open the first time it appears, folded away after that
     size_t how = lines.size();
-    for (size_t i = instr + 1; i < lines.size(); i++) if (lines[i] == "HOW TO READ THIS") { how = i; break; }
+    bool more = false;                                    // "TELL ME MORE": folded away until asked for
+    for (size_t i = instr + 1; i < lines.size(); i++) if (lines[i] == "HOW TO READ THIS" || lines[i] == "TELL ME MORE") { how = i; more = lines[i] == "TELL ME MORE"; break; }
     float keepX = x0;
     x0 += pad; wrapW -= 2 * pad;
     for (size_t i = instr + 1; i < how; i++) {
@@ -1974,8 +2034,8 @@ void App::reportView(const std::vector<std::string>& lines, int day) {
         ImGui::SetCursorPosX(x0);
         ImGui::PushFont(F.uiBold);
         ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(rgb(C_PENCIL_BLUE)));
-        ImGui::SetNextItemOpen(!seenBefore, ImGuiCond_Once);
-        bool open = ImGui::TreeNodeEx(fstr("How to read these words##how%d", day).c_str(), ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanTextWidth);
+        ImGui::SetNextItemOpen(!seenBefore && !more, ImGuiCond_Once);
+        bool open = ImGui::TreeNodeEx(fstr(more ? "Tell me more##how%d" : "How to read these words##how%d", day).c_str(), ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanTextWidth);
         uiRec("report:how");
         ImGui::PopStyleColor();
         ImGui::PopFont();

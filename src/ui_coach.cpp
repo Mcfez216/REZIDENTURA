@@ -28,42 +28,12 @@ static const char* const BLOCK_NAME[] = {"morning", "afternoon", "evening"};
  *  earlier lesson) get none, so the box stays short. */
 static std::string coachWhy(const std::string& key, int tut, int activity) {
     bool first = tut <= 1;                                   // the general steps are explained once, in the first lesson
-    if (key == "tab:Planner") return first ? "The Planner is your week. Each day has three blocks (morning, afternoon, evening) and each block holds one order." : "";
-    if (key.rfind("plan:", 0) == 0) {
-        if (activity == O_SDR) return "A detection route covers only the block straight after it, so it goes in the afternoon, before the evening's act.";
-        if (tut == 6 && key == "plan:1:2") return "Meetings take place only on the evening agreed with him. What you want from him goes on the agenda in the order form.";
-        return "";
-    }
-    if (key == "combo:##type") {
-        switch (activity) {
-            case O_SCOUT: return "Scouting walks a district looking for one kind of place. Anything found goes on the Sites screen, with a rough first estimate of how good it is.";
-            case O_CASE: return "Casing goes back to a site you already know. Each visit makes your estimate more accurate; a first look can be a whole step out.";
-            case O_SDR: return "A detection route is a walk planned to draw out anyone following you. If you are followed, you will probably notice before your next act.";
-            case O_MEET_OVERT: return "An open meeting is a lunch in public, as any diplomat has. It carries no risk and shows you what kind of man he is.";
-            case O_OFFICE: return "Every act leaves hours of reports to write, and paperwork clears them. More than 8 hours behind and your chief marks you down.";
-            case O_READ_SIGNAL: return "A signal is a chalk mark in a place you pass. Reading it tells you whether the drop is loaded, or whether he has warned you off.";
-            case O_UNLOAD_DROP: return "Emptying the drop collects what he left there. You never meet him, so nobody can photograph you together.";
-            default: return "";
-        }
-    }
-    if (key == "combo:##district") {
-        if (tut == 1) return "Districts differ. Busy places (parks, stations, markets) hide you better.";
-        if (tut == 3 && activity == O_SCOUT) return "Each district suits some kinds of site better than others. The City map shows which.";
-    }
-    if (key == "combo:##kind") return first ? "There are three kinds of site: meeting sites, dead drops and signal sites. An agent needs one of each." : "";
-    if (key == "combo:##site") {
-        if (tut == 2) return "Yesterday's estimate was a first guess. Casing the same place now sharpens it.";
-        if (tut == 4) return "This setting says what you do if you see surveillance. The default breaks the act off only when you are sure.";
-        if (tut == 8) return "The three acts run in order: the signal says the drop is loaded, the route checks you are clean, then you empty the drop.";
-    }
-    if (key == "combo:##person") return "He is still a contact: someone you know, not yet an agent. Open meetings are how a contact becomes a candidate.";
-    if (key.rfind("Requisition film", 0) == 0) return "Film comes from Centre and takes days to arrive. An agent with a camera uses it up, so you order it before it runs out.";
-    if (key.rfind("Give instruction", 0) == 0) return "At a meeting you can pay what he is owed and teach him tradecraft. Pay keeps his commitment up; instruction makes his work safer.";
-    if (key == "More actions") return "One of the two is controlled by the other side. Terminating a contact closes his file for good, so be sure first.";
-    if (key == "tab:Contacts") return "Each contact has a file: notes, manner, history. The clues are in the details.";
-    if (key == "tab:Material") return "The Material screen holds what your agents produce and the supplies they need.";
-    if (key == "OK") return first ? "OK files the order. Nothing happens until the day is played." : "";
-    if (key == "END DAY >") return first ? "The day plays out block by block. The Daily report says what happened, and the instructor's notes at the bottom explain it." : "";
+    if (key == "tab:Planner") return first ? "The Planner is your week: three parts to each day, one order each." : "";
+    if (key.rfind("plan:", 0) == 0) return activity == O_SDR ? "The tail-check goes just before the risky errand: it protects only the next part of the day." : "";
+    if (key == "combo:##type" && activity == O_SDR) return "A long winding walk that makes anyone following you show himself.";
+    if (key == "combo:##kind" && first) return "Agents need three kinds of place: a meeting place, a hiding place and a chalk-mark place.";
+    if (key == "More actions") return "The clue is in a line beginning 'Note:' in one of the files.";
+    if (key == "END DAY >" && first) return "The day plays out. The Daily report then tells you whether you passed.";
     return "";
 }
 
@@ -80,19 +50,20 @@ std::vector<App::CoachStep> App::coachSteps() {
         auto editing = [=]() { return orderOpen && edDay == g.day + row && edBlock == block; };
         if (!set() && tab != T_PLAN && !orderOpen)          // (only when you are on another screen: the course starts on the Planner)
             v.push_back({"tab:Planner", "Open the Planner (the first tab on the left).", [=]() { return set() || tab == T_PLAN || orderOpen; }});
-        v.push_back({fstr("plan:%d:%d", row, block), std::string(cfg.oneClickPlan ? "Click " : "Double-click ") + day(row) + " " + BLOCK_NAME[block] + " block to open its order form.", [=]() { return set() || editing(); }});
+        v.push_back({fstr("plan:%d:%d", row, block), std::string(cfg.oneClickPlan ? "Click " : "Double-click ") + day(row) + " " + BLOCK_NAME[block] + " (the outlined box)."
+                                                         + (v.empty() ? " Or press \"Fill in today's orders for me\" on the card." : ""), [=]() { return set() || editing(); }});
         v.push_back({"combo:##type", std::string("Set the Activity to \"") + OTYPE_LABEL[type] + "\".", [=]() { return set() || (editing() && ed.type == type); }});
         if (detailKey) v.push_back({detailKey, detail, [=]() { return set() || (editing() && detailDone()); }});
         if (detail2Key) v.push_back({detail2Key, detail2, [=]() { return set() || (editing() && detailDone() && detail2Done()); }});
         v.push_back({"OK", "Press OK to give the order.", set});
     };
-    auto endDay = [&](const std::string& why) { v.push_back({"END DAY >", why.empty() ? "Press End day." : why, []() { return false; }}); };
+    auto endDay = [&](const std::string& why) { v.push_back({"END DAY >", why.empty() ? "Press End day (top right)." : why, []() { return false; }}); };
     if (sim.training()) {
         const Theatre& t = sim.T();
         switch (g.tut) {
             case 1:
                 order(0, 1, O_SCOUT, "combo:##district", "Set the District to " + std::string(t.district[4]) + ".", [this]() { return ed.district == 4; },
-                      "combo:##kind", "Set \"Looking for\" to Meeting site.", [this]() { return ed.siteType == ST_MEET; });
+                      "combo:##kind", "Set \"Looking for\" to Meeting place.", [this]() { return ed.siteType == ST_MEET; });
                 endDay("");
                 break;
             case 2:
@@ -101,19 +72,19 @@ std::vector<App::CoachStep> App::coachSteps() {
                 break;
             case 3:
                 order(0, 0, O_SCOUT, "combo:##district", "Set the District to " + std::string(t.district[6]) + ".", [this]() { return ed.district == 6; },
-                  "combo:##kind", "Set \"Looking for\" to Dead drop.", [this]() { return ed.siteType == ST_DROP; });
+                  "combo:##kind", "Set \"Looking for\" to Hiding place (dead drop).", [this]() { return ed.siteType == ST_DROP; });
                 order(0, 1, O_SCOUT, "combo:##district", "Set the District to " + std::string(t.district[1]) + ".", [this]() { return ed.district == 1; },
-                  "combo:##kind", "Set \"Looking for\" to Signal site.", [this]() { return ed.siteType == ST_SIGNAL; });
-                endDay("Press End day. Two acts in a day tire you: watch Fatigue in the top bar.");
+                  "combo:##kind", "Set \"Looking for\" to Chalk-mark place (signal site).", [this]() { return ed.siteType == ST_SIGNAL; });
+                endDay("Press End day (top right).");
                 break;
             case 4:
                 order(0, 1, O_SDR, nullptr, "", nullptr);
-                order(0, 2, O_CASE, "combo:##site", "Choose your dead drop. Leave \"If surveillance is seen\" at its default.", [this, &g]() { return ed.site == g.tutDrop || ed.site >= 0; });
+                order(0, 2, O_CASE, "combo:##site", "Choose your hiding place. Leave the other settings as they are.", [this, &g]() { return ed.site == g.tutDrop || ed.site >= 0; });
                 endDay("");
                 break;
             case 5:
                 order(0, 1, O_MEET_OVERT, "combo:##person", "Choose the contact you met at the reception.", [this, &g]() { return ed.person == g.tutA; });
-                endDay("Press End day. Afterwards, read his file on the Contacts screen.");
+                endDay("Press End day (top right).");
                 break;
             case 6: {
                 Person* b = sim.person(g.tutB);
@@ -133,26 +104,26 @@ std::vector<App::CoachStep> App::coachSteps() {
             }
             case 7:
                 order(0, 1, O_SDR, nullptr, "", nullptr);
-                endDay("Press End day, then read the report of the meeting.");
+                endDay("Press End day (top right).");
                 break;
             case 8:
-                order(0, 0, O_READ_SIGNAL, "combo:##site", "Choose your signal site.", [this]() { return ed.site >= 0; });
+                order(0, 0, O_READ_SIGNAL, "combo:##site", "Choose your chalk-mark place.", [this]() { return ed.site >= 0; });
                 order(0, 1, O_SDR, nullptr, "", nullptr);
-                order(0, 2, O_UNLOAD_DROP, "combo:##site", "Choose your dead drop.", [this]() { return ed.site >= 0; });
+                order(0, 2, O_UNLOAD_DROP, "combo:##site", "Choose your hiding place.", [this]() { return ed.site >= 0; });
                 endDay("");
                 break;
             case 9: {
                 bool decided = false;
                 for (auto& p : g.persons) if ((p.id == g.tutA || p.id == g.tutB) && !p.live()) decided = true;
-                v.push_back({"tab:Contacts", "Open Contacts and read both files again: the notes, the manner, the behaviour.", [=]() { return decided || tab == T_PEOPLE; }});
+                v.push_back({"tab:Contacts", "Open Contacts and read both files. Look for lines beginning 'Note:'.", [=]() { return decided || tab == T_PEOPLE; }});
                 // (three small steps, so that the guide never sits over the menu it is pointing into)
                 int fr = ImGui::GetFrameCount();
                 bool menuOpen = rectFrame.count("Terminate contact") && rectFrame["Terminate contact"] >= fr - 1;
                 bool asking = confirmText.rfind("Terminate all contact", 0) == 0;
-                v.push_back({"More actions", "Select the one you believe is controlled by the adversary, then open More actions.", [=]() { return decided || menuOpen || asking; }});
-                v.push_back({"Terminate contact", "Choose \"Terminate contact\". Leave the other agent alone.", [=]() { return decided || asking; }});
-                v.push_back({"Yes", "Press Yes to close his file for good.", [=]() { return decided; }});
-                endDay("Press End day for the instructor's verdict.");
+                v.push_back({"More actions", "Click the one you think is false, then press More actions.", [=]() { return decided || menuOpen || asking; }});
+                v.push_back({"Terminate contact", "Choose \"Terminate contact\".", [=]() { return decided || asking; }});
+                v.push_back({"Yes", "Press Yes.", [=]() { return decided; }});
+                endDay("Press End day (top right) for the verdict.");
                 break;
             }
             default: break;
@@ -237,17 +208,25 @@ void App::coachDraw() {
     if (visible) {
         a = ImVec2(it->second[0], it->second[1]) - ImVec2(5 * S, 5 * S);
         b = ImVec2(it->second[2], it->second[3]) + ImVec2(5 * S, 5 * S);
+        if (course && !note2) {      // a spotlight: everything else dimmed, so that there is no doubt where to look
+            ImVec2 v0 = vp->Pos, v1 = vp->Pos + vp->Size;
+            ImU32 dim = rgb(0, 0.26f);
+            fg->AddRectFilled(v0, ImVec2(v1.x, a.y), dim);
+            fg->AddRectFilled(ImVec2(v0.x, b.y), v1, dim);
+            fg->AddRectFilled(ImVec2(v0.x, a.y), ImVec2(a.x, b.y), dim);
+            fg->AddRectFilled(ImVec2(b.x, a.y), ImVec2(v1.x, b.y), dim);
+        }
         // the control itself: an outline that pulses, and a glow round it
         for (int k = 3; k >= 1; k--) fg->AddRect(a - ImVec2(k * 3 * S, k * 3 * S), b + ImVec2(k * 3 * S, k * 3 * S), rgb(0xE8B44A, 0.12f * pulse / k), 6 * S, 0, 2 * S);
         fg->AddRect(a, b, rgb(0xFFD36A, 0.55f + 0.45f * pulse), 5 * S, 0, 3 * S);
     }
     // the instruction: beside the control if it is there, otherwise at the top of the desk
     std::string head = course ? fstr("STEP %d OF %d", cur + 1, (int)steps.size()) : fstr("TOUR  %d / %d", cur + 1, (int)steps.size());
-    float bw = 360 * S;
-    ImFont* f = F.ui;
+    float bw = (course ? 420 : 360) * S;
+    ImFont* f = course && F.uiTitle ? F.uiTitle : F.ui;
     ImVec2 ts = f->CalcTextSizeA(f->FontSize, FLT_MAX, bw - 24 * S, text.c_str());
     ImVec2 wsz = why.empty() ? ImVec2(0, 0) : F.uiSmall->CalcTextSizeA(F.uiSmall->FontSize, FLT_MAX, bw - 24 * S, why.c_str());
-    float bh = ts.y + 54 * S + (course ? 0 : 30 * S) + (why.empty() ? 0 : wsz.y + 8 * S);
+    float bh = ts.y + 42 * S + (course ? 0 : 30 * S) + (why.empty() ? 0 : wsz.y + 8 * S);
     ImVec2 pos;
     bool listOpen = comboOpenFrame >= ImGui::GetFrameCount() - 1;
     int side = 0;                                            // the box beside the control: 1 on its right, -1 on its left; 0 below or above it
@@ -296,7 +275,6 @@ void App::coachDraw() {
         fg->AddText(F.uiCaps, F.uiCaps->FontSize, pos + ImVec2(12 * S, 10 * S), rgb(0xE8B44A), head.c_str());
         fg->AddText(f, f->FontSize, pos + ImVec2(12 * S, 30 * S), rgb(0xF2EAD8), text.c_str(), nullptr, bw - 24 * S);
         if (!why.empty()) fg->AddText(F.uiSmall, F.uiSmall->FontSize, pos + ImVec2(12 * S, 30 * S + ts.y + 8 * S), rgb(0xD9B870), why.c_str(), nullptr, bw - 24 * S);
-        if (course) fg->AddText(F.uiSmall, F.uiSmall->FontSize, pos + ImVec2(12 * S, bh - F.uiSmall->FontSize - 8 * S), rgb(0x9A8F7A), "The guide can be turned off in Settings.");
         return;
     }
     // the tour: a window of its own, with Next and Skip

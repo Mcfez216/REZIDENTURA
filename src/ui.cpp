@@ -985,10 +985,10 @@ void App::header(ImVec2 a, ImVec2 b) {
         {"Funds", funds, g.funds < 40 ? 1 : 0, -1, "Operational funds in the station safe. They pay agents, lunches, rent and requisitions.\nBelow 40 they are running low: ask Centre for supplementary funds on the Material screen.", IC_FUNDS},
         {"Fatigue", fstr("%d", (int)std::lround(fat)), fat > 70 ? 2 : fat > 50 ? 1 : 0, fat / 100, "0 to 100. Operational acts and long days raise it; rest, quiet evenings and a settled home lower it.\nAbove 50 you begin to miss surveillance; above 70 mistakes are likely; at 92 you fall ill and lose the day.", IC_FATIGUE},
         {"Cover", word(g.cover, COVER, 5), g.cover < 40 ? 2 : g.cover < 55 ? 1 : 0, -1, "Your diplomatic cover: how convincing you are in your official Embassy job, from blown to solid.\n(Not the same as a site's 'natural cover', which is about a place.)\nEach block of Cover duties restores it; about five a week keep it steady. Neglect it and the Embassy complains and the watchers take more interest.", IC_COVER},
-        {"Reports", fstr("%.0f h", std::ceil(g.paperwork)), g.paperwork > 8 ? 2 : g.paperwork > 5 ? 1 : 0, -1, "Hours of written reports outstanding. A block of paperwork clears about four and a half hours.\nAbove 8 hours they are in arrears, and every week in arrears counts against you with your chief.", IC_PEN},
-        {t.role == 3 ? "Department" : "Rezident", word(g.standRez, W_STAND, 5), g.standRez < 25 ? 2 : g.standRez < 38 ? 1 : 0, -1, "How your immediate chief rates your work, reviewed on the 1st of each month.\nBelow 'poor' you get a formal warning; at the very bottom you are recalled to Moscow and the posting ends.\nThe Checklist (F2) shows how this month's review is going.", IC_CHIEF},
-        {"Centre", word(g.standCentre, W_STAND, 5), g.standCentre < 25 ? 2 : g.standCentre < 38 ? 1 : 0, -1, "How Moscow rates you: graded material, requirements met and the quality of your reporting.\nIt decides promotions and your next posting.", IC_KREMLIN},
-        {"Surveillance", g.krEst < 0 ? "not yet assessed" : g.krEst < 22 ? "light" : g.krEst < 45 ? "occasional" : g.krEst < 68 ? "regular" : "close", g.krEst >= 68 ? 2 : g.krEst >= 45 ? 1 : 0, clampf(g.krEst / 100.f, 0.02f, 1.f),
+        {"Paperwork", fstr("%.0f h", std::ceil(g.paperwork)), g.paperwork > 8 ? 2 : g.paperwork > 5 ? 1 : 0, -1, "Hours of written reports outstanding. A block of paperwork clears about four and a half hours.\nAbove 8 hours they are in arrears, and every week in arrears counts against you with your chief.", IC_PEN},
+        {t.role == 3 ? "Department" : "Your boss", word(g.standRez, W_STAND, 5), g.standRez < 25 ? 2 : g.standRez < 38 ? 1 : 0, -1, "Your boss (the Rezident, head of the station): how he rates your work, reviewed on the 1st of each month.\nBelow 'poor' you get a formal warning; at the very bottom you are recalled to Moscow and the posting ends.\nThe Checklist (F2) shows how this month's review is going.", IC_CHIEF},
+        {"Moscow", word(g.standCentre, W_STAND, 5), g.standCentre < 25 ? 2 : g.standCentre < 38 ? 1 : 0, -1, "Moscow (Centre, KGB headquarters): how it rates you: graded material, requirements met and the quality of your reporting.\nIt decides promotions and your next posting.", IC_KREMLIN},
+        {"Watched", g.krEst < 0 ? "not yet assessed" : g.krEst < 22 ? "light" : g.krEst < 45 ? "occasional" : g.krEst < 68 ? "regular" : "close", g.krEst >= 68 ? 2 : g.krEst >= 45 ? 1 : 0, clampf(g.krEst / 100.f, 0.02f, 1.f),
          "How closely the other side is watching you, by Line KR's assessment each Monday. It is an estimate and may be wrong.\nPredictable habits and carelessness raise it; quiet weeks let it fall.\nAt 'regular' or 'close', operational acts are risky: being caught in the act means expulsion.", IC_SURV},
     };
     if (g.internal) {
@@ -1004,7 +1004,7 @@ void App::header(ImVec2 a, ImVec2 b) {
             {"Cases", fstr("%d open", cases), 0, -1, "Your open cases. The Cases screen works on them.", IC_BOARD},
         };
     }
-    if (g.illegal) figs.erase(std::remove_if(figs.begin(), figs.end(), [](const Fig& f) { return std::string(f.label) == "Rezident" || std::string(f.label) == "Department"; }), figs.end());     // an illegal has no chief at a station
+    if (g.illegal) figs.erase(std::remove_if(figs.begin(), figs.end(), [](const Fig& f) { return std::string(f.label) == "Your boss" || std::string(f.label) == "Department"; }), figs.end());     // an illegal has no chief at a station
     float fx = nx + nameW + 30 * S, fEnd = da.x - 14 * S;
     // a status tag first, when today has one thing that matters most
     {
@@ -1055,7 +1055,7 @@ void App::header(ImVec2 a, ImVec2 b) {
         if (f.bar >= 0) gauge(dl, ImVec2(x2 + vw + 6 * S, midY + 6 * S), ImVec2(x2 + vw + 36 * S, midY + 11 * S), f.bar, vc, S);
         // a small mark beside the label: which way it has moved over the last week
         std::string lab(f.label);
-        int tk = lab == "Centre" ? 0 : (lab == "Rezident" || lab == "Department") ? 1 : lab == "Cover" ? 2 : lab == "Fatigue" ? 3 : lab == "Surveillance" ? 4 : lab == "Funds" ? 5 : -1;
+        int tk = lab == "Moscow" ? 0 : (lab == "Your boss" || lab == "Department") ? 1 : lab == "Cover" ? 2 : lab == "Fatigue" ? 3 : lab == "Watched" ? 4 : lab == "Funds" ? 5 : -1;
         int tdelta = tk >= 0 ? sim.trend(tk, 7) : 0;
         int thresh = tk == 5 ? std::max(10, g.funds / 10) : 3;
         std::string trendTip;
@@ -1148,8 +1148,8 @@ void App::nav(ImVec2 a, ImVec2 b) {
         for (float ly = ca.y + 36 * S; ly < cb.y - 6 * S; ly += 16 * S) dl->AddLine(ImVec2(ca.x + 4 * S, ly), ImVec2(cb.x - 4 * S, ly), rgb(0x7A9CC6, 0.35f), 1);
         dl->AddLine(ImVec2(ca.x + 4 * S, ca.y + 32 * S), ImVec2(cb.x - 4 * S, ca.y + 32 * S), rgb(C_PENCIL_RED, 0.5f), 1);
         pushpin(dl, ImVec2((ca.x + cb.x) / 2, ca.y + 7 * S), S, rgb(C_RED));
-        pencil(dl, ca + ImVec2(12 * S, 8 * S), fstr("Упражнение № %d", std::min(g.tut, 9)), rgb(C_PENCIL_BLUE), -2);
-        const char* l[] = {"Today's exercise is on the", "Planner. The instructor", "marks it in the Daily report."};
+        pencil(dl, ca + ImVec2(12 * S, 8 * S), fstr("Упражнение № %d из 7", Sim::tutorialNumber(g.tut)), rgb(C_PENCIL_BLUE), -2);
+        const char* l[] = {"Today's exercise: the card", "on the Planner. Follow the", "yellow outline, then End day."};
         for (int i = 0; i < 3; i++) dl->AddText(F.uiSmall, F.uiSmall->FontSize, ca + ImVec2(10 * S, (37 + 16 * i) * S), rgb(C_INK), l[i]);
         ImGui::SetCursorScreenPos(ImVec2(ca.x + 10 * S, cb.y - 34 * S));
         if (uiBtn("End the course")) {

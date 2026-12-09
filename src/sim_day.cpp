@@ -1175,7 +1175,8 @@ void Sim::meetClan(const Order& o, int b) {
     float show = agent ? 95 - p.stress / 5.f : 45 + p.rapport * 0.4f + p.commitment * 0.3f - (p.commitment < 15 ? 20 : 0);
     if (!agent && home) show -= 15;            // a man who is not yet ours thinks twice about crossing to us
     if (agent && p.callout) show = show * p.diligence / 100.f;
-    if (controlled(p) || training()) show = 98;
+    if (controlled(p)) show = 98;
+    if (training()) show = 100;                // on the course the instructor playing the agent always comes: a miss there taught nothing
     // an agent already under investigation who tries to cross a frontier is stopped at it
     if (home && agent && !controlled(p) && p.suspicion >= 75 && pct(40)) {
         say("    " + p.label() + " did not appear.");

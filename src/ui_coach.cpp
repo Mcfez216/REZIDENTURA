@@ -49,7 +49,7 @@ std::vector<App::CoachStep> App::coachSteps() {
         auto set = [=]() { return isOrder(row, block, type); };
         auto editing = [=]() { return orderOpen && edDay == g.day + row && edBlock == block; };
         if (!set() && tab != T_PLAN && !orderOpen)          // (only when you are on another screen: the course starts on the Planner)
-            v.push_back({"tab:Planner", "Open the Planner (the first tab on the left).", [=]() { return set() || tab == T_PLAN || orderOpen; }});
+            v.push_back({"tab:Planner", "Open the Planner.", [=]() { return set() || tab == T_PLAN || orderOpen; }});
         v.push_back({fstr("plan:%d:%d", row, block), std::string(cfg.oneClickPlan ? "Click " : "Double-click ") + day(row) + " " + BLOCK_NAME[block] + " (the outlined box)."
                                                          + (v.empty() ? " Or press \"Fill in today's orders for me\" on the card." : ""), [=]() { return set() || editing(); }});
         v.push_back({"combo:##type", std::string("Set the Activity to \"") + OTYPE_LABEL[type] + "\".", [=]() { return set() || (editing() && ed.type == type); }});
@@ -57,7 +57,7 @@ std::vector<App::CoachStep> App::coachSteps() {
         if (detail2Key) v.push_back({detail2Key, detail2, [=]() { return set() || (editing() && detailDone() && detail2Done()); }});
         v.push_back({"OK", "Press OK to give the order.", set});
     };
-    auto endDay = [&](const std::string& why) { v.push_back({"END DAY >", why.empty() ? "Press End day (top right)." : why, []() { return false; }}); };
+    auto endDay = [&](const std::string& why) { v.push_back({"END DAY >", why.empty() ? "Press End day." : why, []() { return false; }}); };
     if (sim.training()) {
         const Theatre& t = sim.T();
         switch (g.tut) {
@@ -75,7 +75,7 @@ std::vector<App::CoachStep> App::coachSteps() {
                   "combo:##kind", "Set \"Looking for\" to Hiding place (dead drop).", [this]() { return ed.siteType == ST_DROP; });
                 order(0, 1, O_SCOUT, "combo:##district", "Set the District to " + std::string(t.district[1]) + ".", [this]() { return ed.district == 1; },
                   "combo:##kind", "Set \"Looking for\" to Chalk-mark place (signal site).", [this]() { return ed.siteType == ST_SIGNAL; });
-                endDay("Press End day (top right).");
+                endDay("Press End day.");
                 break;
             case 4:
                 order(0, 1, O_SDR, nullptr, "", nullptr);
@@ -84,7 +84,7 @@ std::vector<App::CoachStep> App::coachSteps() {
                 break;
             case 5:
                 order(0, 1, O_MEET_OVERT, "combo:##person", "Choose the contact you met at the reception.", [this, &g]() { return ed.person == g.tutA; });
-                endDay("Press End day (top right).");
+                endDay("Press End day.");
                 break;
             case 6: {
                 Person* b = sim.person(g.tutB);
@@ -104,7 +104,7 @@ std::vector<App::CoachStep> App::coachSteps() {
             }
             case 7:
                 order(0, 1, O_SDR, nullptr, "", nullptr);
-                endDay("Press End day (top right).");
+                endDay("Press End day.");
                 break;
             case 8:
                 order(0, 0, O_READ_SIGNAL, "combo:##site", "Choose your chalk-mark place.", [this]() { return ed.site >= 0; });
@@ -123,7 +123,7 @@ std::vector<App::CoachStep> App::coachSteps() {
                 v.push_back({"More actions", "Click the one you think is false, then press More actions.", [=]() { return decided || menuOpen || asking; }});
                 v.push_back({"Terminate contact", "Choose \"Terminate contact\".", [=]() { return decided || asking; }});
                 v.push_back({"Yes", "Press Yes.", [=]() { return decided; }});
-                endDay("Press End day (top right) for the verdict.");
+                endDay("Press End day for the verdict.");
                 break;
             }
             default: break;

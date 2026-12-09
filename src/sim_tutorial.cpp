@@ -35,7 +35,7 @@ void Sim::tutorialSetup() {
           "Trainee " + g.officer + ",\n\n"
           "Seven short exercises in Moscow before you are posted abroad. Nothing here counts against you.\n\n"
           "EVERY DAY\n"
-          "  1. Read the card on the right of the Planner: one goal, and what to do.\n"
+          "  1. Read the card on the Planner: one goal, and what to do.\n"
           "  2. Follow the yellow outline: it shows the very button to press next. (Or press 'Fill in today's orders for me'.)\n"
           "  3. Press End day. The Daily report says whether you passed. If not, you simply try again.\n\n"
           "To skip the course, use the button on the card.\n\n" + up(g.officers[0].title()));
@@ -68,7 +68,7 @@ void Sim::tutorialIssue() {
                      "  Morning:    Scout " + std::string(t.district[6]) + ", looking for a Hiding place (dead drop).\n"
                      "  Afternoon:  Scout " + std::string(t.district[1]) + ", looking for a Chalk-mark place (signal site).",
                      "A meeting is the riskiest thing you do: one photograph of you together is enough. A hiding place (a loose brick, a hollow tree) lets an agent "
-                     "leave film for you without ever being seen with you; a chalk mark on a lamp-post tells you it is there. Two jobs in a day tire you: keep Fatigue (top bar) under 50.");
+                     "leave film for you without ever being seen with you; a chalk mark on a lamp-post tells you it is there. Two jobs in a day tire you: keep Fatigue under 50.");
             break;
         case L_ROUTE:
             s = card("Learn to spot a tail. Today a training team WILL follow you.",

@@ -86,6 +86,11 @@ REFINEMENTS SINCE 1.6
     shop windows or look back, notice who keeps turning up, lose them in the metro or a store,
     and decide at the place whether to go through with it. Then you are shown who was really
     behind you, and what it cost.
+  - THE WALK ON THE COURSE: the tail check, the meeting and the hiding place are walked by hand.
+  - MEETINGS WITH A PROBLEM: about one in five, the agent wants out, tells a story that does not
+    fit, wants more money, or thinks he is watched. Read him right; a wrong read costs.
+  - LOSING AN AGENT: the morning paper, how they took him, a letter from his family, and what
+    you do for them, which your other agents hear about.
   - EASIER TO PICK UP: the course is seven short exercises, each card one line of purpose and
     a DO THIS list; "Fill in today's orders for me" does it for you; the debrief opens with
     PASSED or NOT YET; the guide spotlights the control to press; the agent always comes to the

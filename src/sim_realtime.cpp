@@ -54,6 +54,7 @@ int Sim::defaultOption(const Decision& d) const {
     if (d.kind == DK_SCENE2) return 1;                         // leave it as an idea
     if (d.kind == DK_OPPO) return d.ref % 100 == 4 ? 2 : 0;    // the quiet answer; in the last round, leave him be
     if (d.kind == DK_ARC) return 1;                            // the cautious middle course
+    if (d.kind == DK_SCENE && n == 3) return d.text.find("does not fit") != std::string::npos ? 1 : 2;   // check quietly; ask why; change places
     if (d.kind == DK_SCENE) return n == 5 ? std::max(0, std::min(4, order(g.day, std::max(0, std::min(2, d.ref))).pitch < 0 ? 4 : order(g.day, d.ref).pitch)) : 0;
     if (d.kind == DK_OP_OFFER) return 1;              // nobody took it on
     if (d.kind == DK_PLAYER_PITCH) return 1;          // nobody was there to say yes
@@ -69,6 +70,7 @@ int Sim::defaultOption(const Decision& d) const {
     if (d.kind == DK_INTERRO) return 0;
     if (d.kind == DK_COUP) return 0;                   // the officer who is not there sits it out
     if (d.kind == DK_MOLE || d.kind == DK_GATE || d.kind == DK_AGFAM) return 2;   // the careful course
+    if (d.kind == DK_LOSS) return 0;                 // Centre is asked to look after the family
     if (d.kind == DK_HONEY) return 0;                 // keep away, end it, report it
     if (d.kind == DK_HEALTH) return 1;
     if (d.kind == DK_WIFEFRIEND) return d.ref == 1 ? 1 : d.ref == 3 ? 0 : 1;   // report it; keep the week thin

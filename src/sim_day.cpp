@@ -676,15 +676,17 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     det = clampf(det, 4, 95);
     // the walk to your own act, played by hand: you look for them yourself, and you decide
     int walkRes = -1;
-    bool hotWalk = o.type == O_MEET_CLAN || o.type == O_LOAD_DROP || o.type == O_UNLOAD_DROP || o.type == O_LINE_N;
-    if (me() && hotWalk && askWalk && !training() && rep && !freeAct && !g.realtime && !home) {
+    bool hotWalk = o.type == O_MEET_CLAN || o.type == O_LOAD_DROP || o.type == O_UNLOAD_DROP || o.type == O_LINE_N || (o.type == O_CASE && walkCourse());
+    bool course = walkCourse();
+    if (me() && hotWalk && askWalk && (!training() || course) && rep && !freeAct && !g.realtime && (!home || course)) {
         int f = g.walkForce[b];
         if (f < 0) {
             StreetHalt h;
             h.kind = DK_WALK;
             int n = !cov ? 0 : q < 45 ? 1 : q < 70 ? 2 : 3;
             int sk = std::max(0, std::min(3, q / 25));
-            bool meet = o.type == O_MEET_CLAN;
+            bool meet = o.type == O_MEET_CLAN && !course;      // (on the course the instructor waits as long as it takes)
+            if (course) { n = cov ? std::min(n, 2) : 0; sk = 0; }
             uint32_t seed = (uint32_t)(g.day * 131 + b * 17 + district * 7 + o.site * 3) & 0xFFFFF;
             h.block = b | (n << 2) | (sk << 4) | ((longSdr ? 1 : 0) << 6) | ((cs ? 1 : 0) << 7) | ((meet ? 1 : 0) << 8) | ((int)seed << 9);
             Person* p = person(o.person);
@@ -1273,7 +1275,9 @@ void Sim::meetClan(const Order& o, int b) {
     else {
         say(std::string("    Meeting held (") + (o.longMeet ? "about two hours" : "ten minutes") + ").");
         Order oo = o;
+        meetPause = 0;
         if (me() && askScenes && rep && !training() && o.longMeet) scene(oo, p, b);     // you play it yourself; this may stop the day to ask
+        if (!p.live()) return;                       // you let him go at the table
         if (agent) agentAgenda(oo, p, s); else contactAgenda(oo, p, s);
     }
     if (g.phase != PH_PLAY) return;
@@ -1293,6 +1297,11 @@ void Sim::meetClan(const Order& o, int b) {
     p.lastContact = g.day; p.meetings++; g.mMeetings++; paper(brush ? 1 : 2);
     if (me()) g.assessment = std::min(92.f, g.assessment + 0.12f);
     if (p.stage == AGENT) nextAppointment(p);
+    if (meetPause > 0 && p.stage == AGENT && p.nextMeet >= 0 && p.nextMeet < g.day + meetPause) {
+        p.nextMeet = g.day + meetPause; schedule(p);
+        say("    (No contact for a month, as agreed at the table. Next meeting " + fmtDay(p.nextMeet) + ".)");
+    }
+    meetPause = 0;
 }
 
 /** A brush pass: packages change hands in a crowd and nothing is said. */

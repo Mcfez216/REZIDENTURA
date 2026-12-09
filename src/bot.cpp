@@ -95,7 +95,7 @@ int main(int argc, char** argv) {
     if (internal) return botInternal(n, first, careful);
     int reached[N_THEATRE] = {}, n91 = 0, saveFail = 0;
     double score[N_THEATRE] = {}, value[N_THEATRE] = {}, recruited[N_THEATRE] = {}, arrested[N_THEATRE] = {};
-    long streetAsked = 0, opsW = 0, opsL = 0, scenes = 0, writeUps = 0, brushes = 0, encounters = 0, seconds = 0, recs = 0, drops = 0, vets = 0;
+    long problems = 0, losses = 0, streetAsked = 0, opsW = 0, opsL = 0, scenes = 0, writeUps = 0, brushes = 0, encounters = 0, seconds = 0, recs = 0, drops = 0, vets = 0;
     long opK[8][2] = {};
     auto opTally = [&](const GameState& g) { for (auto& o : g.ops) if (o.kind >= 0 && o.kind < 8 && (o.state == OPS_WON || o.state == OPS_LOST)) opK[o.kind][o.state == OPS_WON ? 0 : 1]++; };
     int how[N_THEATRE][4] = {}, cnt[N_THEATRE] = {}, moleCaught = 0, moles = 0, cause[N_THEATRE][8] = {}, exfil = 0, courses = 0, coursePass = 0;
@@ -125,7 +125,7 @@ int main(int argc, char** argv) {
         while (s.g.phase != PH_OVER && guard++ < (world ? 16000 : 12000)) {
             if (s.g.phase == PH_INTERLUDE) { opsW += s.g.opsWon; opsL += s.g.opsLost; opTally(s.g); if (immortal) { s.g.png = 0; s.g.recalls = 0; s.g.poorPostings = 0; } s.chooseInterlude((int)(seed % 3)); continue; }
             int dPlan = s.g.day;
-            for (auto& d : s.g.decisions) if (d.kind == DK_STREET) streetAsked++; else if (d.kind == DK_SCENE) scenes++; else if (d.kind == DK_BRUSH) brushes++; else if (d.kind == DK_ENCOUNTER) encounters++;
+            for (auto& d : s.g.decisions) if (d.kind == DK_STREET) streetAsked++; else if (d.kind == DK_SCENE) { scenes++; if (d.text.find("THE PROBLEM") != std::string::npos) problems++; } else if (d.kind == DK_LOSS) losses++; else if (d.kind == DK_BRUSH) brushes++; else if (d.kind == DK_ENCOUNTER) encounters++;
             if (seed % 2 == 0)                               // half the careers write their material up, rating every source B2
                 for (auto& x : s.g.rolls) if (s.canWriteUp(x)) { s.writeUp(x.id, 1, 1, 1, x.sector, x.id % 2 == 0); writeUps++; }
             bot.plan();
@@ -187,6 +187,7 @@ int main(int argc, char** argv) {
     printf("  traitors in stations: %d, removed before the end of the tour: %d\n", moles, moleCaught);
     printf("  exfiltrated agents: %d   courses taken: %d, completed: %d\n", exfil, courses, coursePass);
     printf("  decisions taken in the street: %ld   meetings played as scenes: %ld   operations won %ld, lost %ld\n", streetAsked, scenes, opsW, opsL);
+    printf("  meetings with a problem to read: %ld   agents lost, with a letter from the family: %ld\n", problems, losses);
     printf("  brush passes played: %ld   street encounters: %ld   second exchanges of a pitch: %ld\n", brushes, encounters, seconds);
     printf("  receptions worked: %ld   drops serviced by hand: %ld   questions at the gate: %ld\n", recs, drops, vets);
     { static const char* const OK[] = {"", "recruit", "leak", "rescue", "flash", "crash", "double"};

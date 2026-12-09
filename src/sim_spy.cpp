@@ -225,6 +225,62 @@ void Sim::arrest(Person& p, const std::string& how) {
               "Assume he is talking. Every site, signal and routine known to " + p.codename + " is finished as of today, and his case officer may be named in court. "
               "A full damage report is required.");
     subj = keep;
+    if (p.handler == 0 && !training() && !g.scenario && g.phase == PH_PLAY) lossScene(p);
+}
+
+/** Your own agent is gone: the paper, the cell, and a letter from the people he leaves. What you do for them is watched by the others. */
+void Sim::lossScene(Person& p) {
+    Person* keep = subj; subj = &p;
+    std::string spouse = p.female ? "husband" : "wife";
+    int yrs = std::max(1, (g.day - p.firstDay) / 365);
+    static const char* hows[] = {
+        "They took him at home, at six in the morning, in front of the children. A neighbour watched from a window and told the papers he was in his dressing gown.",
+        "They took him at his desk. Two men in raincoats and his own security officer. He was walked out past everyone he worked with.",
+        "They took him at the meeting place you chose for him. He waited forty minutes for a man who was never coming, and then they came instead."};
+    std::string text = "\"" + upperS(p.job) + " HELD IN SPY CASE\"\n\n" + hows[p.id % 3] + "\n\n"
+        "Today a letter came through a cut-out, in the " + spouse + "'s hand. It does not use your name; she never knew it.\n\n"
+        "  \"I do not know who you are. I know he went out to meet someone on Tuesdays and came back quiet. "
+        "They have frozen our account. The lawyer wants money we do not have. The children ask when he is coming home and I do not know what to tell them. "
+        "He said once that if anything happened, his friends would not forget us. Were you his friends?\"\n\n"
+        + fstr("%d year%s of work. Every other agent you run will hear, sooner or later, what you did next.", yrs, yrs == 1 ? "" : "s");
+    if (p.female) {      // the letter is from the husband
+        size_t k; while ((k = text.find("in the wife's hand")) != std::string::npos) text.replace(k, 18, "in the husband's hand");
+        while ((k = text.find("; she never knew")) != std::string::npos) text.replace(k, 16, "; he never knew");
+    }
+    addDecision(DK_LOSS, p.id, "Lost: " + p.label(), gx(&p, text),
+                {"Ask Centre to look after the family", "Send them money quietly, yourself", "Nothing. It is the job"});
+    decisionWhys({fstr("The proper way: Centre pays a lawyer and a pension through a third country. It costs the station %d %s and a cable, and the others learn that we look after our own.", P(30), T().currency),
+                  fstr("Faster and warmer, %d %s out of the station's purse. But it is money going to a house the police are watching: you add to the heat on yourself.", P(12), T().currency),
+                  "Costs nothing today. The family is left alone, and agents talk to each other more than you think: the rest of your network will be colder, and so will you."});
+    subj = keep;
+}
+
+void Sim::lossDecide(const Decision& d, int option) {
+    Person* pp = person(d.ref);
+    if (!pp) return;
+    Person& p = *pp;
+    std::string res;
+    auto others = [&](float c) { for (auto& x : g.persons) if (x.stage == AGENT && x.handler == 0 && x.id != p.id) x.commitment = clampf(x.commitment + c, 0, 100); };
+    if (option == 0) {
+        money(-P(30), "a lawyer and a pension for " + p.label() + "'s family");
+        others(3);
+        g.standCentre = clampf(g.standCentre + 1, 0, 100);
+        res = "Centre agreed, after a second cable. A lawyer from a firm nobody connects with us took the case, and an envelope reaches the family each month from \"an uncle abroad\". "
+              "Your other agents will hear of it. It is the only recruiting speech that is never a lie.";
+    } else if (option == 1) {
+        money(-P(12), "money for " + p.label() + "'s family");
+        others(2);
+        g.you.heat = clampf(g.you.heat + 2, 0, 100);
+        res = "The money went in a plain envelope through a church collection. It arrived. Somebody in the surveillance service has noted that a family under watch has money it should not have.";
+    } else {
+        others(-4);
+        g.fatigue = clampf(g.fatigue + 5, 0, 100);
+        res = "You filed the letter and did not answer it. A week later one of your other agents asked, too casually, what happens to people who are caught. You told him the truth, and he did not like it.";
+    }
+    Person* keep = subj; subj = &p;
+    say("  " + upperS(p.label()) + "'S FAMILY. " + gx(&p, res));
+    file(p, "After the arrest: " + gx(&p, res));
+    subj = keep;
 }
 
 // ============================================================================ listening devices

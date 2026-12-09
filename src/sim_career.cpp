@@ -762,6 +762,7 @@ void Sim::decide(int decisionId, int option) {
             return;
         }
         case DK_VET: vetDecide(d, option); break;
+        case DK_LOSS: lossDecide(d, option); break;
         case DK_WALK: {
             g.walkForce[d.ref & 3] = option < 0 ? 0 : option;
             endDay();                               // the day is played again, from the morning, with the walk as you walked it

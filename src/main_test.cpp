@@ -625,6 +625,54 @@ int main(int argc, char** argv) {
             if (Person* p = w.person(pid)) for (auto& l : p->file) if (l.find("Family trouble") != std::string::npos) filed = true;
             check(filed, "and what you did about it goes on his file");
         }
+        // one of your own agents is arrested: the paper, the letter, and what you do for the family
+        {
+            w.g.decisions.clear();
+            Person* ag = nullptr;
+            for (auto& p : w.g.persons) if (p.stage == AGENT && p.handler == 0) { ag = &p; break; }
+            if (!ag) for (auto& p : w.g.persons) if (p.live()) { p.stage = AGENT; p.handler = 0; ag = &p; break; }
+            if (ag) {
+                int funds0 = w.g.funds, pid = ag->id;
+                ag->stage = ARRESTED; w.lossScene(*ag);       // (what arrest() does for your own agent, at its end)
+                Decision* ld = nullptr;
+                for (auto& d : w.g.decisions) if (d.kind == DK_LOSS) ld = &d;
+                check(ld != nullptr && ld->ref == pid && ld->text.find("HELD IN SPY CASE") != std::string::npos && ld->opts.size() == 3 && ld->whys.size() == 3,
+                      "losing an agent brings the newspaper, a letter from his family, and a choice");
+                if (ld) {
+                    w.decide(ld->id, 0);
+                    bool filed = false;
+                    if (Person* p = w.person(pid)) for (auto& l : p->file) if (l.find("After the arrest") != std::string::npos) filed = true;
+                    check(w.g.funds < funds0 && filed, "asking Centre to look after them costs the station, and goes on his file");
+                }
+            }
+        }
+        // a meeting with a live problem: he wants out, he is lying, he wants money, he is scared
+        {
+            Person* ag = nullptr;
+            for (auto& p : w.g.persons) if (p.live()) { ag = &p; break; }
+            if (ag) {
+                Person keep = *ag;
+                ag->stage = AGENT; ag->handler = 0; ag->meetings = 5; ag->stress = 85; ag->commitment = 60; ag->suspicion = 0;
+                int found = 0;
+                for (int d = 0; d < 40 && !found; d++) { int day0 = w.g.day; w.g.day = day0 + d; found = w.meetProblem(*ag, 0); w.g.day = day0; }
+                check(found == 1, "a worn-out agent comes to a meeting wanting out");
+                Order o; o.person = ag->id;
+                w.meetPause = 0;
+                w.meetProblemPlay(o, *ag, 1, 0);
+                check(w.meetPause == 30 && ag->stress < 85, "a month off is what a worn-out agent needs");
+                w.meetPause = 0;
+                w.meetProblemPlay(o, *ag, 1, 3);
+                check(!ag->live(), "letting him go closes the file");
+                *ag = keep;
+                int kinds[5] = {};
+                for (auto& p : w.g.persons) if (p.live()) {
+                    Person k2 = p; p.stage = AGENT; p.meetings = 5;
+                    for (int d = 0; d < 300; d++) { int day0 = w.g.day; w.g.day = day0 + d; kinds[w.meetProblem(p, d % 3)]++; w.g.day = day0; }
+                    p = k2;
+                }
+                check(kinds[0] > 0 && kinds[2] + kinds[3] + kinds[4] > 0, "most meetings are quiet; some have a problem to read");
+            }
+        }
         // a special edition, and the wire from another capital
         w.g.lnState = 1; w.g.lnName = "SAVA"; w.g.lnCover = "a watch repairer"; w.lineNArrested();
         auto np = w.newspaper();
@@ -1966,7 +2014,9 @@ int main(int argc, char** argv) {
         if (met) {
             int d0 = s.g.day;
             bool pitch = false;
+            bool problem = false;
             for (auto& d : s.g.decisions) if (d.kind == DK_SCENE && d.opts.size() == 5) pitch = true;
+            for (auto& d : s.g.decisions) if (d.kind == DK_SCENE && d.text.find("THE PROBLEM") != std::string::npos) problem = true;
             a.cfg.scenes = true;
             frames(2);
             if (onScreen("Close the newspaper##paper")) { click("Close the newspaper##paper"); frames(2); }     // a special edition may be lying on top
@@ -1976,12 +2026,31 @@ int main(int argc, char** argv) {
             // (a later moment of the same day, a reception or a drop, may stop it again: answered as it would be by default)
             for (int k = 0; k < 6 && s.g.day == d0 && !s.g.decisions.empty(); k++) s.decide(s.g.decisions[0].id, s.defaultOption(s.g.decisions[0]));
             auto it = s.g.reports.find(d0);
-            bool played = false;
+            bool played = problem;          // (a meeting with a problem: option 2 is about the problem, not the bonus)
             if (it != s.g.reports.end()) for (auto& l : it->second) if (l.find("You told him his work is read in Moscow") != std::string::npos || l.find("You told her her work") != std::string::npos || l.find("You made the approach on") != std::string::npos) played = true;
             check(s.g.day == d0 + 1 && played, "the evening is played out as chosen");
             a.cfg.scenes = false;
         }
         s.askScenes = false;
+        s.load(before);
+    }
+    // ---- one of your agents is lost: the morning paper with his face on it, and his family's letter
+    {
+        std::vector<uint8_t> before = s.save();
+        Person* ag = nullptr;
+        for (auto& p : s.g.persons) if (p.live()) { ag = &p; break; }
+        if (ag) {
+            s.g.decisions.clear();
+            ag->stage = ARRESTED; ag->handler = 0;
+            s.lossScene(*ag);
+            frames(3);
+            if (onScreen("Close the newspaper##paper")) { click("Close the newspaper##paper"); frames(2); }
+            check(onScreen("decision:0"), "the loss is put in front of you");
+            shot("09-agent-lost");
+            click("decision:0");
+            frames(2);
+            check(s.g.decisions.empty(), "and answered with one click");
+        }
         s.load(before);
     }
     // ---- a decision in the street: a watched officer goes about his business until something is seen on the way to an act

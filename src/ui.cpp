@@ -1996,6 +1996,27 @@ void App::popups() {
                     ImGui::Dummy(ImVec2(PW, pw * 4 / 3 + 22 * S));
                 }
             }
+            if (d.kind == DK_LOSS && !d.text.empty() && d.text[0] == '"') {     // the morning paper, with his face on it
+                size_t e = d.text.find("\"\n\n");
+                std::string head = e == std::string::npos ? std::string() : d.text.substr(1, e - 1);
+                if (e != std::string::npos) d.text = d.text.substr(e + 3);
+                ImDrawList* pdl = ImGui::GetWindowDrawList();
+                float cw = std::min(PW * 0.8f, 420 * S), pw = 84 * S;
+                ImGui::PushFont(F.uiTitle);
+                float hw = cw - 24 * S;
+                ImVec2 hs = ImGui::CalcTextSize(head.c_str(), nullptr, false, hw);
+                ImGui::PopFont();
+                float ch = 34 * S + hs.y + pw * 4 / 3 + 20 * S;
+                ImVec2 c0 = ImGui::GetCursorScreenPos() + ImVec2((PW - cw) / 2, 8 * S);
+                pdl->AddRectFilled(c0 + ImVec2(4 * S, 5 * S), c0 + ImVec2(cw + 4 * S, ch + 5 * S), IM_COL32(0, 0, 0, 90));
+                pdl->AddRectFilled(c0, c0 + ImVec2(cw, ch), IM_COL32(226, 219, 199, 255));
+                pdl->AddText(F.ui, F.ui->FontSize * 0.8f, c0 + ImVec2(12 * S, 8 * S), IM_COL32(70, 64, 56, 255), "THE MORNING PAPER   -   PAGE ONE");
+                pdl->AddLine(c0 + ImVec2(12 * S, 24 * S), c0 + ImVec2(cw - 12 * S, 24 * S), IM_COL32(40, 36, 30, 255), 1.5f * S);
+                pdl->AddText(F.uiTitle, F.uiTitle->FontSize, c0 + ImVec2(12 * S, 30 * S), IM_COL32(20, 18, 16, 255), head.c_str(), nullptr, hw);
+                if (Person* sp = sim.person(d.ref))
+                    photo(pdl, facePhoto(*sp), c0 + ImVec2((cw - pw) / 2, 34 * S + hs.y + 6 * S), ImVec2(pw, pw * 4 / 3), -1.0f, S, false);
+                ImGui::Dummy(ImVec2(PW, ch + 22 * S));
+            }
             if (d.kind == DK_STREET) {             // a photograph from the street: what you are looking at as you decide
                 ImDrawList* pdl = ImGui::GetWindowDrawList();
                 float pw = std::min(PW * 0.55f, 330 * S);

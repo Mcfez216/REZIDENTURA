@@ -16,7 +16,7 @@ void Sim::endDay() {
     if (g.phase != PH_PLAY || !g.decisions.empty()) return;
     if (g.internal) { internalDay(); return; }
     deputyPlan();
-    bool mayAsk = (askInStreet || askScenes || askWalk) && !training();
+    bool mayAsk = ((askInStreet || askScenes || askWalk) && !training()) || (askWalk && walkCourse() && !g.realtime);
     // a chance encounter in the street: about one day in fifteen with a trip into the city (decided from the day itself,
     // not from the random numbers, so that the day played again meets it too)
     encPlanned = false;
@@ -32,7 +32,7 @@ void Sim::endDay() {
         for (int b = 0; b < 3; b++) {
             int t = order(g.day, b).type;
             if ((askInStreet && (t == O_MEET_CLAN || t == O_LOAD_DROP || t == O_UNLOAD_DROP || t == O_LINE_N)) || (askScenes && (t == O_MEET_CLAN || t == O_FUNCTION || t == O_LOAD_DROP || t == O_UNLOAD_DROP))
-                || (askWalk && !g.realtime && (t == O_MEET_CLAN || t == O_LOAD_DROP || t == O_UNLOAD_DROP || t == O_LINE_N))) mayAsk = true;
+                || (askWalk && !g.realtime && (t == O_MEET_CLAN || t == O_LOAD_DROP || t == O_UNLOAD_DROP || t == O_LINE_N || (walkCourse() && t == O_CASE)))) mayAsk = true;
         }
     }
     if (!mayAsk) encPlanned = false;

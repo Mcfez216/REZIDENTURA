@@ -49,6 +49,8 @@ static std::string card(const std::string& goal, const std::string& todo, const 
     return goal + "\n\nDO THIS\n" + todo + (more.empty() ? std::string() : "\n\nTELL ME MORE\n" + more);
 }
 /** The exercises as the trainee sees them: seven, numbered 1 to 7 (two of the old nine are done for him). */
+bool Sim::walkCourse() const { return training() && (g.tut == L_ROUTE || g.tut == L_MEETING || g.tut == L_DROP); }
+
 int Sim::tutorialNumber(int tut) { static const int N[] = {0, 1, 1, 2, 3, 4, 5, 5, 6, 7, 7}; return tut >= 0 && tut <= 10 ? N[tut] : 0; }
 
 /** Set today's exercise: the card on the desk, and a cable. */
@@ -72,7 +74,8 @@ void Sim::tutorialIssue() {
             break;
         case L_ROUTE:
             s = card("Learn to spot a tail. Today a training team WILL follow you.",
-                     "  Afternoon:  Check for a tail (SDR).\n  Evening:    Re-check a place, and choose your hiding place.",
+                     "  Afternoon:  Check for a tail (SDR).\n  Evening:    Re-check a place, and choose your hiding place.\n"
+                     "  Then walk there yourself on the street map: stop at shop windows (blue), and if the same person turns up twice, turn back.",
                      "Followed to a hiding place, you lose it; followed to a meeting, you lose the agent. A long, winding walk first (a 'surveillance detection route') "
                      "makes anyone following you show himself. It protects only the next part of the day. If you spot them, calling off the evening is the right answer.");
             break;
@@ -88,7 +91,8 @@ void Sim::tutorialIssue() {
         case L_MEETING: {
             Person* b = person(g.tutB);
             s = card("Meet your agent " + (b ? b->codename : std::string("")) + " tonight, in secret. His pay and fresh film are already packed for you.",
-                     "  Afternoon:  Check for a tail (SDR).\n  Evening:    nothing to do: the meeting is already in the Planner (red, marked MEET*) at " + (meet ? meet->name : std::string("your meeting place")) + ".",
+                     "  Afternoon:  Check for a tail (SDR).\n  Evening:    nothing to do: the meeting is already in the Planner (red, marked MEET*) at " + (meet ? meet->name : std::string("your meeting place")) + ".\n"
+                     "  Then walk to him yourself on the street map. Today, go through with it.",
                      "An agent risks prison each time he photographs a document; what keeps him going is that you are reliable. His film then goes to the lab, "
                      "to Moscow in the weekly diplomatic bag, and comes back weeks later with a grade: the only proof he is worth the risk.");
             break;
@@ -99,7 +103,8 @@ void Sim::tutorialIssue() {
             s = card((b ? b->codename : std::string("Your agent")) + " has left film in your hiding place. Collect it without being followed.",
                      "  Morning:    Check a chalk mark, at " + (sg ? sg->name : std::string("your chalk-mark place")) + ".\n"
                      "  Afternoon:  Check for a tail (SDR).\n"
-                     "  Evening:    Empty a hiding place, at " + (d ? d->name : std::string("your hiding place")) + ".",
+                     "  Evening:    Empty a hiding place, at " + (d ? d->name : std::string("your hiding place")) + ".\n"
+                     "  Then walk there yourself on the street map.",
                      "The mark tells you whether there is anything to collect (or a warning to stay away). The walk tells you whether you are followed. Then the hiding place. "
                      "Each step protects the next.");
             break;
@@ -193,7 +198,7 @@ void Sim::tutorialNight() {
                 if (log->signs == 2 && log->abort) d = "Well done: you spotted the team and called the evening off. That is exactly right.";
                 else if (log->signs == 2) d = "You spotted the team, but carried on. Abroad, the other side would now know your hiding place. Next time, call it off.";
                 else if (log->signs == 1) d = std::string("You thought you might be followed, and ") + (log->abort ? "called it off. Good instinct." : "carried on. You were followed: abroad, that place would now be known.");
-                else d = "You saw nobody, but you WERE followed all afternoon. 'Nobody seen' never means 'nobody there': that is the lesson.";
+                else d = "You went on, but you WERE followed all the way. 'Nobody seen' never means 'nobody there': that is the lesson.";
                 float det = clampf(66 - 5 + (g.you.tradecraft - 50) * 0.5f + g.you.street * 0.25f - 45 * 0.3f, 4, 95);
                 d += fstr("\n\nTELL ME MORE\n  A team of four and a car followed you from 14:00. With a full tail-check walk your chance of noticing them was about %d in 100; "
                           "experience, prepared walks and a team of your own watching your back all raise it.", (int)det);
@@ -237,7 +242,7 @@ void Sim::tutorialNight() {
                 pass = true;
                 bool read = sg && sg->markSeenDay >= g.day - 1;
                 bool route = false;
-                for (auto& l : g.sdrLog) if (l.day == g.day && l.act.find("Unload") != std::string::npos && l.route.find("route") != std::string::npos) route = true;
+                for (auto& l : g.sdrLog) if (l.day == g.day && l.act == OTYPE_LABEL[O_UNLOAD_DROP] && l.route.find("route") != std::string::npos) route = true;
                 d = std::string("Film collected.") + (read && route ? " Done in the right order: mark, tail-check, hiding place." : "")
                     + "\n\nTELL ME MORE\n  Chalk mark checked first: " + (read ? "yes" : "no (you went without knowing whether anything was there)")
                     + "\n  Tail-check before the hiding place: " + (route ? "yes" : "no")

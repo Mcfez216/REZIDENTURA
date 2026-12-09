@@ -5,6 +5,99 @@
 #include "sim.h"
 
 static const char* const CONFW[] = {"none", "poor", "fair", "good", "high"};
+enum { PB_NONE, PB_OUT, PB_LIE, PB_MONEY, PB_SCARED };
+
+/** The one live thing at tonight's table, if any. Decided by what he is (hidden) and the date, so a replayed evening is the same evening. */
+int Sim::meetProblem(const Person& p, int b) const {
+    if (p.stage != AGENT || p.meetings < 2) return PB_NONE;
+    uint32_t h = (uint32_t)p.id * 2654435761u ^ (uint32_t)g.day * 40503u ^ (uint32_t)(b + 1) * 977u;
+    h ^= h >> 15; h *= 2246822519u; h ^= h >> 13;
+    int roll = (int)(h % 100), roll2 = (int)((h >> 8) % 100);
+    bool liar = p.fabricator || controlled(p);
+    if ((p.stress > 60 || p.commitment < 30) && roll < 70) return PB_OUT;
+    if (liar ? roll2 < 45 : roll2 < 7) return PB_LIE;
+    if (p.tru[A_MONEY] >= 55 && roll < 40) return PB_MONEY;
+    if (p.suspicion > 40 ? roll < 45 : roll < 12) return PB_SCARED;
+    return PB_NONE;
+}
+
+/** Plays tonight's problem as you chose. Returns false if the choice was not about the problem (nothing done). */
+bool Sim::meetProblemPlay(Order& o, Person& p, int prob, int f) {
+    bool ctl = controlled(p);
+    auto adj = [](float& v, float d) { v = clampf(v + d, 0, 100); };
+    std::string res;
+    if (prob == PB_OUT) {
+        bool tired = p.stress > 60;                     // worn out, not disloyal; or he has stopped believing in it
+        if (f == 0) {
+            meetPause = 30;
+            if (tired || ctl) { adj(p.stress, -30); adj(p.commitment, 6); res = "You told him to stop everything for a month: no meetings, no documents, a holiday with his family. He cried, a little, from relief. He will be back."; }
+            else { adj(p.commitment, -6); res = "You gave him a month off. He took it, politely. It was not rest he needed; a month of thinking it over may not help you."; }
+        } else if (f == 1) {
+            adj(p.rapport, -12);
+            if (p.tru[A_VULN] >= 50 || ctl) { adj(p.stress, 12); adj(p.commitment, -4); res = "You reminded him, quietly, of what is in his file and of who else would like to read it. He went pale and stayed. He will not forgive you, and he will not leave."; }
+            else { adj(p.stress, 25); adj(p.commitment, -15); adj(p.suspicion, 8); res = "You reminded him of what we hold. He laughed at you: there is nothing in it he cannot live with. He walked out. A frightened man with nothing to lose is the most dangerous kind."; file(p, "Threatened at a meeting; was not afraid."); }
+        } else if (f == 2) {
+            int amt = std::min(g.funds, P(25));
+            if (amt > 0) { money(-amt, "Retaining payment to agent " + p.codename); p.paidTotal += amt; p.paid90 += amt; }
+            if (p.tru[A_MONEY] >= 50 && !tired) { adj(p.commitment, 12); res = fstr("You put %d %s on the table. He looked at it for a long time, and put it in his pocket. Money was the answer, this time.", amt, T().currency); }
+            else { adj(p.rapport, -4); adj(p.stress, 6); res = fstr("You offered %d %s. He took it, and looked insulted. It is not money he is short of.", amt, T().currency); }
+        } else {
+            terminate(p);
+            for (auto& x : g.persons) if (x.stage == AGENT && x.handler == 0) adj(x.commitment, 1);
+            res = "You let him go: a handshake, a last envelope, and the promise that nobody will ever come knocking. Agents hear of these things; it makes the others braver.";
+        }
+    } else if (prob == PB_LIE) {
+        bool liar = p.fabricator || ctl;
+        if (f == 0) {
+            if (p.fabricator && !ctl) { learn(p, A_HONEST, 100); adj(p.rapport, -10); res = "You put it to him straight. He held out for ten minutes, and then admitted it: half of last month's pages he wrote himself, at home. Better to know."; file(p, "Confronted: admitted he invents part of his material."); }
+            else if (ctl) { learn(p, A_HONEST, 30); g.you.heat = clampf(g.you.heat + 4, 0, 100); res = "You put it to him straight. He was hurt, eloquent, and very well prepared, as if somebody had told him what to say if you ever asked. Somebody now knows you are asking."; file(p, "Confronted: denied it, too well."); }
+            else { adj(p.rapport, -15); adj(p.commitment, -10); adj(p.stress, 10); learn(p, A_HONEST, 60); res = "You accused him. He was telling the truth, and he can prove it. He has risked his neck for us for months, and tonight we called him a liar."; file(p, "Accused of lying at a meeting; he was not."); }
+        } else if (f == 1) {
+            g.paperwork += 1;
+            learn(p, A_HONEST, 45);
+            if (liar) { res = "You said nothing and took the pages. Back at the station you set them against what Centre already holds: the dates do not agree. Now you know, and he does not know you know."; file(p, "His material checked quietly against Centre's: it does not agree."); }
+            else res = "You said nothing, and checked his pages against what Centre already holds. They agree in every detail. He is what he says he is.";
+        } else {
+            if (liar) { res = "You let it pass. Whatever was wrong with his story goes to Moscow with your name on the covering note."; }
+            else { adj(p.rapport, 2); res = "You let it pass. Tired men tell untidy stories."; }
+        }
+    } else if (prob == PB_MONEY) {
+        bool greedy = p.tru[A_MONEY] >= 70;
+        if (f == 0) {
+            int amt = std::min(g.funds, P(15));
+            if (amt > 0) { money(-amt, "Extra payment to agent " + p.codename); p.paidTotal += amt; p.paid90 += amt; }
+            p.salary += P(3);
+            adj(p.commitment, greedy ? 5 : 8);
+            res = greedy ? "You paid, and raised his monthly money. He smiled the smile of a man who has learned that asking works. He will ask again."
+                         : "You paid, and raised his monthly money. He thanked you, and meant it.";
+        } else if (f == 1) {
+            adj(p.commitment, greedy ? -12 : -4); adj(p.rapport, greedy ? -8 : -3);
+            res = greedy ? "You said no. He said he would think about whether he can go on at these rates. He meant it." : "You said no. He shrugged. He had to ask.";
+        } else {
+            learn(p, A_MONEY, 40); learn(p, A_VULN, 30); adj(p.rapport, 3);
+            res = greedy ? "You asked what it is for. A car, he said, then a flat, then he changed the subject. It is not a need; it is an appetite."
+                         : "You asked what it is for. His mother's operation, at a private clinic, next month. He showed you the letter. It is a need, not an appetite.";
+            file(p, "Asked for more money; asked why.");
+        }
+    } else if (prob == PB_SCARED) {
+        bool real = p.suspicion > 40;                   // they really are closing in, or it is nerves
+        if (f == 0) {
+            meetPause = 30;
+            if (real) { adj(p.suspicion, -20); res = "You stopped all contact for a month. Whatever was moving around him had nothing to watch, and stopped moving."; }
+            else { adj(p.commitment, -3); res = "You stopped all contact for a month. It was nerves; a month of work lost to them."; }
+        } else if (f == 1) {
+            if (real && !ctl) { adj(p.suspicion, 12); adj(p.stress, -5); res = "You told him it was nothing. He believed you, and went back to the office. It was not nothing."; file(p, "Reported being watched; was told it was nothing."); }
+            else { adj(p.stress, -15); adj(p.rapport, 3); res = "You told him it was nerves, and why: the car was the wrong kind, the man had no partner. He went home steadier."; }
+        } else {
+            if (Site* s = site(o.site)) s->casing = std::max(0, s->casing - 1);
+            adj(p.stress, -6);
+            if (real) adj(p.suspicion, -8);
+            res = "You gave him new places and new times, and a new way of asking for a meeting. Cheap, and it would have helped either way.";
+        }
+    } else return false;
+    say(gx(&p, "    " + res));
+    return true;
+}
 
 void Sim::scene(Order& o, Person& p, int b) {
     bool agent = p.stage == AGENT;
@@ -27,6 +120,67 @@ void Sim::scene(Order& o, Person& p, int b) {
             } else sb += gx(&p, "He has nothing to report beyond his work.\n");
             Requirement* q = req(p.reqId);
             sb += std::string("\nTempo: ") + TEMPO[std::max(0, std::min(3, p.tempo))] + ".  Tasked: " + (q && !q->closed ? q->title : std::string("general collection")) + ".";
+            int prob = meetProblem(p, b);
+            auto est = [&](int i, const char* lo, const char* hi) { return p.estC[i] < 20 ? std::string("your file cannot tell you") : p.estV[i] >= 55 ? std::string(hi) : std::string(lo); };
+            bool tellTrue = pct(55 + noseNow() * 0.35f);       // how well you read him tonight
+            if (prob == PB_OUT) {
+                bool tired = p.stress > 60;
+                bool shows = tellTrue ? tired : !tired;
+                sb += gx(&p, "\n\nTHE PROBLEM: he wants out. He says it before the coffee comes: he cannot go on.\n"
+                             + std::string(shows ? "He has not slept, his hands shake when he lights a cigarette, and he talks about his children."
+                                                 : "He is calm, and he has thought about it. He talks about the news, and about whether any of it is worth it.")
+                             + "\nYour file: money motive " + est(A_MONEY, "weak", "strong") + "; something to hold over him " + est(A_VULN, "nothing much", "yes") + ".");
+                sb += gx(&p, "\n\nWhat do you do?");
+                h.text = sb;
+                h.opts = {gx(&p, "Give him a month off. No contact, a holiday, no questions"), gx(&p, "Remind him of what we know about him"),
+                          gx(&p, fstr("Put money on the table (%d %s)", P(25), T().currency)), gx(&p, "Let him go, with a handshake")};
+                h.whys = {"Right if he is worn out. If it is his belief that has gone, a month alone with his doubts will not bring it back.",
+                          "Works only if there really is something to hold, and he knows it. If not, you have made an enemy who knows your face.",
+                          "Right if money is what keeps him. If it is not, you have insulted him.",
+                          "You lose the agent, cleanly. The others hear that we keep our word."};
+                throw h;
+            }
+            if (prob == PB_LIE) {
+                bool liar = p.fabricator || controlled(p);
+                bool shows = tellTrue ? liar : !liar;
+                sb += gx(&p, "\n\nTHE PROBLEM: something in his story does not fit. Last time he said the report came from his chief's safe; tonight he says it came from the registry.\n"
+                             + std::string(shows ? "He answers before you finish asking, and the pages he hands over are very clean."
+                                                 : "He looks tired and confused, and corrects himself without being asked.")
+                             + "\nYour file: honesty " + est(A_HONEST, "doubtful", "sound") + ".");
+                sb += gx(&p, "\n\nWhat do you do?");
+                h.text = sb;
+                h.opts = {gx(&p, "Confront him: tell him you know he is lying"), gx(&p, "Say nothing; check his pages against Centre's files"), gx(&p, "Let it pass")};
+                h.whys = {"If he is lying, you may get the truth tonight. If he is not, you have called a loyal man a liar to his face.",
+                          "Slower, and an evening at the desk. You learn without showing your hand.",
+                          "Costs nothing tonight. If he is lying, Moscow will find out before you do."};
+                throw h;
+            }
+            if (prob == PB_MONEY) {
+                sb += gx(&p, fstr("\n\nTHE PROBLEM: he wants more money. %d %s now, and more each month. He says he has earned it.", P(15), T().currency)
+                             + "\nYour file: money motive " + est(A_MONEY, "modest", "strong") + ".");
+                sb += gx(&p, "\n\nWhat do you do?");
+                h.text = sb;
+                h.opts = {gx(&p, "Pay, and raise his monthly money"), gx(&p, "Refuse"), gx(&p, "Ask him what it is for")};
+                h.whys = {"Keeps him happy. If he is greedy rather than needy, he learns that asking works.",
+                          "Saves money. A man who is in it for the money may take his work elsewhere.",
+                          "Tells you whether it is need or greed, at the price of an answer tonight."};
+                throw h;
+            }
+            if (prob == PB_SCARED) {
+                bool real = p.suspicion > 40;
+                bool shows = tellTrue ? real : !real;
+                sb += gx(&p, "\n\nTHE PROBLEM: he is frightened. He thinks he is being watched.\n"
+                             + std::string(shows ? "He describes the same grey car three mornings running, two men in it, and a new face in the office asking about his travel."
+                                                 : "It is a feeling, he says. A man on the tram looked at him. He has been reading spy novels again.")
+                             + "\nYour file: nerve " + est(A_NERVE, "a worrier", "steady") + ".");
+                sb += gx(&p, "\n\nWhat do you do?");
+                h.text = sb;
+                h.opts = {gx(&p, "Stop all contact for a month"), gx(&p, "Reassure him: it is nerves"), gx(&p, "Change the places and the times")};
+                h.whys = {"Safest if it is real: there is nothing for them to see. If it is nerves, a month of work is lost.",
+                          "Right if it is nerves. If it is real, he goes on as before, straight into their hands.",
+                          "A middle course: cheap, and helps a little either way."};
+                throw h;
+            }
             sb += gx(&p, std::string("\n\nHow do you handle him tonight?"));
             h.text = sb;
             h.opts = {gx(&p, "Reassure him. Talk about his family, take the pressure off, tell him the service looks after its own"),
@@ -84,6 +238,7 @@ void Sim::scene(Order& o, Person& p, int b) {
         else { o.pitch = -1; say("    You judged the moment was not right, and talked of other things."); file(p, "An approach was considered at a meeting, and put off."); }
         return;
     }
+    if (int prob = meetProblem(p, b)) { if (meetProblemPlay(o, p, prob, f)) return; }
     switch (f) {
         case 0:                                   // reassure
             p.stress = clampf(p.stress - 10 - p.rapport / 20, 0, 100);

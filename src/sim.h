@@ -124,6 +124,7 @@ public:
     /** The walk's set-up, packed into the decision's ref (see approach()). */
     struct Walk { int block = 0, watchers = 0, skill = 0; bool sdr = false, cs = false, meet = false; uint32_t seed = 0; };
     static Walk walkOf(int ref);
+    bool walkCourse() const;                // on the course, the exercises that are walked by hand (tail check, meeting, hiding place)
     /** Your own operational acts, as your surveillance log records them: when and where. Nothing hidden. */
     struct Pattern { int grid[7][3] = {}; int dist[8] = {}; int n = 0, slotDow = -1, slotB = -1, slotN = 0, topDist = -1, topDistN = 0; };
     Pattern myPattern(int days) const;
@@ -330,6 +331,11 @@ public:
     void gateOutcome(int kind, int option, bool questioned);
     void agFamDawn();
     void agFamDecide(const Decision& d, int option);
+    void lossDecide(const Decision& d, int option);
+    void lossScene(Person& p);
+    int meetProblem(const Person& p, int b) const;
+    int meetPause = 0;                         // set by tonight's scene: the next meeting is put back this many days
+    bool meetProblemPlay(Order& o, Person& p, int prob, int f);
     void alumniLeave();                       // at the end of a posting: the agents you leave behind
     void alumniDawn();
     void alumniDecide(const Decision& d, int option);

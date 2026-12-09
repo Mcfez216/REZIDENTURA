@@ -729,7 +729,7 @@ void App::doEndDay(bool run) {
             autosave();
         }
         if (sim.g.phase != PH_PLAY) { why = "The posting has changed."; break; }
-        if (!sim.g.decisions.empty()) { why = "A decision is waiting: " + sim.g.decisions[0].title + "."; break; }
+        if (!sim.g.decisions.empty()) { why = "A decision is waiting: " + enOf(sim.g.decisions[0].title) + "."; break; }
         if (sim.g.cardNew) { why = "The month is over, and Centre's report card has arrived."; break; }
         if (sim.attention && (cfg.runStopAlert || !run)) { why = "Something in the day's report needs your attention."; break; }
         if (cfg.runStopCable && sim.unread() > unreadBefore) {
@@ -1988,6 +1988,8 @@ void App::popups() {
         if (g.decisions.empty() || !inGame || g.phase != PH_PLAY) ImGui::CloseCurrentPopup();     // (back at the title screen, it waits for the game)
         else {
             Decision d = g.decisions[0];
+            d.title = g_lang ? ruOf(d.title) : enOf(d.title);      // a scene written in both languages shows the one chosen
+            d.text = g_lang ? ruOf(d.text) : enOf(d.text);
             if (d.kind == DK_SCENE) {              // the man across the table
                 Person* sp = sim.person(sim.order(g.day, std::max(0, std::min(2, d.ref))).person);
                 if (sp) {
@@ -2029,7 +2031,6 @@ void App::popups() {
             }
             ImGui::PushFont(F.uiTitle);
             std::string titleT = d.title;
-            if (g_lang && d.kind == DK_LOSS && titleT.compare(0, 6, "Lost: ") == 0) titleT = "Потерян: " + titleT.substr(6);
             ImGui::TextColored(rgb4(skin::K_BRASS_HI), "%s", titleT.c_str());
             ImGui::PopFont();
             ImGui::Dummy(ImVec2(1, 2 * S));

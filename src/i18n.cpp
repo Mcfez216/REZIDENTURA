@@ -185,6 +185,62 @@ static const std::unordered_map<std::string, const char*>& dict() {
         {"Right if it is nerves. If it is real, he goes on as before, straight into their hands.",
          "Верно, если это нервы. Если слежка настоящая, он продолжит как прежде, прямо к ним в руки."},
         {"A middle course: cheap, and helps a little either way.", "Средний путь: дёшево и немного помогает в любом случае."},
+        // what came of it, in the daily report ({his form|her form} where the Russian must agree with a woman agent)
+        {"You told him to stop everything for a month: no meetings, no documents, a holiday with his family. He cried, a little, from relief. He will be back.",
+         "Вы велели {ему|ей} на месяц всё прекратить: ни встреч, ни документов, отпуск с семьёй. {Он немного поплакал|Она немного поплакала} от облегчения. {Он|Она} вернётся."},
+        {"You gave him a month off. He took it, politely. It was not rest he needed; a month of thinking it over may not help you.",
+         "Вы дали {ему|ей} месяц отдыха. {Он вежливо согласился|Она вежливо согласилась}. {Ему|Ей} нужен был не отдых; месяц раздумий может обернуться против вас."},
+        {"You reminded him, quietly, of what is in his file and of who else would like to read it. He went pale and stayed. He will not forgive you, and he will not leave.",
+         "Вы тихо напомнили {ему|ей}, что лежит в {его|её} деле и кто ещё хотел бы это прочесть. {Он побледнел и остался|Она побледнела и осталась}. {Он|Она} вам этого не простит, но и не уйдёт."},
+        {"You reminded him of what we hold. He laughed at you: there is nothing in it he cannot live with. He walked out. A frightened man with nothing to lose is the most dangerous kind.",
+         "Вы напомнили {ему|ей}, что у нас есть. {Он рассмеялся|Она рассмеялась} вам в лицо: с этим можно жить. {Он ушёл|Она ушла}. Напуганный человек, которому нечего терять, опаснее всех."},
+        {"You put # ¤ on the table. He looked at it for a long time, and put it in his pocket. Money was the answer, this time.",
+         "Вы положили на стол # ¤. {Он долго смотрел|Она долго смотрела} на деньги и {убрал|убрала} их в карман. На этот раз ответом были деньги."},
+        {"You offered # ¤. He took it, and looked insulted. It is not money he is short of.",
+         "Вы предложили # ¤. {Он взял|Она взяла} деньги с оскорблённым видом. {Ему|Ей} не хватает не денег."},
+        {"You let him go: a handshake, a last envelope, and the promise that nobody will ever come knocking. Agents hear of these things; it makes the others braver.",
+         "Вы {его|её} отпустили: рукопожатие, последний конверт и обещание, что никто никогда не постучит в дверь. Агенты узнают о таком; остальным это прибавляет смелости."},
+        {"You put it to him straight. He held out for ten minutes, and then admitted it: half of last month's pages he wrote himself, at home. Better to know.",
+         "Вы спросили {его|её} прямо. {Он держался|Она держалась} десять минут, а потом {признался|призналась}: половину листов за прошлый месяц {он написал сам|она написала сама}, дома. Лучше знать."},
+        {"You put it to him straight. He was hurt, eloquent, and very well prepared, as if somebody had told him what to say if you ever asked. Somebody now knows you are asking.",
+         "Вы спросили {его|её} прямо. {Он был обижен, красноречив и очень хорошо подготовлен|Она была обижена, красноречива и очень хорошо подготовлена}, будто кто-то заранее объяснил, что отвечать, если вы спросите. Теперь кто-то знает, что вы спрашиваете."},
+        {"You accused him. He was telling the truth, and he can prove it. He has risked his neck for us for months, and tonight we called him a liar.",
+         "Вы {его|её} обвинили. {Он говорил|Она говорила} правду и может это доказать. Месяцами {он рисковал|она рисковала} ради нас головой, а сегодня мы {назвали его лжецом|назвали её лгуньей}."},
+        {"You said nothing and took the pages. Back at the station you set them against what Centre already holds: the dates do not agree. Now you know, and he does not know you know.",
+         "Вы промолчали и взяли листы. В резидентуре вы сверили их с тем, что уже есть в Центре: даты не сходятся. Теперь вы знаете, а {он|она} не знает, что вы знаете."},
+        {"You said nothing, and checked his pages against what Centre already holds. They agree in every detail. He is what he says he is.",
+         "Вы промолчали и сверили {его|её} листы с тем, что уже есть в Центре. Всё сходится до мелочей. {Он тот, за кого себя выдаёт|Она та, за кого себя выдаёт}."},
+        {"You let it pass. Whatever was wrong with his story goes to Moscow with your name on the covering note.",
+         "Вы пропустили это мимо ушей. Что бы ни было не так в {его|её} рассказе, оно уйдёт в Москву с вашей подписью на сопроводительной записке."},
+        {"You let it pass. Tired men tell untidy stories.", "Вы пропустили это мимо ушей. Усталые люди рассказывают путано.{|}"},
+        {"You paid, and raised his monthly money. He smiled the smile of a man who has learned that asking works. He will ask again.",
+         "Вы заплатили и повысили {ему|ей} ежемесячную плату. {Он улыбнулся|Она улыбнулась} улыбкой человека, который понял, что просить выгодно. {Он|Она} попросит снова."},
+        {"You paid, and raised his monthly money. He thanked you, and meant it.",
+         "Вы заплатили и повысили {ему|ей} ежемесячную плату. {Он поблагодарил|Она поблагодарила} вас, и искренне."},
+        {"You said no. He said he would think about whether he can go on at these rates. He meant it.",
+         "Вы отказали. {Он сказал|Она сказала}, что подумает, стоит ли продолжать за такие деньги. И это всерьёз."},
+        {"You said no. He shrugged. He had to ask.", "Вы отказали. {Он пожал|Она пожала} плечами. Спросить всё же стоило."},
+        {"You asked what it is for. A car, he said, then a flat, then he changed the subject. It is not a need; it is an appetite.",
+         "Вы спросили, зачем {ему|ей} деньги. Машина, {сказал он|сказала она}, потом квартира, потом {он сменил|она сменила} тему. Это не нужда, это аппетит."},
+        {"You asked what it is for. His mother's operation, at a private clinic, next month. He showed you the letter. It is a need, not an appetite.",
+         "Вы спросили, зачем {ему|ей} деньги. Операция {его|её} матери в частной клинике, в следующем месяце. {Он показал|Она показала} вам письмо. Это нужда, а не аппетит."},
+        {"You stopped all contact for a month. Whatever was moving around him had nothing to watch, and stopped moving.",
+         "Вы прекратили всякую связь на месяц. То, что шевелилось вокруг {него|неё}, не нашло, за чем следить, и затихло."},
+        {"You stopped all contact for a month. It was nerves; a month of work lost to them.", "Вы прекратили всякую связь на месяц. Это были нервы; месяц работы потерян.{|}"},
+        {"You told him it was nothing. He believed you, and went back to the office. It was not nothing.",
+         "Вы сказали {ему|ей}, что это пустяки. {Он поверил и вернулся|Она поверила и вернулась} на службу. Это были не пустяки."},
+        {"You told him it was nerves, and why: the car was the wrong kind, the man had no partner. He went home steadier.",
+         "Вы объяснили {ему|ей}, что это нервы, и почему: машина не та, у человека не было напарника. {Он ушёл|Она ушла} домой спокойнее."},
+        {"You gave him new places and new times, and a new way of asking for a meeting. Cheap, and it would have helped either way.",
+         "Вы дали {ему|ей} новые места, новое время и новый способ вызвать на встречу. Дёшево и помогло бы в любом случае."},
+        {"Centre agreed, after a second cable. A lawyer from a firm nobody connects with us took the case, and an envelope reaches the family each month from \"an uncle abroad\". "
+         "Your other agents will hear of it. It is the only recruiting speech that is never a lie.",
+         "Центр согласился после второй телеграммы. Дело взял адвокат из фирмы, которую никто с нами не связывает, а семья каждый месяц получает конверт от «дяди из-за границы». "
+         "Ваши остальные агенты об этом услышат. Это единственная вербовочная речь, в которой нет ни слова лжи.{|}"},
+        {"The money went in a plain envelope through a church collection. It arrived. Somebody in the surveillance service has noted that a family under watch has money it should not have.",
+         "Деньги ушли в простом конверте через церковный сбор. Они дошли. Кто-то в службе наружного наблюдения отметил, что у семьи под наблюдением появились деньги, которых быть не должно.{|}"},
+        {"You filed the letter and did not answer it. A week later one of your other agents asked, too casually, what happens to people who are caught. You told him the truth, and he did not like it.",
+         "Вы подшили письмо в дело и не ответили. Через неделю один из ваших агентов слишком небрежно спросил, что бывает с теми, кого поймали. Вы сказали ему правду, и ему это не понравилось.{|}"},
     };
     return D;
 }
@@ -226,21 +282,37 @@ static const std::unordered_map<std::string, std::string>& sheDict() {       // 
     if (D.empty())
         for (auto& kv : dict()) {
             std::string en = swapWords(kv.first, EN_SHE, 7);
-            if (en != kv.first && !dict().count(en)) D[en] = swapWords(kv.second, RU_SHE, 7);
+            if (en != kv.first && !dict().count(en)) D[en] = strchr(kv.second, '{') ? std::string(kv.second) : swapWords(kv.second, RU_SHE, 7);
         }
     return D;
 }
 static const char* const CURRENCY[][2] = {{"pounds", "фунтов"}, {"dollars", "долларов"}, {"francs", "франков"}, {"lire", "лир"}, {"marks", "марок"},
                                          {"markkaa", "марок"}, {"rupees", "рупий"}, {"roubles", "рублей"}, {"schillings", "шиллингов"}};
-std::string trn(const std::string& en) {
-    if (!g_lang) return en;
+static std::string pickForm(const std::string& s, bool she) {       // "{он|она}" -> "он" or "она"
+    std::string out;
+    for (size_t i = 0; i < s.size();) {
+        if (s[i] == '{') {
+            size_t bar = s.find('|', i), end = s.find('}', i);
+            if (bar == std::string::npos || end == std::string::npos || bar > end) { out += s[i++]; continue; }
+            out += she ? s.substr(bar + 1, end - bar - 1) : s.substr(i + 1, bar - i - 1);
+            i = end + 1;
+        } else out += s[i++];
+    }
+    return out;
+}
+std::string trn(const std::string& en0) {
+    if (!g_lang) return en0;
     auto look = [](const std::string& k, std::string& out) {
         auto it = dict().find(k);
-        if (it != dict().end()) { out = it->second; return true; }
+        if (it != dict().end()) { out = pickForm(it->second, false); return true; }
         auto jt = sheDict().find(k);
-        if (jt != sheDict().end()) { out = jt->second; return true; }
+        if (jt != sheDict().end()) { out = pickForm(jt->second, true); return true; }
         return false;
     };
+    std::string en = en0;                       // the East German career's wording, as the English one
+    for (size_t k; (k = en.find("the Zentrale")) != std::string::npos;) en.replace(k, 12, "Centre");
+    std::string r0;
+    if (en != en0 && look(en0, r0)) return r0;
     std::string r;
     if (look(en, r)) return r;
     // sums of money: "30 pounds" is looked up as "# ¤", and put back in Russian
@@ -260,7 +332,7 @@ std::string trn(const std::string& en) {
             }
         } else key += en[i++];
     }
-    if (nums.empty() || !look(key, r)) return en;
+    if (nums.empty() || !look(key, r)) return en0;
     std::string out;
     size_t k = 0;
     for (size_t i = 0; i < r.size();) {
@@ -269,5 +341,21 @@ std::string trn(const std::string& en) {
         else out += r[i++];
     }
     return out;
+}
+std::string trLine(const std::string& line) {
+    if (!g_lang) return line;
+    size_t sp = line.find_first_not_of(' ');
+    if (sp == std::string::npos) return line;
+    std::string lead = line.substr(0, sp), body = line.substr(sp);
+    std::string t = trn(body);
+    if (t != body) return lead + t;
+    size_t fam = body.find("'S FAMILY. ");                // "GRANIT'S FAMILY. " and what you did for them
+    if (fam != std::string::npos) {
+        std::string rest = body.substr(fam + 11), tr2 = trn(rest);
+        if (tr2 != rest) return lead + "СЕМЬЯ " + body.substr(0, fam) + ". " + tr2;
+    }
+    static const std::string PAUSE = "(No contact for a month, as agreed at the table. Next meeting ";
+    if (body.compare(0, PAUSE.size(), PAUSE) == 0) return lead + "(Месяц без связи, как договорились за столом. Следующая встреча " + body.substr(PAUSE.size());
+    return line;
 }
 }  // namespace skin

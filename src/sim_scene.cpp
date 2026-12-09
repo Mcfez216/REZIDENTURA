@@ -21,6 +21,15 @@ int Sim::meetProblem(const Person& p, int b) const {
     return PB_NONE;
 }
 
+std::string Sim::sceneText(Order& o, Person& p, int b) {
+    int keep = g.sceneForce[b];
+    g.sceneForce[b] = -1;
+    std::string t;
+    try { scene(o, p, b); } catch (StreetHalt& h) { t = h.text; }
+    g.sceneForce[b] = keep;
+    return t;
+}
+
 /** Plays tonight's problem as you chose. Returns false if the choice was not about the problem (nothing done). */
 bool Sim::meetProblemPlay(Order& o, Person& p, int prob, int f) {
     bool ctl = controlled(p);
@@ -122,6 +131,21 @@ void Sim::scene(Order& o, Person& p, int b) {
             sb += std::string("\nTempo: ") + TEMPO[std::max(0, std::min(3, p.tempo))] + ".  Tasked: " + (q && !q->closed ? q->title : std::string("general collection")) + ".";
             int prob = meetProblem(p, b);
             auto est = [&](int i, const char* lo, const char* hi) { return p.estC[i] < 20 ? std::string("your file cannot tell you") : p.estV[i] >= 55 ? std::string(hi) : std::string(lo); };
+            // the same evening in Russian, for a meeting with a problem (what he tells you before you begin stays in his own words)
+            bool fm = p.female;
+            auto ruw = [](float v, const char* const* w) { return std::string(w[(int)(clampf(v, 0, 99.9f) / 100.f * 5)]); };
+            static const char* const RAP_RU[5] = {"холодные", "вежливые", "дружеские", "тёплые", "близкие"};
+            static const char* const COM_M[5] = {"никакой", "слабая", "оказывал услуги", "скомпрометирован", "предан полностью"};
+            static const char* const COM_F[5] = {"никакой", "слабая", "оказывала услуги", "скомпрометирована", "предана полностью"};
+            static const char* const TEMPO_RU[4] = {"заморожен (без сбора)", "низкий", "обычный", "высокий"};
+            std::string ru = p.codename + " за столом. Отношения: " + ruw(p.rapport, RAP_RU) + "; преданность: " + ruw(p.commitment, fm ? COM_F : COM_M)
+                + "; " + (fm ? "она" : "он") + " встречается с вами уже " + std::to_string(std::max(1, (g.day - p.firstDay) / 30)) + " мес. ";
+            if (!p.warn.empty()) {
+                ru += fm ? "Прежде чем начать, она сообщает:\n" : "Прежде чем начать, он сообщает:\n";
+                for (auto& w : p.warn) ru += gx(&p, "    He " + w + "\n");
+            } else ru += fm ? "Ей нечего сообщить, кроме работы.\n" : "Ему нечего сообщить, кроме работы.\n";
+            ru += std::string("\nТемп: ") + TEMPO_RU[std::max(0, std::min(3, p.tempo))] + ".  Задание: " + (q && !q->closed ? q->title : std::string("общий сбор сведений")) + ".";
+            auto estR = [&](int i, const char* lo, const char* hi) { return p.estC[i] < 20 ? std::string("досье не знает") : p.estV[i] >= 55 ? std::string(hi) : std::string(lo); };
             bool tellTrue = pct(55 + noseNow() * 0.35f);       // how well you read him tonight
             if (prob == PB_OUT) {
                 bool tired = p.stress > 60;
@@ -131,7 +155,13 @@ void Sim::scene(Order& o, Person& p, int b) {
                                                  : "He is calm, and he has thought about it. He talks about the news, and about whether any of it is worth it.")
                              + "\nYour file: money motive " + est(A_MONEY, "weak", "strong") + "; something to hold over him " + est(A_VULN, "nothing much", "yes") + ".");
                 sb += gx(&p, "\n\nWhat do you do?");
-                h.text = sb;
+                ru += fm ? "\n\nПРОБЛЕМА: она хочет выйти из игры. Она говорит это ещё до того, как принесли кофе: она больше не может.\n"
+                         : "\n\nПРОБЛЕМА: он хочет выйти из игры. Он говорит это ещё до того, как принесли кофе: он больше не может.\n";
+                ru += shows ? (fm ? "Она не спала, руки дрожат, когда она прикуривает, и она говорит о детях." : "Он не спал, руки дрожат, когда он прикуривает, и он говорит о детях.")
+                            : (fm ? "Она спокойна и всё обдумала. Она говорит о новостях и о том, стоит ли всё это чего-нибудь." : "Он спокоен и всё обдумал. Он говорит о новостях и о том, стоит ли всё это чего-нибудь.");
+                ru += "\nВаше досье: денежный мотив: " + estR(A_MONEY, "слабый", "сильный") + "; есть чем " + (fm ? "её" : "его") + " держать: " + estR(A_VULN, "почти нечем", "да") + ".";
+                ru += "\n\nЧто вы делаете?";
+                h.text = bil(sb, ru);
                 h.opts = {gx(&p, "Give him a month off. No contact, a holiday, no questions"), gx(&p, "Remind him of what we know about him"),
                           gx(&p, fstr("Put money on the table (%d %s)", P(25), T().currency)), gx(&p, "Let him go, with a handshake")};
                 h.whys = {"Right if he is worn out. If it is his belief that has gone, a month alone with his doubts will not bring it back.",
@@ -148,7 +178,13 @@ void Sim::scene(Order& o, Person& p, int b) {
                                                  : "He looks tired and confused, and corrects himself without being asked.")
                              + "\nYour file: honesty " + est(A_HONEST, "doubtful", "sound") + ".");
                 sb += gx(&p, "\n\nWhat do you do?");
-                h.text = sb;
+                ru += fm ? "\n\nПРОБЛЕМА: что-то в её рассказе не сходится. В прошлый раз она говорила, что донесение из сейфа начальника; сегодня говорит, что из регистратуры.\n"
+                         : "\n\nПРОБЛЕМА: что-то в его рассказе не сходится. В прошлый раз он говорил, что донесение из сейфа начальника; сегодня говорит, что из регистратуры.\n";
+                ru += shows ? (fm ? "Она отвечает, не дослушав вопроса, а листы, которые она передаёт, очень уж чистые." : "Он отвечает, не дослушав вопроса, а листы, которые он передаёт, очень уж чистые.")
+                            : (fm ? "Она выглядит усталой и растерянной и поправляет себя без подсказки." : "Он выглядит усталым и растерянным и поправляет себя без подсказки.");
+                ru += "\nВаше досье: честность: " + estR(A_HONEST, "сомнительна", "надёжна") + ".";
+                ru += "\n\nЧто вы делаете?";
+                h.text = bil(sb, ru);
                 h.opts = {gx(&p, "Confront him: tell him you know he is lying"), gx(&p, "Say nothing; check his pages against Centre's files"), gx(&p, "Let it pass")};
                 h.whys = {"If he is lying, you may get the truth tonight. If he is not, you have called a loyal man a liar to his face.",
                           "Slower, and an evening at the desk. You learn without showing your hand.",
@@ -159,7 +195,11 @@ void Sim::scene(Order& o, Person& p, int b) {
                 sb += gx(&p, fstr("\n\nTHE PROBLEM: he wants more money. %d %s now, and more each month. He says he has earned it.", P(15), T().currency)
                              + "\nYour file: money motive " + est(A_MONEY, "modest", "strong") + ".");
                 sb += gx(&p, "\n\nWhat do you do?");
-                h.text = sb;
+                ru += fm ? fstr("\n\nПРОБЛЕМА: она хочет больше денег. %d %s сейчас и прибавку каждый месяц. Она говорит, что заслужила.", P(15), ruCurrency(T().currency).c_str())
+                         : fstr("\n\nПРОБЛЕМА: он хочет больше денег. %d %s сейчас и прибавку каждый месяц. Он говорит, что заслужил.", P(15), ruCurrency(T().currency).c_str());
+                ru += "\nВаше досье: денежный мотив: " + estR(A_MONEY, "умеренный", "сильный") + ".";
+                ru += "\n\nЧто вы делаете?";
+                h.text = bil(sb, ru);
                 h.opts = {gx(&p, "Pay, and raise his monthly money"), gx(&p, "Refuse"), gx(&p, "Ask him what it is for")};
                 h.whys = {"Keeps him happy. If he is greedy rather than needy, he learns that asking works.",
                           "Saves money. A man who is in it for the money may take his work elsewhere.",
@@ -174,7 +214,14 @@ void Sim::scene(Order& o, Person& p, int b) {
                                                  : "It is a feeling, he says. A man on the tram looked at him. He has been reading spy novels again.")
                              + "\nYour file: nerve " + est(A_NERVE, "a worrier", "steady") + ".");
                 sb += gx(&p, "\n\nWhat do you do?");
-                h.text = sb;
+                ru += fm ? "\n\nПРОБЛЕМА: она напугана. Ей кажется, что за ней следят.\n" : "\n\nПРОБЛЕМА: он напуган. Ему кажется, что за ним следят.\n";
+                ru += shows ? (fm ? "Она описывает одну и ту же серую машину три утра подряд, в ней двое, и новое лицо в конторе, которое расспрашивает о её поездках."
+                                  : "Он описывает одну и ту же серую машину три утра подряд, в ней двое, и новое лицо в конторе, которое расспрашивает о его поездках.")
+                            : (fm ? "Это просто ощущение, говорит она. Какой-то человек в трамвае посмотрел на неё. Она опять начиталась шпионских романов."
+                                  : "Это просто ощущение, говорит он. Какой-то человек в трамвае посмотрел на него. Он опять начитался шпионских романов.");
+                ru += "\nВаше досье: выдержка: " + estR(A_NERVE, "тревожный человек", "спокойный человек") + ".";
+                ru += "\n\nЧто вы делаете?";
+                h.text = bil(sb, ru);
                 h.opts = {gx(&p, "Stop all contact for a month"), gx(&p, "Reassure him: it is nerves"), gx(&p, "Change the places and the times")};
                 h.whys = {"Safest if it is real: there is nothing for them to see. If it is nerves, a month of work is lost.",
                           "Right if it is nerves. If it is real, he goes on as before, straight into their hands.",

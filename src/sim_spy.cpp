@@ -247,7 +247,27 @@ void Sim::lossScene(Person& p) {
         size_t k; while ((k = text.find("in the wife's hand")) != std::string::npos) text.replace(k, 18, "in the husband's hand");
         while ((k = text.find("; she never knew")) != std::string::npos) text.replace(k, 16, "; he never knew");
     }
-    addDecision(DK_LOSS, p.id, "Lost: " + p.label(), gx(&p, text),
+    // ... and in Russian (the headline stays as the Western paper printed it)
+    bool f = p.female;
+    static const char* hm[] = {
+        "Его взяли дома, в шесть утра, на глазах у детей. Соседка видела всё из окна и рассказала газетам, что он был в халате.",
+        "Его взяли прямо за рабочим столом. Двое в плащах и его собственный офицер безопасности. Его провели мимо всех, с кем он работал.",
+        "Его взяли на месте встречи, которое выбрали для него вы. Он сорок минут ждал человека, который так и не пришёл, а потом пришли они."};
+    static const char* hf[] = {
+        "Её взяли дома, в шесть утра, на глазах у детей. Соседка видела всё из окна и рассказала газетам, что она была в халате.",
+        "Её взяли прямо за рабочим столом. Двое в плащах и её собственный офицер безопасности. Её провели мимо всех, с кем она работала.",
+        "Её взяли на месте встречи, которое выбрали для неё вы. Она сорок минут ждала человека, который так и не пришёл, а потом пришли они."};
+    std::string ru = "\"" + upperS(p.job) + " HELD IN SPY CASE\"\n\n" + (f ? hf : hm)[p.id % 3] + "\n\n"
+        + (f ? "Сегодня через связного пришло письмо, написанное рукой её мужа. В нём нет вашего имени: он его никогда не знал.\n\n"
+             : "Сегодня через связного пришло письмо, написанное рукой его жены. В нём нет вашего имени: она его никогда не знала.\n\n")
+        + (f ? "  «Я не знаю, кто вы. Я знаю, что по вторникам она уходила с кем-то встречаться и возвращалась молчаливой. "
+               "Наш счёт заморожен. Адвокат просит денег, которых у нас нет. Дети спрашивают, когда мама вернётся домой, а я не знаю, что им сказать. "
+               "Однажды она сказала, что если что-то случится, её друзья нас не забудут. Вы были её друзьями?»\n\n"
+             : "  «Я не знаю, кто вы. Я знаю, что по вторникам он уходил с кем-то встречаться и возвращался молчаливым. "
+               "Наш счёт заморожен. Адвокат просит денег, которых у нас нет. Дети спрашивают, когда папа вернётся домой, а я не знаю, что им сказать. "
+               "Однажды он сказал, что если что-то случится, его друзья нас не забудут. Вы были его друзьями?»\n\n")
+        + ruYears(yrs) + " работы. Все остальные ваши агенты рано или поздно узнают, что вы сделали дальше.";
+    addDecision(DK_LOSS, p.id, bil("Lost: " + p.label(), (f ? "Потеряна: " : "Потерян: ") + p.label()), bil(gx(&p, text), ru),
                 {"Ask Centre to look after the family", "Send them money quietly, yourself", "Nothing. It is the job"});
     decisionWhys({fstr("The proper way: Centre pays a lawyer and a pension through a third country. It costs the station %d %s and a cable, and the others learn that we look after our own.", P(30), T().currency),
                   fstr("Faster and warmer, %d %s out of the station's purse. But it is money going to a house the police are watching: you add to the heat on yourself.", P(12), T().currency),

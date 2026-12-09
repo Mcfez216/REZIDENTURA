@@ -10,7 +10,7 @@
 #include <cmath>
 
 using namespace gfx;
-using skin::bi; using skin::tr; using skin::trn; using skin::g_lang;
+using skin::bi; using skin::tr; using skin::trn; using skin::trLine; using skin::g_lang;
 
 // ============================================================================ small helpers
 namespace {
@@ -2156,7 +2156,7 @@ void App::tabReport() {
         if (it != g.reports.end())
             for (auto& e : it->second) {
                 size_t a = 0;
-                while (true) { size_t b = e.find('\n', a); lines.push_back(e.substr(a, b == std::string::npos ? std::string::npos : b - a)); if (b == std::string::npos) break; a = b + 1; }
+                while (true) { size_t b = e.find('\n', a); lines.push_back(trLine(e.substr(a, b == std::string::npos ? std::string::npos : b - a))); if (b == std::string::npos) break; a = b + 1; }
             }
         reportView(lines, reportDay);
         ImGui::EndChild();

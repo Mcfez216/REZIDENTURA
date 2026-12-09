@@ -21,6 +21,14 @@
 #include <set>
 
 std::string gx(const Person* p, const std::string& s);      // "he/his/him" -> "she/her/her" when p is a woman
+// A text in both languages: the English, then the Russian after an invisible separator. Only the decision window shows it,
+// and it shows the half for the language chosen in Settings (enOf / ruOf). Saves keep it as one string.
+inline const char BILINGUAL = '\x1f';
+inline std::string bil(const std::string& en, const std::string& ru) { return en + BILINGUAL + ru; }
+inline std::string enOf(const std::string& s) { size_t k = s.find(BILINGUAL); return k == std::string::npos ? s : s.substr(0, k); }
+inline std::string ruOf(const std::string& s) { size_t k = s.find(BILINGUAL); return k == std::string::npos ? s : s.substr(k + 1); }
+std::string ruCurrency(const char* en);                     // "pounds" -> "фунтов"
+std::string ruYears(int n);                                 // "1 год", "3 года", "5 лет"
 std::string word(float v, const char* const* w, int n);
 int ulen(const std::string& s);                             // length in characters (UTF-8 aware)
 std::string pad(const std::string& s, int n);
@@ -336,6 +344,7 @@ public:
     int meetProblem(const Person& p, int b) const;
     int meetPause = 0;                         // set by tonight's scene: the next meeting is put back this many days
     bool meetProblemPlay(Order& o, Person& p, int prob, int f);
+    std::string sceneText(Order& o, Person& p, int b);    // (for the tests) the text a meeting scene would stop the evening with, or ""
     void alumniLeave();                       // at the end of a posting: the agents you leave behind
     void alumniDawn();
     void alumniDecide(const Decision& d, int option);
@@ -548,6 +557,7 @@ private:
     void scene(Order& o, Person& p, int b);
     void endDayInner();
     std::string streetStakes(const Order& o, Site* st);
+    std::string streetStakesRu(const Order& o);
     void birthdayMeeting(const Order& o, Person& p);
     Rng& r() { return g.rng; }
     float rnd(float lo, float hi) { return g.rng.rnd(lo, hi); }

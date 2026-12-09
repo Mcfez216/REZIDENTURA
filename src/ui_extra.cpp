@@ -320,7 +320,7 @@ void App::settingsPopup(ImVec2 centre) {
         ImGui::SameLine();
         if (ImGui::RadioButton("Русский##lang", &cfg.lang, 1)) { g_lang = 1; changed = true; }
         uiRec("lang:ru");
-        hint(cfg.lang == 1 ? "Меню, кнопки и заголовки: по-русски. Телеграммы, сводки и дела остаются по-английски." : "The menus, buttons and titles in Russian. Cables, reports and files stay in English.");
+        hint(cfg.lang == 1 ? "Меню, кнопки и заголовки: по-русски, как и прогулка, проблемные встречи и потеря агента. Телеграммы, сводки и дела в основном остаются по-английски." : "The menus, buttons and titles in Russian, and the walk, meetings with a problem and the loss of an agent. Cables, reports and files mostly stay in English.");
     }
     if (uiBtn("Keyboard shortcuts  (F3)")) openKeys = true;
     changed |= uiCheck("Guide me through the course, step by step", &cfg.coach);

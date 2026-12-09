@@ -656,6 +656,17 @@ int main(int argc, char** argv) {
                 int found = 0;
                 for (int d = 0; d < 40 && !found; d++) { int day0 = w.g.day; w.g.day = day0 + d; found = w.meetProblem(*ag, 0); w.g.day = day0; }
                 check(found == 1, "a worn-out agent comes to a meeting wanting out");
+                {   // the scene, in both languages
+                    int day0 = w.g.day;
+                    for (int d = 0; d < 40; d++) { w.g.day = day0 + d; if (w.meetProblem(*ag, 0) == 1) break; }
+                    Order so; so.person = ag->id; so.type = O_MEET_CLAN; so.longMeet = true;
+                    std::string t = w.sceneText(so, *ag, 0);
+                    w.g.day = day0;
+                    check(enOf(t).find("THE PROBLEM: " + std::string(ag->female ? "she" : "he") + " wants out") != std::string::npos
+                              && ruOf(t).find(ag->female ? "ПРОБЛЕМА: она хочет выйти из игры" : "ПРОБЛЕМА: он хочет выйти из игры") != std::string::npos
+                              && ruOf(t).find("THE PROBLEM") == std::string::npos,
+                          "the meeting is written in English and in Russian, each on its own");
+                }
                 Order o; o.person = ag->id;
                 w.meetPause = 0;
                 w.meetProblemPlay(o, *ag, 1, 0);
@@ -2594,6 +2605,11 @@ int main(int argc, char** argv) {
               "a sum of money in a choice is put into the Russian");
         check(skin::trn("Remind her of what we know about her") == "Напомнить ей, что мы о ней знаем", "and a woman agent's choices are said of a woman");
         check(skin::trn("Some sentence nobody translated, 30 pounds") == "Some sentence nobody translated, 30 pounds", "a text with no Russian stays as it was");
+        check(skin::trLine("    You offered 25 pounds. She took it, and looked insulted. It is not money she is short of.")
+                  == "    Вы предложили 25 фунтов. Она взяла деньги с оскорблённым видом. Ей не хватает не денег.",
+              "what came of a meeting is in Russian in the daily report, said of a woman as of a woman");
+        check(skin::trLine("  GRANIT'S FAMILY. The money went in a plain envelope through a church collection. It arrived. Somebody in the surveillance service has noted that a family under watch has money it should not have.")
+                  .find("  СЕМЬЯ GRANIT. Деньги ушли в простом конверте") == 0, "and what you did for a lost agent's family");
         {   // the loss of an agent, in Russian
             Person* ag = nullptr;
             for (auto& p : s.g.persons) if (p.live()) { ag = &p; break; }
@@ -2604,7 +2620,36 @@ int main(int argc, char** argv) {
                 frames(3);
                 if (onScreen("Close the newspaper##paper")) { click("Close the newspaper##paper"); frames(2); }
                 check(onScreen("decision:0"), "the loss of an agent, in Russian");
+                check(!s.g.decisions.empty() && ruOf(s.g.decisions[0].text).find(ag->female ? "Её взяли" : "Его взяли") != std::string::npos
+                          && enOf(s.g.decisions[0].text).find("They took") != std::string::npos, "the story of it too, in both languages");
                 shot("57-russian-agent-lost");
+                s.load(before);
+                frames(2);
+            }
+        }
+        {   // a meeting with a problem, in Russian
+            Person* ag = nullptr;
+            for (auto& p : s.g.persons) if (p.live()) { ag = &p; break; }
+            if (ag) {
+                std::vector<uint8_t> before = s.save();
+                ag->stage = AGENT; ag->handler = 0; ag->meetings = 5; ag->stress = 85; ag->commitment = 60;
+                int day0 = s.g.day;
+                for (int d = 0; d < 40; d++) { s.g.day = day0 + d; if (s.meetProblem(*ag, 0) == 1) break; }
+                Order so; so.person = ag->id; so.type = O_MEET_CLAN; so.longMeet = true;
+                std::string t = s.sceneText(so, *ag, 0);
+                s.g.day = day0;
+                s.g.decisions.clear();
+                Decision d; d.id = s.g.nextId++; d.kind = DK_SCENE; d.day = s.g.day; d.ref = 0; d.title = ag->codename + ", Cafe Nord"; d.text = t;
+                d.opts = {gx(ag, "Give him a month off. No contact, a holiday, no questions"), gx(ag, "Remind him of what we know about him"),
+                          gx(ag, "Put money on the table (25 pounds)"), gx(ag, "Let him go, with a handshake")};
+                d.whys = {"Right if he is worn out. If it is his belief that has gone, a month alone with his doubts will not bring it back.",
+                          "Works only if there really is something to hold, and he knows it. If not, you have made an enemy who knows your face.",
+                          "Right if money is what keeps him. If it is not, you have insulted him.", "You lose the agent, cleanly. The others hear that we keep our word."};
+                s.g.decisions.push_back(d);
+                frames(3);
+                if (onScreen("Close the newspaper##paper")) { click("Close the newspaper##paper"); frames(2); }
+                check(onScreen("decision:3"), "a meeting with a problem, in Russian");
+                shot("57-russian-meeting-problem");
                 s.load(before);
                 frames(2);
             }
@@ -2750,9 +2795,9 @@ int main(int argc, char** argv) {
         // the walk to a meeting, played on the street map
         {
             Decision d;
-            d.id = s.g.nextId++; d.kind = DK_WALK; d.day = s.g.day; d.title = "THE WALK: TO MEET GRANIT";
+            d.id = s.g.nextId++; d.kind = DK_WALK; d.day = s.g.day; d.title = bil("THE WALK: TO MEET GRANIT", "ПЕШКОМ: НА ВСТРЕЧУ С GRANIT");
             d.ref = 1 | (2 << 2) | (1 << 4) | (1 << 6) | (1 << 8) | (4321 << 9);
-            d.text = "Wednesday, Evening. From the Embassy to the Italian restaurant, on foot.";
+            d.text = bil("Wednesday, Evening. From the Embassy to the Italian restaurant, on foot.", "Среда, вечер. От посольства до места (the Italian restaurant), пешком.");
             d.opts = {"Turn back", "Go through with it", "Go through with it, still followed", "Too late", "", "", "", "", "Let it play out (no walk)"};
             s.g.decisions.push_back(d);
             int day0 = s.g.day;

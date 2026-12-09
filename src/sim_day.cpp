@@ -1,6 +1,7 @@
 // sim_day.cpp - the day planner, staff actions, and everything that happens in the street.
 #include "sim.h"
 #include <cstdarg>
+#include <cstring>
 
 // ============================================================================ small helpers
 const char* W_RAPPORT[5] = {"cold", "polite", "friendly", "warm", "close"};
@@ -9,6 +10,17 @@ const char* W_LEVEL[5] = {"very low", "low", "moderate", "high", "very high"};
 const char* W_STAND[5] = {"very poor", "poor", "fair", "good", "excellent"};
 
 std::string word(float v, const char* const* w, int n) { return w[(int)(clampf(v, 0, 99.9f) / 100.f * n)]; }
+
+std::string ruCurrency(const char* en) {
+    static const char* const C[][2] = {{"pounds", "фунтов"}, {"dollars", "долларов"}, {"francs", "франков"}, {"lire", "лир"}, {"marks", "марок"},
+                                      {"markkaa", "марок"}, {"rupees", "рупий"}, {"roubles", "рублей"}, {"schillings", "шиллингов"}};
+    for (auto& c : C) if (!strcmp(c[0], en)) return c[1];
+    return en;
+}
+std::string ruYears(int n) {
+    int a = n % 100, b = n % 10;
+    return std::to_string(n) + (a >= 11 && a <= 14 ? " лет" : b == 1 ? " год" : b >= 2 && b <= 4 ? " года" : " лет");
+}
 
 std::string fstr(const char* fmt, ...) {
     char b[1024];
@@ -660,17 +672,17 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     if (me() && cov) det += recognise(b);       // a car you know by its plate is a team you see at once
     if (tr == 1 && me()) g.lastCarDay = g.day;
     // the weather and the light: what hides them from you also hides you from them
-    std::string wx;
+    std::string wx, wxRu;                            // (the Russian for the walk's opening line)
     bool dark = b == 2 && g.sunset < 19 * 60 + 15;
     if (dark) { det -= 4; wx = ", after dark"; if (cov && pct(15)) cov = false; }
     switch (g.wx) {
-        case WX_RAIN: det -= 3; wx += ", in the rain"; if (cov && pct(8)) cov = false; break;
-        case WX_FOG: det -= 8; wx += ", in fog"; if (cov && pct(25)) cov = false; break;
-        case WX_SNOW: det -= 2; wx += ", in snow"; if (cov && pct(6)) cov = false; tire(2); break;
+        case WX_RAIN: det -= 3; wx += ", in the rain"; wxRu += ", под дождём"; if (cov && pct(8)) cov = false; break;
+        case WX_FOG: det -= 8; wx += ", in fog"; wxRu += ", в тумане"; if (cov && pct(25)) cov = false; break;
+        case WX_SNOW: det -= 2; wx += ", in snow"; wxRu += ", в снег"; if (cov && pct(6)) cov = false; tire(2); break;
         default: break;
     }
-    if (g.temp >= 31 || g.temp <= -12) { tire(2); wx += g.temp > 0 ? fstr(", %d C in the shade", g.temp) : fstr(", %d C", g.temp); }
-    if (tr == 0 && strikeToday(g) && !home) { tire(5); wx += ", on foot through the strike"; }
+    if (g.temp >= 31 || g.temp <= -12) { tire(2); wx += g.temp > 0 ? fstr(", %d C in the shade", g.temp) : fstr(", %d C", g.temp); wxRu += g.temp > 0 ? fstr(", %d° в тени", g.temp) : fstr(", %d°", g.temp); }
+    if (tr == 0 && strikeToday(g) && !home) { tire(5); wx += ", on foot through the strike"; wxRu += ", пешком через забастовку"; }
     if (home) cov = false;
     bool tailOn = tailOnTeam(cov, home, det);       // the watcher you know by sight, who knows your tricks as well
     det = clampf(det, 4, 95);
@@ -696,6 +708,18 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
             h.text = fstr("%s, %s%s. From the Embassy to %s, on foot.", DOW[dateOf(g.day).dow], BLOCK_LABEL[b], wx.c_str(), where.c_str());
             std::string stake = streetStakes(o, st);
             if (!stake.empty()) h.text += "\n\nAT STAKE: " + stake;
+            {   // and in Russian
+                static const char* const DOW_RU[7] = {"Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"};
+                static const char* const BLOCK_RU[3] = {"утро", "день", "вечер"};
+                const char* act = o.type == O_LOAD_DROP ? "ЗАЛОЖИТЬ ТАЙНИК" : o.type == O_UNLOAD_DROP ? "ИЗЪЯТЬ ИЗ ТАЙНИКА" : o.type == O_LINE_N ? "ТАЙНИК ДЛЯ НЕЛЕГАЛА"
+                                : o.type == O_CASE ? "ПРОВЕРКА МЕСТА" : "ВСТРЕЧА";
+                std::string tRu = "ПЕШКОМ: " + (meet ? "НА ВСТРЕЧУ С " + (p ? p->codename : std::string("АГЕНТОМ")) : std::string(act));
+                std::string xRu = std::string(DOW_RU[dateOf(g.day).dow % 7]) + ", " + BLOCK_RU[std::max(0, std::min(2, b))] + wxRu + ". От посольства до места (" + where + "), пешком.";
+                std::string sRu = streetStakesRu(o);
+                if (!sRu.empty()) xRu += "\n\nНА КОНУ: " + sRu;
+                h.title = bil(h.title, tRu);
+                h.text = bil(h.text, xRu);
+            }
             h.opts = {"Turn back", "Go through with it", "Go through with it, still followed", "Too late", "", "", "", "", "Let it play out (no walk)"};
             throw h;
         }
@@ -1700,6 +1724,37 @@ void Sim::controlOp(const Order& o, int b) {
 }
 
 /** What hangs on the next few minutes, as an officer in the street would put it to himself. */
+/** What is at stake on the way to an act, in Russian (see streetStakes). */
+std::string Sim::streetStakesRu(const Order& o) {
+    Person* p = person(o.person);
+    bool fm = p && p->female;
+    std::string sb;
+    if (o.type == O_MEET_CLAN && p) {
+        bool agent = p->stage == AGENT;
+        bool carry = !p->held.empty() && o.collect && agent;
+        if (agent) sb += p->label() + " будет там" + (carry ? " с отснятой плёнкой при себе." : ".") + " Если вас возьмут вместе, вас вышлют, а " + (fm ? "её" : "его") + " посадят. ";
+        else sb += p->name + " будет ждать" + (o.pitch >= 0 ? std::string(", и сегодня вы хотите ") + (fm ? "её" : "его") + " завербовать. " : std::string(". "));
+        if (o.pay > 0 || o.film > 0) {
+            sb += "При вас ";
+            if (o.pay > 0) sb += std::to_string(o.pay) + " " + ruCurrency(T().currency);
+            if (o.pay > 0 && o.film > 0) sb += " и ";
+            if (o.film > 0) { int n = o.film % 100, d = n % 10; sb += std::to_string(o.film) + (n >= 11 && n <= 14 ? " кассет" : d == 1 ? " кассета" : d >= 2 && d <= 4 ? " кассеты" : " кассет"); }
+            sb += ". ";
+        }
+        if (agent) sb += fm ? "Если вы пройдёте мимо, она подождёт пятнадцать минут и уйдёт домой; запасная встреча через неделю, и она будет гадать почему."
+                            : "Если вы пройдёте мимо, он подождёт пятнадцать минут и уйдёт домой; запасная встреча через неделю, и он будет гадать почему.";
+        else sb += fm ? "Если вы пройдёте мимо, она удивится, и это будет стоить вам части её расположения."
+                      : "Если вы пройдёте мимо, он удивится, и это будет стоить вам части его расположения.";
+    } else if (o.type == O_UNLOAD_DROP) {
+        sb += "Если тайник заложен и за ним следят, вас возьмут с материалом в руках. Если вы пройдёте мимо, он пролежит там ещё день, а с ним и риск, что его найдёт кто-то другой.";
+    } else if (o.type == O_LOAD_DROP) {
+        sb += "Если они увидят, как вы закладываете тайник, у них будет и тайник, и тот, кто придёт его изъять. Если вы пройдёте мимо, " + (p ? p->label() : std::string("агент")) + " ничего не найдёт при следующей выемке.";
+    } else if (o.type == O_LINE_N) {
+        sb += "Если они увидят, как вы оставляете пакет, через неделю нелегал сам придёт к ним в руки, и годы чьей-то работы пропадут. Центр этого не забудет.";
+    }
+    return sb;
+}
+
 std::string Sim::streetStakes(const Order& o, Site* st) {
     Person* p = person(o.person);
     std::string sb;

@@ -692,6 +692,8 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
             h.title = "THE WALK: " + std::string(meet ? "TO MEET " + (p ? p->codename : std::string("YOUR AGENT")) : std::string(OTYPE_LABEL[o.type])) ;
             for (auto& ch : h.title) ch = (char)toupper((unsigned char)ch);
             h.text = fstr("%s, %s%s. From the Embassy to %s, on foot.", DOW[dateOf(g.day).dow], BLOCK_LABEL[b], wx.c_str(), where.c_str());
+            std::string stake = streetStakes(o, st);
+            if (!stake.empty()) h.text += "\n\nAT STAKE: " + stake;
             h.opts = {"Turn back", "Go through with it", "Go through with it, still followed", "Too late", "", "", "", "", "Let it play out (no walk)"};
             throw h;
         }

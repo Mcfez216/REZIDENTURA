@@ -523,9 +523,33 @@ void App::tabPlanner() {
             static const int TO_TAB[] = {T_PLAN, T_PEOPLE, T_SITES, T_MAT, T_CENTRE, T_STATION, T_ACC, T_HOME};
             auto adv = sim.advice();
             float rowH = std::floor(F.uiBold->FontSize + F.uiSmall->FontSize + 14 * S);
-            float wh = std::floor(58 * S + rowH * adv.size() + ImGui::GetFrameHeight() + 10 * S);
+            bool goal = g.goalKind >= 0 && !g.scenario;
+            float goalH = goal ? std::floor(F.uiBold->FontSize + 22 * S) : 0;
+            float wh = std::floor(66 * S + goalH + rowH * adv.size() + ImGui::GetFrameHeight() + 12 * S);
             if (docPanel("whatNow", ImVec2(rw, wh), C_MANILA, 14, "What now?", "one click does it", ImGuiWindowFlags_NoScrollbar)) {
                 float iw = ImGui::GetContentRegionAvail().x, bw = 104 * S;
+                if (goal) {            // this month's goal from Centre, where it cannot be missed: how far, and how long left
+                    int now = sim.goalNow();
+                    bool met = g.goalKind == 3 ? now <= g.goalN : g.goalKind == 4 ? now == 0 : now >= g.goalN;
+                    int left = 0;
+                    for (int d = g.day + 1; dateOf(d).d != 1 && left < 40; d++) left++;
+                    float f = g.goalKind >= 3 ? (met ? 1.f : 0.3f) : std::min(1.f, g.goalN > 0 ? (float)now / g.goalN : 1.f);
+                    ImVec2 q = ImGui::GetCursorScreenPos();
+                    ImDrawList* gdl = ImGui::GetWindowDrawList();
+                    std::string head = "THIS MONTH: " + sim.goalText();
+                    std::string tail = met ? std::string("DONE") : g.goalKind < 3 ? fstr("%d of %d, %d days left", now, g.goalN, left) : fstr("%d days left", left);
+                    ImVec2 ts = F.uiSmall->CalcTextSizeA(F.uiSmall->FontSize, FLT_MAX, 0, tail.c_str());
+                    std::string h2 = head;
+                    while (h2.size() > 8 && F.uiBold->CalcTextSizeA(F.uiBold->FontSize, FLT_MAX, 0, h2.c_str()).x > iw - ts.x - 16 * S) { h2.resize(h2.size() - 4); h2 += "..."; }
+                    gdl->AddText(F.uiBold, F.uiBold->FontSize, q, rgb(C_RED), h2.c_str());
+                    gdl->AddText(F.uiSmall, F.uiSmall->FontSize, q + ImVec2(iw - ts.x, 2 * S), rgb(met ? 0x2F6B3A : left <= 5 ? C_RED : C_INK_FADED), tail.c_str());
+                    float by = q.y + F.uiBold->FontSize + 6 * S;
+                    gdl->AddRectFilled(ImVec2(q.x, by), ImVec2(q.x + iw, by + 6 * S), rgb(0xB8A47A), 3 * S);
+                    gdl->AddRectFilled(ImVec2(q.x, by), ImVec2(q.x + iw * f, by + 6 * S), rgb(met ? 0x2F6B3A : C_RED), 3 * S);
+                    ImGui::Dummy(ImVec2(iw, goalH));
+                    if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s", "Centre's goal for this month. Your monthly report card is graded against it.");
+                    uiRec("whatnow:goal");
+                }
                 for (size_t i = 0; i < adv.size(); i++) {
                     const auto& a = adv[i];
                     ImGui::PushID((int)i + 7000);

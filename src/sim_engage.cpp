@@ -1070,7 +1070,7 @@ std::vector<Sim::Advice> Sim::advice() {
     if (g.goalKind >= 0) {
         int now = goalNow();
         bool met = g.goalKind == 3 ? now <= g.goalN : g.goalKind == 4 ? now == 0 : now >= g.goalN;
-        if (!met) add(g.goalKind == 4 ? TD_CENTRE : TD_PLAN, "Centre's goal: " + goalText() + ".", "The report card grades you against it.");
+        (void)met;                                // (shown on its own, above the advice, with its progress)
     }
     int empty = 0;
     for (int d = g.day + 1; d <= g.day + 7; d++) if (!dayOff(d)) for (int b = 1; b < 3; b++) empty += !isSet(d, b);

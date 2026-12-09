@@ -2668,14 +2668,33 @@ int main(int argc, char** argv) {
             s.g.decisions.push_back(d);
             int day0 = s.g.day;
             frames(4);
-            check(onScreen("walk:1:4") && onScreen("walk:0:3") && onScreen("walk:back") && onScreen("walk:home"), "the walk is a street map: the corners next to you, look back, go home");
+            check((onScreen("walk:1:4") || onScreen("walk:0:3")) && onScreen("walk:back") && onScreen("walk:home"), "the walk is a street map: the corners next to you, look back, go home");
             check(audio::moodPlaying() == "mood_climax", "the music rises on the walk: " + audio::moodPlaying());
             click("walk:back"); frames(2);
             check(a.walk.looks == 1 && a.walk.seen.size() == 1, "looking back shows who is near you");
-            for (int x = 1; x <= 7; x++) { click(fstr("walk:%d:4", x).c_str()); frames(1); }
+            auto stepToward = [&]() {          // the next corner on the shortest open way to the place
+                const int GWd = 8, GHt = 5;
+                auto id = [&](int x, int y) { return y * GWd + x; };
+                std::vector<int> prev(GWd * GHt, -1), q{id(a.walk.gx, a.walk.gy)};
+                prev[(size_t)q[0]] = q[0];
+                for (size_t i = 0; i < q.size(); i++) {
+                    int x = q[i] % GWd, y = q[i] / GWd;
+                    static const int DX[] = {1, -1, 0, 0}, DY[] = {0, 0, 1, -1};
+                    for (int j = 0; j < 4; j++) {
+                        int nx = x + DX[j], ny = y + DY[j];
+                        if (nx < 0 || ny < 0 || nx >= GWd || ny >= GHt || prev[(size_t)id(nx, ny)] >= 0) continue;
+                        int e = std::min(q[i], id(nx, ny)) * 64 + std::max(q[i], id(nx, ny));
+                        if (a.walk.blocked.count(e)) continue;
+                        prev[(size_t)id(nx, ny)] = q[i]; q.push_back(id(nx, ny));
+                    }
+                }
+                int nxt = prev[(size_t)id(a.walk.x, a.walk.y)];
+                click(fstr("walk:%d:%d", nxt % GWd, nxt / GWd).c_str()); frames(1);
+            };
+            for (int k = 0; k < 5 && a.walk.phase == 0; k++) stepToward();
             shot("66-walk");
             if (onScreen("walkfig:0")) { click("walkfig:0"); frames(1); check(a.walk.marked.size() == 1, "a figure can be marked as suspect"); }
-            for (int y = 3; y >= 0; y--) { click(fstr("walk:7:%d", y).c_str()); frames(1); }
+            for (int k = 0; k < 40 && a.walk.phase == 0; k++) stepToward();
             check(a.walk.phase == 1 && onScreen("walk:go") && onScreen("walk:past"), "at the place: go through with it, or walk past");
             click("walk:go"); frames(2);
             check(a.walk.phase == 2 && onScreen("walk:continue"), "then the truth: who was really behind you");

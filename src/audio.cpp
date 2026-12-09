@@ -53,7 +53,9 @@ static std::vector<float> make(const std::string& n) {
                 int at = (int)((r * 0.6) * RATE) + i;
                 if (at < (int)b.size()) b[at] += 0.3f * gate * (std::sin(6.2831853f * 400 * t) + std::sin(6.2831853f * 450 * t)) * std::min(1.f, (0.4f - t) * 60);
             }
-    } else if (n == "footsteps") { len(1.9); for (int k = 0; k < 4; k++) { addHit(b, 0.05 + k * 0.45, 0.06, 0.7f, 0.12f, 90); addHit(b, 0.1 + k * 0.45, 0.05, 0.35f, 0.25f, 0); } }
+    } else if (n == "step") { len(0.55); for (int k = 0; k < 2; k++) { addHit(b, 0.03 + k * 0.24, 0.05, 0.45f, 0.12f, 90); addHit(b, 0.07 + k * 0.24, 0.04, 0.2f, 0.25f, 0); } }
+    else if (n == "bell") { len(0.9); addTone(b, 0, 0.9, 1318.5f, 0.18f, 6.f); addTone(b, 0.12, 0.78, 1568.f, 0.14f, 6.f); }
+    else if (n == "footsteps") { len(1.9); for (int k = 0; k < 4; k++) { addHit(b, 0.05 + k * 0.45, 0.06, 0.7f, 0.12f, 90); addHit(b, 0.1 + k * 0.45, 0.05, 0.35f, 0.25f, 0); } }
     else if (n == "car") {
         len(1.8);
         float y = 0;

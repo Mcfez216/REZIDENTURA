@@ -402,7 +402,10 @@ public:                                   // (the tests make a case, and read th
     struct WalkSeen { int step = 0, kind = 0; std::vector<int> who; };
     struct WalkState {
         int dec = -1, x = 0, y = 0, steps = 0, looks = 0, limit = 0, phase = 0, result = -1, csLeft = 1;  // phase 0 walking, 1 at the place, 2 the truth
-        bool metroHot = false;
+        bool metroHot = false;                // something a team writes down: the metro, or doubling back on them
+        int gx = 7, gy = 0, fromX = 0, fromY = 0, doubles = 0;
+        double moveT0 = -10;
+        std::set<int> blocked;                // streets closed (roadworks): a*64+b, a < b
         uint32_t rng = 1;
         std::vector<int> node;                // 0 street, 1 shop window, 2 metro, 3 department store
         std::vector<std::pair<int, int>> path;

@@ -54,6 +54,7 @@ void App::loadSettings() {
         else if (k == "simple") cfg.simple = b();
         else if (k == "walks") cfg.walks = b();
         else if (k == "tourDone") cfg.tourDone = b();
+        else if (k == "pictures") { cfg.pictures = atoi(v.c_str()) == 1 ? 1 : 0; art::style = cfg.pictures ? art::STYLE_PHOTO : art::STYLE_PIXEL; }
         else if (k == "lang") { cfg.lang = atoi(v.c_str()) == 1 ? 1 : 0; g_lang = cfg.lang; }
         else if (k == "ambVol") cfg.ambVol = std::max(0, std::min(100, atoi(v.c_str())));
         else if (k == "tooltips") cfg.tooltips = b();
@@ -82,7 +83,7 @@ void App::saveSettings() {
     for (int i = 0; i < N_TAB; i++) pop += popped[i] ? '1' : '0';
     f << "multiMonitor=" << cfg.multiMonitor << "\nrememberWindows=" << cfg.rememberWindows << "\nuiScale=" << cfg.uiScale << "\nfullscreen=" << cfg.fullscreen
       << "\nmonthlyBackups=" << cfg.monthlyBackups << "\nrunStopMeeting=" << cfg.runStopMeeting << "\nrunStopCable=" << cfg.runStopCable << "\nrunStopAlert=" << cfg.runStopAlert
-      << "\nrunMaxDays=" << cfg.runMaxDays << "\njumpAfterDay=" << cfg.jumpAfterDay << "\nmusicOn=" << cfg.musicOn << "\nmusicLevel=" << cfg.musicVol << "\nmusicInGame=" << cfg.musicInGame << "\nmoodMusic=" << cfg.moodMusic << "\nsfxOn=" << cfg.sfxOn << "\nsfxVol=" << cfg.sfxVol << "\nsfxClicks=" << cfg.sfxClicks << "\nlang=" << cfg.lang << "\ncoach=" << cfg.coach << "\nsimple=" << cfg.simple << "\nwalks=" << cfg.walks << "\ntourDone=" << cfg.tourDone << "\nambOn=" << cfg.ambOn << "\nambVol=" << cfg.ambVol << "\ntooltips=" << cfg.tooltips << "\noneClickPlan=" << cfg.oneClickPlan << "\nconfirmEndDay=" << cfg.confirmEndDay << "\nstreetChoices=" << cfg.streetChoices << "\ncloseCalls=" << cfg.closeCalls << "\nscenes=" << cfg.scenes << "\ndayReplay=" << cfg.dayReplay << "\ntoasts=" << cfg.toasts << "\npalette=" << cfg.palette << "\ncontrast=" << cfg.contrast << "\nplain=" << cfg.plain << "\ncases=" << cfg.cases << "\ntextPct=" << cfg.textPct << "\npopped=" << pop << "\n";
+      << "\nrunMaxDays=" << cfg.runMaxDays << "\njumpAfterDay=" << cfg.jumpAfterDay << "\nmusicOn=" << cfg.musicOn << "\nmusicLevel=" << cfg.musicVol << "\nmusicInGame=" << cfg.musicInGame << "\nmoodMusic=" << cfg.moodMusic << "\nsfxOn=" << cfg.sfxOn << "\nsfxVol=" << cfg.sfxVol << "\nsfxClicks=" << cfg.sfxClicks << "\nlang=" << cfg.lang << "\npictures=" << cfg.pictures << "\ncoach=" << cfg.coach << "\nsimple=" << cfg.simple << "\nwalks=" << cfg.walks << "\ntourDone=" << cfg.tourDone << "\nambOn=" << cfg.ambOn << "\nambVol=" << cfg.ambVol << "\ntooltips=" << cfg.tooltips << "\noneClickPlan=" << cfg.oneClickPlan << "\nconfirmEndDay=" << cfg.confirmEndDay << "\nstreetChoices=" << cfg.streetChoices << "\ncloseCalls=" << cfg.closeCalls << "\nscenes=" << cfg.scenes << "\ndayReplay=" << cfg.dayReplay << "\ntoasts=" << cfg.toasts << "\npalette=" << cfg.palette << "\ncontrast=" << cfg.contrast << "\nplain=" << cfg.plain << "\ncases=" << cfg.cases << "\ntextPct=" << cfg.textPct << "\npopped=" << pop << "\n";
 }
 
 /** Keep the autosaves of the last three months: autosave-1 is the newest. */
@@ -321,6 +322,18 @@ void App::settingsPopup(ImVec2 centre) {
         if (ImGui::RadioButton("Русский##lang", &cfg.lang, 1)) { g_lang = 1; changed = true; }
         uiRec("lang:ru");
         hint(cfg.lang == 1 ? "Меню, кнопки и заголовки: по-русски, как и прогулка, проблемные встречи и потеря агента. Телеграммы, сводки и дела в основном остаются по-английски." : "The menus, buttons and titles in Russian, and the walk, meetings with a problem and the loss of an agent. Cables, reports and files mostly stay in English.");
+    }
+    {   // how faces and streets are drawn
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(tr("Pictures"));
+        ImGui::SameLine();
+        int was = cfg.pictures;
+        ImGui::RadioButton(tr("Pixel art##pics"), &cfg.pictures, 0);
+        ImGui::SameLine();
+        ImGui::RadioButton(tr("Old photographs##pics"), &cfg.pictures, 1);
+        uiRec("pictures");
+        if (cfg.pictures != was) { setPictures(cfg.pictures); changed = true; }
+        hint(tr("Pixel art: every face and street drawn by hand in pixels. Old photographs: grainy prints, with real period photographs of the city if the photos folder is there."));
     }
     if (uiBtn("Keyboard shortcuts  (F3)")) openKeys = true;
     changed |= uiCheck("Guide me through the course, step by step", &cfg.coach);

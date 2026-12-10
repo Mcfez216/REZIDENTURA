@@ -86,6 +86,15 @@ REFINEMENTS SINCE 1.6
     shop windows or look back, notice who keeps turning up, lose them in the metro or a store,
     and decide at the place whether to go through with it. Then you are shown who was really
     behind you, and what it cost.
+  - PIXEL ART: every face and every street is now drawn as detailed pixel art. Faces are built
+    from parts (hair of the decade, brows, eyes, nose, moustaches and beards, glasses, lines of
+    age, collar and tie, a Soviet officer's tunic and cap), so no two look alike and the faces
+    you must remember on the street can be told apart. Streets are built for the city of the
+    posting: London brick and pillar boxes, Paris mansard roofs and shutters, Rome ochre, Moscow
+    blocks with signs in Russian, and shop signs in the local language everywhere; with weather,
+    dusk and night, lit windows, cars of the period, buses and trolleybuses. The brush pass, the
+    dead drop, the reception and the walk use the same pixel people. Settings -> Pictures puts
+    back the old grainy prints (and the real period photographs in the photos folder).
   - THE WALK ON THE COURSE: the tail check, the meeting and the hiding place are walked by hand.
   - MEETINGS WITH A PROBLEM: about one in five, the agent wants out, tells a story that does not
     fit, wants more money, or thinks he is watched. Read him right; a wrong read costs.

@@ -210,6 +210,7 @@ Img finish(Buf& g, uint32_t seed, int era, float grain, float contrast, float vi
 
 // ============================================================================ the file photograph
 Img portrait(const Face& f, int W, int H) {
+    if (style == STYLE_PIXEL) return pixelPortrait(f, W, H);
     R r(f.seed * 2654435761u + 17);
     const int RW = W * 2, RH = H * 2;
     Buf g(RW, RH);
@@ -632,6 +633,7 @@ void facade(Buf& b, R& r, float x0, float x1, float top, float bottom, float ton
 }  // namespace
 
 Img street(uint32_t seed, int scene, int era, int W, int H) {
+    if (style == STYLE_PIXEL) return pixelStreet(seed, scene, era, W, H);
     R r(seed * 40503u + scene * 7919u + 3);
     const int RW = W * 2, RH = H * 2;
     Buf g(RW, RH, 0.8f);

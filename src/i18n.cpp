@@ -92,6 +92,8 @@ static const std::unordered_map<std::string, const char*>& dict() {
         {"when a new cable arrives", "когда приходит телеграмма"}, {"when something important happens (marked *** in the report)", "когда происходит важное (*** в сводке)"},
         {"on the morning of a meeting with one of your own agents", "утром перед встречей с вашим агентом"}, {"authorise the approach once sanctioned", "разрешить подход после санкции"},
         {"Language", "Язык"},
+        {"Pictures", "Картинки"}, {"Pixel art", "Пиксельная графика"}, {"Old photographs", "Старые фотографии"},
+        {"Pixel art: every face and street drawn by hand in pixels. Old photographs: grainy prints, with real period photographs of the city if the photos folder is there.", "Пиксельная графика: каждое лицо и каждая улица нарисованы по пикселю. Старые фотографии: зернистые отпечатки и настоящие снимки города той поры, если есть папка photos."},
         {"Suggest another name", "Другое имя"}, {"Put a team on him", "Поставить бригаду"}, {"Repeat", "Повторять"}, {"Close without sending", "Закрыть, не отправляя"},
         {"Invite him for a drink", "Пригласить выпить"}, {"Social circle", "Круг общения"}, {"Return all windows to the desk", "Вернуть все окна на стол"},
         {"Clear order (routine)", "Отменить приказ (распорядок)"}, {"Use the standard agenda", "Обычная повестка"}, {"Found the corporation", "Основать корпорацию"},

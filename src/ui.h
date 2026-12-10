@@ -38,6 +38,7 @@ struct Settings {
     bool ambOn = true;                        // the city, quietly, under everything at the desk
     int ambVol = 30;
     int lang = 0;                             // the interface: 0 English, 1 Russian
+    int pictures = 0;                         // faces and streets: 0 pixel art, 1 old grainy prints
     bool coach = true;                        // the guide on the course: each step outlined
     bool walks = true;                        // play the walk to each of your meetings and drops on a street map
     bool simple = true;                       // Simple mode: only the screens a new player needs; the rest a click away
@@ -457,6 +458,8 @@ private:
     ImTextureID scenePhoto(int key, int scene);
     /** A real photograph of the city for this kind of scene, or 0 if the photos folder has none. */
     ImTextureID realPhoto(const std::string& key, uint32_t seed, int theatre, int scene, int era);
+    /** Switch between pixel art (0) and old prints (1), and draw every face and street again. */
+    void setPictures(int v);
 };
 
 // ---------------------------------------------------------------------------- widgets shared by ui.cpp and ui_tabs.cpp

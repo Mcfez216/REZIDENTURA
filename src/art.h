@@ -15,6 +15,13 @@ struct Img {
 
 namespace art {
 
+/** How pictures are drawn: as pixel art (the default) or as old grainy prints. Change it, then forget
+ *  the textures made so far, so that they are drawn again. */
+enum Style { STYLE_PIXEL, STYLE_PHOTO };
+extern int style;
+/** The city of the posting (a theatre number), for the look of its streets; -1 for any. */
+extern int city;
+
 enum Era { ERA_60S, ERA_70S, ERA_80S };
 
 /** What a person looks like. Filled in from the game's data; the seed decides everything else. */
@@ -42,6 +49,21 @@ Img fromPhoto(const std::vector<uint8_t>& jpeg, uint32_t seed, int era, int w, i
 Img paperGrain(int size, uint32_t seed);   // brown fibres and specks, mostly transparent
 Img wood(int size, uint32_t seed);         // the desk
 Img wear(int size, uint32_t seed);         // white specks: laid over a stamp, they read as missing ink
+
+/** The pixel-art versions, which portrait() and street() call when style is STYLE_PIXEL. */
+Img pixelPortrait(const Face& f, int w, int h);
+Img pixelStreet(uint32_t seed, int scene, int era, int w, int h);
+
+/** One passer-by for the scenes played by hand, standing on the bottom of a 17 x 32 pixel sprite
+ *  (scaled up `scale` times), facing right, on a transparent ground. hat: -1 chosen from the seed, 0 none,
+ *  1 trilby, 2 flat cap, 3 headscarf; carry: -1 chosen, 0 nothing, 1 a newspaper under the arm, 2 a
+ *  briefcase, 3 a parcel, 4 a handbag; pose 0 standing, 1 walking (phase 0 or 1, the step). */
+struct Walker { uint32_t seed = 1; uint32_t coat = 0x4A4A50; bool female = false; int hat = -1, carry = -1, pose = 1, phase = 0; };
+Img pixelWalker(const Walker& w, int era, int scale);
+/** Wide backgrounds for the scenes played by hand, w x h pixels (made four times larger): shop fronts over a
+ *  pavement, a park wall with its loose brick in the middle, an embassy's reception room. */
+enum { BD_STREET, BD_PARK, BD_SALON };
+Img pixelBackdrop(int kind, uint32_t seed, int era, int w, int h);
 
 /** For the test tools. */
 bool saveRaw(const Img& im, const std::string& path);

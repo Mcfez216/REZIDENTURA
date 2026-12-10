@@ -10,6 +10,25 @@ using namespace gfx;
 using skin::bi; using skin::tr; using skin::trn; using skin::g_lang;
 bool menuRow(const char* id, const char* titleIn, const char* subIn, float w, float S, bool enabled = true, int ic = -1);
 
+// ============================================================================ pixel people and rooms
+namespace {
+/** A pixel passer-by with the feet at `feet`, each art pixel `px` screen pixels, facing left if `flip`. */
+void drawWalker(ImDrawList* dl, const art::Walker& w, int era, ImVec2 feet, float px, bool flip) {
+    ImTextureID t = tex(fstr("wk:%u:%06x:%d:%d:%d:%d:%d:%d", w.seed, w.coat, (int)w.female, w.hat, w.carry, w.pose, w.phase, era),
+                        [w, era] { return art::pixelWalker(w, era, 4); });
+    ImVec2 tl(feet.x - 8.5f * px, feet.y - 30.5f * px), br = tl + ImVec2(17 * px, 32 * px);
+    dl->AddImage(t, tl, br, flip ? ImVec2(1, 0) : ImVec2(0, 0), flip ? ImVec2(0, 1) : ImVec2(1, 1));
+}
+/** A pixel room or street the size of the box, at two screen pixels to an art pixel. */
+void drawBackdrop(ImDrawList* dl, int kind, uint32_t seed, int era, int theatre, ImVec2 a, ImVec2 b, float S) {
+    int w = std::max(40, (int)((b.x - a.x) / (2 * S))), h = std::max(20, (int)((b.y - a.y) / (2 * S)));
+    ImTextureID t = tex(fstr("bd:%d:%u:%d:%d:%d:%d", kind, seed, era, theatre, w, h),
+                        [kind, seed, era, theatre, w, h] { art::city = theatre; return art::pixelBackdrop(kind, seed, era, w, h); });
+    dl->AddImage(t, a, b);
+}
+bool pixelArt() { return art::style == art::STYLE_PIXEL; }
+}  // namespace
+
 // ============================================================================ the day on the map
 bool App::replayReady() const { return sim.trailDay >= 0 && sim.trailDay == sim.g.day - 1 && !sim.trail.empty(); }
 
@@ -140,16 +159,29 @@ int App::brushGame(const Decision& d, float PW) {
     ImVec2 a = ImGui::GetCursorScreenPos(), b = a + ImVec2(W, H);
     ImDrawList* dl = ImGui::GetWindowDrawList();
     // the street: a pavement, shop fronts, the kerb
-    dl->AddRectFilled(a, ImVec2(b.x, a.y + H * 0.45f), rgb(0x3B342C));
-    for (int i = 0; i < 9; i++) {
-        float x0 = a.x + i * W / 9 + 6 * S;
-        dl->AddRectFilled(ImVec2(x0, a.y + 14 * S), ImVec2(x0 + W / 9 - 12 * S, a.y + H * 0.40f), rgb(i % 3 == 0 ? 0x5A4A36 : i % 3 == 1 ? 0x4A5058 : 0x54443A));
-        dl->AddRectFilled(ImVec2(x0 + 6 * S, a.y + 24 * S), ImVec2(x0 + W / 9 - 18 * S, a.y + H * 0.30f), rgb(0xB8C4C8, 0.25f));
+    bool pix = pixelArt();
+    int er = era();
+    if (pix) drawBackdrop(dl, art::BD_STREET, (uint32_t)d.id * 7919u, er, sim.g.theatre, a, b, S);
+    else {
+        dl->AddRectFilled(a, ImVec2(b.x, a.y + H * 0.45f), rgb(0x3B342C));
+        for (int i = 0; i < 9; i++) {
+            float x0 = a.x + i * W / 9 + 6 * S;
+            dl->AddRectFilled(ImVec2(x0, a.y + 14 * S), ImVec2(x0 + W / 9 - 12 * S, a.y + H * 0.40f), rgb(i % 3 == 0 ? 0x5A4A36 : i % 3 == 1 ? 0x4A5058 : 0x54443A));
+            dl->AddRectFilled(ImVec2(x0 + 6 * S, a.y + 24 * S), ImVec2(x0 + W / 9 - 18 * S, a.y + H * 0.30f), rgb(0xB8C4C8, 0.25f));
+        }
+        dl->AddRectFilled(ImVec2(a.x, a.y + H * 0.45f), b, rgb(0x8A8174));
+        dl->AddLine(ImVec2(a.x, b.y - 10 * S), ImVec2(b.x, b.y - 10 * S), rgb(0x5E574D), 3 * S);
     }
-    dl->AddRectFilled(ImVec2(a.x, a.y + H * 0.45f), b, rgb(0x8A8174));
-    dl->AddLine(ImVec2(a.x, b.y - 10 * S), ImVec2(b.x, b.y - 10 * S), rgb(0x5E574D), 3 * S);
     float cx = a.x + W * 0.42f, ground = a.y + H * 0.86f;
-    auto person = [&](float x, float yb, ImU32 coat, float hgt) {
+    float headUp = pix ? 38 * S : 52 * S;                    // from the feet to the eyes
+    auto person = [&](float x, float yb, unsigned coatHex, float hgt, uint32_t who = 0, bool left = false, int carry = -1, bool still = false) {
+        if (pix) {
+            art::Walker w; w.seed = who ? who : (uint32_t)(coatHex * 31u + (unsigned)hgt); w.coat = coatHex; w.female = (w.seed >> 5) % 4 == 0;
+            w.carry = carry; w.pose = still ? 0 : 1; w.phase = still ? 0 : ((int)(ImGui::GetTime() * 3 + (w.seed & 7)) & 1);
+            drawWalker(dl, w, er, ImVec2(x, yb), 2 * S, left);
+            return;
+        }
+        ImU32 coat = rgb(coatHex);
         dl->AddRectFilled(ImVec2(x - 7 * S, yb - hgt), ImVec2(x + 7 * S, yb - 6 * S), coat, 3 * S);
         dl->AddCircleFilled(ImVec2(x, yb - hgt - 7 * S), 6.5f * S, rgb(0xD8B89A));
         dl->AddRectFilled(ImVec2(x - 6 * S, yb - 6 * S), ImVec2(x - 2 * S, yb), rgb(0x2A2622));
@@ -167,25 +199,25 @@ int App::brushGame(const Decision& d, float PW) {
         bool theirs = i < 3;
         float x = a.x + W * std::fmod(std::fmod(x0 + sp * T, 1.f) + 1.f, 1.f);
         float yb = a.y + H * lane + 18 * S;
-        ImU32 coat = theirs ? rgb(0x4A463E) : rgb(i % 4 == 0 ? 0x6E3B2E : i % 4 == 1 ? 0x37465A : i % 4 == 2 ? 0x5B5A3A : 0x4E3E55);
-        person(x, yb, coat, (34 + rnd() * 8) * S);
+        unsigned coat = theirs ? 0x4A463E : (i % 4 == 0 ? 0x6E3B2E : i % 4 == 1 ? 0x37465A : i % 4 == 2 ? 0x5B5A3A : 0x4E3E55);
+        person(x, yb, coat, (34 + rnd() * 8) * S, (uint32_t)d.id * 131u + (uint32_t)i * 7u + 1u, sp < 0);
         if (theirs) {                                         // looks your way for a second or so, now and then
             float period = 2.6f + rnd() * 1.8f, ph = rnd() * period;
             bool look = std::fmod(T + ph, period) < 1.05f;
-            if (look) { looking = true; eyes.push_back(ImVec2(x, yb - 52 * S)); }
+            if (look) { looking = true; eyes.push_back(ImVec2(x, yb - headUp)); }
         }
     }
     // you, standing at a shop window; him, walking towards you
-    person(cx, ground, rgb(0x2D4C8A), 42 * S);
+    person(cx, ground, 0x2D4C8A, 42 * S, 4242u, false, 0, true);
     dl->AddText(F.uiBold, F.uiBold->FontSize * 0.85f, ImVec2(cx - 12 * S, ground + 2 * S), rgb(0x1E3360), "you");
     float ax = b.x - (W * 1.05f) * (T / LEN);
-    person(ax, ground, rgb(0x7A2E14), 40 * S);
-    dl->AddRectFilled(ImVec2(ax - 13 * S, ground - 26 * S), ImVec2(ax - 5 * S, ground - 18 * S), rgb(0xC9B48A));
+    person(ax, ground, 0x7A2E14, 40 * S, (uint32_t)d.id * 17u + 5u, true, 3);
+    if (!pix) dl->AddRectFilled(ImVec2(ax - 13 * S, ground - 26 * S), ImVec2(ax - 5 * S, ground - 18 * S), rgb(0xC9B48A));
     dl->AddText(F.uiBold, F.uiBold->FontSize * 0.85f, ImVec2(ax - 10 * S, ground + 2 * S), rgb(0x5A1A0E), "him");
     bool inWindow = std::fabs(ax - cx) < 34 * S;
     if (inWindow) dl->AddRect(ImVec2(cx - 40 * S, ground - 70 * S), ImVec2(cx + 40 * S, ground + 4 * S), rgb(0xE8B44A, 0.9f), 6 * S, 0, 2.5f * S);
     for (auto& e : eyes) {
-        dl->AddLine(e, ImVec2(cx, ground - 50 * S), rgb(0xE8B44A, 0.55f), 1.5f * S);
+        dl->AddLine(e, ImVec2(cx, ground - headUp), rgb(0xE8B44A, 0.55f), 1.5f * S);
         dl->AddEllipseFilled(e, ImVec2(8 * S, 5 * S), rgb(0xFFF2C0));
         dl->AddCircleFilled(e, 2.6f * S, rgb(0x1A1A1A));
     }
@@ -227,22 +259,36 @@ int App::receptionGame(const Decision& d, float PW) {
     float W = PW, H = 120 * S;
     ImVec2 a = ImGui::GetCursorScreenPos(), b = a + ImVec2(W, H);
     ImDrawList* dl = ImGui::GetWindowDrawList();
-    dl->AddRectFilledMultiColor(a, b, rgb(0x4A3A2A), rgb(0x4A3A2A), rgb(0x2A2018), rgb(0x2A2018));
-    for (int i = 0; i < 6; i++) {                         // tall windows with the evening in them
+    bool pix = pixelArt();
+    if (pix) drawBackdrop(dl, art::BD_SALON, (uint32_t)d.id * 2654435761u, era(), sim.g.theatre, a, b, S);
+    else dl->AddRectFilledMultiColor(a, b, rgb(0x4A3A2A), rgb(0x4A3A2A), rgb(0x2A2018), rgb(0x2A2018));
+    for (int i = 0; i < 6 && !pix; i++) {                 // tall windows with the evening in them
         float x0 = a.x + (i + 0.5f) * W / 6 - 18 * S;
         dl->AddRectFilled(ImVec2(x0, a.y + 12 * S), ImVec2(x0 + 36 * S, a.y + H * 0.62f), rgb(0x23304A));
         dl->AddRect(ImVec2(x0, a.y + 12 * S), ImVec2(x0 + 36 * S, a.y + H * 0.62f), rgb(skin::K_BRASS, 0.6f), 0, 0, 2 * S);
     }
-    dl->AddRectFilled(ImVec2(a.x, a.y + H * 0.7f), b, rgb(0x5A2A22));          // the carpet
-    ImVec2 ch(a.x + W / 2, a.y + 16 * S);
-    for (int k = 0; k < 7; k++) dl->AddCircleFilled(ch + ImVec2((k - 3) * 9 * S, 6 * S + std::abs(k - 3) * -2 * S), 3 * S, rgb(0xFFE7A0));
-    dl->AddCircle(ch + ImVec2(0, 6 * S), 30 * S, rgb(0xFFE7A0, 0.15f), 24, 10 * S);
+    if (!pix) {
+        dl->AddRectFilled(ImVec2(a.x, a.y + H * 0.7f), b, rgb(0x5A2A22));          // the carpet
+        ImVec2 ch(a.x + W / 2, a.y + 16 * S);
+        for (int k = 0; k < 7; k++) dl->AddCircleFilled(ch + ImVec2((k - 3) * 9 * S, 6 * S + std::abs(k - 3) * -2 * S), 3 * S, rgb(0xFFE7A0));
+        dl->AddCircle(ch + ImVec2(0, 6 * S), 30 * S, rgb(0xFFE7A0, 0.15f), 24, 10 * S);
+    }
     for (int i = 0; i < n; i++) {                         // the guests, those you talk to lit
         float x = a.x + (i + 0.6f) * W / (n + 0.2f), yb = b.y - 10 * S;
         bool on = recMask & (1 << i);
-        ImU32 coat = on ? rgb(0x7A2E14) : rgb(0x30302C);
-        dl->AddRectFilled(ImVec2(x - 8 * S, yb - 44 * S), ImVec2(x + 8 * S, yb - 6 * S), coat, 3 * S);
-        dl->AddCircleFilled(ImVec2(x, yb - 51 * S), 7 * S, rgb(0xD8B89A));
+        if (pix) {
+            // each guest as they are: a dinner jacket or a dress, a glass in hand
+            art::Walker w; w.seed = (uint32_t)d.id * 977u + (uint32_t)i * 31u + 3u;
+            w.female = g[(size_t)i][0].find("Ruth") != std::string::npos || (w.seed >> 3) % 4 == 0;
+            static const unsigned DRESS[] = {0x6A2A4A, 0x2A3A6A, 0x1E1E24, 0x4A6A5A, 0x8A2A2A};
+            w.coat = w.female ? DRESS[w.seed % 5] : (w.seed % 3 == 0 ? 0x2A2A30 : w.seed % 3 == 1 ? 0x1E1E24 : 0x3A3A44);
+            w.hat = 0; w.carry = 0; w.pose = 0;
+            drawWalker(dl, w, era(), ImVec2(x, yb), 2 * S, i >= n / 2);
+        } else {
+            ImU32 coat = on ? rgb(0x7A2E14) : rgb(0x30302C);
+            dl->AddRectFilled(ImVec2(x - 8 * S, yb - 44 * S), ImVec2(x + 8 * S, yb - 6 * S), coat, 3 * S);
+            dl->AddCircleFilled(ImVec2(x, yb - 51 * S), 7 * S, rgb(0xD8B89A));
+        }
         if (on) dl->AddCircle(ImVec2(x, yb - 30 * S), 26 * S, rgb(skin::K_BRASS_HI, 0.7f), 24, 2 * S);
         std::string nm = fstr("%d", i + 1);
         dl->AddText(F.uiBold, F.uiBold->FontSize, ImVec2(x - 4 * S, yb - 80 * S), rgb(skin::K_BRASS_HI), nm.c_str());
@@ -288,14 +334,27 @@ int App::dropGame(const Decision& d, float PW) {
     ImVec2 a = ImGui::GetCursorScreenPos(), b = a + ImVec2(W, H);
     ImDrawList* dl = ImGui::GetWindowDrawList();
     // a park wall, a bench, the path
-    dl->AddRectFilled(a, ImVec2(b.x, a.y + H * 0.5f), rgb(0x3E4A36));
-    for (int i = 0; i < 7; i++) dl->AddCircleFilled(ImVec2(a.x + (i + 0.5f) * W / 7, a.y + H * 0.22f), 26 * S, rgb(i % 2 ? 0x2E3E2A : 0x35462F));
-    dl->AddRectFilled(ImVec2(a.x, a.y + H * 0.42f), ImVec2(b.x, a.y + H * 0.52f), rgb(0x7A6E5E));            // the wall
-    for (int i = 0; i < 24; i++) dl->AddLine(ImVec2(a.x + i * W / 24, a.y + H * 0.42f), ImVec2(a.x + i * W / 24, a.y + H * 0.52f), rgb(0x5E544A), 1 * S);
-    dl->AddRectFilled(ImVec2(a.x, a.y + H * 0.52f), b, rgb(0x9A8E78));
+    bool pix = pixelArt();
+    int er = era();
     float cx = a.x + W * 0.5f, ground = a.y + H * 0.84f;
-    dl->AddRectFilled(ImVec2(cx - 6 * S, a.y + H * 0.46f), ImVec2(cx + 6 * S, a.y + H * 0.50f), rgb(0x1A1A1A));   // the loose brick
-    auto person = [&](float x, float yb, ImU32 coat, float hgt) {
+    if (pix) drawBackdrop(dl, art::BD_PARK, (uint32_t)d.id * 40503u, er, sim.g.theatre, a, b, S);
+    else {
+        dl->AddRectFilled(a, ImVec2(b.x, a.y + H * 0.5f), rgb(0x3E4A36));
+        for (int i = 0; i < 7; i++) dl->AddCircleFilled(ImVec2(a.x + (i + 0.5f) * W / 7, a.y + H * 0.22f), 26 * S, rgb(i % 2 ? 0x2E3E2A : 0x35462F));
+        dl->AddRectFilled(ImVec2(a.x, a.y + H * 0.42f), ImVec2(b.x, a.y + H * 0.52f), rgb(0x7A6E5E));            // the wall
+        for (int i = 0; i < 24; i++) dl->AddLine(ImVec2(a.x + i * W / 24, a.y + H * 0.42f), ImVec2(a.x + i * W / 24, a.y + H * 0.52f), rgb(0x5E544A), 1 * S);
+        dl->AddRectFilled(ImVec2(a.x, a.y + H * 0.52f), b, rgb(0x9A8E78));
+        dl->AddRectFilled(ImVec2(cx - 6 * S, a.y + H * 0.46f), ImVec2(cx + 6 * S, a.y + H * 0.50f), rgb(0x1A1A1A));   // the loose brick
+    }
+    float headUp = pix ? 38 * S : 48 * S;
+    auto person = [&](float x, float yb, unsigned coatHex, float hgt, uint32_t who = 0, bool left = false, bool still = false) {
+        if (pix) {
+            art::Walker w; w.seed = who ? who : coatHex * 7u + 1u; w.coat = coatHex; w.female = (w.seed >> 4) % 3 == 0;
+            w.pose = still ? 0 : 1; w.phase = still ? 0 : ((int)(ImGui::GetTime() * 3 + (w.seed & 7)) & 1);
+            drawWalker(dl, w, er, ImVec2(x, yb), 2 * S, left);
+            return;
+        }
+        ImU32 coat = rgb(coatHex);
         dl->AddRectFilled(ImVec2(x - 7 * S, yb - hgt), ImVec2(x + 7 * S, yb - 6 * S), coat, 3 * S);
         dl->AddCircleFilled(ImVec2(x, yb - hgt - 7 * S), 6.5f * S, rgb(0xD8B89A));
         dl->AddRectFilled(ImVec2(x - 6 * S, yb - 6 * S), ImVec2(x - 2 * S, yb), rgb(0x2A2622));
@@ -310,15 +369,15 @@ int App::dropGame(const Decision& d, float PW) {
         float x = a.x + W * std::fmod(std::fmod(rnd() + sp * T, 1.f) + 1.f, 1.f);
         float yb = a.y + H * (0.70f + rnd() * 0.2f) + 14 * S;
         bool theirs = i < 2;
-        person(x, yb, theirs ? rgb(0x4A463E) : rgb(i % 3 == 0 ? 0x6E3B2E : i % 3 == 1 ? 0x37465A : 0x5B5A3A), (32 + rnd() * 8) * S);
+        person(x, yb, theirs ? 0x4A463E : (i % 3 == 0 ? 0x6E3B2E : i % 3 == 1 ? 0x37465A : 0x5B5A3A), (32 + rnd() * 8) * S, (uint32_t)d.id * 61u + (uint32_t)i * 13u + 2u, sp < 0);
         float period = 2.4f + rnd() * 1.6f, ph = rnd() * period;
         bool near = std::fabs(x - cx) < W * 0.28f;          // anybody near enough to see your hand at the wall
-        if (near && (theirs || i % 3 == 0) && std::fmod(T + ph, period) < 1.0f) { looking = true; eyes.push_back(ImVec2(x, yb - 48 * S)); }
+        if (near && (theirs || i % 3 == 0) && std::fmod(T + ph, period) < 1.0f) { looking = true; eyes.push_back(ImVec2(x, yb - headUp)); }
     }
-    person(cx, ground, rgb(0x2D4C8A), 42 * S);
+    person(cx, ground, 0x2D4C8A, 42 * S, 4242u, false, true);
     dl->AddText(F.uiBold, F.uiBold->FontSize * 0.85f, ImVec2(cx - 12 * S, ground + 2 * S), rgb(0x1E3360), "you");
     for (auto& e : eyes) {
-        dl->AddLine(e, ImVec2(cx, ground - 50 * S), rgb(0xE8B44A, 0.55f), 1.5f * S);
+        dl->AddLine(e, ImVec2(cx, ground - headUp), rgb(0xE8B44A, 0.55f), 1.5f * S);
         dl->AddEllipseFilled(e, ImVec2(8 * S, 5 * S), rgb(0xFFF2C0));
         dl->AddCircleFilled(e, 2.6f * S, rgb(0x1A1A1A));
     }
@@ -539,8 +598,17 @@ std::string lookName(const App::WalkPed& p) {
     return std::string(WALK_COAT_N[p.coat]) + " coat, " + WALK_HAT_N[p.hat] + WALK_EXTRA_N[p.extra];
 }
 
-void walkFigure(ImDrawList* dl, ImVec2 f, float h, const App::WalkPed& p, bool mark, bool tick, float S) {
+void walkFigure(ImDrawList* dl, ImVec2 f, float h, const App::WalkPed& p, bool mark, bool tick, float S, int era = 0) {
     float w = h * 0.34f;
+    if (pixelArt()) {
+        // the same look is always the same figure: that is the whole game
+        art::Walker wk; wk.seed = (uint32_t)lookKey(p) * 2654435761u + 11u; wk.coat = WALK_COAT[p.coat];
+        wk.hat = p.hat; wk.carry = p.extra; wk.pose = 0;
+        drawWalker(dl, wk, era, f, h / 19.f, false);
+        if (mark) dl->AddRect(ImVec2(f.x - w * 1.1f, f.y - h * 1.08f), ImVec2(f.x + w * 1.25f, f.y + 2 * S), rgb(0xC0392B), 3 * S, 0, 2.2f * S);
+        if (tick) dl->AddText(ImVec2(f.x - w, f.y - h * 1.30f), rgb(0xC0392B), "!");
+        return;
+    }
     dl->AddRectFilled(ImVec2(f.x - w * 0.42f, f.y - h * 0.22f), ImVec2(f.x - w * 0.08f, f.y), rgb(0x24201C));            // legs
     dl->AddRectFilled(ImVec2(f.x + w * 0.08f, f.y - h * 0.22f), ImVec2(f.x + w * 0.42f, f.y), rgb(0x24201C));
     dl->AddRectFilled(ImVec2(f.x - w * 0.5f, f.y - h * 0.80f), ImVec2(f.x + w * 0.5f, f.y - h * 0.18f), rgb(WALK_COAT[p.coat]), 3 * S);   // the coat
@@ -742,19 +810,19 @@ int App::walkGame(const Decision& d, float PW) {
         dl->AddTriangleFilled(g - ImVec2(6 * S, 5 * S), g + ImVec2(6 * S, -5 * S), g + ImVec2(0, 6 * S), rgb(0xC0392B));
         bool gone = wk.meet && W.steps > W.limit;
         dl->AddText(F.uiSmall, F.uiSmall->FontSize, g + ImVec2(GX == WG_W - 1 ? -64 * S : -30 * S, 8 * S), rgb(gone ? 0xA0281A : 0x3A2A1A), gone ? bi("he has gone", "он ушёл") : wk.meet ? bi("he is waiting", "он ждёт") : bi("the place", "место"));
-        if (wk.meet && !gone) { WalkPed ag; ag.coat = 3; ag.hat = 1; ag.extra = 1; walkFigure(dl, g + ImVec2(-16 * S, 6 * S), 22 * S, ag, false, false, S_); }
+        if (wk.meet && !gone) { WalkPed ag; ag.coat = 3; ag.hat = 1; ag.extra = 1; walkFigure(dl, g + ImVec2(-16 * S, 6 * S), 22 * S, ag, false, false, S_, era()); }
     }
     // the people you saw at the last look, where they stood (or, at the end, where theirs really were)
     if (W.phase == 2) {
         for (auto& p : W.peds) if (p.watcher) {
             ImVec2 c = P(p.x, p.y) + ImVec2(12 * S, -2 * S);
-            walkFigure(dl, c, 24 * S, p, true, false, S_);
+            walkFigure(dl, c, 24 * S, p, true, false, S_, era());
         }
     } else if (!W.seen.empty() && W.seen.back().step == W.steps) {
         int n = 0;
         for (int i : W.seen.back().who) {
             const WalkPed& p = W.peds[(size_t)i];
-            walkFigure(dl, P(p.x, p.y) + ImVec2((n % 3 - 1) * 9 * S + 12 * S, -2 * S + (n / 3) * 6 * S), 22 * S, p, W.marked.count(lookKey(p)) > 0, W.flagged.count(i) > 0, S_);
+            walkFigure(dl, P(p.x, p.y) + ImVec2((n % 3 - 1) * 9 * S + 12 * S, -2 * S + (n / 3) * 6 * S), 22 * S, p, W.marked.count(lookKey(p)) > 0, W.flagged.count(i) > 0, S_, era());
             n++;
         }
     }
@@ -845,7 +913,7 @@ int App::walkGame(const Decision& d, float PW) {
                 ImGui::PopID();
                 if (rows == 0) uiRec(fstr("walkfig:%d", (int)j));
                 if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", lookName(p).c_str());
-                walkFigure(dl, c, fh - 4 * S, p, W.marked.count(lookKey(p)) > 0, W.flagged.count(s.who[j]) > 0, S_);
+                walkFigure(dl, c, fh - 4 * S, p, W.marked.count(lookKey(p)) > 0, W.flagged.count(s.who[j]) > 0, S_, era());
             }
             ImGui::SetCursorScreenPos(q + ImVec2(0, fh + 6 * S));
         }
@@ -949,7 +1017,7 @@ int App::walkGame(const Decision& d, float PW) {
                 dl->AddText(F.uiSmall, F.uiSmall->FontSize, q + ImVec2(0, fh * 0.3f), rgb(0xA89A7E), fstr(bi("%d min, %s", "%d мин., %s"), sn.step * 5, sn.kind == 1 ? bi("shop window", "витрина") : bi("looking back", "оглянулись")).c_str());
                 for (size_t j = 0; j < sn.who.size(); j++) {
                     const WalkPed& p = W.peds[(size_t)sn.who[j]];
-                    walkFigure(dl, q + ImVec2(160 * S + j * 44 * S, fh), fh - 4 * S, p, p.watcher, false, S_);
+                    walkFigure(dl, q + ImVec2(160 * S + j * 44 * S, fh), fh - 4 * S, p, p.watcher, false, S_, era());
                 }
                 ImGui::Dummy(ImVec2(PW, fh + 4 * S));
             }

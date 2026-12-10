@@ -248,6 +248,23 @@ int main(int argc, char** argv) {
     io.ConfigWindowsMoveFromTitleBarOnly = true;
     io.DisplaySize = ImVec2((float)W, (float)H);
     gfx::loadFonts(fontDir, scale, "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf");
+    {   // the pixel art: the same person is always the same face, two people are not, and every city has its streets
+        art::Face f1; f1.seed = 12345; f1.age = 44; art::Face f2 = f1; f2.seed = 54321;
+        Img a1 = art::portrait(f1, 240, 320), a2 = art::portrait(f1, 240, 320), b1 = art::portrait(f2, 240, 320);
+        check(a1.w == 240 && a1.h == 320 && a1.px == a2.px, "pixel art: a face is the same each time it is drawn");
+        check(a1.px != b1.px, "pixel art: two people have two faces");
+        int colours = 0; { std::vector<uint32_t> v = a1.px; std::sort(v.begin(), v.end()); colours = (int)(std::unique(v.begin(), v.end()) - v.begin()); }
+        check(colours > 12 && colours < 400, "pixel art: a face in a limited palette (" + std::to_string(colours) + " colours)");
+        bool cities = true;
+        for (int c = 0; c < 11; c++) for (int sc = 0; sc < 8; sc++) { art::city = c; Img st = art::street(77u + (uint32_t)c, sc, c % 3, 352, 264); if (st.w != 352 || st.px.empty()) cities = false; }
+        check(cities, "pixel art: a street of every kind in every city");
+        art::Walker w; Img wk = art::pixelWalker(w, 0, 4);
+        check(wk.w == 68 && (wk.px[0] >> 24) == 0, "pixel art: a passer-by on a transparent ground");
+        art::style = art::STYLE_PHOTO;
+        Img old = art::portrait(f1, 240, 320);
+        art::style = art::STYLE_PIXEL;
+        check(old.w == 240 && old.px != a1.px, "Settings -> Pictures: the old prints are still there");
+    }
     {
         unsigned char* pix; int tw, th;
         io.Fonts->GetTexDataAsRGBA32(&pix, &tw, &th);

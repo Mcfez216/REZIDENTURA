@@ -19,7 +19,7 @@ std::string Sim::proposePlayback(Person& p) {
     queue(C_PLAY, p.id, 120, "Playback: " + p.codename);
     g.paperwork += 2;
     file(p, "Proposed to Centre: that he is under the adversary's control and should be played back.");
-    return gx(&p, "Proposal drafted (120 groups): that " + p.codename + " is the adversary's, and that instead of dropping him you go on meeting him - taking what he brings as worthless, and handing him chicken feed prepared by Centre. "
+    return gx(&p, "Proposal drafted (120 groups): that " + p.codename + " is the adversary's, and that instead of dropping him you go on meeting him: taking what he brings as worthless, and handing him chicken feed prepared by Centre. "
                   "Centre will want grounds: a failed verification, or what Line KR has reported.");
 }
 
@@ -98,7 +98,7 @@ void Sim::playbackMeet(Person& p, Site& s) {
 // ============================================================================ confidential contacts
 std::string Sim::registerContact(Person& p) {
     if (training()) return "Not on the course.";
-    if (p.stage != DEVELOPING) return "A confidential contact is somebody you are developing openly - not an agent, and not a stranger.";
+    if (p.stage != DEVELOPING) return "A confidential contact is somebody you are developing openly, not an agent, and not a stranger.";
     if (p.confid == 1) return "The registration is with Centre.";
     if (p.confid == 2) return gx(&p, p.name + " is already registered as a confidential contact.");
     if (p.meetings < 4 || p.rapport < 45) return gx(&p, "Not yet. Centre registers a confidential contact when the relationship is established: at least four meetings, and friendly terms.");
@@ -109,7 +109,7 @@ std::string Sim::registerContact(Person& p) {
     queue(C_CONFID, p.id, 40, "Confidential contact: " + p.name);
     g.paperwork += 1;
     return gx(&p, "Registration drafted (40 groups). A confidential contact is not recruited and signs nothing: he knows he is talking to a Soviet diplomat, and talks. "
-                  "Once he is registered, each lunch or dinner with him yields a report for the pouch - opinion, gossip, who is rising and who is finished - worth what his position is worth.");
+                  "Once he is registered, each lunch or dinner with him yields a report for the pouch (opinion, gossip, who is rising and who is finished) worth what his position is worth.");
 }
 
 void Sim::confidRegistered(Person& p) {
@@ -148,7 +148,7 @@ void Sim::walkInLetter() {
     const char* who = "one of their secret departments";
     std::string head = T().role == 3 ? "your own letter-box" : "the Rezident's letter-box";
     addDecision(DK_WALKIN, (svc << 1) | (genuine ? 1 : 0), "A letter through the door",
-                "In the night an envelope was pushed through " + head + ". Inside: two pages that look like a genuine internal paper of " + who + " - a list of our own people whom they have identified, with most of them right - and a typed letter. "
+                "In the night an envelope was pushed through " + head + ". Inside: two pages that look like a genuine internal paper of " + who + ": a list of our own people whom they have identified, with most of them right) and a typed letter. "
                 "The writer gives no name. He says he can give us everything, and that he will not come near the Embassy.\n\n"
                 "If we are interested we are to press a drawing-pin into " + PIN_PLACE[r().n(4)] + ". He will answer with " + ACK_PLACE[r().n(4)] + ", and then fill a dead drop he describes: the cistern of a cinema lavatory.\n\n"
                 + (T().role == 3 ? "Nobody offers a service's crown jewels through a letter-box. Unless he does."

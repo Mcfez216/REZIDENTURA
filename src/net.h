@@ -7,6 +7,8 @@
 #include <functional>
 #include <string>
 #include <vector>
+#include <memory>
+#include "tls.h"
 
 namespace net {
 
@@ -36,14 +38,41 @@ void setNonBlocking(Sock s);
 /** Waits up to ms for any of the sockets to be readable (or writable, for those in w). Returns the readable ones. */
 std::vector<Sock> wait(const std::vector<Sock>& r, const std::vector<Sock>& w, int ms, std::vector<Sock>* writable = nullptr);
 
-/** One connection: buffers what comes in, splits it into lines, and buffers what goes out. */
+std::string sha1raw(const std::string& data);                      // 20 bytes (for the WebSocket handshake only)
+
+/**
+ * One connection: buffers what comes in, splits it into lines, and buffers what goes out.
+ * The same lines travel either over plain TCP or inside WebSocket messages, so that the game can reach a server behind
+ * a web proxy such as a Cloudflare Tunnel. A server's connection is told to sniff(): it answers a WebSocket handshake
+ * (or a plain web request, with a page) if one comes, and otherwise speaks plain TCP. A game's connection that calls
+ * startWs() sends the handshake first and holds its lines until the server has accepted it.
+ */
 struct Conn {
     Sock s = BAD;
     std::string in, out;
     bool dead = false;
-    void send(const std::vector<std::string>& fields) { out += join(fields) + "\n"; }
+    std::string why;                                                 // why it died, when the WebSocket handshake failed
+    void send(const std::vector<std::string>& fields);
     bool pump();                                                     // read and write what can be; false when closed
     bool line(std::string& l);                                       // the next complete line, if any
+    void sniff() { mode = 1; }                                       // server side: WebSocket or plain TCP, as the client speaks
+    void startWs(const std::string& host, const std::string& path);  // client side: speak WebSocket
+    bool isWs() const { return mode == 2 || mode == 4; }
+    int mode = 0;                                                    // 0 plain, 1 sniffing, 2 WebSocket (server), 3 handshaking, 4 WebSocket (client),
+                                                                     // 8 a web request waiting for respond(), 9 answered (closing)
+    // a web request (mode 8): the server answers it with respond()
+    std::string httpMethod, httpPath, httpHead, httpBody, realIp;
+    bool viaProxy = false;                                           // it came through a proxy (Cloudflare): the headers said so
+    bool secure = false;                                             // and the proxy says the player's side of it was encrypted (https/wss)
+    std::string httpHeader(const std::string& name) const;
+    void respond(const std::string& status, const std::string& type, const std::string& body, const std::string& extra = "");
+    std::string raw, held, key;
+    std::shared_ptr<Tls> tls;                                        // an encrypted connection (wss://), if any
+    bool startTls(const std::string& host);                          // client side: before anything is sent
+    void take(const char* data, size_t n);                           // what came in, decrypted if need be
+private:
+    void frame(int opcode, const std::string& payload);
+    void decode();
 };
 
 }  // namespace net

@@ -11,7 +11,7 @@ static const char* OROLE[] = {"Rezident", "Security officer (Line KR)", "Technic
 int Sim::unread() const { int n = 0; for (auto& c : g.cables) if (!c.read && !c.routine()) n++; return n; }
 
 std::string Sim::status1() {
-    if (training()) return upper(fmtDay(g.day)) + "    Senior Lieutenant " + g.officer + ", trainee    " + T().city + " - field exercises";
+    if (training()) return upper(fmtDay(g.day)) + "    Senior Lieutenant " + g.officer + ", trainee    " + T().city + ", field exercises";
     return upper(fmtDay(g.day)) + "    " + RANK[g.rank] + " " + g.officer + ", " + T().cover + "    " + T().city + " rezidentura (" + ROLE_NAME[T().role] + ")";
 }
 std::string Sim::status2() {
@@ -91,21 +91,21 @@ std::string Sim::dossier(const Person& p, bool withHead) {
     }
     if (p.service != SVC_NONE) sb += serviceNote(p) + "\n";
     if (p.walkIn) sb += "WALK-IN: he came to us.\n";
-    if (p.orphan) sb += "TAKEN OVER from the friends' service; his name is in their records.\n";
+    if (p.orphan) sb += "TAKEN OVER from the East German service; his name is in their records.\n";
     if (p.service != SVC_NONE || p.walkIn || p.orphan) sb += "\n";
     sb += std::string("Status: ") + STAGE_LABEL[p.stage] + "     First contact: " + (p.firstDay < g.postStart ? std::string("before your arrival") : fmtShort(p.firstDay)) + "\n";
     sb += fstr("Meetings: %d     Last contact: ", p.meetings) + (p.lastContact < 0 ? std::string("-") : fmtShort(p.lastContact)) + "\n";
     sb += "Relations: " + word(p.rapport, W_RAPPORT, 5) + "     Commitment: " + word(p.commitment, W_COMMIT, 5) + "\n";
-    sb += std::string("Trace: ") + (p.traceState == 0 ? "not requested" : p.traceState == 1 ? "requested" : p.traceBad ? "ADVERSE - see file" : "answered - nothing adverse")
+    sb += std::string("Trace: ") + (p.traceState == 0 ? "not requested" : p.traceState == 1 ? "requested" : p.traceBad ? "ADVERSE: see file" : "answered: nothing adverse")
           + "     Sanction to recruit: " + (p.sanction == 0 ? "not requested" : p.sanction == 1 ? "with Centre" : p.sanction == 2 ? "GRANTED" : "refused") + "\n";
     sb += "Case officer: " + handlerName(p) + (p.handler && p.pitchAuth ? " (authorised to make the approach)" : "") + "\n";
     sb += "Also witting: " + wittingText(p.witting) + "\n";
     if (!p.note.empty()) { std::string n = p.note; for (auto& ch : n) if (ch == '\n') ch = ' '; sb += "YOUR NOTE: " + n + "\n"; }
-    if (p.confid > 0) sb += std::string("Confidential contact: ") + (p.confid == 1 ? "registration asked of Centre" : "REGISTERED - each lunch or dinner yields a report") + "\n";
-    if (p.play > 0) sb += std::string("Playback: ") + (p.play == 1 ? "proposed to Centre" : p.play == 2 ? fstr("RUNNING - his material is disregarded; he is given chicken feed (%d meetings)", p.playMeets) : "ended") + "\n";
-    if (p.escape >= 2) sb += std::string("Escape plan: ") + (p.escape == 2 ? "STANDING - his signal is a man with a carrier bag at his signal site. Read that site often" : p.escape == 3 ? "STANDING" : "SIGNALLED AND ACKNOWLEDGED - the pick-up is on") + "\n";
+    if (p.confid > 0) sb += std::string("Confidential contact: ") + (p.confid == 1 ? "registration asked of Centre" : "REGISTERED: each lunch or dinner yields a report") + "\n";
+    if (p.play > 0) sb += std::string("Playback: ") + (p.play == 1 ? "proposed to Centre" : p.play == 2 ? fstr("RUNNING: his material is disregarded; he is given chicken feed (%d meetings)", p.playMeets) : "ended") + "\n";
+    if (p.escape >= 2) sb += std::string("Escape plan: ") + (p.escape == 2 ? "STANDING: his signal is a man with a carrier bag at his signal site. Read that site often" : p.escape == 3 ? "STANDING" : "SIGNALLED AND ACKNOWLEDGED: the pick-up is on") + "\n";
     if (p.kompState > 0) {
-        sb += std::string("Compromising material: ") + (p.kompState == 1 ? "sanction asked of Centre" : p.kompState == 2 ? "SANCTIONED - to be staged at your next dinner with him"
+        sb += std::string("Compromising material: ") + (p.kompState == 1 ? "sanction asked of Centre" : p.kompState == 2 ? "SANCTIONED: to be staged at your next dinner with him"
                          : p.kompState == 3 ? std::string("HELD (") + (p.kompKind == 0 ? "receipts" : "photographs") + ")" : "an attempt was made and failed") + "\n";
     }
     sb += "\nASSESSMENT             your estimate         confidence\n";
@@ -120,7 +120,7 @@ std::string Sim::dossier(const Person& p, bool withHead) {
     }
     if (p.stage == AGENT) {
         Requirement* q = req(p.reqId);
-        sb += std::string("\nHANDLING\n  Tempo: ") + TEMPO[p.tempo] + "\n  Tasked: " + (q ? fstr("No. %d ", q->id) + q->title + (q->closed ? " (CLOSED - retask)" : "") : std::string("general collection")) + "\n";
+        sb += std::string("\nHANDLING\n  Tempo: ") + TEMPO[p.tempo] + "\n  Tasked: " + (q ? fstr("No. %d ", q->id) + q->title + (q->closed ? " (CLOSED: retask)" : "") : std::string("general collection")) + "\n";
         sb += std::string("  Equipment: ") + (p.camera ? "Minox camera" : "NO CAMERA") + fstr("; fresh cassettes held: %d", p.film) + (p.camera && p.film == 0 ? " (HE CANNOT PHOTOGRAPH)" : "") + "\n";
         sb += std::string("  Radio: ") + (p.radio ? fstr("one-way schedule; pad sheets left: %d", p.pads) : std::string("none")) + "\n";
         sb += "\nSKILLS (as your instruction has left them)\n";
@@ -129,8 +129,8 @@ std::string Sim::dossier(const Person& p, bool withHead) {
         sb += "  " + pad("Elicitation", 30) + word(p.skElicit, W_LEVEL, 5) + "\n";
         sb += "  " + pad("Talent-spotting", 30) + word(p.skSpot, W_LEVEL, 5) + (p.referrals ? fstr("  (%d colleague(s) put forward)", p.referrals) : std::string("")) + "\n";
         sb += "  " + pad("Communications", 30) + word(p.skComms, W_LEVEL, 5) + "\n";
-        sb += std::string("  Verification by Centre: ") + (p.verify == 0 ? "not requested" : p.verify == 1 ? "requested" : p.verify == 2 ? "CONTROL QUESTIONS PUT - his next deliveries are being checked"
-                         : p.verifyResult == "CONSISTENT" ? "answers CONSISTENT with what Centre knows" : p.verifyResult == "INVENTED" ? "MATERIAL INVENTED" : "answers FALSE - possible adversary control") + "\n";
+        sb += std::string("  Verification by Centre: ") + (p.verify == 0 ? "not requested" : p.verify == 1 ? "requested" : p.verify == 2 ? "CONTROL QUESTIONS PUT: his next deliveries are being checked"
+                         : p.verifyResult == "CONSISTENT" ? "answers CONSISTENT with what Centre knows" : p.verifyResult == "INVENTED" ? "MATERIAL INVENTED" : "answers FALSE: possible adversary control") + "\n";
         sb += fstr("  Remuneration: %d a month.  Owed: %d.  Paid to date: %d %s.\n", p.salary, std::max(0, p.owed), p.paidTotal, T().currency);
         sb += "\nCOMMUNICATIONS PLAN\n  Personal meetings: " + (p.meetEvery > 0 ? fstr("every %d days", p.meetEvery) : std::string("none regular")) + "\n";
         int cur = p.meetSites.empty() ? -1 : (int)((size_t)std::abs(p.meetIdx) % p.meetSites.size());
@@ -162,12 +162,12 @@ std::string Sim::dossier(const Person& p, bool withHead) {
 }
 
 std::string Sim::officerFile(const Officer& o) {
-    std::string sb = upper(o.title()) + "\n" + OROLE[o.role] + (o.gone ? "  -  NO LONGER AT THE STATION" : "") + "\n";
-    static const char* const FR[] = {"a colleague", "an acquaintance", "becoming a friend", "a friend", "a close friend - he would vouch for you"};
+    std::string sb = upper(o.title()) + "\n" + OROLE[o.role] + (o.gone ? ": NO LONGER AT THE STATION" : "") + "\n";
+    static const char* const FR[] = {"a colleague", "an acquaintance", "becoming a friend", "a friend", "a close friend: he would vouch for you"};
     sb += "Between you: " + word(o.friendship, FR, 5) + "\n\n";
     if (o.role == ROLE_SUB) {
         sb += "Tradecraft: " + word(o.a.tradecraft, W_LEVEL, 5) + "     Judgement of people: " + word(o.nose, W_LEVEL, 5) + "     Knowledge of the city: " + word(o.a.street, W_LEVEL, 5) + "\n";
-        sb += std::string("Assignment: ") + ASSIGN_LABEL[o.assign] + (o.assign == AS_SPOT ? std::string(" - ") + SECTOR_SHORT[o.sector] + " circle" : std::string("")) + "\n";
+        sb += std::string("Assignment: ") + ASSIGN_LABEL[o.assign] + (o.assign == AS_SPOT ? std::string(", ") + SECTOR_SHORT[o.sector] + " circle" : std::string("")) + "\n";
         sb += std::string("Abort policy: ") + POLICY[o.policy] + "\n\nHIS CASES\n";
         bool any = false;
         for (auto& p : g.persons) if (p.live() && p.handler == o.id) {
@@ -222,7 +222,7 @@ std::string Sim::storesText() {
     sb += "\nSAFE FLATS\n";
     bool fl = false;
     for (auto& f : g.sites) if (f.flat && !f.retired) { fl = true; sb += "  " + pad(shortSite(&f), 40) + fstr("%d %s a month", f.rent, T().currency) + fstr(", used %d time(s)\n", f.uses); }
-    if (!fl) sb += "  none - a flat is rented through a cut-out (Rent a safe flat)\n";
+    if (!fl) sb += "  none: a flat is rented through a cut-out (Rent a safe flat)\n";
     sb += fstr("\nCIPHER QUEUE  (your allotment: %d groups a day; sent yesterday: %d)\n", cipherQuota(), g.groupsToday);
     if (g.outQ.empty()) sb += "  empty\n";
     for (auto& c : g.outQ) sb += "  " + pad(fstr("%d gr", c.groups), 9) + c.subject + "\n";
@@ -246,19 +246,19 @@ std::string Sim::stationText() {
     sb += fstr("THE PLAN FOR %d\n", g.planYear > 0 ? g.planYear : dateOf(g.day).y) + planText() + "\n";
     sb += "TODAY\n  " + weatherLine() + "\n  Tomorrow: " + g.forecast + ".\n";
     std::string hol = holiday(g.day);
-    if (!hol.empty()) sb += "  " + hol + " - a public holiday.\n";
+    if (!hol.empty()) sb += "  " + hol + ", a public holiday.\n";
     std::string next;
     for (int d = g.day + 1; d < g.day + 60 && next.empty(); d++) if (!holiday(d).empty()) next = holiday(d) + ", " + fmtDay(d);
     if (!next.empty()) sb += "  Next public holiday: " + next + ".\n";
     if (g.game > 0 || !g.gameLog.empty()) {
-        sb += "\nTHE OPERATIONAL GAME" + std::string(g.game == 1 ? " - proposed to Centre" : g.game == 2 ? " - RUNNING (Line KR control)" : " - closed") + "\n";
+        sb += "\nTHE OPERATIONAL GAME: " + std::string(g.game == 1 ? "proposed to Centre" : g.game == 2 ? "RUNNING (Line KR control)" : "closed") + "\n";
         if (g.game == 2) sb += "  " + g.gameName + fstr(". Meetings so far: %d. Next lunch about ", g.gameRounds) + fmtShort(g.gameNext) + ".\n";
         size_t a = 0;
         while (a < g.gameLog.size()) { size_t b = g.gameLog.find('\n', a); if (b == std::string::npos) b = g.gameLog.size(); sb += "  " + g.gameLog.substr(a, b - a) + "\n"; a = b + 1; }
     }
     sb += "\n";
     sb += "DISTRICTS (travel effort from the Embassy)\n";
-    for (int i = 0; i < 8; i++) sb += "  " + pad(t.district[i], 20) + (t.dist[i] == 0 ? "on the doorstep" : t.dist[i] == 1 ? "near" : t.dist[i] == 2 ? "moderate" : "far - a long SDR in itself") + "\n";
+    for (int i = 0; i < 8; i++) sb += "  " + pad(t.district[i], 20) + (t.dist[i] == 0 ? "on the doorstep" : t.dist[i] == 1 ? "near" : t.dist[i] == 2 ? "moderate" : "far: a long SDR in itself") + "\n";
     sb += "\nThe adversary's watchers are concentrated where their targets are, and thin out with distance from the centre. Distance costs you fatigue.\n";
     return sb;
 }
@@ -269,7 +269,7 @@ std::string pad(const std::string& s, int n, char fill) { std::string r = s; for
 std::string Sim::survSummary() {
     const Theatre& t = T();
     std::string sb = "YOUR OWN OBSERVATIONS\n\nEvery approach to an operational act is entered here: what check you made, what you saw, what you did. "
-                     "\"Nothing seen\" is not \"nobody there\" - a short check en route misses a good team more often than it finds one.\n\n";
+                     "\"Nothing seen\" does not mean there was no surveillance: a short check on the way misses a good team more often than not.\n\n";
     int n[8][3] = {}, tot[3] = {}, recent[3] = {};
     for (auto& l : g.sdrLog) {
         n[l.district][l.signs]++; tot[l.signs]++;
@@ -280,14 +280,14 @@ std::string Sim::survSummary() {
         sb += "  " + pad(t.district[i], 22) + pad(fstr("%d", n[i][0] + n[i][1] + n[i][2]), 13) + pad(fstr("%d", n[i][1]), 11) + fstr("%d\n", n[i][2]);
     sb += "  " + pad("ALL", 22) + pad(fstr("%d", tot[0] + tot[1] + tot[2]), 13) + pad(fstr("%d", tot[1]), 11) + fstr("%d\n", tot[2]);
     sb += "  " + pad("Last 60 days", 22) + pad(fstr("%d", recent[0] + recent[1] + recent[2]), 13) + pad(fstr("%d", recent[1]), 11) + fstr("%d\n", recent[2]);
-    sb += "\nLINE KR - WEEKLY ASSESSMENTS OF YOUR POSITION (newest first)\n";
-    if (g.krLog.empty()) sb += "  none yet - issued on Mondays\n";
+    sb += "\nLINE KR: WEEKLY ASSESSMENTS OF YOUR POSITION (newest first)\n";
+    if (g.krLog.empty()) sb += "  none yet: issued on Mondays\n";
     for (int i = (int)g.krLog.size() - 1; i >= 0 && i >= (int)g.krLog.size() - 26; i--) sb += "  " + g.krLog[i] + "\n";
     return sb;
 }
 
 std::string Sim::accSummary() {
-    std::string sb = std::string("OPERATIONAL ACCOUNT - ") + RANK[g.rank] + " " + g.officer + "\n\n" + fstr("  Cash in your safe ......... %d %s\n\n", g.funds, T().currency);
+    std::string sb = std::string("OPERATIONAL ACCOUNT: ") + RANK[g.rank] + " " + g.officer + "\n\n" + fstr("  Cash in your safe ......... %d %s\n\n", g.funds, T().currency);
     Date today = dateOf(g.day);
     for (int back = 0; back < 3; back++) {
         int m = today.m - back, y = today.y;
@@ -311,13 +311,13 @@ std::string Sim::accSummary() {
 }
 
 std::string Sim::careerText() {
-    std::string sb = std::string("SERVICE RECORD - ") + upper(std::string(RANK[g.rank]) + " " + g.officer) + "\nFirst Chief Directorate, Committee for State Security\n\n";
+    std::string sb = std::string("SERVICE RECORD: ") + upper(std::string(RANK[g.rank]) + " " + g.officer) + "\nFirst Chief Directorate, Committee for State Security\n\n";
     if (!g.courseReport.empty()) sb += g.courseReport + "\n";
     if (g.record.empty()) sb += "First posting abroad. Nothing is yet entered.\n\n";
     static const char* const HOW[] = {"tour completed", "DECLARED PERSONA NON GRATA", "expelled with the rest of the station", "RECALLED"};
     for (auto& x : g.record) {
         const Theatre& t = THEATRES[x.theatre];
-        sb += upper(t.city) + "  " + fmtShort(x.startDay) + " - " + fmtShort(x.endDay) + "   " + HOW[x.how] + "\n";
+        sb += upper(t.city) + "  " + fmtShort(x.startDay) + " to " + fmtShort(x.endDay) + "   " + HOW[x.how] + "\n";
         sb += fstr("  Recruitments %d | agents at end %d | arrests %d | exfiltrated %d | material graded %d (worth %d) | requirements met %d\n", x.recruited, x.agentsAtEnd, x.arrested, x.exfil, x.rolls, (int)std::lround(x.value), x.reqDone);
         sb += "  Centre's verdict: " + x.verdict + fstr(" (%d/100)", (int)std::lround(x.score)) + ". Rank on leaving: " + RANK[x.rankAtEnd] + "." + (x.award.empty() ? "" : " " + x.award + ".") + "\n";
         if (!x.agents.empty()) sb += "  The files, opened afterwards:\n";
@@ -340,9 +340,9 @@ std::string Sim::careerText() {
             const Theatre& t = THEATRES[i];
             if (t.slot != slot) continue;
             std::string name = std::string(t.city) + " (" + ROLE_NAME[t.role] + ")";
-            if (done == i) name = "[" + name + " - served]";
-            else if (g.phase == PH_PLAY && i == g.theatre) name = "[" + name + " - YOU ARE HERE]";
-            else if (g.phase == PH_INTERLUDE && i == g.nextTheatre) name = "[" + name + " - ordered]";
+            if (done == i) name = "[" + name + ", served]";
+            else if (g.phase == PH_PLAY && i == g.theatre) name = "[" + name + ", YOU ARE HERE]";
+            else if (g.phase == PH_INTERLUDE && i == g.nextTheatre) name = "[" + name + ", ordered]";
             opts += (opts.empty() ? "" : "   or   ") + name;
         }
         sb += line + opts + "\n";
@@ -353,7 +353,7 @@ std::string Sim::careerText() {
 }
 
 std::string Sim::siteReport(const Site& s) {
-    std::string sb = std::string(s.flat ? "Safe flat" : SITETYPE_LABEL[s.type]) + " - " + T().district[s.district] + "\n" + s.name + "\n\n";
+    std::string sb = std::string(s.flat ? "Safe flat" : SITETYPE_LABEL[s.type]) + ", " + T().district[s.district] + "\n" + s.name + "\n\n";
     if (s.casing == 0) sb += "Not yet cased.\n";
     else if (s.type == ST_ROUTE) sb += "Quality of the route: " + word(s.estSight, W_LEVEL, 5) + fstr(" (walked %d time(s); known %d/3)\n", s.uses, s.casing);
     else sb += "Natural cover: " + word(s.estCover, W_LEVEL, 5) + "\nView of the approaches: " + word(s.estSight, W_LEVEL, 5) + fstr("\nCased: %d/3\n", s.casing);
@@ -361,6 +361,17 @@ std::string Sim::siteReport(const Site& s) {
     if (s.exposure > 55) sb += "OVER-USED: a regular would notice a stranger's habits here.\n";
     else if (s.exposure > 30) sb += "Used often enough to leave a pattern.\n";
     sb += "Known to other officers: " + (s.witting.empty() ? std::string("none") : wittingText(s.witting)) + "\n";
+    if (s.type == ST_ROUTE)
+        sb += "\nWHAT THIS MEANS\n  Quality: how well the route shows up anyone following you (better routes catch more surveillance).\n"
+              "  Known 1/3 to 3/3: how often you have walked it; each walk makes your estimate more accurate.\n";
+    else
+        sb += "\nWHAT THESE MEAN\n"
+              "  Natural cover: how ordinary it looks for you to be here. High cover (a busy cafe, a park, a station) means you and anything\n"
+              "    hidden here attract little notice; low cover means a package left here is more likely to be found by a passer-by.\n"
+              "  View of the approaches: how well you can see people arriving or waiting. A good view makes it easier to spot surveillance\n"
+              "    before you act.\n"
+              "  Both run very low (low) moderate (high) very high. Moderate or better is usable; high is good.\n"
+              "  Cased 0/3 to 3/3: how many times you have examined the site. Your estimates are rough after one visit and close after three.\n";
     if (eastSide(s.district)) sb += "On our side of the frontier: the adversary cannot watch here.\n";
     if (s.flat) sb += fstr("A SAFE FLAT, rented through a cut-out for %d %s a month. Meetings are indoors and can be long; documents can be photographed properly. "
                            "Neighbours notice comings and goings.\n", s.rent, T().currency);
@@ -372,7 +383,7 @@ std::string Sim::siteReport(const Site& s) {
 std::string Sim::districtText(int d) {
     const Theatre& t = T();
     std::string sb = upper(t.district[d]) + "\n";
-    sb += std::string("Travel from the ") + (training() ? "School" : "Embassy") + ": " + (t.dist[d] == 0 ? "on the doorstep" : t.dist[d] == 1 ? "near" : t.dist[d] == 2 ? "moderate" : "far - a long route in itself") + "\n";
+    sb += std::string("Travel from the ") + (training() ? "School" : "Embassy") + ": " + (t.dist[d] == 0 ? "on the doorstep" : t.dist[d] == 1 ? "near" : t.dist[d] == 2 ? "moderate" : "far: a long route in itself") + "\n";
     if (eastSide(d)) sb += "On our side of the frontier.\n";
     int n[N_SITETYPE] = {};
     for (auto& s : g.sites) if (!s.retired && s.district == d) n[s.type]++;
@@ -389,12 +400,19 @@ std::string Sim::districtText(int d) {
 // ============================================================================ conveniences for the player
 /** What wants doing, most pressing first. Built only from what you already know - nothing hidden is used. */
 std::vector<Sim::Todo> Sim::todo() {
+    if (g.internal) return iTodo();
     std::vector<Todo> v;
     auto add = [&](int level, int tab, const std::string& t) { v.push_back({level, tab, t}); };
     Date d = dateOf(g.day);
     if (g.day <= g.standDownUntil) add(0, TD_PLAN, "Line KR's stand-down is in force until " + fmtShort(g.standDownUntil) + ".");
     if (g.day <= g.busyUntil) add(0, TD_PLAN, "You are taken up until " + fmtShort(g.busyUntil) + ": " + g.busyWhy + ".");
     if (unread() > 0) add(1, TD_CENTRE, fstr("%d unread cable%s.", unread(), unread() == 1 ? "" : "s"));
+    if (g.goalKind >= 0 && !training()) {
+        int now = goalNow();
+        bool met = g.goalKind == 3 ? now <= g.goalN : g.goalKind == 4 ? now == 0 : now >= g.goalN;
+        std::string so = g.goalKind == 4 ? (now ? fstr(" (%d days in arrears)", now) : std::string(" (none)")) : g.goalKind == 3 ? fstr(" (now %d)", now) : fstr(" (%d so far)", now);
+        add(met ? 0 : 1, g.goalKind == 4 ? TD_CENTRE : TD_PLAN, "Centre's goal this month: " + goalText() + so + (met ? ". Met." : "."));
+    }
     // meetings
     for (auto& p : g.persons) {
         if (p.stage != AGENT || p.handler != 0) continue;
@@ -434,7 +452,7 @@ std::vector<Sim::Todo> Sim::todo() {
         if (b < g.day || b > g.day + 10 || p.giftYear == dateOf(b).y) continue;
         int turns = dateOf(b).y - birthYear(p);
         bool round = turns % 10 == 0;
-        add(round ? 1 : 0, TD_PLAN, gx(&p, p.label() + "'s birthday is on " + fmtDay(b) + (round ? fstr(" - his %dth. A present at a meeting near the day would be remembered; none would be noticed.", turns) : std::string(". A small present at a meeting near the day is a kindness."))));
+        add(round ? 1 : 0, TD_PLAN, gx(&p, p.label() + "'s birthday is on " + fmtDay(b) + (round ? fstr(", his %dth. A present at a meeting near the day would be remembered; none would be noticed.", turns) : std::string(". A small present at a meeting near the day is a kindness."))));
     }
     // your own agents' equipment, as your file has it
     for (auto& p : g.persons) {
@@ -523,7 +541,7 @@ std::string Sim::renameAgent(Person& p, const std::string& name) {
 
 /** The whole career as a plain text, for keeping. */
 std::string Sim::personalFile() {
-    std::string sb = "REZIDENTURA - PERSONAL FILE\n" + std::string(RANK[g.rank]) + " " + g.officer + "\n" + fmtDay(g.day) + ", " + T().city + "\n\n";
+    std::string sb = "REZIDENTURA: PERSONAL FILE\n" + std::string(RANK[g.rank]) + " " + g.officer + "\n" + fmtDay(g.day) + ", " + T().city + "\n\n";
     sb += careerText() + "\n";
     if (!g.attest.empty()) { sb += "\nATTESTATIONS\n"; for (auto& a : g.attest) sb += "  " + a + "\n"; }
     sb += "\n" + privateText();
@@ -539,6 +557,10 @@ std::string Sim::endingKey() const {
     if (t == "LEFORTOVO") return "lefortovo";
     if (t == "A DESK IN THE ARCHIVES") return "archives";
     if (t == "TRANSFERRED TO THE RESERVE") return "reserve";
+    if (t == "THE STATE COMMITTEE") return "1991-committee";
+    if (t == "THE LUBYANKA, AUGUST 1991") return g.rank >= 2 ? "internal-kept" : "internal-retired";
+    if (t == "THE WHITE HOUSE") return "1991-whitehouse";
+    if (t == "THE FILES BURNED") return "1991-burned";
     if (t == "MOSCOW, AUGUST 1991") {
         float avg = 0;
         for (auto& x : g.record) avg += x.score;
@@ -550,7 +572,7 @@ std::string Sim::endingKey() const {
 
 std::vector<int> Sim::careerCitations() const {
     std::vector<int> v;
-    bool full = g.overTitle == "MOSCOW, AUGUST 1991";
+    bool full = g.overTitle == "MOSCOW, AUGUST 1991" || g.overTitle == "THE LUBYANKA, AUGUST 1991" || g.overTitle == "THE STATE COMMITTEE" || g.overTitle == "THE WHITE HOUSE" || g.overTitle == "THE FILES BURNED";
     int recruited = 0;
     bool banner = false, network = false, nobody = false, wash = false, bonn = false, png = false, taken = false, clean = true, out = false;
     for (auto& r : g.record) {
@@ -581,6 +603,20 @@ std::vector<int> Sim::careerCitations() const {
     if (taken) v.push_back(CI_TAKEN);
     if (out || g.totExfil > 0) v.push_back(CI_BROUGHT_OUT);
     if (full && THEATRES[g.startTheatre].slot >= 1) v.push_back(CI_LATE);
+    bool rome = false, paris = false;
+    for (auto& r : g.record) { if (r.theatre == TH_ROME) rome = true; if (r.theatre == TH_PARIS) paris = true; }
+    if (g.feats & FEAT_HONEY) v.push_back(CI_HONEY);
+    if (g.dfDone > 0) v.push_back(CI_DEFECTOR);
+    if (g.darkroomBest >= 90) v.push_back(CI_STEADY);
+    if (g.padsDone >= 20) v.push_back(CI_CIPHER);
+    if (g.feats & FEAT_ADS) v.push_back(CI_ADS);
+    if (g.numDone >= 10) v.push_back(CI_NUMBERS);
+    if (g.feats & FEAT_DESK) v.push_back(CI_DESK);
+    if (g.feats & FEAT_WIFE) v.push_back(CI_WIFE);
+    if (rome && paris) v.push_back(CI_LATIN);
+    if (full && g.drink < 15 && !g.internal) v.push_back(CI_SOBER);
+    if (g.internal && g.in.caught >= 3) v.push_back(CI_MOLEHUNT);
+    if (g.internal && g.in.handlers >= 1) v.push_back(CI_INTHEACT);
     return v;
 }
 
@@ -621,5 +657,5 @@ std::string Sim::patternWord(const Pattern& p) const {
     if (p.n < 3) return "too few acts to say";
     float slot = p.slotN / (float)p.n, dist = p.topDistN / (float)p.n;
     float k = std::max(slot * 1.4f, dist);
-    return k < 0.35f ? "varied - hard to predict" : k < 0.5f ? "some habits showing" : k < 0.7f ? "predictable" : "a timetable";
+    return k < 0.35f ? "varied: hard to predict" : k < 0.5f ? "some habits showing" : k < 0.7f ? "predictable" : "a timetable";
 }

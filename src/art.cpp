@@ -4,6 +4,22 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-function"
+#pragma GCC diagnostic ignored "-Wsign-compare"
+#pragma GCC diagnostic ignored "-Wmissing-field-initializers"
+#pragma GCC diagnostic ignored "-Wimplicit-fallthrough"
+#endif
+#define STB_IMAGE_IMPLEMENTATION
+#define STBI_ONLY_JPEG
+#define STBI_NO_STDIO
+#define STBI_NO_HDR
+#define STBI_NO_LINEAR
+#include "../third_party/stb_image.h"
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
 
 namespace art {
 namespace {
@@ -138,6 +154,27 @@ void line(Buf& b, float x0, float y0, float x1, float y1, float width, float val
 }
 
 /** The look of a print: contrast, grain, vignette, dust, and a tint for the decade. */
+// A print copied on an office machine: hard contrast, toner dots, a light streak where the drum was worn.
+void photocopy(Buf& g, uint32_t seed, float scale) {
+    R r(seed ^ 0x51C0);
+    float cell = 2.7f * std::max(1.f, scale), ang = 0.6f;
+    float ca = std::cos(ang), sa = std::sin(ang);
+    float lift = r.rnd(0.02f, 0.08f), streak = r.f() * g.w;
+    for (int y = 0; y < g.h; y++)
+        for (int x = 0; x < g.w; x++) {
+            float v = g.at(x, y);
+            v = cl(0.5f + (v - 0.48f) * 1.55f + lift);                      // the copier's contrast
+            float u = (x * ca + y * sa) / cell, w = (-x * sa + y * ca) / cell;
+            float fu = u - std::floor(u) - 0.5f, fw = w - std::floor(w) - 0.5f;
+            float d = std::sqrt(fu * fu + fw * fw) * 1.41f;                  // 0 at a dot's centre, 1 at a corner
+            float ink = 1 - v;
+            float dot = sstep(std::sqrt(ink) + 0.10f, std::sqrt(ink) - 0.10f, d);
+            v = mix(v, 1 - dot, 0.45f);
+            v += 0.06f * sstep(18, 0, std::fabs(x - streak)) * (1 - v);      // a worn stripe on the drum
+            g.at(x, y) = cl(v * 0.94f + 0.04f);
+        }
+}
+
 Img finish(Buf& g, uint32_t seed, int era, float grain, float contrast, float vignette) {
     R r(seed ^ 0xA5A5);
     Img im;
@@ -173,6 +210,7 @@ Img finish(Buf& g, uint32_t seed, int era, float grain, float contrast, float vi
 
 // ============================================================================ the file photograph
 Img portrait(const Face& f, int W, int H) {
+    if (style == STYLE_PIXEL) return pixelPortrait(f, W, H);
     R r(f.seed * 2654435761u + 17);
     const int RW = W * 2, RH = H * 2;
     Buf g(RW, RH);
@@ -454,9 +492,52 @@ Img portrait(const Face& f, int W, int H) {
         line(g, X(hx - eyeDX + 0.25f * rx), Y(eyeY - 0.01f), X(hx + eyeDX - 0.25f * rx), Y(eyeY - 0.01f), 0.018f * S, rim);
     }
 
+    // A drawn face never passes for a photograph, so the file holds a copy of one: a print that has been
+    // through the office copier. Soft focus, crushed contrast and a coarse dot screen keep the impression
+    // of a person and lose the detail that would give the drawing away.
     blur(g, 1.5f);
     Buf h = half(g);
-    return finish(h, f.seed, f.era, f.era == ERA_60S ? 0.048f : 0.036f, f.era == ERA_80S ? 1.10f : 1.02f, 0.34f);
+    blur(h, 1.7f * W / 240.f);
+    photocopy(h, f.seed, W / 240.f);
+    return finish(h, f.seed, f.era, 0.05f, 1.0f, 0.22f);
+}
+
+// ============================================================================ a real photograph
+Img fromPhoto(const std::vector<uint8_t>& jpeg, uint32_t seed, int era, int W, int H, float zoom) {
+    Img none;
+    if (jpeg.empty() || W <= 0 || H <= 0) return none;
+    int sw = 0, sh = 0, n = 0;
+    unsigned char* px = stbi_load_from_memory(jpeg.data(), (int)jpeg.size(), &sw, &sh, &n, 1);
+    if (!px || sw < 16 || sh < 16) { if (px) stbi_image_free(px); return none; }
+    R r(seed * 2246822519u + 3);
+    // the crop: the target's shape, a little tighter than the whole print, at a place of the seed's choosing
+    float aspect = (float)W / H;
+    float cw = (float)sw, ch = cw / aspect;
+    if (ch > sh) { ch = (float)sh; cw = ch * aspect; }
+    float z = std::max(0.62f, std::min(1.f, r.rnd(0.80f, 0.96f) / std::max(0.5f, zoom)));
+    cw *= z; ch *= z;
+    float x0 = r.f() * (sw - cw), y0 = (0.25f + 0.5f * r.f()) * (sh - ch);
+    // sample at twice the size with a box filter, then treat it like any other print
+    Buf g(W, H);
+    float sx = cw / W, sy = ch / H;
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+            float fx0 = x0 + x * sx, fy0 = y0 + y * sy;
+            int ax = (int)fx0, ay = (int)fy0, bx = std::max(ax + 1, (int)(fx0 + sx)), by = std::max(ay + 1, (int)(fy0 + sy));
+            bx = std::min(bx, sw); by = std::min(by, sh);
+            float acc = 0; int cnt = 0;
+            for (int yy = ay; yy < by; yy++)
+                for (int xx = ax; xx < bx; xx++) { acc += px[(size_t)yy * sw + xx]; cnt++; }
+            g.at(x, y) = cnt ? acc / cnt / 255.f : 0.5f;
+        }
+    stbi_image_free(px);
+    // level the print: stretch to the 2nd and 98th percentiles, so a pale scan or a dark one reads the same
+    std::vector<float> v = g.v;
+    std::sort(v.begin(), v.end());
+    float lo = v[v.size() * 2 / 100], hi = v[v.size() * 98 / 100];
+    if (hi - lo > 0.05f)
+        for (auto& p : g.v) p = cl((p - lo) / (hi - lo) * 0.92f + 0.04f);
+    return finish(g, seed, era, era == ERA_60S ? 0.045f : 0.035f, 1.05f, 0.30f);
 }
 
 // ============================================================================ the covert photograph
@@ -552,6 +633,7 @@ void facade(Buf& b, R& r, float x0, float x1, float top, float bottom, float ton
 }  // namespace
 
 Img street(uint32_t seed, int scene, int era, int W, int H) {
+    if (style == STYLE_PIXEL) return pixelStreet(seed, scene, era, W, H);
     R r(seed * 40503u + scene * 7919u + 3);
     const int RW = W * 2, RH = H * 2;
     Buf g(RW, RH, 0.8f);

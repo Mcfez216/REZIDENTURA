@@ -6,7 +6,7 @@
 #include <cmath>
 
 extern const char* W_HOME[5];
-const char* W_HOME[5] = {"very bad - she has stopped speaking of it", "strained", "tolerable", "good", "happy"};
+const char* W_HOME[5] = {"very bad: she has stopped speaking of it", "strained", "tolerable", "good", "happy"};
 extern const char* W_PATRON[5];
 const char* W_PATRON[5] = {"He does not know your name", "He knows your name", "He asks after you", "He speaks for you when your name comes up", "You are his man, and it is known"};
 extern const char* W_GRU[5];
@@ -266,7 +266,7 @@ void Sim::leaveDawn() {
                         + "\n\nHow will you spend the month?",
                     {"With the family: the dacha, her mother, a fortnight on the Black Sea" + std::string(g.goods > 0 ? " (the presents are for them)" : ""),
                      "Calling on the people who matter at Centre" + std::string(g.goods > 0 ? ", and not empty-handed" : ""),
-                     g.goods > 0 ? "With the family - and what is in the suitcases goes to the commission shops" : "Quietly, at home in the flat"});
+                     g.goods > 0 ? "With the family, and what is in the suitcases goes to the commission shops" : "Quietly, at home in the flat"});
     }
     if (g.day == g.leaveTo + 1) {
         g.fatigue = 0;
@@ -331,7 +331,7 @@ std::string Sim::buyGoods() {
     if (g.purse < cost) return fstr("It costs %d %s, and you have %d of your own.", P(cost), T().currency, P(g.purse));
     g.purse -= cost; g.goods++;
     static const char* const W[] = {"A Japanese cassette recorder", "A sheepskin coat", "Two pairs of American jeans and a carton of cigarettes", "French scent and a silk scarf", "A portable television", "A set of tyres for a Zhiguli"};
-    return std::string(W[r().n(6)]) + fstr(", put by for Moscow (%d %s). At home it is worth three times that - as a present to the right man, or in a commission shop.", P(cost), T().currency);
+    return std::string(W[r().n(6)]) + fstr(", put by for Moscow (%d %s). At home it is worth three times that, as a present to the right man, or in a commission shop.", P(cost), T().currency);
 }
 
 std::string Sim::giftChief() {
@@ -477,7 +477,7 @@ std::string Sim::prepareCompromise(Person& p, int kind) {
     g.paperwork += 2;
     file(p, std::string("Sanction asked for a compromise operation (") + KOMP_LABEL[kind] + ").");
     return gx(&p, std::string("Proposal drafted (90 groups): ") + KOMP_LABEL[kind] + fstr(". If Centre sanctions it, it is staged at your next dinner with him (an overt social meeting in the evening) and costs %d %s. ", kompCost(kind), T().currency)
-                      + "What it yields depends on what he really is, not on what you think he is. If he sees what was tried, he may go straight to his security officer.");
+                      + "The result depends on his actual loyalties, not your assessment of them. If he sees what was tried, he may go straight to his security officer.");
 }
 
 /** The evening that was arranged. Called at a long overt meeting when Centre has sanctioned the operation. */
@@ -501,7 +501,7 @@ void Sim::stageCompromise(Person& p) {
         file(p, std::string("COMPROMISING MATERIAL HELD: ") + (kind == 0 ? "signed receipts for money." : kind == 1 ? "photographs of a private nature." : "photographs of him accepting an envelope from a Soviet officer.")
                     + " Assessed effect: " + word(p.komp + rnd(-12, 12), W_KOMP, 5) + ".");
         p.tru[A_VULN] = clampf(p.tru[A_VULN] + 10, 0, 100); p.app[A_VULN] = clampf(p.app[A_VULN] + 10, 0, 100);
-        alert("Compromising material is now held against " + p.name + ". A recruitment approach by coercion will bite harder - if he is the man to be coerced.");
+        alert("Compromising material is now held against " + p.name + ". A recruitment approach by coercion will bite harder, if he is the man to be coerced.");
         return;
     }
     p.kompState = 4;
@@ -540,7 +540,7 @@ void Sim::kompSanction(Person& p) {
     p.kompState = 2;
     file(p, std::string("Centre sanctioned the compromise operation (") + KOMP_LABEL[p.kompKind] + "). To be staged at the next dinner with him.");
     cable("Centre", "Your proposal concerning " + p.name, std::string("SANCTIONED: ") + KOMP_LABEL[p.kompKind] + ".\n\n"
-          + (p.kompKind == 1 ? "The friends will provide the acquaintance; the technical officer will see to the rest. " : p.kompKind == 0 ? "The receipts are to be in his own hand and for sums he cannot explain. " : "The technical officer will be in position. ")
+          + (p.kompKind == 1 ? "The East Germans will provide the acquaintance; the technical officer will see to the rest. " : p.kompKind == 0 ? "The receipts are to be in his own hand and for sums he cannot explain. " : "The technical officer will be in position. ")
           + "It will be staged at your next dinner with him (an overt social meeting in the evening). You will not be present when it matters.\n\nCENTRE");
 }
 
@@ -555,17 +555,22 @@ std::string Sim::privateText() {
         sec = "THURSDAYS  (this page is for you alone)\n  You work for the West. They call you " + g.westCode + "; " + g.westMan + " runs you.\n"
               + fstr("  Meetings: %d.  Next: about ", g.westMeets) + fmtShort(g.westNext) + ".\n"
               + "  What they do with it: " + (g.westSit ? "they sit on it until you are out" : "they use it") + ".\n"
-              + "  Escape plan: " + (g.escapeReady ? "rehearsed - the corner, the carrier bag, the chocolate bar" : "NOT YET - ask for it at a meeting") + ".\n"
+              + "  Escape plan: " + (g.escapeReady ? "rehearsed: the corner, the carrier bag, the chocolate bar" : "NOT YET: ask for it at a meeting") + ".\n"
               + (g.westMoney > 0 ? fstr("  In an account abroad: %d %s.\n", g.westMoney, T().currency) : std::string(""))
               + "  At the station: " + said + ".\n\n";
     }
     std::string sb = sec + "AT HOME\n";
     if (g.wifeHere) {
-        sb += "  Your wife and children are with you at the post.\n";
+        sb += g.kids.empty() ? "  Your wife is with you at the post.\n" : "  Your wife and children are with you at the post.\n";
         sb += "  How things are at home: " + word(g.home, W_HOME, 5) + ".\n";
         Site* s = site(g.wifeSignal);
         sb += std::string("  Her shopping takes her past: ") + (s ? shortSite(s) + (s->markSeenDay >= 0 ? " (last passed " + fmtShort(s->markSeenDay) + ")" : "") : std::string("nowhere in particular")) + ".\n";
-    } else sb += "  Your wife and children are in Moscow. You live alone in the compound.\n";
+    } else sb += std::string(g.kids.empty() ? "  Your wife is at home." : "  Your wife and children are at home.") + " You live alone in the compound.\n";
+    sb += "\nHEALTH\n";
+    sb += "  You are " + healthWords() + ", and " + drinkWords() + ".\n";
+    if (g.ailments & 1) sb += "  You have an ulcer, and the Embassy doctor has your diet in writing.\n";
+    if (g.ailments & 2) sb += "  You have had a heart attack. Centre's medical commission has your file.\n";
+    if (g.health < 40) sb += "  You are very unwell: tired whatever you do, and it shows in your work. See the doctor.\n";
     sb += "\nLEAVE\n";
     if (onLeave(g.day)) sb += "  You are on leave in the Union until " + fmtDay(g.leaveTo) + ".\n";
     else if (g.leaveFrom > g.day) sb += "  Booked: " + fmtDay(g.leaveFrom) + " to " + fmtDay(g.leaveTo) + ".\n";
@@ -585,12 +590,14 @@ std::string Sim::privateText() {
     sb += "\n";
     sb += "\nAT CENTRE\n";
     sb += "  General " + g.patronName + ", of the directorate's leadership. " + word(g.patron, W_PATRON, 5) + ".\n";
-    sb += "\nTHE NEIGHBOURS\n";
+    sb += "\nTHE GRU\n";
     sb += "  Relations with the military intelligence rezidentura: " + word(g.gru, W_GRU, 5) + ".\n";
     if (!g.attest.empty()) {
         sb += "\nATTESTATIONS\n";
         for (auto& a : g.attest) sb += "  " + a + "\n";
     }
+    sb += "\n" + familyText();
+    if (g.illegal) sb += "\nYOUR LEGEND\n  You are " + g.legendName + ", " + g.legendJob + ". " + (g.legend >= 70 ? "The legend holds well." : g.legend >= 50 ? "The legend holds: for now." : g.legend >= 30 ? "The legend is wearing thin." : "The legend will not survive a close look.") + "\n";
     return sb;
 }
 

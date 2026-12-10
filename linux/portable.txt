@@ -1,0 +1,2 @@
+While this file is beside the Rezidentura program, saved games are kept in the "saves" folder here.
+Delete it to keep them in ~/.local/share/Rezidentura instead.

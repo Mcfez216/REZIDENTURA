@@ -10,6 +10,7 @@
 #include <cmath>
 
 using namespace gfx;
+using skin::bi; using skin::tr; using skin::trn; using skin::trLine; using skin::g_lang;
 
 // ============================================================================ small helpers
 namespace {
@@ -192,10 +193,78 @@ ImTextureID App::facePhoto(const Person& p) {
     }
     return tex(fstr("pf:%llu:%d", (unsigned long long)sim.g.seed, p.id), [f] { return art::portrait(f, 240, 320); });
 }
+// ---- real photographs: photos/<city>/<kind>-<anything>.jpg, where kind is street, park, cafe or block
+namespace {
+const char* const PHOTO_CITY[N_THEATRE] = {"moscow", "london", "vienna", "delhi", "washington", "berlin", "bonn", "berlin", "helsinki", "rome", "paris"};
+std::vector<uint8_t> readAll(const std::string& path) {
+    std::ifstream f(std::filesystem::u8path(path), std::ios::binary);
+    if (!f) return {};
+    return std::vector<uint8_t>((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+}
+}  // namespace
+
+/** A street of the posting's city: the pixel-art streets need to know which city it is. */
+static Img streetOf(int theatre, uint32_t seed, int scene, int era) {
+    art::city = theatre;
+    return art::street(seed, scene, era, 352, 264);
+}
+void App::setPictures(int v) {
+    art::style = v ? art::STYLE_PHOTO : art::STYLE_PIXEL;
+    for (const char* k : {"pf:", "pc:", "po:", "pm:", "ps:", "pk:", "alf:", "alb:", "spot:"}) forgetTextures(k);
+}
+ImTextureID App::realPhoto(const std::string& key, uint32_t seed, int theatre, int scene, int era) {
+    if (art::style == art::STYLE_PIXEL) return (ImTextureID)0;        // pixel art draws every city itself
+    static std::map<std::string, std::vector<std::string>> lists;        // "<city>/<kind>" -> files
+    static std::string scannedFor;
+    if (scannedFor != photoDir) {
+        scannedFor = photoDir;
+        lists.clear();
+        std::error_code ec;
+        for (auto& city : std::filesystem::directory_iterator(std::filesystem::u8path(photoDir), ec)) {
+            if (!city.is_directory(ec)) continue;
+            std::string cn = city.path().filename().u8string();
+            std::vector<std::string> names;
+            for (auto& f : std::filesystem::directory_iterator(city.path(), ec)) {
+                std::string fn = f.path().filename().u8string(), ext = f.path().extension().u8string();
+                for (auto& c : ext) c = (char)tolower((unsigned char)c);
+                if (ext == ".jpg" || ext == ".jpeg") names.push_back(fn);
+            }
+            std::sort(names.begin(), names.end());                         // the same world gets the same pictures everywhere
+            for (auto& fn : names) {
+                std::string full = photoDir + "/" + cn + "/" + fn;
+                std::string kind = fn.substr(0, fn.find('-'));
+                lists[cn + "/" + kind].push_back(full);
+                lists[cn + "/*"].push_back(full);
+            }
+        }
+    }
+    if (theatre < 0 || theatre >= N_THEATRE) return (ImTextureID)0;
+    static const char* const PREF[8][3] = {
+        {"cafe", "park", "street"}, {"park", "street", nullptr}, {"street", "park", nullptr}, {"street", nullptr, nullptr},
+        {"street", nullptr, nullptr}, {"street", nullptr, nullptr}, {"street", nullptr, nullptr}, {"block", "street", nullptr}};
+    std::string city = PHOTO_CITY[theatre];
+    const std::vector<std::string>* pool = nullptr;
+    if (scene >= 0 && scene < 8)
+        for (auto k : PREF[scene]) {
+            if (!k) break;
+            auto it = lists.find(city + "/" + k);
+            if (it != lists.end() && !it->second.empty()) { pool = &it->second; break; }
+        }
+    if (!pool) { auto it = lists.find(city + "/*"); if (it != lists.end() && !it->second.empty()) pool = &it->second; }
+    if (!pool) return (ImTextureID)0;
+    std::string path = (*pool)[seed % pool->size()];
+    return tex(key, [path, seed, era] {
+        Img im = art::fromPhoto(readAll(path), seed, era, 352, 264);
+        return im.w ? im : streetOf(-1, seed, art::SC_CANDID, era);
+    });
+}
 ImTextureID App::candidPhoto(const Person& p) {
     uint32_t s = hsh((uint32_t)sim.g.seed, (uint32_t)p.id + 7777);
     int e = era();
-    return tex(fstr("pc:%llu:%d", (unsigned long long)sim.g.seed, p.id), [s, e] { return art::street(s, art::SC_CANDID, e, 352, 264); });
+    std::string key = fstr("pc:%llu:%d", (unsigned long long)sim.g.seed, p.id);
+    if (ImTextureID t = realPhoto(key, s, sim.g.theatre, art::SC_CANDID, e)) return t;
+    int th = sim.g.theatre;
+    return tex(key, [s, e, th] { return streetOf(th, s, art::SC_CANDID, e); });
 }
 ImTextureID App::officerPhoto(const Officer& o) {
     art::Face f;
@@ -213,12 +282,18 @@ ImTextureID App::sitePhoto(const Site& s) {
     static const int SCENE[N_SITETYPE] = {art::SC_MEET, art::SC_DROP, art::SC_SIGNAL, art::SC_ROUTE};
     uint32_t seed = hsh((uint32_t)sim.g.seed, (uint32_t)s.id + 50000);
     int sc = s.flat ? art::SC_FLAT : SCENE[s.type], e = era();
-    return tex(fstr("ps:%llu:%d", (unsigned long long)sim.g.seed, s.id), [seed, sc, e] { return art::street(seed, sc, e, 352, 264); });
+    std::string key = fstr("ps:%llu:%d", (unsigned long long)sim.g.seed, s.id);
+    if (ImTextureID t = realPhoto(key, seed, sim.g.theatre, sc, e)) return t;
+    int th = sim.g.theatre;
+    return tex(key, [seed, sc, e, th] { return streetOf(th, seed, sc, e); });
 }
 ImTextureID App::scenePhoto(int key, int scene) {
     uint32_t seed = hsh((uint32_t)sim.g.seed, (uint32_t)key * 31 + (uint32_t)scene);
     int e = era();
-    return tex(fstr("pk:%llu:%d:%d", (unsigned long long)sim.g.seed, key, scene), [seed, scene, e] { return art::street(seed, scene, e, 352, 264); });
+    std::string k = fstr("pk:%llu:%d:%d", (unsigned long long)sim.g.seed, key, scene);
+    if (ImTextureID t = realPhoto(k, seed, sim.g.theatre, scene, e)) return t;
+    int th = sim.g.theatre;
+    return tex(k, [seed, scene, e, th] { return streetOf(th, seed, scene, e); });
 }
 
 // ============================================================================ DAY PLANNER
@@ -235,16 +310,69 @@ void App::instructorCard(float width) {
     sheet(dl, a, b, rgb(0xF8F4E4), S, true);
     lined(dl, a, b, S, 70 * S);
     pushpin(dl, ImVec2(a.x + width / 2, a.y + 10 * S), S, rgb(C_RED));
-    dl->AddText(F.stamp, F.stamp->FontSize, a + ImVec2(16 * S, 18 * S), rgb(C_INK), "ВЫСШАЯ ШКОЛА КГБ  -  ПРАКТИЧЕСКИЕ ЗАНЯТИЯ");
+    dl->AddText(F.stamp, F.stamp->FontSize, a + ImVec2(16 * S, 18 * S), rgb(C_INK), "ВЫСШАЯ ШКОЛА КГБ: ПРАКТИЧЕСКИЕ ЗАНЯТИЯ");
     dl->AddText(F.tiny, F.tiny->FontSize, a + ImVec2(16 * S, 18 * S + F.stamp->FontSize), rgb(C_INK_FADED), "The instructor's card: today's field exercise");
     ImGui::SetCursorScreenPos(a + ImVec2(0, 56 * S));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18 * S, 8 * S));
     ImGui::BeginChild("card", ImVec2(width, b.y - a.y - 56 * S), ImGuiChildFlags_AlwaysUseWindowPadding, ImGuiWindowFlags_NoBackground);
     ImGui::PopStyleVar();
-    uiTyped(g.tutText.empty() ? std::string("The course is over.") : g.tutText, rgb(C_INK), F.small, [](const std::string& l, ImU32& c, ImFont*& f) {
-        if (has(l, "EXERCISE")) { f = F.bold; c = rgb(C_PENCIL_BLUE); }
-        else if (has(l, "Today's order") || has(l, "TODAY") || has(l, "THIS ")) c = rgb(C_RED);
-    }, 21);
+    {   // the card: the exercise, its goal in large type, what to do, a button that does it, and the rest folded away
+        std::string t = g.tutText.empty() ? std::string("The course is over.") : g.tutText;
+        std::string head, goal, todo, more;
+        size_t p1 = t.find("\n\n");
+        head = t.substr(0, p1);
+        std::string rest = p1 == std::string::npos ? "" : t.substr(p1 + 2);
+        size_t pd = rest.find("\n\nDO THIS\n"), pm = rest.find("\n\nTELL ME MORE\n");
+        goal = rest.substr(0, pd);
+        if (pd != std::string::npos) todo = rest.substr(pd + 10, pm == std::string::npos ? std::string::npos : pm - pd - 10);
+        if (pm != std::string::npos) more = rest.substr(pm + 15);
+        float w = ImGui::GetContentRegionAvail().x;
+        ImGui::PushFont(F.uiCaps);
+        ImGui::TextColored(rgb4(C_PENCIL_BLUE), "%s", head.c_str());
+        ImGui::PopFont();
+        ImGui::Dummy(ImVec2(1, 4 * S));
+        ImGui::PushFont(F.uiTitle ? F.uiTitle : F.uiBold);
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + w);
+        ImGui::TextColored(rgb4(C_INK), "%s", goal.c_str());
+        ImGui::PopTextWrapPos();
+        ImGui::PopFont();
+        if (!todo.empty()) {
+            ImGui::Dummy(ImVec2(1, 8 * S));
+            ImGui::PushFont(F.uiCaps);
+            ImGui::TextColored(rgb4(C_RED), "%s", tr("DO THIS"));
+            ImGui::PopFont();
+            ImGui::PushFont(F.ui);
+            ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + w);
+            std::string line;
+            for (size_t k = 0, e; k < todo.size(); k = e + 1) {
+                e = todo.find('\n', k); if (e == std::string::npos) e = todo.size();
+                line = todo.substr(k, e - k);
+                size_t f = line.find_first_not_of(' ');
+                ImGui::TextColored(rgb4(C_INK), "%s", f == std::string::npos ? "" : line.substr(f).c_str());
+            }
+            ImGui::PopTextWrapPos();
+            ImGui::PopFont();
+            ImGui::Dummy(ImVec2(1, 6 * S));
+            if (sim.training() && g.tut != 9 && uiPrimary("Fill in today's orders for me", ImVec2(std::min(w, 280 * S), 0))) { std::string r = sim.tutorialAutoPlan(); if (!r.empty()) note = r; autosave(); }
+            uiRec("course:autoplan");
+            if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s", "Puts today's orders in the Planner exactly as the card says. You still press End day.");
+        }
+        if (!more.empty()) {
+            ImGui::Dummy(ImVec2(1, 6 * S));
+            ImGui::PushFont(F.uiBold);
+            ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(rgb(C_PENCIL_BLUE)));
+            bool open = ImGui::TreeNodeEx(tr(std::string("Tell me more (why it matters)##card")).c_str(), ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanTextWidth);
+            ImGui::PopStyleColor();
+            ImGui::PopFont();
+            if (open) {
+                ImGui::PushFont(F.ui);
+                ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + w);
+                ImGui::TextColored(rgb4(C_INK_FADED), "%s", more.c_str());
+                ImGui::PopTextWrapPos();
+                ImGui::PopFont();
+            }
+        }
+    }
     if (!g.tutLog.empty()) {
         ImGui::Dummy(ImVec2(1, 8 * S));
         ImGui::PushFont(F.hand);
@@ -259,7 +387,7 @@ void App::tabPlanner() {
     GameState& g = sim.g;
     ImVec2 avail = ImGui::GetContentRegionAvail();
     float leftW = std::floor(avail.x * 0.63f);
-    if (docPanel("planDoc", ImVec2(leftW, avail.y), C_LEDGER, 12, "Day planner", "Double-click a block to give an order")) {
+    if (docPanel("planDoc", ImVec2(leftW, avail.y), C_LEDGER, 12, "Day planner", cfg.oneClickPlan ? "Click a block to give an order" : "Double-click a block to give an order")) {
         float buttons = lineH() * 2 + 6 * S;
         ImGui::PushFont(F.ui);
         if (ImGui::BeginTable("plan", 5, TBL, ImVec2(0, ImGui::GetContentRegionAvail().y - buttons))) {
@@ -292,10 +420,12 @@ void App::tabPlanner() {
                     std::string label = std::string(bare ? "! " : "") + sim.describe(o) + fstr("##p%d_%d", r, b);
                     if (ImGui::Selectable(label.c_str(), selRow == r && selCol == b + 1, ImGuiSelectableFlags_AllowDoubleClick)) {
                         selRow = r; selCol = b + 1;
-                        if (ImGui::IsMouseDoubleClicked(0)) beginEdit(day, b);
+                        if (cfg.oneClickPlan || ImGui::IsMouseDoubleClicked(0)) beginEdit(day, b);
                     }
+                    Sim::Risk rk = street && set && !sim.training() ? sim.riskPreview(o, day, b) : Sim::Risk();
                     if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal) && cfg.tooltips && set) {
                         std::string tip = sim.describe(o) + "\n\n" + ORDER_HINT[o.type];
+                        if (rk.level >= 0) { tip += "\n\nRisk on the way: " + rk.word; for (auto& w : rk.why) if (!w.first) tip += "\n  - " + w.second; }
                         if (bare) tip += "\n\n! No detection route in the block before: only the short check en route will show whether you are followed.";
                         if (o.cs) tip += "\n\nA countersurveillance team covers this act.";
                         ImGui::BeginTooltip();
@@ -305,6 +435,11 @@ void App::tabPlanner() {
                         ImGui::EndTooltip();
                     }
                     uiRec(fstr("plan:%d:%d", r, b));
+                    if (rk.level >= 1) {         // the odds, as a dot at the end of the block
+                        static const unsigned LC[] = {0x3C7A3C, 0xB08A1E, 0xC0502A, 0xB01E1E};
+                        ImVec2 mx = ImGui::GetItemRectMax(), mn = ImGui::GetItemRectMin();
+                        ImGui::GetWindowDrawList()->AddCircleFilled(ImVec2(mx.x - 7 * S, (mn.y + mx.y) / 2), 3.5f * S, rgb(LC[std::min(3, rk.level)]));
+                    }
                     ImGui::PopStyleColor();
                 }
                 cellCol(sim.diary(day), rgb(C_INK_FADED));
@@ -315,9 +450,9 @@ void App::tabPlanner() {
         int day = g.day + selRow, b = selCol - 1;
         Flow fl;
         if (fl.btn("Edit order...")) beginEdit(day, b);
-        if (fl.btn("Back to routine")) {
-            if (sim.isSet(day, b) && sim.order(day, b).appointment) note = "This is an agreed meeting. The agent will be there whether you are or not. If you must miss it, leave it and accept the consequences - or abort on the day.";
-            else sim.clearOrder(day, b);
+        if (fl.btn("Clear order (routine)")) {
+            if (sim.isSet(day, b) && sim.order(day, b).appointment) note = "This is an agreed meeting. The agent will be there whether you are or not. If you must miss it, leave it and accept the consequences, or abort on the day.";
+            else { rememberForUndo(day, b); sim.clearOrder(day, b); }
         }
         if (fl.btn("Copy")) {
             Order o = sim.order(day, b);
@@ -328,6 +463,12 @@ void App::tabPlanner() {
             if (!hasClip) note = "Copy an order first.";
             else { std::string e = place(copied, day, b); if (!e.empty()) note = e; }
         }
+        if (!sim.training() && fl.btn("Plan my week")) {
+            for (int d = g.day + 1; d <= g.day + 7; d++) for (int k = 0; k < 3; k++) rememberForUndo(d, k);
+            note = sim.fillWeek();
+        }
+        if (ImGui::IsItemHovered() && cfg.tooltips && !sim.training())
+            ImGui::SetTooltip("%s", "Fills the blocks of the next seven days that are left to routine with a sound week:\na detection route before every act, paperwork when reports are owed, scouting for the sites you lack,\na site to case, and two functions to meet new people. It never touches an order you gave.");
         if (fl.btn("Repeat for 3 weeks")) {
             Order o = sim.order(day, b);
             if (o.appointment) note = "An agreed meeting repeats by itself, under the agent's communications plan.";
@@ -391,6 +532,76 @@ void App::tabPlanner() {
             }
             docEnd();
             opH += 10 * S;
+        }
+        if (!g.internal) {                 // what now: the few things worth doing, each one click away, and a way on to the next moment
+            static const int TO_TAB[] = {T_PLAN, T_PEOPLE, T_SITES, T_MAT, T_CENTRE, T_STATION, T_ACC, T_HOME};
+            auto adv = sim.advice();
+            float rowH = std::floor(F.uiBold->FontSize + F.uiSmall->FontSize + 14 * S);
+            bool goal = g.goalKind >= 0 && !g.scenario;
+            float goalH = goal ? std::floor(F.uiBold->FontSize + 22 * S) : 0;
+            float wh = std::floor(66 * S + goalH + rowH * adv.size() + ImGui::GetFrameHeight() + 12 * S);
+            if (docPanel("whatNow", ImVec2(rw, wh), C_MANILA, 14, "What now?", "one click does it", ImGuiWindowFlags_NoScrollbar)) {
+                float iw = ImGui::GetContentRegionAvail().x, bw = 104 * S;
+                if (goal) {            // this month's goal from Centre, where it cannot be missed: how far, and how long left
+                    int now = sim.goalNow();
+                    bool met = g.goalKind == 3 ? now <= g.goalN : g.goalKind == 4 ? now == 0 : now >= g.goalN;
+                    int left = 0;
+                    for (int d = g.day + 1; dateOf(d).d != 1 && left < 40; d++) left++;
+                    float f = g.goalKind >= 3 ? (met ? 1.f : 0.3f) : std::min(1.f, g.goalN > 0 ? (float)now / g.goalN : 1.f);
+                    ImVec2 q = ImGui::GetCursorScreenPos();
+                    ImDrawList* gdl = ImGui::GetWindowDrawList();
+                    std::string head = bi("THIS MONTH: ", "В ЭТОМ МЕСЯЦЕ: ") + sim.goalText();
+                    std::string tail = met ? std::string(bi("DONE", "ВЫПОЛНЕНО")) : g.goalKind < 3 ? fstr(bi("%d of %d, %d days left", "%d из %d, осталось дней: %d"), now, g.goalN, left) : fstr(bi("%d days left", "осталось дней: %d"), left);
+                    ImVec2 ts = F.uiSmall->CalcTextSizeA(F.uiSmall->FontSize, FLT_MAX, 0, tail.c_str());
+                    std::string h2 = head;
+                    while (h2.size() > 8 && F.uiBold->CalcTextSizeA(F.uiBold->FontSize, FLT_MAX, 0, h2.c_str()).x > iw - ts.x - 16 * S) { h2.resize(h2.size() - 4); h2 += "..."; }
+                    gdl->AddText(F.uiBold, F.uiBold->FontSize, q, rgb(C_RED), h2.c_str());
+                    gdl->AddText(F.uiSmall, F.uiSmall->FontSize, q + ImVec2(iw - ts.x, 2 * S), rgb(met ? 0x2F6B3A : left <= 5 ? C_RED : C_INK_FADED), tail.c_str());
+                    float by = q.y + F.uiBold->FontSize + 6 * S;
+                    gdl->AddRectFilled(ImVec2(q.x, by), ImVec2(q.x + iw, by + 6 * S), rgb(0xB8A47A), 3 * S);
+                    gdl->AddRectFilled(ImVec2(q.x, by), ImVec2(q.x + iw * f, by + 6 * S), rgb(met ? 0x2F6B3A : C_RED), 3 * S);
+                    ImGui::Dummy(ImVec2(iw, goalH));
+                    if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s", "Centre's goal for this month. Your monthly report card is graded against it.");
+                    uiRec("whatnow:goal");
+                }
+                for (size_t i = 0; i < adv.size(); i++) {
+                    const auto& a = adv[i];
+                    ImGui::PushID((int)i + 7000);
+                    ImVec2 p0 = ImGui::GetCursorScreenPos();
+                    ImDrawList* wdl = ImGui::GetWindowDrawList();
+                    float tw = iw - bw - 12 * S;
+                    std::string t1 = a.text, t2 = a.why;
+                    // one line each: long ones are cut, and the whole is in the tooltip
+                    auto fit = [&](ImFont* f, std::string& t) {
+                        auto w = [&](const std::string& x) { return f->CalcTextSizeA(f->FontSize, FLT_MAX, 0, x.c_str()).x; };
+                        if (w(t) <= tw) return;
+                        while (t.size() > 3 && (w(t + "...") > tw || (t.back() & 0xC0) == 0x80)) t.pop_back();
+                        if (!t.empty() && (unsigned char)t.back() >= 0xC0) t.pop_back();
+                        t += "...";
+                    };
+                    fit(F.uiBold, t1); fit(F.uiSmall, t2);
+                    wdl->AddText(F.uiBold, F.uiBold->FontSize, p0, rgb(C_INK), t1.c_str());
+                    wdl->AddText(F.uiSmall, F.uiSmall->FontSize, p0 + ImVec2(0, F.uiBold->FontSize + 2 * S), rgb(C_INK_FADED), t2.c_str());
+                    ImGui::SetCursorScreenPos(p0);
+                    ImGui::InvisibleButton("##wn", ImVec2(tw, rowH - 6 * S));
+                    if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s\n\n%s", a.text.c_str(), a.why.c_str());
+                    ImGui::SetCursorScreenPos(p0 + ImVec2(iw - bw, 2 * S));
+                    bool act = a.act != Sim::AV_NONE;
+                    if (act ? uiPrimary("Do it", ImVec2(bw, 0)) : uiBtn("Show me", ImVec2(bw, 0))) {
+                        if (act) { for (int d = g.day; d <= g.day + 7; d++) for (int k = 0; k < 3; k++) rememberForUndo(d, k); note = sim.doAdvice(a); }
+                        else wantTab = TO_TAB[std::max(0, std::min(7, a.tab))];
+                    }
+                    uiRec(fstr("whatnow:%d", (int)i));
+                    if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s", act ? "Puts it in the Planner for you. Undo with Ctrl+Z." : "Opens the screen where it is done.");
+                    ImGui::SetCursorScreenPos(p0 + ImVec2(0, rowH));
+                    ImGui::PopID();
+                }
+                if (uiPrimary(g.realtime ? "Run on to the next moment  >>" : "Play to the next moment  >>", ImVec2(-1, 0))) doEndDay(true);
+                uiRec("whatnow:play");
+                if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s", "Plays day after day until something happens that needs you: a meeting, a cable, a decision.");
+            }
+            docEnd();
+            opH += wh + 10 * S;
         }
         ImDrawList* dl = ImGui::GetWindowDrawList();
         ImVec2 p = ImGui::GetCursorScreenPos();
@@ -543,8 +754,14 @@ void App::tabContacts() {
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
                     ImGui::PushID(p.id);
+                    {   // a small photograph: the file's own, once you have met him; the watchers' snapshot before that
+                        float th = ImGui::GetTextLineHeight() * 1.5f;
+                        bool face = p.stage == AGENT || p.stage == ARRESTED || p.meetings >= 3;
+                        ImGui::Image(face ? facePhoto(p) : candidPhoto(p), ImVec2(face ? th * 0.75f : th * 1.33f, th));
+                        ImGui::SameLine(0, 6 * S);
+                    }
                     ImGui::PushStyleColor(ImGuiCol_Text, k == 2 ? rgb4(C_INK_FADED) : (k == 0 ? rgb4(C_RED) : rgb4(C_INK)));
-                    if (ImGui::Selectable(p.full().c_str(), selPerson == p.id, ImGuiSelectableFlags_SpanAllColumns)) selPerson = p.id;
+                    if (ImGui::Selectable(p.full().c_str(), selPerson == p.id, ImGuiSelectableFlags_SpanAllColumns, ImVec2(0, ImGui::GetTextLineHeight() * 1.5f))) selPerson = p.id;
                     ImGui::PopStyleColor();
                     uiRec("person:" + p.name);
                     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s, %s", p.job.c_str(), p.employer.c_str());
@@ -579,12 +796,28 @@ void App::tabContacts() {
                         else { kompPerson = id; kompKind = 0; openKomp = true; }
                     }});
             }
+            if (!sel->letters.empty()) {
+                int unflagged = 0;
+                for (auto& L : sel->letters) if (!L.flagged) unflagged++;
+                acts.push_back({fstr("Letters (%d)", (int)sel->letters.size()), unflagged > 0 && sel->letters.back().day >= g.day - 3, [this, id] { lettersPerson = id; }});
+            }
             if (sel->stage == AGENT && !sim.training()) {
+                if (sel->handler == 0 && !g.illegal)
+                    acts.push_back({"Small advertisement...", false, [this, id] {
+                        Person* q = sim.person(id);
+                        if (!q) return;
+                        std::string why = sim.adBlocked(*q);
+                        if (!why.empty()) { note = why; return; }
+                        confirmText = gx(q, "Call " + q->label() + " to his meeting site with an advertisement in the personal column?\n\n"
+                                            "He looks at the column every morning. If he sees the wording you agreed, he is at the site three evenings later. It costs little and needs no radio. "
+                                            "The column is also read by the other side, and the more often you use it this posting, the likelier they notice.");
+                        confirmAction = [this, id]() { if (Person* r = sim.person(id)) note = sim.placeAd(*r); };
+                    }});
                 if (sel->verify == 0 || sel->verify == 3)
                     acts.push_back({"Ask Centre to verify him", false, [this, id] {
                         Person* q = sim.person(id);
                         if (!q) return;
-                        confirmText = gx(q, "Ask Centre to verify " + q->label() + "?\n\nCentre will send control questions - things it already knows the answers to - and check his next two deliveries against them. "
+                        confirmText = gx(q, "Ask Centre to verify " + q->label() + "?\n\nCentre will send control questions (things it already knows the answers to) and check his next two deliveries against them. "
                                             "It finds most fabricators and most men who are working for the other side. It is also wrong about one honest agent in fifteen.");
                         confirmAction = [this, id]() { if (Person* r = sim.person(id)) note = sim.requestVerify(*r); };
                     }});
@@ -594,7 +827,7 @@ void App::tabContacts() {
                         if (!q) return;
                         if (q->play == 1) { note = sim.proposePlayback(*q); return; }
                         confirmText = gx(q, "Propose to Centre that " + q->label() + " is the adversary's, and should be played back?\n\n"
-                                            "You go on meeting him. Nothing he brings is credited; at each meeting you hand him chicken feed prepared by Centre - true, and worthless - and task him as if you believed in him. "
+                                            "You go on meeting him. Nothing he brings is credited; at each meeting you hand him chicken feed prepared by Centre (true, and worthless) and task him as if you believed in him. "
                                             "While it lasts they think they can read your diary, and what they brief him to ask tells you what they know. They can end it when they like, and how they like.\n\n"
                                             "If he is honest after all, you will be throwing away an agent without knowing it.");
                         confirmAction = [this, id]() { if (Person* r = sim.person(id)) note = sim.proposePlayback(*r); };
@@ -867,8 +1100,8 @@ void App::drawMap(ImVec2 a, ImVec2 b) {
         }
         if (sel) pencilRing(dl, c, 14 * S, 13 * S, rgb(C_PENCIL_BLUE), 2 * S, (uint32_t)s.id);
     }
-    // today's plan, pencilled in
-    for (int bl = 0; bl < 3; bl++) {
+    // today's plan, pencilled in (not in the replay of a day gone)
+    for (int bl = 0; bl < 3 && !mapReplay; bl++) {
         Order o = sim.order(g.day, bl);
         Site* s = sim.site(o.site);
         ImVec2 to;
@@ -897,7 +1130,7 @@ void App::drawMap(ImVec2 a, ImVec2 b) {
     // ---- real time: the grid, where you are, and where you are going
     ImVec2 mouse = ImGui::GetIO().MousePos;
     int hx = -1, hy = -1;
-    if (g.realtime) {
+    if (g.realtime && !mapReplay) {
         int64_t nm = nowGameMin();
         float cw = W / Sim::GRID_W, ch = H / Sim::GRID_H;
         for (int i = 1; i < Sim::GRID_W; i++) dl->AddLine(P((float)i / Sim::GRID_W, 0), P((float)i / Sim::GRID_W, 1), rgb(C_INK, 0.14f), 1);
@@ -955,7 +1188,7 @@ void App::drawMap(ImVec2 a, ImVec2 b) {
     dl->AddRect(ca, cb, rgb(C_INK), 0, 0, 1.5f * S);
     dl->AddRect(ca + ImVec2(3 * S, 3 * S), cb - ImVec2(3 * S, 3 * S), rgb(C_INK), 0, 0, 0.8f);
     dl->AddText(F.stampBig, F.stampBig->FontSize * 0.75f, ca + ImVec2(12 * S, 6 * S), rgb(C_INK), t.cityRu);
-    dl->AddText(F.tiny, F.tiny->FontSize, ca + ImVec2(12 * S, 6 * S + F.stampBig->FontSize * 0.78f), rgb(C_INK_FADED), (std::string("СХЕМА ГОРОДА  -  plan of ") + t.city).c_str());
+    dl->AddText(F.tiny, F.tiny->FontSize, ca + ImVec2(12 * S, 6 * S + F.stampBig->FontSize * 0.78f), rgb(C_INK_FADED), (std::string("СХЕМА ГОРОДА: plan of ") + t.city).c_str());
     float sy = cb.y - 16 * S;
     for (int k = 0; k < 5; k++) {
         ImVec2 s0 = ImVec2(ca.x + 12 * S + k * 30 * S, sy);
@@ -968,7 +1201,49 @@ void App::drawMap(ImVec2 a, ImVec2 b) {
     dl->AddTriangle(na + ImVec2(0, -18 * S), na + ImVec2(-7 * S, 10 * S), na + ImVec2(0, 4 * S), rgb(C_INK), 1);
     dl->AddText(F.stamp, F.stamp->FontSize * 0.8f, na + ImVec2(-5 * S, -36 * S), rgb(C_INK), "С");
     stamp(dl, P(0, 0) + ImVec2(150 * S, 34 * S), "ДЛЯ СЛУЖЕБНОГО ПОЛЬЗОВАНИЯ", rgb(C_RED, 0.75f), -4, F.stamp, 18 * S, 0);
+    // the weather over the plan: snow lying and falling, rain (the monsoon in Delhi), fog
+    if (!sim.training() && !cfg.plain) {
+        float tm = (float)ImGui::GetTime();
+        int mon = dateOf(g.day).m;
+        bool monsoon = g.theatre == TH_DELHI && mon >= 6 && mon <= 9;
+        uint32_t h = 2166136261u;
+        auto rnd01 = [&h]() { h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15; return (h & 0xFFFF) / 65535.f; };
+        if (g.wx == WX_SNOW || (g.temp <= -2 && mon != 0 && (mon <= 3 || mon == 12))) {
+            dl->AddRectFilled(a, b, IM_COL32(170, 190, 215, g.wx == WX_SNOW ? 70 : 45));          // the cold light of snow
+            for (int i = 0; i < 900; i++) {                                                         // snow lying in drifts
+                float u = rnd01(), v = rnd01();
+                dl->AddCircleFilled(P(u, v), (2.5f + rnd01() * 5.f) * S, IM_COL32(255, 255, 255, 85));
+            }
+        }
+        if (g.wx == WX_SNOW)
+            for (int i = 0; i < 260; i++) {
+                float u = rnd01(), sp = 0.03f + rnd01() * 0.04f, ph = rnd01();
+                float v = std::fmod(ph + tm * sp, 1.f);
+                float x = u + std::sin(tm * 0.8f + i) * 0.006f;
+                float r = (1.6f + rnd01() * 2.2f) * S;
+                dl->AddCircleFilled(P(x, v), r + 1.f * S, IM_COL32(120, 135, 155, 90));     // a grey edge, so a flake shows on white paper
+                dl->AddCircleFilled(P(x, v), r, IM_COL32(255, 255, 255, 240));
+            }
+        if (g.wx == WX_RAIN || monsoon) {
+            bool heavy = monsoon;
+            if (heavy) dl->AddRectFilled(a, b, IM_COL32(60, 90, 110, 34));
+            int n = heavy ? 260 : 120;
+            for (int i = 0; i < n; i++) {
+                float u = rnd01(), sp = 0.35f + rnd01() * 0.3f, ph = rnd01();
+                float v = std::fmod(ph + tm * sp, 1.1f) - 0.05f;
+                ImVec2 p0 = P(u, v), p1 = p0 + ImVec2(-4 * S, (heavy ? 18 : 12) * S);
+                dl->AddLine(p0, p1, IM_COL32(70, 90, 120, heavy ? 120 : 85), 1.f * S);
+            }
+            if (heavy) dl->AddText(F.uiBold, F.uiBold->FontSize, ImVec2(a.x + 16 * S, b.y - 30 * S), IM_COL32(40, 60, 80, 220), "MONSOON: the streets flood by afternoon");
+        }
+        if (g.wx == WX_FOG)
+            for (int k = 0; k < 5; k++) {
+                float y0 = std::fmod(k * 0.23f + tm * 0.004f, 1.f);
+                dl->AddRectFilledMultiColor(P(0, y0), P(1, std::min(1.f, y0 + 0.25f)), IM_COL32(235, 235, 230, 0), IM_COL32(235, 235, 230, 0), IM_COL32(235, 235, 230, 90), IM_COL32(235, 235, 230, 90));
+            }
+    }
     dl->PopClipRect();
+    if (mapReplay) return;
     // clicking: the nearest site, else the nearest district
     ImGui::SetCursorScreenPos(a);
     ImGui::InvisibleButton("map", b - a);
@@ -995,7 +1270,7 @@ void App::drawMap(ImVec2 a, ImVec2 b) {
             int fx = g.goX >= 0 ? g.goX : g.posX, fy = g.goX >= 0 ? g.goY : g.posY;
             static const char* const HOW[] = {"On foot", "Embassy car", "Taxi"};
             int mins = sim.travelMinutes(fx, fy, hx, hy, mapMode);
-            travel = fstr("\n\n%s: %d min game time (%d min %02d s real)\nDouble-click to go there; click to choose it.", HOW[mapMode], mins, mins * 60 / Sim::RT_SPEED / 60, mins * 60 / Sim::RT_SPEED % 60)
+            travel = fstr("\n\n%s: %d min game time (%d min %02d s real)\nDouble-click to go there; click to choose it.", HOW[mapMode], mins, mins * 60 / sim.rtSpeed() / 60, mins * 60 / sim.rtSpeed() % 60)
                      + std::string("\nDistrict: ") + t.district[sim.cellDistrict(hx, hy)];
         }
         if (best) ImGui::SetTooltip("%s\n%s%s", best->flat ? "Safe flat" : SITETYPE_LABEL[best->type], best->name.c_str(), travel.c_str());
@@ -1020,7 +1295,7 @@ void App::tabMap() {
         ImDrawList* dl = ImGui::GetWindowDrawList();
         ImVec2 fb = a + ImVec2(mapW, avail.y);
         skin::frame(dl, a, fb, S);
-        std::string hint = std::string(sim.T().city) + "  -  for official use only";
+        std::string hint = std::string(sim.T().city) + ": for official use only";
         float bh = skin::titleBar(dl, a, mapW, S, "City plan", hint.c_str());
         drawMap(a + ImVec2(10 * S, bh + 8 * S), fb - ImVec2(10 * S, 10 * S));
     }
@@ -1059,6 +1334,7 @@ void App::tabMap() {
         ImGui::Dummy(ImVec2(10, 6 * S));
         Site* s = sim.site(selSite);
         if (s) {
+            sitePlanButtons(*s);
             float pw = std::min(ImGui::GetContentRegionAvail().x - 20 * S, 300 * S);
             ImVec2 pp = ImGui::GetCursorScreenPos() + ImVec2(8 * S, 18 * S);
             photo(dl, sitePhoto(*s), pp, ImVec2(pw, pw * 0.75f), 1.2f, S, true);
@@ -1100,7 +1376,11 @@ void App::tabSites() {
             ImGui::TableSetupColumn("Cased", 0, 0.7f);
             ImGui::TableSetupColumn("Uses", 0, 0.6f);
             ImGui::TableSetupColumn("Last used", 0, 1.1f);
-            uiHeaders();
+            uiHeaders({"", "Meeting site, dead drop, signal site, detection route or safe flat.", "",
+                       "Natural cover: how ordinary it looks for you to be there.\nHigh = you, and anything hidden there, attract little notice.\nLow = a package left there is more likely to be found.",
+                       "View: how well you can see people arriving or waiting, so you spot surveillance before you act.\nFor a route: how well it shows up anyone following you.",
+                       "How many times you have examined it (0 to 3). Estimates are rough after one visit, close after three.",
+                       "How many times it has been used. Heavy use creates a pattern the other side can notice.", ""});
             for (int type = 0; type < N_SITETYPE; type++)
                 for (auto& s : g.sites) {
                     if (s.type != type || (s.retired && !showRetired)) continue;
@@ -1157,6 +1437,7 @@ void App::tabSites() {
             static const char* RU_T[] = {"МЕСТО ВСТРЕЧ", "ТАЙНИК", "МЕСТО СИГНАЛА", "ПРОВЕРОЧНЫЙ МАРШРУТ"};
             if (s->flat) docTitle("КОНСПИРАТИВНАЯ КВАРТИРА", "Safe flat");
             else docTitle(RU_T[s->type], SITETYPE_LABEL[s->type]);
+            sitePlanButtons(*s);
             float pw = std::min(ImGui::GetContentRegionAvail().x - 30 * S, 380 * S);
             ImVec2 pp = ImGui::GetCursorScreenPos() + ImVec2(10 * S, 22 * S);
             photo(dl, sitePhoto(*s), pp, ImVec2(pw, pw * 0.75f), -1.2f, S, true);
@@ -1272,7 +1553,7 @@ void App::tabMaterial() {
             sheet(dl, ta, tb, rgb(0xEADBB4), S, true);
             dl->AddCircle(ta + ImVec2(10 * S, 14 * S), 4 * S, rgb(0x8A7146), 0, 1.5f);
             Person* src = sim.person(x->agentId);
-            std::string l1 = fstr("No. %d  -  ", x->id) + (src ? src->label() : std::string("?")) + "  -  " + fmtShort(x->shotDay);
+            std::string l1 = fstr("No. %d: ", x->id) + (src ? src->label() : std::string("?")) + ": " + fmtShort(x->shotDay);
             std::string l2 = x->state == R_GRADED ? "Graded: " + x->grade : std::string(RSTATE[x->state]);
             typeLine(dl, F.bold, F.bold->FontSize, ta + ImVec2(22 * S, 10 * S), rgb(C_INK), l1.c_str(), l1.c_str() + l1.size(), 3);
             dl->PushClipRect(ta, tb, true);
@@ -1281,7 +1562,19 @@ void App::tabMaterial() {
             popInk();
             ImGui::Dummy(ImVec2(w, 92 * S));
         }
+        if (x && sim.canWriteUp(*x)) {
+            if (uiPrimary("Write it up...")) { wRoll = x->id; wSrc = 1; wRel = 5; wCred = 5; wLead = x->sector; wFull = true; openWrite = true; }
+            ImGui::SameLine();
+        }
         if (uiBtn("Cable a summary of the selected item to Centre")) note = x ? sim.cableSummary(*x) : std::string("Select an item of material first.");
+        if (x && sim.canDarkroom(*x)) {
+            ImGui::SameLine();
+            if (uiBtn("Develop it yourself...")) { darkRoll = x->id; openDark = true; }
+            uiRec("roll:darkroom");
+            if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("In the station's darkroom tonight, instead of waiting for the technical officer. Take the print out at the right moment: a good hand sharpens the material, a bad one fogs it.");
+        }
+        if (x && x->wSrc >= 0 && !x->wComment.empty()) { ImGui::PushTextWrapPos(0); ImGui::TextColored(rgb4(C_INK_FADED), "Centre on your report: %s", x->wComment.c_str()); ImGui::PopTextWrapPos(); }
+        else if (x && x->wSrc >= 0) ImGui::TextColored(rgb4(C_INK_FADED), "%s", ("Written up: source " + std::string(Sim::REL_LABEL[x->wRel]) + ", information " + Sim::CRED_LABEL[x->wCred] + ".").c_str());
     }
     docEnd();
     ImGui::SameLine(0, 16 * S);
@@ -1431,7 +1724,7 @@ void App::cableView(const Cable& c, int index) {
         int vs = dl->VtxBuffer.Size;
         sheet(dl, ca, cb, rgb(0xE9E3D2), S, true);
         float yy = ca.y + 10 * S;
-        dl->AddText(F.tiny, F.tiny->FontSize, ImVec2(ca.x + 12 * S, yy), rgb(0x333333), (fmtDay(c.day) + "  -  page 1").c_str());
+        dl->AddText(F.tiny, F.tiny->FontSize, ImVec2(ca.x + 12 * S, yy), rgb(0x333333), (fmtDay(c.day) + ": page 1").c_str());
         yy += 16 * S;
         std::string h1 = "SPY CHARGE";
         dl->AddText(F.serif, F.serif->FontSize * 1.3f, ImVec2(ca.x + 12 * S, yy), rgb(0x161616), h1.c_str());
@@ -1468,7 +1761,7 @@ void App::cableView(const Cable& c, int index) {
         int vs = dl->VtxBuffer.Size;
         sheet(dl, ca, cb, rgb(0xE9E3D2), S, true);
         float yy = ca.y + 10 * S;
-        dl->AddText(F.tiny, F.tiny->FontSize, ImVec2(ca.x + 14 * S, yy), rgb(0x333333), (std::string(sim.T().city) + "  -  " + fmtDay(c.day)).c_str());
+        dl->AddText(F.tiny, F.tiny->FontSize, ImVec2(ca.x + 14 * S, yy), rgb(0x333333), (std::string(sim.T().city) + ": " + fmtDay(c.day)).c_str());
         yy += 18 * S;
         dl->AddLine(ImVec2(ca.x + 14 * S, yy), ImVec2(cb.x - 14 * S, yy), rgb(0x222222), 1.5f);
         yy += 6 * S;
@@ -1553,6 +1846,16 @@ void App::tabCentre() {
     float rw = ImGui::GetContentRegionAvail().x;
     float cabH = std::floor(avail.y * 0.34f);
     if (docPanel("cabDoc", ImVec2(rw, cabH), C_CARD, 12, "Cables", nullptr)) {
+        uiText("##cabfind", cableFind, ImVec2(std::min(360 * S, ImGui::GetContentRegionAvail().x), 0), false, "search the cables: a name, a codename, a word...");
+        uiRec("cable:find");
+        std::string want;
+        for (char ch : cableFind) want += (char)tolower((unsigned char)ch);
+        auto hit = [&](const Cable& c) {
+            if (want.empty()) return true;
+            std::string hay = c.from + " " + c.subject + " " + c.body;
+            for (auto& ch : hay) ch = (char)tolower((unsigned char)ch);
+            return hay.find(want) != std::string::npos;
+        };
         ImGui::PushFont(F.ui);
         if (ImGui::BeginTable("cables", 3, TBL, ImVec2(0, ImGui::GetContentRegionAvail().y - lineH() * 1.15f))) {
             ImGui::TableSetupScrollFreeze(0, 1);
@@ -1561,7 +1864,7 @@ void App::tabCentre() {
             ImGui::TableSetupColumn("Subject", 0, 5);
             uiHeaders();
             std::vector<int> rows;
-            for (int i = (int)g.cables.size() - 1; i >= 0; i--) if (showRoutine || !g.cables[i].routine() || i == selCable) rows.push_back(i);
+            for (int i = (int)g.cables.size() - 1; i >= 0; i--) if ((showRoutine || !want.empty() || !g.cables[i].routine() || i == selCable) && hit(g.cables[i])) rows.push_back(i);
             ImGuiListClipper cl;
             cl.Begin((int)rows.size());
             while (cl.Step())
@@ -1587,9 +1890,22 @@ void App::tabCentre() {
             ImGui::EndTable();
         }
         ImGui::PopFont();
+        if (!want.empty()) { int n = 0; for (auto& c : g.cables) if (hit(c)) n++; ImGui::TextDisabled("%s", fstr("%d cable(s) match", n).c_str()); ImGui::SameLine(0, 16 * S); }
         if (uiBtn("Mark all as read")) for (auto& c : g.cables) c.read = true;
         ImGui::SameLine(0, 16 * S);
         uiCheck("Show routine traffic", &showRoutine);
+        if (g.illegal && g.numCode >= 0) {
+            ImGui::SameLine(0, 16 * S);
+            if (uiPrimary("Last night's broadcast...")) { openNums = true; numIn[0] = 0; }
+            uiRec("nums:open");
+            if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("Centre's numbers station read out a group for you. Take it off with tonight's pad sheet and do what the codebook says, by %s.", fmtDay(g.numDay).c_str());
+        }
+        if (sim.canPad()) {
+            ImGui::SameLine(0, 16 * S);
+            if (uiBtn("Encipher a cable yourself...")) openPad = true;
+            uiRec("pad:open");
+            if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("Sit with the one-time pad and encipher the first cable in the queue yourself. It goes today, outside the station's allotment of groups, if you make no mistakes.");
+        }
         if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("Grades of material, stores issued and the car log are filed without being marked as new.");
     }
     docEnd();
@@ -1603,6 +1919,226 @@ void App::tabCentre() {
 }
 
 // ============================================================================ OPERATIONS REPORT
+/** "MORNING: Cover duties" -> label "MORNING", rest "Cover duties"; only an upper-case label of a few words counts. */
+static bool reportLabel(const std::string& l, std::string& label, std::string& rest) {
+    size_t c = l.find(": ");
+    if (c == std::string::npos || c < 3 || c > 28 || l[0] == ' ') return false;
+    int letters = 0;
+    for (size_t i = 0; i < c; i++) {
+        char ch = l[i];
+        if (islower((unsigned char)ch)) return false;
+        if (isupper((unsigned char)ch)) letters++;
+        else if (ch != ' ' && ch != '-' && ch != '\'') return false;
+    }
+    if (letters < 3) return false;
+    label = l.substr(0, c); rest = l.substr(c + 2);
+    return true;
+}
+
+/** The day's report as a readable page: the parts of the day as rows, details beneath each with a coloured mark where
+ *  surveillance was or was not seen, other notices as short labelled paragraphs, and the instructor's debrief in a box of
+ *  its own (the scale explanation folded away once you have seen it). */
+void App::reportView(const std::vector<std::string>& lines, int day) {
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    float full = ImGui::GetContentRegionAvail().x;
+    float wrapW = std::min(full, 820 * S);
+    float x0 = ImGui::GetCursorPosX();
+    float labelW = 128 * S;
+    const ImU32 ink = rgb(C_INK), faded = rgb(C_INK_FADED), blue = rgb(0x26407A);
+    auto wrapped = [&](ImFont* f, ImU32 col, const std::string& t, float indent) {
+        ImGui::PushFont(f);
+        ImGui::SetCursorPosX(x0 + indent);
+        ImGui::PushTextWrapPos(x0 + wrapW);
+        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(col));
+        ImGui::TextWrapped("%s", t.c_str());
+        ImGui::PopStyleColor();
+        ImGui::PopTextWrapPos();
+        ImGui::PopFont();
+    };
+    auto mark = [&](const std::string& t) -> ImU32 {         // 0: none
+        std::string u = t;
+        for (auto& ch : u) ch = (char)tolower((unsigned char)ch);
+        if (has(t, "***") || has(u, "possible surveillance") || has(u, "surveillance seen") || (has(u, "surveillance detected") && !has(u, "no surveillance detected"))
+            || has(u, "were followed") || has(u, "arrested") || has(u, "compromised")) return rgb(C_RED);
+        if (has(u, "no surveillance") || has(u, "clean")) return rgb(0x3E7A3A);
+        return 0;
+    };
+    // the instructor's section starts at its heading and runs to the end
+    size_t instr = lines.size();
+    for (size_t i = 0; i < lines.size(); i++) if (lines[i].rfind("THE INSTRUCTOR", 0) == 0) { instr = i; break; }
+    bool firstBlock = true, afterBlocks = false;
+    for (size_t i = 0; i < instr; i++) {
+        const std::string& l = lines[i];
+        if (l.empty()) { ImGui::Dummy(ImVec2(1, 6 * S)); continue; }
+        size_t ind = l.find_first_not_of(' ');
+        std::string t = ind == std::string::npos ? "" : l.substr(ind);
+        std::string label, rest;
+        if (i == 0 && (l.rfind("OPERATIONS REPORT", 0) == 0 || l.rfind("DAY REPORT", 0) == 0)) {
+            size_t c = l.find(": ");
+            ImGui::PushFont(F.uiCaps);
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(faded), "%s", l.substr(0, c).c_str());
+            ImGui::PopFont();
+            ImGui::PushFont(F.uiTitle);
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ink), "%s", c == std::string::npos ? "" : l.substr(c + 2).c_str());
+            ImGui::PopFont();
+            ImGui::Dummy(ImVec2(1, 4 * S));
+            continue;
+        }
+        if (ind > 0) {                                       // a detail of the act above
+            float indent = labelW + (ind > 2 ? 14 * S : 0);
+            ImU32 m = mark(t);
+            ImVec2 p = ImGui::GetCursorScreenPos();
+            if (m) dl->AddCircleFilled(ImVec2(p.x + indent - 9 * S, p.y + F.ui->FontSize * 0.55f), 3.5f * S, m);
+            wrapped(F.ui, m == rgb(C_RED) ? m : ink, t, indent);
+            ImGui::Dummy(ImVec2(1, 2 * S));
+            continue;
+        }
+        if (reportLabel(l, label, rest)) {
+            bool block = label == "MORNING" || label == "AFTERNOON" || label == "EVENING" || label == "NIGHT" || label == "LUNCH";
+            if (block) {
+                ImVec2 p = ImGui::GetCursorScreenPos();
+                if (!firstBlock) dl->AddLine(ImVec2(p.x, p.y + 2 * S), ImVec2(p.x + wrapW, p.y + 2 * S), rgb(C_RULE, 0.45f), 1);
+                firstBlock = false;
+                ImGui::Dummy(ImVec2(1, 8 * S));
+            }
+            if (!block && !firstBlock && !afterBlocks) {      // the day's acts are over: a rule before the other notices
+                afterBlocks = true;
+                ImVec2 p = ImGui::GetCursorScreenPos();
+                dl->AddLine(ImVec2(p.x, p.y + 2 * S), ImVec2(p.x + wrapW, p.y + 2 * S), rgb(C_RULE, 0.45f), 1);
+                ImGui::Dummy(ImVec2(1, 8 * S));
+            }
+            float y = ImGui::GetCursorPosY();
+            ImGui::SetCursorPosX(x0);
+            std::string nice = label;
+            for (size_t k = 1; k < nice.size(); k++) if (nice[k - 1] != ' ') nice[k] = (char)tolower((unsigned char)nice[k]);
+            ImGui::PushFont(F.uiMed ? F.uiMed : F.ui);
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(has(l, "***") ? rgb(C_RED) : faded), "%s", nice.c_str());
+            ImGui::PopFont();
+            ImGui::SetCursorPosY(y);
+            wrapped(block ? F.uiBold : F.ui, has(l, "***") ? rgb(C_RED) : ink, rest, labelW);
+            ImGui::Dummy(ImVec2(1, 3 * S));
+            continue;
+        }
+        if (heading(t)) {                                     // a section heading of its own
+            ImGui::Dummy(ImVec2(1, 6 * S));
+            ImGui::PushFont(F.uiCaps);
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(faded), "%s", t.c_str());
+            ImGui::PopFont();
+            continue;
+        }
+        if (!firstBlock && !afterBlocks) {
+            afterBlocks = true;
+            ImVec2 p = ImGui::GetCursorScreenPos();
+            dl->AddLine(ImVec2(p.x, p.y + 2 * S), ImVec2(p.x + wrapW, p.y + 2 * S), rgb(C_RULE, 0.45f), 1);
+            ImGui::Dummy(ImVec2(1, 8 * S));
+        }
+        ImU32 m = mark(t);
+        wrapped(F.ui, m == rgb(C_RED) ? m : ink, t, 0);
+        ImGui::Dummy(ImVec2(1, 3 * S));
+    }
+    if (instr >= lines.size()) return;
+    // the instructor's debrief, in a tinted box
+    ImGui::Dummy(ImVec2(1, 14 * S));
+    dl->ChannelsSplit(2);
+    dl->ChannelsSetCurrent(1);
+    ImVec2 box0 = ImGui::GetCursorScreenPos();
+    float pad = 14 * S;
+    ImGui::Dummy(ImVec2(1, pad * 0.7f));
+    std::string title = lines[instr].substr(std::min(lines[instr].size(), lines[instr].find(':') == std::string::npos ? lines[instr].size() : lines[instr].find(':') + 1));
+    size_t tb = title.find_first_not_of(' ');
+    title = tb == std::string::npos ? "" : title.substr(tb);
+    {
+        std::string tl = title;                               // "FINDING A PLACE  (to be done again)" -> "Finding a place (to be done again)"
+        bool start = true;
+        size_t paren = tl.find('(');
+        for (size_t k = 0; k < tl.size() && k < paren; k++) {
+            char& ch = tl[k];
+            if (isalpha((unsigned char)ch)) { ch = start ? ch : (char)tolower((unsigned char)ch); start = false; }
+        }
+        while (tl.find("  ") != std::string::npos) tl.replace(tl.find("  "), 2, " ");
+        ImGui::SetCursorPosX(x0 + pad);
+        ImGui::PushFont(F.uiCaps);
+        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(rgb(C_PENCIL_BLUE)), "INSTRUCTOR'S DEBRIEF");
+        ImGui::PopFont();
+        // the verdict first, large: passed, or not yet
+        bool again = has(tl, "again") || has(tl, "not yet");
+        bool passed = has(tl, "passed");
+        std::string name = tl.substr(0, std::min(tl.size(), tl.find('(')));
+        while (!name.empty() && name.back() == ' ') name.pop_back();
+        if (again || passed) tl = (again ? bi("NOT YET: ", "НЕ ЗАЧТЕНО: ") : bi("PASSED: ", "ЗАЧТЕНО: ")) + name + (again ? bi("  (try again tomorrow)", "  (повторить завтра)") : "");
+        float keep = x0;
+        x0 += pad; wrapW -= 2 * pad;
+        wrapped(F.uiTitle ? F.uiTitle : F.uiBold, again ? rgb(C_RED) : passed ? rgb(0x2F6B3A) : blue, tl, 0);
+        x0 = keep; wrapW += 2 * pad;
+    }
+    ImGui::Dummy(ImVec2(1, 4 * S));
+    // "HOW TO READ THIS" and what follows it: open the first time it appears, folded away after that
+    size_t how = lines.size();
+    bool more = false;                                    // "TELL ME MORE": folded away until asked for
+    for (size_t i = instr + 1; i < lines.size(); i++) if (lines[i] == "HOW TO READ THIS" || lines[i] == "TELL ME MORE") { how = i; more = lines[i] == "TELL ME MORE"; break; }
+    float keepX = x0;
+    x0 += pad; wrapW -= 2 * pad;
+    for (size_t i = instr + 1; i < how; i++) {
+        const std::string& l = lines[i];
+        if (l.empty()) { ImGui::Dummy(ImVec2(1, 5 * S)); continue; }
+        size_t ind = l.find_first_not_of(' ');
+        std::string t = l.substr(ind);
+        std::string label, rest;
+        if (reportLabel(t, label, rest)) {
+            ImGui::PushFont(F.uiCaps); ImGui::SetCursorPosX(x0);
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(blue), "%s", label.c_str()); ImGui::PopFont();
+            wrapped(F.ui, ink, rest, 0);
+        } else if (heading(t)) {
+            ImGui::PushFont(F.uiCaps); ImGui::SetCursorPosX(x0);
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(blue), "%s", t.c_str()); ImGui::PopFont();
+        } else wrapped(F.ui, ink, (ind > 0 ? "\xE2\x80\xA2  " : "") + t, ind > 0 ? 10 * S : 0);
+        ImGui::Dummy(ImVec2(1, 3 * S));
+    }
+    if (how < lines.size()) {
+        bool seenBefore = false;
+        for (auto& r : sim.g.reports) {
+            if (r.first >= day) break;
+            for (auto& l : r.second) if (l == "HOW TO READ THIS") { seenBefore = true; break; }
+            if (seenBefore) break;
+        }
+        ImGui::Dummy(ImVec2(1, 4 * S));
+        ImGui::SetCursorPosX(x0);
+        ImGui::PushFont(F.uiBold);
+        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(rgb(C_PENCIL_BLUE)));
+        ImGui::SetNextItemOpen(!seenBefore && !more, ImGuiCond_Once);
+        bool open = ImGui::TreeNodeEx(tr(fstr(more ? "Tell me more##how%d" : "How to read these words##how%d", day)).c_str(), ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanTextWidth);
+        uiRec("report:how");
+        ImGui::PopStyleColor();
+        ImGui::PopFont();
+        if (open)
+            for (size_t i = how + 1; i < lines.size(); i++) {
+                const std::string& l = lines[i];
+                if (l.empty()) { ImGui::Dummy(ImVec2(1, 4 * S)); continue; }
+                size_t ind = l.find_first_not_of(' ');
+                std::string t = l.substr(ind);
+                size_t c = t.find(": ");
+                if (c != std::string::npos && c < 30) {           // "Natural cover: how ordinary..." -> the term in bold
+                    float y = ImGui::GetCursorPosY();
+                    ImGui::SetCursorPosX(x0 + 10 * S);
+                    ImGui::PushFont(F.uiBold);
+                    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ink), "%s", t.substr(0, c).c_str());
+                    float lw = ImGui::GetItemRectSize().x;
+                    ImGui::PopFont();
+                    ImGui::SetCursorPosY(y);
+                    wrapped(F.ui, ink, t.substr(c + 2), 10 * S + std::max(lw + 8 * S, 120 * S));
+                } else wrapped(F.ui, faded, t, 10 * S);
+                ImGui::Dummy(ImVec2(1, 2 * S));
+            }
+    }
+    x0 = keepX; wrapW += 2 * pad;
+    ImGui::Dummy(ImVec2(1, pad * 0.7f));
+    ImVec2 box1 = ImVec2(box0.x + wrapW, ImGui::GetCursorScreenPos().y);
+    dl->ChannelsSetCurrent(0);
+    dl->AddRectFilled(box0, box1, rgb(0xDCE4F0, 0.55f), 4 * S);
+    dl->AddRectFilled(box0, ImVec2(box0.x + 4 * S, box1.y), rgb(C_PENCIL_BLUE, 0.8f), 0);
+    dl->ChannelsMerge();
+}
+
 void App::tabReport() {
     GameState& g = sim.g;
     if (reportDay < 0 || !g.reports.count(reportDay)) reportDay = g.reports.empty() ? -1 : g.reports.rbegin()->first;
@@ -1619,9 +2155,8 @@ void App::tabReport() {
             text += l + "\n";
             if (has(l, "POSSIBLE surveillance") || has(l, "SURVEILLANCE")) watched = true;
         }
-    std::string hint = reportDay < 0 ? std::string("No reports yet - plan your day and press End day") : "for " + fmtDay(reportDay);
+    std::string hint = reportDay < 0 ? std::string("No reports yet: plan your day and press End day") : "for " + fmtDay(reportDay);
     if (docPanel("report", ImVec2(w, 0), C_PAPER, 22, "Daily report", hint.c_str())) {
-        bool instructor = false;
         float tw = ImGui::GetContentRegionAvail().x - (watched ? 250 * S : 0);
         if (watched) {
             ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -1630,12 +2165,13 @@ void App::tabReport() {
             pencil(dl, pp + ImVec2(40 * S, 166 * S), "они?", rgb(C_PENCIL_RED, 0.85f), -4, F.handBig);
         }
         ImGui::BeginChild("rtext", ImVec2(tw, 0), ImGuiChildFlags_AutoResizeY, ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoScrollbar);
-        uiTyped(text, rgb(C_INK), F.body, [&instructor](const std::string& l, ImU32& c, ImFont*& f) {
-            if (l.rfind("THE INSTRUCTOR", 0) == 0) { instructor = true; f = F.bold; c = rgb(C_PENCIL_BLUE); return; }
-            if (instructor) { f = F.hand; c = rgb(0x26407A); return; }      // his remarks, in his own hand
-            if (has(l, "***")) c = rgb(C_RED);
-            else if (heading(l)) f = F.bold;
-        }, (uint32_t)reportDay);
+        std::vector<std::string> lines;                     // an entry can hold several lines
+        if (it != g.reports.end())
+            for (auto& e : it->second) {
+                size_t a = 0;
+                while (true) { size_t b = e.find('\n', a); lines.push_back(trLine(e.substr(a, b == std::string::npos ? std::string::npos : b - a))); if (b == std::string::npos) break; a = b + 1; }
+            }
+        reportView(lines, reportDay);
         ImGui::EndChild();
     }
     docEnd();
@@ -1643,7 +2179,17 @@ void App::tabReport() {
     {
         ImVec2 keep = ImGui::GetCursorScreenPos();
         float bw = 96 * S, bh = 24 * S;
-        ImGui::SetCursorScreenPos(ImVec2(p0.x + w - 2 * bw - 6 * S - 14 * S, p0.y + std::floor((skin::titleBarH(S) - bh) / 2) + 1));
+        ImGui::SetCursorScreenPos(ImVec2(p0.x + w - 3 * bw - 12 * S - 14 * S, p0.y + std::floor((skin::titleBarH(S) - bh) / 2) + 1));
+        bool canReplay = replayReady() && reportDay == sim.g.day - 1;
+        if (canReplay) {
+            ImGui::SetCursorScreenPos(ImVec2(p0.x + w - 3 * bw - 12 * S - 14 * S - 196 * S, p0.y + std::floor((skin::titleBarH(S) - bh) / 2) + 1));
+            if (uiPrimary("Watch the day on the map##replay", ImVec2(190 * S, bh))) openReplay = true;
+            uiRec("report:replay");
+            if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("Your trips into the city today, played on the map, and then the truth: where their team really was.");
+            ImGui::SameLine(0, 6 * S);
+        }
+        if (uiBtn("Newspaper", ImVec2(bw, bh))) { openPaper = true; sfx("page"); }
+        ImGui::SameLine(0, 6 * S);
         if (uiBtn("\xE2\x80\xB9 Earlier", ImVec2(bw, bh))) { auto i2 = g.reports.find(reportDay); if (i2 != g.reports.end() && i2 != g.reports.begin()) reportDay = std::prev(i2)->first; }
         ImGui::SameLine(0, 6 * S);
         if (uiBtn("Later \xE2\x80\xBA", ImVec2(bw, bh))) { auto i2 = g.reports.find(reportDay); if (i2 != g.reports.end() && std::next(i2) != g.reports.end()) reportDay = std::next(i2)->first; }
@@ -1671,6 +2217,19 @@ void App::officerView(const Officer& o) {
 
 void App::tabStation() {
     GameState& g = sim.g;
+    if (sim.stationLayer()) {
+        // two pages: the station as it is, and its management
+        if (stationView == 0 ? uiPrimary("The station##sv0") : uiBtn("The station##sv0")) stationView = 0;
+        uiRec("station:view");
+        ImGui::SameLine();
+        if (stationView == 1 ? uiPrimary("Station management##sv1") : uiBtn("Station management##sv1")) stationView = 1;
+        uiRec("station:mgmt");
+        ImGui::SameLine(0, 14 * S);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextDisabled("%s", (stationView == 1 ? std::string("the development grant, technical projects, what your deputy decides") : depthName(g.delegate)).c_str());
+        ImGui::Dummy(ImVec2(1, 2 * S));
+        if (stationView == 1) { stationMgmt(); return; }
+    }
     ImVec2 avail = ImGui::GetContentRegionAvail();
     float leftW = std::floor(avail.x * 0.40f);
     if (docPanel("myFile", ImVec2(leftW, avail.y), C_PAPER, 18, "Your file")) {
@@ -1714,7 +2273,7 @@ void App::tabStation() {
                     uiRec("officer:" + o.name);
                     ImGui::PopID();
                     cell(sim.training() ? OROLE_T[o.role] : OROLE[o.role]);
-                    cell(o.gone ? "no longer at the station" : o.role == ROLE_SUB ? std::string(ASSIGN_LABEL[o.assign]) + (o.assign == AS_SPOT ? std::string(" - ") + SECTOR_SHORT[o.sector] : std::string("")) : std::string("-"));
+                    cell(o.gone ? "no longer at the station" : o.role == ROLE_SUB ? std::string(ASSIGN_LABEL[o.assign]) + (o.assign == AS_SPOT ? std::string(", ") + SECTOR_SHORT[o.sector] : std::string("")) : std::string("-"));
                     cell(o.role == ROLE_SUB ? fstr("%d", n) : std::string(""));
                     ImGui::PopStyleColor();
                 }
@@ -1741,7 +2300,7 @@ void App::tabStation() {
         }
         if (o && !o->gone && !sim.training()) {
             if (controls) ImGui::SameLine();
-            if (uiBtn("Drinks with him")) note = sim.drinksWith(*o);
+            if (uiBtn("Invite him for a drink")) note = sim.drinksWith(*o);
             if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("An evening with a colleague, once a week at most. Friends vouch for you when Directorate K asks about you, and tell you what is being said.");
             controls = true;
         }
@@ -1758,6 +2317,53 @@ void App::tabStation() {
             ImVec2 r0 = ImGui::GetCursorScreenPos();
             ImGui::GetWindowDrawList()->AddLine(r0 + ImVec2(0, 3 * S), r0 + ImVec2(ImGui::GetContentRegionAvail().x, 3 * S), rgb(C_RULE), 1);
             ImGui::Dummy(ImVec2(1, 8 * S));
+        }
+        if (o && !sim.training() && !g.illegal) {      // the radio post and the next date stay in sight, in one line, while a file is open
+            ImGui::PushFont(F.ui);
+            std::vector<Opt> rm;
+            for (int i = 0; i < 3; i++) rm.push_back({skin::tr(RADIO_MODE_LABEL[i]), i});
+            int mode = g.radioMode;
+            ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(skin::tr("Radio post")); ImGui::SameLine(110 * S);
+            if (uiCombo("##radio1", mode, rm, 260 * S)) note = sim.setRadioMode(mode);
+            uiRec("radio:mode");
+            auto hol = sim.holidaysAhead(75);
+            ImGui::SameLine(0, 14 * S);
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextColored(rgb4(C_INK_FADED), "%s", !sim.radioWorking() ? ("stood down until " + fmtShort(g.radioOff)).c_str()
+                                                       : hol.empty() ? "no dates in the next ten weeks" : ("next: " + fmtShort(hol[0].first) + "  " + hol[0].second).c_str());
+            ImGui::PopFont();
+            ImVec2 r1 = ImGui::GetCursorScreenPos();
+            ImGui::GetWindowDrawList()->AddLine(r1 + ImVec2(0, 3 * S), r1 + ImVec2(ImGui::GetContentRegionAvail().x, 3 * S), rgb(C_RULE), 1);
+            ImGui::Dummy(ImVec2(1, 8 * S));
+        }
+        if (!o) {
+            if (!sim.training() && !g.illegal) {
+                // ---- the radio post on the roof, and the Embassy calendar
+                ImGui::PushFont(F.uiBold); ImGui::TextUnformatted(skin::tr("THE RADIO POST ON THE ROOF")); ImGui::PopFont();
+                ImGui::PushFont(F.ui);
+                std::vector<Opt> rm;
+                for (int i = 0; i < 3; i++) rm.push_back({skin::tr(RADIO_MODE_LABEL[i]), i});
+                int mode = g.radioMode;
+                ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(skin::tr("Listening to")); ImGui::SameLine(110 * S);
+                if (uiCombo("##radio", mode, rm, std::min(300 * S, ImGui::GetContentRegionAvail().x))) note = sim.setRadioMode(mode);
+                uiRec("radio:mode");
+                ImGui::PushStyleColor(ImGuiCol_Text, rgb4(C_INK_FADED));
+                ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x);
+                ImGui::TextUnformatted(!sim.radioWorking() ? ("Stood down until " + fmtShort(g.radioOff) + ".").c_str()
+                                       : g.radioMode == 0 ? "The morning summary (ZENIT) names the districts where the watchers' teams are working."
+                                       : g.radioMode == 1 ? "A thinner morning summary; now and then something for Centre from the police and army nets."
+                                                          : "No morning summary of the watchers. Telex traffic goes to Centre, which values it; the aerials are more likely to be noticed.");
+                for (size_t i = g.radioLog.size() > 4 ? g.radioLog.size() - 4 : 0; i < g.radioLog.size(); i++) ImGui::TextUnformatted(g.radioLog[i].c_str());
+                ImGui::PopTextWrapPos();
+                ImGui::PopStyleColor();
+                ImGui::Dummy(ImVec2(1, 6 * S));
+                ImGui::PushFont(F.uiBold); ImGui::TextUnformatted(skin::tr("THE EMBASSY CALENDAR")); ImGui::PopFont();
+                auto hol = sim.holidaysAhead(75);
+                if (hol.empty()) ImGui::TextUnformatted("Nothing in the next ten weeks.");
+                for (auto& h : hol) ImGui::TextUnformatted((pad(fmtShort(h.first), 12) + h.second).c_str());
+                ImGui::PopFont();
+                ImGui::Dummy(ImVec2(1, 10 * S));
+            }
         }
         if (o) officerView(*o);
         else uiTyped("Select an officer.\n\nOfficers under you work on their own judgement within the assignment you give them: an officer on Spotting brings in contacts and develops them; "
@@ -1816,7 +2422,7 @@ void App::tabSurveillance() {
             Sim::Pattern pt = sim.myPattern(90);
             ImDrawList* dl = ImGui::GetWindowDrawList();
             ImVec2 o = ImGui::GetCursorScreenPos();
-            dl->AddText(F.bold, F.bold->FontSize, o, rgb(C_INK), "YOUR OWN PATTERN - LAST 90 DAYS");
+            dl->AddText(F.bold, F.bold->FontSize, o, rgb(C_INK), "YOUR OWN PATTERN: LAST 90 DAYS");
             std::string pw = "Operational acts: " + std::to_string(pt.n) + ".  Predictability: " + sim.patternWord(pt) + ".";
             bool bad = pt.n >= 3 && sim.patternWord(pt).find("varied") == std::string::npos;
             dl->AddText(F.small, F.small->FontSize, o + ImVec2(0, F.bold->FontSize + 4 * S), rgb(bad ? C_RED : C_INK_FADED), pw.c_str());
@@ -1841,6 +2447,35 @@ void App::tabSurveillance() {
             }
             ImGui::Dummy(ImVec2(10, ty - o.y + F.small->FontSize + 10 * S));
             if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("Every operational act of yours over the last ninety days, by weekday and time of day.\nThe other side's analysts build the same table from what their teams see. A dark square is where they will be waiting.");
+        }
+        if (!g.tailName.empty()) {     // the face you have come to know
+            ImGui::PushFont(F.bold);
+            ImGui::TextColored(rgb4(C_INK), "THE ONE YOU CALL %s", [&] { std::string u = g.tailName; for (auto& c : u) c = (char)toupper((unsigned char)c); return u; }().c_str());
+            ImGui::PopFont();
+            ImGui::PushFont(F.small);
+            ImGui::PushTextWrapPos(0);
+            std::string t = fstr("Seen on the teams behind you %d time%s this posting", g.tailSeen, g.tailSeen == 1 ? "" : "s") + (g.tailDay >= 0 ? ", last on " + fmtShort(g.tailDay) + "." : std::string("."))
+                            + (g.tailStage == 2 ? " You have met him face to face." : " He knows your habits better each time: the teams he is on are harder to see.");
+            ImGui::TextColored(rgb4(g.tailSeen >= 5 ? C_RED : C_INK_FADED), "%s", t.c_str());
+            ImGui::PopTextWrapPos();
+            ImGui::PopFont();
+            ImGui::Dummy(ImVec2(1, 6 * S));
+        }
+        if (g.oppStage > 0 && !g.oppName.empty()) {     // the opposite number, who follows your career
+            ImGui::PushFont(F.bold);
+            std::string u = "YOUR OPPOSITE NUMBER: " + g.oppName;
+            for (auto& c : u) c = (char)toupper((unsigned char)c);
+            ImGui::TextColored(rgb4(C_INK), "%s", u.c_str());
+            ImGui::PopFont();
+            uiRec("oppFile");
+            ImGui::PushFont(F.small);
+            ImGui::PushTextWrapPos(0);
+            ImGui::TextColored(rgb4(C_INK_FADED), "%s", (std::string(1, (char)toupper(g.oppLook[0])) + g.oppLook.substr(1) + ". "
+                + (g.oppStage >= 5 ? "The last round has been played." : g.oppScore > 0 ? fstr("You are ahead of him (%+d).", g.oppScore) : g.oppScore < 0 ? fstr("He is ahead of you (%+d).", g.oppScore) : std::string("Even, so far."))).c_str());
+            for (auto& l : g.oppFile) { ImGui::Bullet(); ImGui::TextUnformatted(l.c_str()); }
+            ImGui::PopTextWrapPos();
+            ImGui::PopFont();
+            ImGui::Dummy(ImVec2(1, 6 * S));
         }
         int key = 0;
         for (int i = (int)g.sdrLog.size() - 1; i >= 0; i--) if (g.sdrLog[i].signs > 0) { key = g.sdrLog[i].day; break; }
@@ -1868,7 +2503,7 @@ void App::vehicleCards(float w, float height) {
     GameState& g = sim.g;
     if (!docPanel("cars", ImVec2(w, height), C_MANILA, 12, "The watchers' cars", "A car you know by its plate is a team you spot at once")) { docEnd(); return; }
     if (g.watchers.empty()) {
-        uiTyped("Nothing logged yet. Each time you see surveillance - or think you do - the car goes into this file. Some will be theirs, some will be a dentist's. "
+        uiTyped("Nothing logged yet. Each time you see surveillance (or think you do) the car goes into this file. Some will be theirs, some will be a dentist's. "
                 "Line KR checks one entry a month. A car whose plate you know is recognised at once; the watchers change their plates every few months.",
                 rgb(C_INK_FADED), F.small, nullptr, 3);
         docEnd();
@@ -1893,7 +2528,7 @@ void App::vehicleCards(float w, float height) {
         carSketch(dl, p + ImVec2(cw * 0.36f, 30 * S), cw * 0.56f, rgb(carColour(v.colour), v.struck ? 0.35f : 0.9f), era(), (uint32_t)v.id);
         // the number plate, in the local style
         int th = g.theatre;
-        bool dark = th == TH_LONDON || th == TH_MOSCOW || th == TH_DELHI || th == TH_VIENNA;
+        bool dark = th == TH_LONDON || th == TH_MOSCOW || th == TH_DELHI || th == TH_VIENNA || th == TH_HELSINKI || th == TH_ROME;
         ImVec2 pa = p + ImVec2(cw * 0.66f, 14 * S);
         ImVec2 ts = F.bold->CalcTextSizeA(F.small->FontSize, FLT_MAX, 0, v.plate.c_str());
         ImVec2 pb = pa + ImVec2(ts.x + 10 * S, ts.y + 4 * S);
@@ -1958,7 +2593,7 @@ void graphPaper(ImDrawList* dl, ImVec2 a, ImVec2 b, float S) {
 void App::tabReturns() {
     GameState& g = sim.g;
     ImVec2 avail = ImGui::GetContentRegionAvail();
-    if (!docPanel("returns", ImVec2(avail.x, avail.y), C_PAPER, 18, "Results", "Monthly figures for the whole career - hover over a chart to read a month", ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) { docEnd(); return; }
+    if (!docPanel("returns", ImVec2(avail.x, avail.y), C_PAPER, 18, "Results", "Monthly figures for the whole career: hover over a chart to read a month", ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) { docEnd(); return; }
     const auto& M = g.months;
     if (M.size() < 2) {
         uiTyped("The first returns are made at the end of your first month at a station. From then on every month is entered here: the material Centre graded, "
@@ -2063,7 +2698,7 @@ void App::tabReturns() {
         const MonthRec& m = M[hover];
         Date d = dateOf(m.day);
         static const char* const KR[] = {"not noticed", "periodic coverage", "regular coverage", "priority target"};
-        ImGui::SetTooltip("%s %d - %s\nMaterial graded: %d (worth %.0f)\nMeetings: %d   aborted acts: %d\nNew contacts: %d   agents on the books: %d\nStanding: chief %s, Centre %s\nLine KR: %s\nCash at the month's end: %d %s",
+        ImGui::SetTooltip("%s %d: %s\nMaterial graded: %d (worth %.0f)\nMeetings: %d   aborted acts: %d\nNew contacts: %d   agents on the books: %d\nStanding: chief %s, Centre %s\nLine KR: %s\nCash at the month's end: %d %s",
                           MONTH[d.m], d.y, THEATRES[m.theatre].city, m.rolls, m.value, m.meetings, m.aborts, m.spotted, m.agents, word(m.rez, W_STAND, 5).c_str(),
                           word(m.centre, W_STAND, 5).c_str(), m.kr < 0 ? "no assessment" : KR[m.kr < 22 ? 0 : m.kr < 45 ? 1 : m.kr < 68 ? 2 : 3], m.funds, THEATRES[m.theatre].currency);
     }
@@ -2105,6 +2740,11 @@ void App::tabPrivate() {
             if (uiCombo("##wifesig", wifeSite, ss, W - 8 * S)) { std::string r = sim.setWifeSignal(wifeSite); if (wifeSite >= 0 || g.wifeSignal != wifeSite) note = r; }
             hint("Each weekday she reads the signal site for you, which saves you the walk. It costs her something, and if they follow you they follow her.");
         } else hint("Your wife and children are in Moscow.");
+        // ---- health
+        head("HEALTH");
+        if (uiBtn("See the Embassy doctor##doctor")) note = sim.seeDoctor();
+        uiRec("home:doctor");
+        hint("Late nights, receptions and drinks with colleagues all cost something. Rest days, leave, and fewer receptions put it back. An officer who is ill is tired whatever he does.");
         // ---- leave
         head("LEAVE");
         if (sim.onLeave(g.day)) hint("You are on leave. Use 'Skip ahead' to pass the days.");
@@ -2118,7 +2758,7 @@ void App::tabPrivate() {
             if (uiBtn("Apply for leave")) note = sim.bookLeave(g.day + leaveWeeks * 7);
             uiRec("home:leave");
             hint("Thirty days in the Union, once a year after the first eight months. Nothing you ordered for those days is done; agreed meetings move to your return; nobody empties your drops. "
-                 "You come back rested, with things mended at home - and you may call on people at Centre.");
+                 "You come back rested, with things mended at home, and you may call on people at Centre.");
         }
         // ---- money
         head("YOUR OWN MONEY");
@@ -2131,7 +2771,7 @@ void App::tabPrivate() {
                 if (!(g.assets & (1 << k)) && fl.btn(fstr("%s  (%d %s)##asset%d", ASSET_LABEL[k], sim.P(ASSET_COST[k]), t.currency, k).c_str())) note = sim.buyAsset(k);
         }
         hint("Things bought here are worth three times as much in Moscow: as presents to the people who decide your next posting, or in a commission shop. Both happen on leave.");
-        std::vector<Opt> sk = {{"nothing - every agent gets what he signs for", 0}, {"a tenth of what you hand them", 1}, {"a fifth", 2}, {"three tenths", 3}};
+        std::vector<Opt> sk = {{"nothing: every agent gets what he signs for", 0}, {"a tenth of what you hand them", 1}, {"a fifth", 2}, {"three tenths", 3}};
         skimSel = g.skim;
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted("Keep back from the agents' money");
@@ -2189,17 +2829,112 @@ void App::tabAccounts() {
 }
 
 // ============================================================================ CAREER, MANUAL
+/** A decoration's ribbon, in its colours (near enough), for the ribbon bar. */
+static void ribbon(ImDrawList* dl, ImVec2 a, ImVec2 b, const std::string& aw) {
+    struct R { const char* key; unsigned base; unsigned stripe; int stripes; };
+    static const R RS[] = {
+        {"Red Banner", 0xB81D23, 0xF2F2F2, 2}, {"Red Star", 0x7A1418, 0x9A9A9A, 1}, {"Impeccable", 0x2D4F8E, 0xC9B458, 2},
+        {"Military Merit", 0x8C8C8C, 0xD8B23A, 2}, {"Distinction", 0x2F6B3A, 0xE0D7B8, 1}, {"Badge of Honour", 0xD88AA0, 0xF2F2F2, 2},
+        {"Honoured", 0x26417A, 0xB81D23, 1}, {"commendation", 0x6E4B2A, 0xC9B458, 1}, {"Commended", 0x6E4B2A, 0xC9B458, 1},
+        {"People and Fatherland", 0x1A1A1A, 0xD8B23A, 2}, {"Patriotic", 0xB81D23, 0xD8B23A, 2}, {"National People's Army", 0x6B6B3A, 0xD8B23A, 1}};
+    R r{"", 0x7A5A2A, 0xC9B458, 1};
+    for (auto& x : RS) if (aw.find(x.key) != std::string::npos) { r = x; break; }
+    dl->AddRectFilled(a, b, rgb(r.base));
+    float w = b.x - a.x;
+    for (int k = 0; k < r.stripes; k++) {
+        float cx = r.stripes == 1 ? a.x + w / 2 : a.x + w * (k == 0 ? 0.3f : 0.7f);
+        dl->AddRectFilled(ImVec2(cx - w * 0.05f, a.y), ImVec2(cx + w * 0.05f, b.y), rgb(r.stripe));
+    }
+    dl->AddRect(a, b, rgb(0, 0.5f), 0, 0, 1);
+}
+
 void App::tabCareer() {
     GameState& g = sim.g;
     ImVec2 avail = ImGui::GetContentRegionAvail();
     float sideW = 250 * S;
-    if (docPanel("career", ImVec2(avail.x - sideW - 16 * S, avail.y), C_PAPER_OLD, 22, "Service record", nullptr)) {
+    float chartH = std::min(250 * S, avail.y * 0.38f);
+    bool chart = g.phase == PH_PLAY && !sim.training() && g.stats.size() >= 2;
+    if (chart) {
+        ImGui::BeginGroup();
+        if (docPanel("trend", ImVec2(avail.x - sideW - 16 * S, chartH), C_PAPER, 16, "This posting in numbers", nullptr)) {
+            ImDrawList* cl = ImGui::GetWindowDrawList();
+            ImVec2 c0 = ImGui::GetCursorScreenPos(), csz = ImGui::GetContentRegionAvail();
+            float legendH = F.tiny->FontSize + 8 * S;
+            ImVec2 pa = c0 + ImVec2(30 * S, 4 * S), pb = c0 + csz - ImVec2(8 * S, legendH + 16 * S);
+            std::vector<const MorningFigures*> pts;
+            for (auto& x : g.stats) if (x.day >= g.postStart) pts.push_back(&x);
+            int d0 = g.postStart, d1 = std::max(g.day, d0 + 30);
+            if (g.postEnd > d0 && g.postEnd - d1 < 120) d1 = std::max(d1, g.postEnd);
+            auto X = [&](int d) { return pa.x + (pb.x - pa.x) * (float)(d - d0) / (float)std::max(1, d1 - d0); };
+            auto Y = [&](float v) { return pb.y - (pb.y - pa.y) * clampf(v, 0, 100) / 100.f; };
+            for (int v = 0; v <= 100; v += 25) {
+                cl->AddLine(ImVec2(pa.x, Y((float)v)), ImVec2(pb.x, Y((float)v)), rgb(C_INK, v == 0 ? 0.5f : 0.12f), 1);
+                std::string lb = std::to_string(v);
+                cl->AddText(F.tiny, F.tiny->FontSize, ImVec2(c0.x, Y((float)v) - F.tiny->FontSize * 0.5f), rgb(C_INK, 0.55f), lb.c_str());
+            }
+            // month ticks along the bottom
+            for (int d = d0; d <= d1; d++) {
+                Date dt = dateOf(d);
+                if (dt.d != 1) continue;
+                cl->AddLine(ImVec2(X(d), pb.y), ImVec2(X(d), pb.y + 4 * S), rgb(C_INK, 0.5f), 1);
+                if (dt.m == 1 || d - d0 < 32 || (d1 - d0) < 400) {
+                    std::string ml = (dt.m == 1 ? std::to_string(dt.y) : std::string(MONTH[dt.m]).substr(0, 3));
+                    cl->AddText(F.tiny, F.tiny->FontSize, ImVec2(X(d) + 2 * S, pb.y + 3 * S), rgb(C_INK, 0.55f), ml.c_str());
+                }
+            }
+            struct Ln { const char* name; unsigned col; int what; };
+            static const Ln LNS[] = {{"Centre", 0x9A2A1E, 0}, {"Your chief", 0x2B4A7A, 1}, {"Cover", 0x3E7A3A, 2}, {"Surveillance (Line KR)", 0x8A5418, 4}};
+            float lx = pa.x;
+            for (auto& ln : LNS) {
+                if (ln.what == 1 && g.illegal) continue;
+                std::vector<ImVec2> line;
+                for (auto* x : pts) {
+                    int v = ln.what == 0 ? x->centre : ln.what == 1 ? x->rez : ln.what == 2 ? x->cover : x->kr;
+                    if (v < 0) continue;
+                    line.push_back(ImVec2(X(x->day), Y((float)v)));
+                }
+                if (line.size() >= 2) cl->AddPolyline(line.data(), (int)line.size(), rgb(ln.col), 0, (ln.what == 4 ? 1.4f : 2.f) * S);
+                float ly = pb.y + legendH + 4 * S;
+                cl->AddLine(ImVec2(lx, ly + F.tiny->FontSize * 0.5f), ImVec2(lx + 16 * S, ly + F.tiny->FontSize * 0.5f), rgb(ln.col), 3 * S);
+                cl->AddText(F.tiny, F.tiny->FontSize, ImVec2(lx + 20 * S, ly), rgb(C_INK), ln.name);
+                lx += 30 * S + F.tiny->CalcTextSizeA(F.tiny->FontSize, FLT_MAX, 0, ln.name).x;
+            }
+            // today, and what the pointer is over
+            cl->AddLine(ImVec2(X(g.day), pa.y), ImVec2(X(g.day), pb.y), rgb(C_INK, 0.35f), 1);
+            ImGui::InvisibleButton("trendchart", csz);
+            uiRec("trendchart");
+            if (ImGui::IsItemHovered() && !pts.empty()) {
+                float mx = ImGui::GetIO().MousePos.x;
+                const MorningFigures* best = pts.front();
+                for (auto* x : pts) if (std::fabs(X(x->day) - mx) < std::fabs(X(best->day) - mx)) best = x;
+                cl->AddLine(ImVec2(X(best->day), pa.y), ImVec2(X(best->day), pb.y), rgb(C_RED, 0.6f), 1);
+                std::string tip = fmtDay(best->day) + fstr("\nCentre: %d    Your chief: %d    Cover: %d", best->centre, best->rez, best->cover)
+                                  + (best->kr >= 0 ? fstr("\nSurveillance (Line KR's estimate): %d", best->kr) : std::string("\nSurveillance: not yet assessed"))
+                                  + fstr("\nAgents of your own: %d    Funds: %d", best->agents, best->funds);
+                ImGui::SetTooltip("%s", tip.c_str());
+            }
+        }
+        docEnd();
+        ImGui::Dummy(ImVec2(1, 6 * S));
+    }
+    if (!chart) ImGui::BeginGroup();
+    float perkH = sim.training() || g.internal ? 0.f : std::min(330 * S, avail.y * 0.42f);
+    if (docPanel("career", ImVec2(avail.x - sideW - 16 * S, (chart ? avail.y - chartH - 10 * S : avail.y) - (perkH > 0 ? perkH + 10 * S : 0)), C_PAPER_OLD, 22, "Service record", nullptr)) {
         uiTyped(sim.careerText(), rgb(C_INK), F.small, [](const std::string& l, ImU32& c, ImFont*& f) {
             if (heading(l)) f = F.bold;
             if (has(l, "PERSONA NON GRATA") || has(l, "RECALLED") || has(l, "YOU ARE HERE")) c = rgb(C_RED);
         }, 51);
     }
     docEnd();
+    if (perkH > 0) {
+        ImGui::Dummy(ImVec2(1, 4 * S));
+        ImGui::PushID("perks");
+        ImGui::BeginChild("perkwrap", ImVec2(avail.x - sideW - 16 * S, perkH), 0, ImGuiWindowFlags_NoBackground);
+        perkPanel(perkH);
+        ImGui::EndChild();
+        ImGui::PopID();
+    }
+    ImGui::EndGroup();
     ImGui::SameLine(0, 16 * S);
     ImDrawList* dl = ImGui::GetWindowDrawList();
     ImVec2 p = ImGui::GetCursorScreenPos();
@@ -2223,7 +2958,7 @@ void App::tabCareer() {
     if (uiBtn("Export as a text file", ImVec2(sideW - 24 * S, 0))) {
         std::string nm2;
         for (char ch : g.officer) if (isalnum((unsigned char)ch)) nm2 += ch;
-        std::string path = saveDir + "/Personal file - " + nm2 + ".txt";
+        std::string path = saveDir + "/Personal file of " + nm2 + ".txt";
         std::error_code ec;
         std::filesystem::create_directories(std::filesystem::u8path(saveDir), ec);
         std::ofstream f(std::filesystem::u8path(path), std::ios::binary);
@@ -2231,12 +2966,38 @@ void App::tabCareer() {
         note = f ? "Your personal file, as it stands today, is written to:\n" + path : std::string("The file could not be written.");
         if (f && openFile) { f.close(); openFile(path); }
     }
-    if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("Writes the service record, attestations, private life and notebook to a text file\nin the saved-games folder - to keep, or to show somebody.");
+    if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("Writes the service record, attestations, private life and notebook to a text file\nin the saved-games folder: to keep, or to show somebody.");
+    ImGui::SetCursorScreenPos(ImVec2(a.x + 12 * S, b.y - 80 * S));
+    if (uiBtn("The career album", ImVec2(sideW - 24 * S, 0))) openAlbum = true;
+    if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("A page for each posting (the city, your agents' faces, the decorations)\nand the timeline of the whole career, to save or print.");
     float y = a.y + oy + 288 * S;
     if (g.awards.empty()) {
         const char* t = "no decorations yet";
         float tw = F.small->CalcTextSizeA(F.small->FontSize, FLT_MAX, 0, t).x;
         dl->AddText(F.small, F.small->FontSize, ImVec2(a.x + (sideW - tw) / 2, y + 20 * S), rgb(0xF0E2C0, 0.6f), t);
+    }
+    if (g.awards.size() > 3) {
+        // more than the board holds as medals: the ribbon bar, worn on the tunic, five to a row; the latest three written out below
+        float rw = 34 * S, rh = 12 * S, gap = 3 * S;
+        int perRow = 5, n = (int)g.awards.size();
+        float rowW = perRow * rw + (perRow - 1) * gap;
+        for (int i = 0; i < n; i++) {
+            int row = i / perRow, col = i % perRow, inRow = std::min(perRow, n - row * perRow);
+            float x0 = a.x + (sideW - (inRow * rw + (inRow - 1) * gap)) / 2 + col * (rw + gap);
+            ImVec2 r0(x0, y + row * (rh + gap)), r1 = r0 + ImVec2(rw, rh);
+            ribbon(dl, r0, r1, g.awards[(size_t)i]);
+            if (ImGui::IsMouseHoveringRect(r0, r1)) ImGui::SetTooltip("%s", g.awards[(size_t)i].c_str());
+        }
+        (void)rowW;
+        y += ((n + perRow - 1) / perRow) * (rh + gap) + 10 * S;
+        ImGui::SetCursorScreenPos(ImVec2(a.x + 14 * S, y));
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + sideW - 28 * S);
+        ImGui::PushFont(F.uiSmall);
+        for (size_t i = g.awards.size() >= 3 ? g.awards.size() - 3 : 0; i < g.awards.size() && ImGui::GetCursorScreenPos().y < vb.y - 30 * S; i++)
+            ImGui::TextColored(rgb4(0xF0E2C0), "%s", g.awards[i].c_str());
+        ImGui::PopFont();
+        ImGui::PopTextWrapPos();
+        y = vb.y;                                            // (the medals below are not drawn)
     }
     for (size_t i = 0; i < g.awards.size() && y < vb.y - 90 * S; i++) {
         const std::string& aw = g.awards[i];
@@ -2287,8 +3048,8 @@ void App::tabBoard() {
         for (auto& p : g.persons) {
             if (!p.live() || (pass == 0) != (p.stage == AGENT)) continue;
             Card c{pass == 0 ? K_AGENT : K_CONTACT, p.id, {}, 0, 0, p.label(), "", 0, "", p.label() == p.name ? std::string("") : p.name};
-            c.sub = pass == 0 ? (p.handler ? "run by " + sim.handlerName(p) : std::string("run by you")) + std::string("  -  ") + SECTOR_SHORT[p.sector]
-                              : std::string(STAGE_LABEL[p.stage]) + "  -  " + word(p.rapport, W_RAPPORT, 5);
+            c.sub = pass == 0 ? (p.handler ? "run by " + sim.handlerName(p) : std::string("run by you")) + std::string(": ") + SECTOR_SHORT[p.sector]
+                              : std::string(STAGE_LABEL[p.stage]) + ": " + word(p.rapport, W_RAPPORT, 5);
             int queried = 0;
             for (auto& x : g.rolls) if (x.agentId == p.id && has(x.grade, "queried")) queried++;
             bool seen = false;
@@ -2306,7 +3067,7 @@ void App::tabBoard() {
         bool used = !s.witting.empty();
         for (auto& p : g.persons) if (p.live() && p.stage == AGENT && inPlan(p, s.id)) used = true;
         if (!used) continue;
-        Card c{K_SITE, s.id, {}, 0, 0, sim.shortSite(&s), std::string(s.flat ? "Safe flat" : SITETYPE_LABEL[s.type]) + fstr("  -  used %d", s.uses), 0, "", s.name};
+        Card c{K_SITE, s.id, {}, 0, 0, sim.shortSite(&s), std::string(s.flat ? "Safe flat" : SITETYPE_LABEL[s.type]) + fstr(": used %d", s.uses), 0, "", s.name};
         if (s.exposure > 55) { c.flag = rgb(0xD08A2A); c.flagTxt = "over-used"; }
         cards.push_back(c);
     }
@@ -2476,4 +3237,332 @@ void App::tabBoard() {
     ImGui::SetCursorScreenPos(o0);
     ImGui::Dummy(ImVec2(W, H));
     ImGui::EndChild();
+}
+
+// ============================================================================ the career album
+/** A page for each posting (the city, the faces of the agents you left there, the decorations of those years), and the timeline of the career. */
+void App::albumPopup() {
+    if (openAlbum && inGame) ImGui::OpenPopup("The career album");
+    openAlbum = false;
+    ImVec2 centre = ImGui::GetMainViewport()->GetCenter();
+    ImGui::SetNextWindowPos(centre, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(std::min(1120 * S, ImGui::GetMainViewport()->WorkSize.x - 40 * S), std::min(760 * S, ImGui::GetMainViewport()->WorkSize.y - 40 * S)), ImGuiCond_Appearing);
+    if (!uiModal("The career album", nullptr, 0, "The career album")) return;
+    if (!inGame) { ImGui::CloseCurrentPopup(); uiEndModal(); return; }
+    GameState& g = sim.g;
+    struct Page { int theatre, from, to; std::string verdict, award; bool now; };
+    std::vector<Page> pages;
+    for (auto& r : g.record) if (!THEATRES[r.theatre].training) pages.push_back({r.theatre, r.startDay, r.endDay, r.verdict, r.award, false});
+    if (g.phase == PH_PLAY && !sim.training()) pages.push_back({g.theatre, g.postStart, g.day, "serving", "", true});
+    float h = ImGui::GetContentRegionAvail().y - 44 * S;
+    float leftW = std::floor(ImGui::GetContentRegionAvail().x * 0.60f);
+    ImGui::BeginChild("##albumPages", ImVec2(leftW, h));
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    if (pages.empty()) { ImGui::TextWrapped("Nothing here yet: the album begins with your first posting."); }
+    for (size_t pi = 0; pi < pages.size(); pi++) {
+        const Page& pg = pages[pi];
+        const Theatre& t = THEATRES[pg.theatre];
+        ImVec2 a = ImGui::GetCursorScreenPos();
+        float W = ImGui::GetContentRegionAvail().x - 6 * S, H = 236 * S;
+        ImVec2 b = a + ImVec2(W, H);
+        sheet(dl, a, b, rgb(0x2B2420), S, false);                       // the black page of an album
+        int y0 = dateOf(pg.from).y, y1 = dateOf(pg.to).y;
+        int era = y0 < 1971 ? art::ERA_60S : y0 < 1981 ? art::ERA_70S : art::ERA_80S;
+        // the city: one picture, a little crooked, held by photo corners
+        uint32_t seed = hsh((uint32_t)g.seed, (uint32_t)pg.theatre * 31u + 9u);
+        std::string ck = fstr("alb:%llu:%d", (unsigned long long)g.seed, pg.theatre);
+        ImTextureID city = realPhoto(ck, seed, pg.theatre, art::SC_CANDID, era);
+        int th = pg.theatre;
+        if (!city) city = tex(ck, [seed, era, th] { return streetOf(th, seed, art::SC_CANDID, era); });
+        ImVec2 pp = a + ImVec2(16 * S, 18 * S), ps(200 * S, 150 * S);
+        photo(dl, city, pp, ps, pi % 2 ? 1.8f : -1.6f, S, true);
+        std::string cap = std::string(t.city) + fstr(", %d", y0) + (y1 != y0 ? fstr("-%d", y1) : std::string());
+        dl->AddText(F.bold, F.bold->FontSize, pp + ImVec2(0, ps.y + 14 * S), rgb(0xF0E2C0), cap.c_str());
+        dl->AddText(F.small, F.small->FontSize, pp + ImVec2(0, ps.y + 16 * S + F.bold->FontSize), rgb(0xF0E2C0, 0.7f),
+                    (std::string(t.cover) + (pg.verdict.empty() ? "" : ": " + pg.verdict)).c_str());
+        // the agents left there: their faces in a row, with their codenames
+        float fx = pp.x + ps.x + 30 * S, fy = a.y + 18 * S;
+        int n = 0;
+        auto face = [&](const std::string& nm, const std::string& code, bool female, int age, const char* tag) {
+            if (n >= 6) return;
+            art::Face f;
+            f.seed = hsh((uint32_t)g.seed, (uint32_t)std::hash<std::string>()(nm));
+            f.female = female; f.age = age; f.era = era;
+            if (pg.theatre == TH_DELHI) f.skin = 0.55f;
+            ImTextureID tx = tex(fstr("alf:%llu:%u", (unsigned long long)g.seed, f.seed), [f] { return art::portrait(f, 120, 160); });
+            ImVec2 q = ImVec2(fx + (n % 3) * 92 * S, fy + (n / 3) * 108 * S);
+            photo(dl, tx, q, ImVec2(66 * S, 88 * S), (n % 2 ? 1.f : -1.f) * 1.5f, S, true);
+            std::string lab = code.empty() ? nm : code;
+            dl->AddText(F.tiny, F.tiny->FontSize, q + ImVec2(0, 90 * S), rgb(0xF0E2C0), lab.c_str());
+            if (tag) dl->AddText(F.tiny, F.tiny->FontSize, q + ImVec2(0, 90 * S + F.tiny->FontSize), rgb(C_RED, 0.9f), tag);
+            n++;
+        };
+        if (pg.now) {
+            for (auto& p : g.persons) if (p.stage == AGENT) face(p.name, p.codename, p.female, p.age, nullptr);
+        } else {
+            static const char* const FATE[] = {nullptr, "arrested", "went over", "asked for you", "retired"};
+            for (auto& al : g.alumni)
+                if (al.theatre == pg.theatre && al.left >= pg.from && al.left <= pg.to + 2)
+                    face(al.name, al.codename, al.female, 40, FATE[std::max(0, std::min(4, al.fate))]);
+        }
+        if (n == 0) dl->AddText(F.small, F.small->FontSize, ImVec2(fx, fy + 30 * S), rgb(0xF0E2C0, 0.55f), "No agents of yours were left here.");
+        // the decorations of those years
+        float rx = fx, ry = b.y - 30 * S;
+        int k = 0;
+        for (auto& aw : g.awards) {
+            int yr = atoi(aw.c_str());
+            if (yr < y0 || yr > y1) continue;
+            ImVec2 r0(rx + k * 44 * S, ry), r1 = r0 + ImVec2(38 * S, 14 * S);
+            ribbon(dl, r0, r1, aw);
+            if (ImGui::IsMouseHoveringRect(r0, r1)) ImGui::SetTooltip("%s", aw.c_str());
+            if (++k >= 10) break;
+        }
+        if (!pg.award.empty() && k == 0) dl->AddText(F.tiny, F.tiny->FontSize, ImVec2(rx, ry), rgb(C_GOLD), pg.award.c_str());
+        ImGui::Dummy(ImVec2(W, H + 12 * S));
+    }
+    ImGui::EndChild();
+    ImGui::SameLine();
+    ImGui::BeginChild("##albumTimeline", ImVec2(0, h), true);
+    ImGui::PushFont(F.body);
+    ImGui::PushTextWrapPos(0);
+    ImGui::TextUnformatted(sim.careerTimeline().c_str());
+    ImGui::PopTextWrapPos();
+    ImGui::PopFont();
+    ImGui::EndChild();
+    if (uiBtn("Save the timeline to print##album", ImVec2(220 * S, 0))) {
+        std::string nm2;
+        for (char ch : g.officer) if (isalnum((unsigned char)ch)) nm2 += ch;
+        std::string path = saveDir + "/Career of " + nm2 + ".txt";
+        std::error_code ec;
+        std::filesystem::create_directories(std::filesystem::u8path(saveDir), ec);
+        std::ofstream f(std::filesystem::u8path(path), std::ios::binary);
+        if (f) { std::string t = sim.careerTimeline(); f.write(t.data(), (std::streamsize)t.size()); }
+        note = f ? "The timeline of your career is written to:\n" + path : std::string("The file could not be written.");
+        if (f && openFile) { f.close(); openFile(path); }
+    }
+    ImGui::SameLine();
+    if (uiBtn("Close the album##album", ImVec2(130 * S, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) ImGui::CloseCurrentPopup();
+    uiRec("album");
+    uiEndModal();
+}
+
+// ============================================================================ the darkroom
+/** Under the safelight: the print comes up in the developer. Take it out when the text is black and before the paper greys. */
+void App::darkroomPopup() {
+    if (openDark && inGame) {
+        ImGui::OpenPopup("The darkroom");
+        darkT0 = ImGui::GetTime();
+        uint32_t h = hsh((uint32_t)sim.g.seed, (uint32_t)(darkRoll * 977 + sim.g.day));
+        darkSecs = 4.5f + (h % 1000) / 1000.f * 3.5f;            // the developer's temperature: quicker some nights than others
+    }
+    openDark = false;
+    ImVec2 centre = ImGui::GetMainViewport()->GetCenter();
+    ImGui::SetNextWindowPos(centre, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(560 * S, 520 * S), ImGuiCond_Appearing);
+    if (!uiModal("The darkroom", nullptr, 0, "The darkroom")) return;
+    Roll* x = sim.roll(darkRoll);
+    if (!inGame || !x || !sim.canDarkroom(*x)) { ImGui::CloseCurrentPopup(); uiEndModal(); return; }
+    float p = (float)((ImGui::GetTime() - darkT0) / darkSecs);   // 1.0: the moment
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    ImVec2 a = ImGui::GetCursorScreenPos();
+    float W = ImGui::GetContentRegionAvail().x;
+    ImVec2 ta = a, tb = a + ImVec2(W, 360 * S);
+    dl->AddRectFilled(ta, tb, IM_COL32(58, 8, 6, 255), 6 * S);                     // the tray, under the safelight
+    dl->AddRectFilled(ta + ImVec2(14 * S, 14 * S), tb - ImVec2(14 * S, 14 * S), IM_COL32(90, 20, 14, 255), 4 * S);
+    ImVec2 pa = ta + ImVec2(70 * S, 34 * S), pb = tb - ImVec2(70 * S, 34 * S);
+    float fog = std::max(0.f, std::min(1.f, (p - 1.08f) * 1.6f));               // past the moment the whole sheet greys
+    int paper = (int)(235 - fog * 150);
+    dl->AddRectFilled(pa, pb, IM_COL32(paper, (int)(paper * 0.82f), (int)(paper * 0.78f), 255));
+    float ink = std::max(0.f, std::min(1.f, p * p));
+    uint32_t hs = (uint32_t)x->id * 2654435761u;
+    float y = pa.y + 22 * S;
+    for (int line = 0; y < pb.y - 22 * S; line++, y += 13 * S) {               // the document, coming up out of nothing
+        float len = 0.55f + ((hs >> (line % 16)) & 7) / 20.f;
+        if (line == 0) len = 0.4f;
+        int c = (int)(paper - ink * (paper - 25));
+        dl->AddRectFilled(ImVec2(pa.x + 20 * S, y), ImVec2(pa.x + 20 * S + (pb.x - pa.x - 40 * S) * len, y + (line == 0 ? 7 : 5) * S), IM_COL32(c, (int)(c * 0.85f), (int)(c * 0.8f), 255));
+    }
+    if (ink > 0.5f) stamp(dl, ImVec2(pb.x - 70 * S, pa.y + 30 * S), "SECRET", IM_COL32(60, 20, 20, (int)(ink * 140)), -6, F.stamp, 14 * S, 0);
+    ImGui::Dummy(ImVec2(W, 368 * S));
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + W);
+    ImGui::TextUnformatted("Watch the print in the developer. Take it out when the text is black, before the paper itself begins to grey. The developer's warmth changes from night to night: trust your eyes, not the clock.");
+    ImGui::PopTextWrapPos();
+    ImGui::Dummy(ImVec2(1, 6 * S));
+    if (uiPrimary("Into the stop bath##darkout")) {
+        int score = (int)std::lround(100 - std::fabs(p - 1.f) * 170);
+        note = sim.darkroom(*x, std::max(0, std::min(100, score)));
+        sfx("page");
+        ImGui::CloseCurrentPopup();
+    }
+    uiRec("darkroom:out");
+    ImGui::SameLine();
+    if (uiBtn("Leave it to the technical officer##darkno")) ImGui::CloseCurrentPopup();
+    uiEndModal();
+}
+
+// ============================================================================ the one-time pad
+/** Plain text in groups, the pad's groups below it, and the cipher written in by hand: each figure added without carrying. */
+void App::padPopup() {
+    if (openPad && inGame) {
+        ImGui::OpenPopup("The one-time pad");
+        uint32_t h = hsh((uint32_t)sim.g.seed, (uint32_t)sim.g.day * 131u + (uint32_t)sim.g.outQ.size());
+        for (int i = 0; i < 20; i++) { h = h * 1664525u + 1013904223u; padPlain[i] = (int)((h >> 16) % 10); h = h * 1664525u + 1013904223u; padKey[i] = (int)((h >> 16) % 10); }
+        for (auto& b : padIn) b[0] = 0;
+    }
+    openPad = false;
+    ImVec2 centre = ImGui::GetMainViewport()->GetCenter();
+    ImGui::SetNextWindowPos(centre, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(600 * S, 430 * S), ImGuiCond_Appearing);
+    if (!uiModal("The one-time pad", nullptr, 0, "The one-time pad")) return;
+    if (!inGame || (sim.g.outQ.empty() && !sim.training())) { ImGui::CloseCurrentPopup(); uiEndModal(); return; }
+    float W = ImGui::GetContentRegionAvail().x;
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + W);
+    ImGui::TextUnformatted(((sim.g.outQ.empty() ? std::string("An exercise cable from the instructor's folder. ") : "The first cable in the queue: \"" + sim.g.outQ.front().subject + fstr("\", %d groups. ", sim.g.outQ.front().groups))
+                            + "These are its first four groups. Add the pad's figures to the text's, one figure at a time, without carrying: 7 and 5 make 2, 9 and 9 make 8.").c_str());
+    ImGui::PopTextWrapPos();
+    ImGui::Dummy(ImVec2(1, 8 * S));
+    float col = 120 * S;
+    auto row = [&](const char* label, const int* v) {
+        ImGui::PushFont(F.ui); ImGui::TextUnformatted(label); ImGui::PopFont();
+        for (int gi = 0; gi < 4; gi++) {
+            ImGui::SameLine(110 * S + gi * col);
+            std::string s;
+            for (int k = 0; k < 5; k++) s += (char)('0' + v[gi * 5 + k]);
+            ImGui::PushFont(F.bold); ImGui::TextUnformatted(s.c_str()); ImGui::PopFont();
+        }
+    };
+    row("Text", padPlain);
+    row("Pad", padKey);
+    ImGui::PushFont(F.ui); ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted("Cipher"); ImGui::PopFont();
+    for (int gi = 0; gi < 4; gi++) {
+        ImGui::SameLine(110 * S + gi * col);
+        ImGui::SetNextItemWidth(84 * S);
+        ImGui::InputText(fstr("##pad%d", gi).c_str(), padIn[gi], 6, ImGuiInputTextFlags_CharsDecimal);
+        uiRec(fstr("pad:g%d", gi));
+    }
+    ImGui::Dummy(ImVec2(1, 14 * S));
+    if (uiPrimary("Hand it to the radio room##padgo")) {
+        int right = 0;
+        for (int i = 0; i < 20; i++) {
+            char c = padIn[i / 5][i % 5];
+            if (c >= '0' && c <= '9' && (c - '0') == (padPlain[i] + padKey[i]) % 10) right++;
+            if (!c) i = (i / 5) * 5 + 4;                                  // a short group: the rest of it is wrong
+        }
+        note = sim.cipherByHand(right * 5);
+        sfx("teleprinter");
+        ImGui::CloseCurrentPopup();
+    }
+    uiRec("pad:go");
+    ImGui::SameLine();
+    if (uiBtn("Leave it to the cipher clerk##padno")) ImGui::CloseCurrentPopup();
+    uiEndModal();
+}
+
+// ============================================================================ the numbers station: an illegal's evening
+void App::numbersPopup() {
+    if (openNums && inGame) ImGui::OpenPopup("The broadcast");
+    openNums = false;
+    ImVec2 centre = ImGui::GetMainViewport()->GetCenter();
+    ImGui::SetNextWindowPos(centre, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(620 * S, 470 * S), ImGuiCond_Appearing);
+    if (!uiModal("The broadcast", nullptr, 0, "The broadcast")) return;
+    GameState& g = sim.g;
+    if (!inGame || g.numCode < 0 || g.numGroups.size() < 4 || g.numKey.size() < 4) { ImGui::CloseCurrentPopup(); uiEndModal(); return; }
+    float W = ImGui::GetContentRegionAvail().x;
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + W);
+    ImGui::TextUnformatted(("At 23:40 the woman's voice read out your call sign three times, then a group of four figures, twice. Subtract tonight's pad sheet from it, figure by figure, without borrowing: "
+                            "3 take away 7 is 6. Then look the group up in the codebook, and do what it says by " + fmtDay(g.numDay) + ".").c_str());
+    ImGui::PopTextWrapPos();
+    ImGui::Dummy(ImVec2(1, 8 * S));
+    auto row = [&](const char* label, const std::string& v) {
+        ImGui::PushFont(F.ui); ImGui::TextUnformatted(label); ImGui::PopFont();
+        ImGui::SameLine(130 * S);
+        std::string sp;
+        for (char c : v) { sp += c; sp += "  "; }
+        ImGui::PushFont(F.bold); ImGui::TextUnformatted(sp.c_str()); ImGui::PopFont();
+    };
+    row(skin::tr("Heard"), g.numGroups);
+    row(skin::tr("Pad sheet"), g.numKey);
+    ImGui::PushFont(F.ui); ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(skin::tr("Your working")); ImGui::PopFont();
+    ImGui::SameLine(130 * S);
+    ImGui::SetNextItemWidth(90 * S);
+    ImGui::InputText("##numwork", numIn, 5, ImGuiInputTextFlags_CharsDecimal);
+    uiRec("nums:work");
+    ImGui::Dummy(ImVec2(1, 6 * S));
+    ImGui::PushFont(F.uiBold); ImGui::TextUnformatted(skin::tr("THE CODEBOOK")); ImGui::PopFont();
+    for (int i = 0; i < N_NUMBOOK; i++) {
+        bool mine = std::string(numIn) == NUMBOOK[i].group;
+        ImGui::PushID(i);
+        if ((mine ? uiPrimary(fstr("%s   %s", NUMBOOK[i].group, NUMBOOK[i].text).c_str(), ImVec2(W, 0)) : uiBtn(fstr("%s   %s", NUMBOOK[i].group, NUMBOOK[i].text).c_str(), ImVec2(W, 0)))) {
+            note = sim.numbersAnswer(i);
+            sfx("morse");
+            ImGui::CloseCurrentPopup();
+        }
+        uiRec(fstr("nums:%d", i));
+        ImGui::PopID();
+    }
+    ImGui::Dummy(ImVec2(1, 6 * S));
+    if (uiBtn("Not tonight##numno")) ImGui::CloseCurrentPopup();
+    uiEndModal();
+}
+
+// ============================================================================ watcher-spotting: faces seen twice
+/** On a street decision: eight faces from the walk, the first four on the way out, the last four near the site. If the
+ *  watchers are really there, one of the four near the site was also among the first four. */
+void App::spotPanel(const Decision& d, float PW) {
+    GameState& g = sim.g;
+    if (spotDecision != d.id) { spotDecision = d.id; spotPick = -2; }
+    uint32_t base = hsh((uint32_t)g.seed, (uint32_t)d.id * 977u + 13u);
+    bool real = g.streetReal == 1;
+    int from = (int)(base % 4), to = (int)((base >> 4) % 4);
+    static const char* const WHERE1[] = {"the tram stop", "the tobacconist's", "the bridge", "the café window"};
+    static const char* const WHERE2[] = {"the kiosk", "the bus shelter", "the corner", "the park gate"};
+    auto faceTex = [&](int slot) -> ImTextureID {
+        uint32_t s = hsh(base, (uint32_t)(slot + 1) * 7919u);
+        if (real && slot == 4 + to) s = hsh(base, (uint32_t)(from + 1) * 7919u);
+        art::Face f; f.seed = s; f.female = (s >> 7) % 5 == 0; f.age = 26 + (int)((s >> 11) % 30); f.era = era();
+        return tex(fstr("spot:%u", s), [f] { return art::portrait(f, 120, 160); });
+    };
+    ImGui::PushFont(F.uiMed);
+    ImGui::TextColored(rgb4(skin::K_BRASS_HI), "%s", skin::tr("Faces on the way"));
+    ImGui::PopFont();
+    ImGui::PushTextWrapPos(PW);
+    ImGui::TextDisabled("%s", "The top row you passed on the way out; the bottom row is around you now. Pick the face you have seen before, or say you have seen none twice.");
+    ImGui::PopTextWrapPos();
+    float tw = std::min((PW - 3 * 8 * S) / 4, 74 * S), th = tw * 4 / 3;
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    for (int r = 0; r < 2; r++) {
+        for (int i = 0; i < 4; i++) {
+            if (i) ImGui::SameLine(0, 8 * S);
+            int slot = r * 4 + i;
+            ImGui::BeginGroup();
+            ImVec2 p = ImGui::GetCursorScreenPos();
+            ImGui::PushID(slot + 4000);
+            bool clicked = ImGui::InvisibleButton("face", ImVec2(tw, th));
+            ImGui::PopID();
+            if (r == 1) uiRec(fstr("spot:%d", i));
+            dl->AddImage(faceTex(slot), p, p + ImVec2(tw, th));
+            bool picked = r == 1 && spotPick == i;
+            dl->AddRect(p, p + ImVec2(tw, th), rgb(picked ? skin::K_BRASS_HI : skin::K_BRASS_LO), 0, 0, picked ? 2.5f * S : 1);
+            ImGui::PushFont(F.uiSmall);
+            ImGui::TextDisabled("%s", r == 0 ? WHERE1[i] : WHERE2[i]);
+            ImGui::PopFont();
+            ImGui::EndGroup();
+            if (clicked && r == 1 && spotPick == -2) spotPick = i;
+        }
+    }
+    if (spotPick == -2) {
+        if (uiBtn("None of them twice")) spotPick = -1;
+        uiRec("spot:none");
+    } else {
+        std::string verdict;
+        if (spotPick >= 0 && real && spotPick == to) verdict = std::string("Yes. The face at ") + WHERE2[to] + " was at " + WHERE1[from] + " twenty minutes ago. They are there.";
+        else if (spotPick >= 0) verdict = "You look again, and you are not sure. A grey coat is a grey coat.";
+        else if (!real) verdict = "Strangers, all of them. It may be nerves.";
+        else verdict = "Nobody you have seen before. Which proves less than you would like.";
+        ImGui::PushTextWrapPos(PW);
+        ImGui::TextColored(rgb4(skin::K_TEXT), "%s", verdict.c_str());
+        ImGui::PopTextWrapPos();
+    }
+    ImGui::Dummy(ImVec2(1, 6 * S));
 }

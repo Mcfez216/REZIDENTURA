@@ -28,7 +28,16 @@ const Climate& climate(int th) {
                                    {.42f, .38f, .38f, .36f, .38f, .40f, .42f, .40f, .36f, .36f, .42f, .44f}, {.09f, .07f, .04f, .02f, .02f, .02f, .02f, .03f, .05f, .09f, .11f, .10f}};
     static const Climate BONN = {50.7f, 12 * 60 + 32, {2, 3, 6, 10, 14, 17, 19, 18, 15, 11, 6, 3},
                                  {.45f, .40f, .42f, .40f, .42f, .42f, .42f, .40f, .38f, .40f, .45f, .47f}, {.10f, .08f, .05f, .03f, .02f, .02f, .02f, .03f, .07f, .12f, .14f, .12f}};
+    static const Climate HELSINKI = {60.17f, 12 * 60 + 20, {-6, -7, -3, 3, 10, 15, 17, 16, 11, 6, 1, -3},
+                                     {.45f, .38f, .32f, .30f, .30f, .35f, .40f, .45f, .42f, .45f, .50f, .50f}, {.06f, .05f, .05f, .05f, .04f, .03f, .03f, .04f, .06f, .08f, .09f, .07f}};
+    static const Climate ROME = {41.9f, 12 * 60 + 10, {8, 9, 11, 14, 18, 22, 25, 25, 22, 17, 12, 9},
+                                 {.30f, .28f, .26f, .28f, .22f, .14f, .08f, .10f, .20f, .30f, .36f, .34f}, {.06f, .05f, .03f, .02f, .01f, .01f, .01f, .01f, .02f, .04f, .06f, .07f}};
+    static const Climate PARIS = {48.86f, 12 * 60 + 50, {4, 5, 8, 11, 15, 18, 20, 20, 17, 12, 7, 5},
+                                  {.40f, .36f, .36f, .36f, .38f, .32f, .30f, .30f, .32f, .38f, .40f, .42f}, {.09f, .07f, .05f, .03f, .02f, .02f, .02f, .03f, .05f, .08f, .10f, .10f}};
     switch (th) {
+        case TH_ROME: return ROME;
+        case TH_PARIS: return PARIS;
+        case TH_HELSINKI: return HELSINKI;
         case TH_MOSCOW: return MOSCOW;
         case TH_LONDON: return LONDON;
         case TH_VIENNA: return VIENNA;
@@ -45,6 +54,9 @@ bool summerTime(int th, Date d) {
         case TH_MOSCOW: return d.y >= 1981 && d.m >= 4 && d.m <= 9;
         case TH_WASHINGTON: return d.m >= 5 && d.m <= 10;
         case TH_DELHI: return false;
+        case TH_HELSINKI: return d.y >= 1981 && d.m >= 4 && d.m <= 9;
+        case TH_ROME: return d.m >= 6 && d.m <= 9;
+        case TH_PARIS: return d.y >= 1976 && d.m >= 4 && d.m <= 9;
         default: return d.y >= 1980 && d.m >= 4 && d.m <= 9;            // Austria and the Federal Republic from 1980
     }
 }
@@ -145,6 +157,47 @@ std::string Sim::holiday(int day) const {
             if (is(12, 25)) return "Christmas Day";
             if (is(12, 26)) return "St Stephen's Day";
             return "";
+        case TH_ROME:
+            if (is(1, 1)) return "New Year";
+            if (y < 1977 && is(1, 6)) return "Epiphany";
+            if (day == e + 1) return "Easter Monday";
+            if (is(4, 25)) return "Liberation Day";
+            if (is(5, 1)) return "Labour Day";
+            if (y < 1977 && is(6, 2)) return "Republic Day";
+            if (is(8, 15)) return "Ferragosto";
+            if (is(11, 1)) return "All Saints";
+            if (is(12, 8)) return "Immaculate Conception";
+            if (is(12, 25)) return "Christmas Day";
+            if (is(12, 26)) return "St Stephen's Day";
+            return "";
+        case TH_PARIS:
+            if (is(1, 1)) return "New Year";
+            if (day == e + 1) return "Easter Monday";
+            if (is(5, 1)) return "Labour Day";
+            if (y >= 1982 && is(5, 8)) return "Victory in Europe Day";
+            if (day == e + 39) return "Ascension";
+            if (day == e + 50) return "Whit Monday";
+            if (is(7, 14)) return "Bastille Day";
+            if (is(8, 15)) return "Assumption";
+            if (is(11, 1)) return "All Saints";
+            if (is(11, 11)) return "Armistice Day";
+            if (is(12, 25)) return "Christmas Day";
+            return "";
+        case TH_HELSINKI: {
+            if (is(1, 1)) return "New Year";
+            if (is(1, 6)) return "Epiphany";
+            if (day == e - 2) return "Good Friday";
+            if (day == e + 1) return "Easter Monday";
+            if (is(5, 1)) return "May Day";
+            if (day == e + 39) return "Ascension";
+            int mid = dayOf(y, 6, 19); while (dateOf(mid).dow != 4) mid++;      // Midsummer Eve: the Friday between 19 and 25 June
+            if (day == mid) return "Midsummer Eve";
+            if (is(12, 6)) return "Independence Day";
+            if (is(12, 24)) return "Christmas Eve";
+            if (is(12, 25)) return "Christmas Day";
+            if (is(12, 26)) return "St Stephen's Day";
+            return "";
+        }
         case TH_DELHI:
             if (is(1, 26)) return "Republic Day";
             if (is(8, 15)) return "Independence Day";
@@ -203,14 +256,14 @@ std::string Sim::rentFlat(int district) {
     if (training()) return "There are no safe flats on the course.";
     if (district < 0 || district > 7) return "Choose a district.";
     if (T().role == 0) return "A case officer on his first posting does not rent flats. That is for the Rezident to decide, and he has decided no.";
-    if (eastSide(district)) return "On our side of the frontier the friends provide flats, and you need none of your own.";
+    if (eastSide(district)) return "On our side of the frontier the East German service provides flats, and you need none of your own.";
     int n = 0, limit = T().role >= 3 ? 3 : 2;
     for (auto& s : g.sites) if (s.flat && !s.retired) n++;
     for (auto& x : g.pending) if (x.kind == P_FLAT) n++;
     if (n >= limit) return fstr("Centre allows the rezidentura %d safe flats at your level. Give one up first (Sites: strike it off).", limit);
     int rent = flatCost(district), deposit = rent * 3;
     if (g.funds < deposit) return fstr("A flat in %s needs %d %s now (three months in advance), and %d a month after. You hold %d.", T().district[district], deposit, T().currency, rent, g.funds);
-    money(-deposit, std::string("Safe flat in ") + T().district[district] + " - three months' rent in advance, through a cut-out");
+    money(-deposit, std::string("Safe flat in ") + T().district[district] + ", three months' rent in advance, through a cut-out");
     pend(g.day + 14 + r().n(15), P_FLAT, district, rent);
     g.paperwork += 1.5f;
     return fstr("The support officer will rent a flat in %s through a cut-out: a local who signs the lease and never asks why. "
@@ -229,23 +282,29 @@ void Sim::flatMeeting(Site& s, Person& p, bool observed, bool longMeet) {
 
 /** At a flat, an agent can bring out the documents themselves, and you photograph them properly. */
 void Sim::docSession(const Order& o, Person& p, Site& s) {
-    (void)o;
     if (!s.flat) return;
     float access = controlled(p) ? p.app[A_ACCESS] : p.tru[A_ACCESS];
     if (access < 15) { say("    He had nothing worth bringing out of his office."); return; }
-    if (g.film < 2) { say("    You had too little film in the safe to photograph what he brought."); return; }
-    g.film -= 2;
+    int mode = std::max(0, std::min(2, o.docMode));
+    int film = mode == 0 ? 2 : mode == 1 ? 1 : 0;
+    if (g.film < film) { say("    You had too little film in the safe to photograph what he brought."); return; }
+    g.film -= film;
     Roll& x = newRoll(p);
-    x.frames = FRAMES * 2;
-    x.value = x.genuine ? clampf(access * rnd(0.85f, 1.2f), 5, 100) : rnd(30, 62);
-    if (p.fabricator && !controlled(p)) { x.genuine = false; x.value = rnd(25, 50); }
+    x.frames = mode == 0 ? FRAMES * 2 : mode == 1 ? FRAMES : 0;
+    x.oral = mode == 2;                                  // notes in your own hand are an account, not documents
+    float vm = mode == 0 ? 1.f : mode == 1 ? 0.8f : 0.5f;
+    x.value = x.genuine ? clampf(access * rnd(0.85f, 1.2f) * vm, 5, 100) : rnd(30, 62) * vm;
+    if (p.fabricator && !controlled(p)) { x.genuine = false; x.value = rnd(25, 50) * vm; }
     x.state = R_YOU;
-    paper(2);
-    say(fstr("    He brought the files themselves out of his office for the evening. You photographed them on the kitchen table, two full cassettes (item No. %d), and he took them back before morning.", x.id));
+    paper(mode == 2 ? 2.5f : 2);
+    say(mode == 0 ? fstr("    He brought the files themselves out of his office for the evening. You photographed every page on the kitchen table, two full cassettes (item No. %d), and he took them back before morning.", x.id)
+      : mode == 1 ? fstr("    He brought the files out for the evening. You photographed the pages that mattered, one cassette (item No. %d), and he had them back in his office before the cleaners came.", x.id)
+                  : fstr("    He brought the files out for an hour. You read them and took notes in your own hand (item No. %d): no film, nothing on the table, and he had them back before the building closed.", x.id));
     if (!controlled(p)) {
-        p.suspicion += 2 + p.empSec / 12.f;
-        p.stress = clampf(p.stress + 5, 0, 100);
-        if (p.empSec > 50 && pct(p.empSec / 8.f)) {
+        float risk = mode == 0 ? 1.f : mode == 1 ? 0.55f : 0.25f;     // the longer the file is out of the registry, the likelier it is missed
+        p.suspicion += (2 + p.empSec / 12.f) * risk;
+        p.stress = clampf(p.stress + 5 * risk, 0, 100);
+        if (p.empSec > 50 && pct(p.empSec / 8.f * risk)) {
             p.suspicion += 20;
             p.warn.push_back("says the registry asked where a file had been overnight. He told them he took it home to finish a report.");
         }
@@ -263,7 +322,7 @@ std::string Sim::requestVerify(Person& p) {
     queue(C_VERIFY, p.id, 60, "Verification of " + p.codename);
     g.paperwork += 1;
     file(p, "Verification requested of Centre.");
-    return "Request drafted (60 groups). Centre will prepare control questions - things it already knows the answers to - and check his next two deliveries against them. "
+    return "Request drafted (60 groups). Centre will prepare control questions (things it already knows the answers to) and check his next two deliveries against them. "
            "It takes some weeks, and Centre's analysts are not always right.";
 }
 
@@ -324,7 +383,7 @@ void Sim::gameSanction() {
     g.gameLog = fmtShort(g.day) + "  Centre sanctions the game against " + g.gameName + ".\n";
     cable("Centre", "Operational game sanctioned",
           "Centre SANCTIONS an operational game. You will go to the Thursday lunch and let " + g.gameName + " believe that you are interested. "
-          "Line KR will give you material prepared by Centre - true, checkable and worthless - and will hear every word through the device you will carry.\n\n"
+          "Line KR will give you material prepared by Centre (true, checkable and worthless) and will hear every word through the device you will carry.\n\n"
           "The purpose is to learn what the other side knows of us and whom they have among us, not to give them anything. "
           "You will report every meeting in full. If you begin to enjoy it, say so.\n\nCENTRE");
 }
@@ -346,7 +405,7 @@ void Sim::gameRound() {
     std::string doubt = g.gameDoubt > 45 ? "\n\nCentre has asked, in a cable you were not shown, why this is taking so long." : "";
     addDecision(DK_GAME, 0, fstr("The operational game: lunch No. %d", g.gameRounds + 1),
                 "Thursday is lunch with " + g.gameName + ". Last time he came back twice to " + topic + ". " + hint + doubt + "\n\nWhat do you give him this time, and what do you ask?",
-                {"Chicken feed only - Centre's prepared material, true and worthless - and ask nothing (safe; you learn little; he grows impatient)",
+                {"Chicken feed only (Centre's prepared material, true and worthless) and ask nothing (safe; you learn little; he grows impatient)",
                  "The better material Centre allows, and steer him towards what his people want to know",
                  "Press him: ask what they already know about our people",
                  "Close the game: tell Line KR it is finished"});
@@ -367,7 +426,7 @@ void Sim::gameDecide(int kind, int option) {
             g.standCentre = clampf(g.standCentre + credit, 0, 100);
             g.standRez = clampf(g.standRez + 3, 0, 100);
             g.gameLog += fmtShort(g.day) + "  The offer refused; the game closed.\n";
-            cable("Line KR", "The operational game - closed", "The game is closed on the offer, which is where such games should end. The adversary has spent a year and a great deal of money on an officer who was ours throughout, "
+            cable("Line KR", "The operational game: closed", "The game is closed on the offer. The adversary has spent a year and a great deal of money on an officer who was ours throughout, "
                   "and has told us more about itself than it learned about us. Centre has expressed its appreciation.\n\nLINE KR");
             heat(4);
             return;
@@ -382,7 +441,7 @@ void Sim::gameDecide(int kind, int option) {
         g.game = 3;
         g.standCentre = clampf(g.standCentre + 2 + 2.f * g.gameFound + std::min(4, g.gameRounds / 2), 0, 100);
         g.gameLog += fmtShort(g.day) + "  You closed the game.\n";
-        cable("Line KR", "The operational game - closed", fmtShort(g.day) + ": the game is closed at your request after " + fstr("%d", g.gameRounds) + " meetings. Avoid the man and the places he uses.\n\nLINE KR");
+        cable("Line KR", "The operational game: closed", fmtShort(g.day) + ": the game is closed at your request after " + fstr("%d", g.gameRounds) + " meetings. Avoid the man and the places he uses.\n\nLINE KR");
         return;
     }
     g.gameRounds++;
@@ -403,7 +462,7 @@ void Sim::gameDecide(int kind, int option) {
             for (auto& o : g.officers) if (!o.mole && !o.gone && o.role != ROLE_REZIDENT) clean.push_back(&o);
             if (!clean.empty()) {
                 Officer* o = clean[r().n((int)clean.size())];
-                what = "He let slip, as if by accident, that they have a friend in your station - and described " + o->title() + " closely enough to be recognised.";
+                what = "He let slip, as if by accident, that they have a friend in your station, and described " + o->title() + " closely enough to be recognised.";
             }
         } else if (k == 0 && !moles.empty() && option == 2) {
             Officer* o = officer(moles[r().n((int)moles.size())]);
@@ -417,7 +476,7 @@ void Sim::gameDecide(int kind, int option) {
             g.gameFound++;
         } else if (k <= 2 && !burned.empty()) {
             Site* s = site(burned[r().n((int)burned.size())]);
-            what = "He suggested, smiling, that you avoid " + s->name + " - 'it is much too public'.";
+            what = "He suggested, smiling, that you avoid " + s->name + ": 'it is much too public'.";
             g.gameFound++;
         } else {
             float h = g.you.heat;
@@ -430,7 +489,7 @@ void Sim::gameDecide(int kind, int option) {
         g.game = 3;
         heat(8);
         g.gameLog += fmtShort(g.day) + "  He did not come to the next lunch.\n";
-        cable("Line KR", "The operational game - ended by the other side", g.gameName + " did not come to lunch, and the restaurant says the table was cancelled. The other side has drawn its conclusions. "
+        cable("Line KR", "The operational game: ended by the other side", g.gameName + " did not come to lunch, and the restaurant says the table was cancelled. The other side has drawn its conclusions. "
               "Expect them to make life difficult for you for a while.\n\nLINE KR");
         return;
     }

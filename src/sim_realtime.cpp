@@ -22,7 +22,7 @@ static std::string upper(std::string s) { for (auto& c : s) c = (char)toupper((u
 // ============================================================================ the clock
 int64_t Sim::gameMinuteAt(int64_t unixNow) const {
     if (!g.realtime) return (int64_t)g.day * 1440 + 8 * 60;
-    return g.rtMin0 + (unixNow - g.rtStart) * RT_SPEED / 60;
+    return g.rtMin0 + (unixNow - g.rtStart) * rtSpeed() / 60;
 }
 int Sim::blockAt(int64_t gameMin) { int m = (int)(((gameMin % 1440) + 1440) % 1440); return m < 12 * 60 ? 0 : m < 18 * 60 ? 1 : 2; }
 
@@ -41,15 +41,42 @@ int Sim::defaultOption(const Decision& d) const {
         Order o = order(g.day, std::max(0, std::min(2, d.ref)));
         bool confirmed = d.title.rfind("SURVEILLANCE", 0) == 0;
         if (o.policy == 0 || (o.policy == 1 && confirmed)) return 0;
-        return n - 1;
+        return std::min(n, o.type == O_MEET_CLAN ? 3 : 2) - 1;      // (the moves in the street come after the answers)
     }
+    if (d.kind == DK_FIRSTCASE) return d.ref == 3 ? 1 : 0;   // go and see him; walk the long way home; pay him and keep developing
+    if (d.kind == DK_TAIL) return 0;
+    if (d.kind == DK_RECEPTION) return 103;                    // the first two guests, half an hour each
+    if (d.kind == DK_DROP) return 1;                           // done cleanly
+    if (d.kind == DK_WALK) return 8;                           // left to chance
+    if (d.kind == DK_VET) return 6;                            // shown out
+    if (d.kind == DK_BRUSH) return 1;                          // a trained man makes the pass cleanly
+    if (d.kind == DK_ENCOUNTER) return n - 1 >= 2 ? (d.title.find("STRANGER") != std::string::npos ? 2 : 1) : 0;
+    if (d.kind == DK_SCENE2) return 1;                         // leave it as an idea
+    if (d.kind == DK_OPPO) return d.ref % 100 == 4 ? 2 : 0;    // the quiet answer; in the last round, leave him be
+    if (d.kind == DK_ARC) return 1;                            // the cautious middle course
+    if (d.kind == DK_SCENE && n == 3) return d.text.find("does not fit") != std::string::npos ? 1 : 2;   // check quietly; ask why; change places
     if (d.kind == DK_SCENE) return n == 5 ? std::max(0, std::min(4, order(g.day, std::max(0, std::min(2, d.ref))).pitch < 0 ? 4 : order(g.day, d.ref).pitch)) : 0;
     if (d.kind == DK_OP_OFFER) return 1;              // nobody took it on
     if (d.kind == DK_PLAYER_PITCH) return 1;          // nobody was there to say yes
     if (d.kind == DK_WEST) return d.ref == 2 ? 2 : d.ref == 3 ? 3 : d.ref == 4 ? 1 : 0;   // keep lunching; refuse an offer; pass nothing; sit on it
     if (d.kind == DK_ESCAPE) return 0;
     if (d.kind == DK_CONFRONT) return 1;
+    if (d.kind == DK_CENTRE) return 0;                // frankly
     if (d.kind == DK_OP_NAME) return n - 1;
+    if (d.kind == DK_RIVAL) return n - 1;
+    if (d.kind == DK_AMBITION) return n - 1;         // nobody filled in the form
+    if (d.kind == DK_BETRAYED) return 0;              // the deputy freezes the network: the safe course
+    if (d.kind == DK_LINEN) return 1;                 // a colleague goes; a danger signal is answered "sit tight"
+    if (d.kind == DK_INTERRO) return 0;
+    if (d.kind == DK_COUP) return 0;                   // the officer who is not there sits it out
+    if (d.kind == DK_MOLE || d.kind == DK_GATE || d.kind == DK_AGFAM) return 2;   // the careful course
+    if (d.kind == DK_LOSS) return 0;                 // Centre is asked to look after the family
+    if (d.kind == DK_HONEY) return 0;                 // keep away, end it, report it
+    if (d.kind == DK_HEALTH) return 1;
+    if (d.kind == DK_WIFEFRIEND) return d.ref == 1 ? 1 : d.ref == 3 ? 0 : 1;   // report it; keep the week thin
+    if (d.kind == DK_DEFECT) return d.ref == 1 ? 0 : d.ref == 2 ? 1 : 2;
+    if (d.kind == DK_ALUMNUS) return 0;               // nobody there to choose: the man says the obvious thing
+    if (d.kind == DK_AGENTASK) return 1;             // the deputy's middle course            // nobody there to answer him
     return 0;
 }
 
@@ -131,7 +158,7 @@ std::string Sim::actHere(int kind, int arg, int64_t nowMin) {
     rep = &day; actAs(nullptr); subj = nullptr; freeAct = true;
     Date dt = dateOf(g.day);
     int mm = (int)(nowMin % 1440);
-    say(fstr("  %02d:%02d, %s - ", mm / 60, mm % 60, T().district[dist]) + (kind == 0 ? "a look about you" : kind == 1 ? "searching the neighbourhood" : kind == 2 ? "casing" : "an hour in a cafe"));
+    say(fstr("  %02d:%02d, %s, ", mm / 60, mm % 60, T().district[dist]) + (kind == 0 ? "a look about you" : kind == 1 ? "searching the neighbourhood" : kind == 2 ? "casing" : "an hour in a cafe"));
     int minutes = 10;
     switch (kind) {
         case 0: {                                 // look about you: who is here, and are they here for you?
@@ -213,7 +240,10 @@ int Sim::catchUp(int64_t unixNow, bool present, bool street, bool scenes, int& a
         askInStreet = street && !away;
         askScenes = scenes && !away;
         attention = false;
+        bool lend = away && g.rtPace == 1 && !g.deputy;      // "once a day": the deputy minds the routine while you are away
+        if (lend) g.deputy = true;
         endDay();
+        if (lend) g.deputy = false;
     }
     return g.day - day0;
 }

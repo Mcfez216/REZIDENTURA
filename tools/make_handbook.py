@@ -288,7 +288,7 @@ def page(c, doc):
     n = c.getPageNumber()
     c.setFont("Narrow", 8.5); c.setFillColor(FADED)
     c.drawString(LM, H - 15.5 * mm, "ДЕЛО № 68/91-Р")
-    c.setFont("Mono", 7.4); c.drawString(LM + 27 * mm, H - 15.5 * mm, "REZIDENTURA - OFFICER'S HANDBOOK")
+    c.setFont("Mono", 7.4); c.drawString(LM + 27 * mm, H - 15.5 * mm, "REZIDENTURA: OFFICER'S HANDBOOK")
     c.setFillColor(RED); c.setFont("Narrow", 8.5); c.drawRightString(W - RM - 17 * mm, H - 15.5 * mm, "СОВ. СЕКРЕТНО")
     c.setStrokeColor(RULE); c.setLineWidth(0.5); c.line(LM, H - 17.5 * mm, W - RM, H - 17.5 * mm)
     # the sheet number, pencilled in the corner as the registry does

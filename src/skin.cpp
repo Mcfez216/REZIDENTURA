@@ -30,22 +30,8 @@ void diamond(ImDrawList* dl, ImVec2 c, float r, ImU32 fill, ImU32 edge) {
 
 void trim(ImDrawList* dl, ImVec2 a, ImVec2 b, float S) {
     dl->AddRect(a, b, rgb(0x080605), 0, 0, 1);                                         // the cut edge
-    float i1 = std::floor(2 * S) + 0.5f, i2 = std::floor(5 * S) + 0.5f;
-    dl->AddRect(a + ImVec2(i1, i1), b - ImVec2(i1, i1), rgb(K_BRASS_LO), 0, 0, 1);     // the brass line
-    dl->AddRect(a + ImVec2(i2, i2), b - ImVec2(i2, i2), rgb(K_BRASS, 0.16f), 0, 0, 1); // and its echo
-    // the corners: a bracket in brass, a small diamond, and a thinner bracket inside it
-    float L = std::min(16 * S, std::min(b.x - a.x, b.y - a.y) * 0.3f), t = std::max(1.f, 2 * S);
-    ImVec2 cs[4] = {a + ImVec2(i1, i1), ImVec2(b.x - i1, a.y + i1), b - ImVec2(i1, i1), ImVec2(a.x + i1, b.y - i1)};
-    float dx[4] = {1, -1, -1, 1}, dy[4] = {1, 1, -1, -1};
-    for (int k = 0; k < 4; k++) {
-        ImVec2 p = cs[k];
-        ImVec2 l1[3] = {p + ImVec2(0, dy[k] * L), p, p + ImVec2(dx[k] * L, 0)};
-        dl->AddPolyline(l1, 3, rgb(K_BRASS), 0, t);
-        ImVec2 q = p + ImVec2(dx[k] * 4 * S, dy[k] * 4 * S);
-        ImVec2 l2[3] = {q + ImVec2(0, dy[k] * L * 0.55f), q, q + ImVec2(dx[k] * L * 0.55f, 0)};
-        dl->AddPolyline(l2, 3, rgb(K_BRASS, 0.55f), 0, 1);
-        diamond(dl, p + ImVec2(dx[k] * 7.5f * S, dy[k] * 7.5f * S), 1.8f * S, rgb(K_BRASS_HI));
-    }
+    float i1 = std::floor(1 * S) + 0.5f;
+    dl->AddRect(a + ImVec2(i1, i1), b - ImVec2(i1, i1), rgb(K_BRASS_LO, 0.75f), 0, 0, 1);
 }
 
 void frame(ImDrawList* dl, ImVec2 a, ImVec2 b, float S, bool shadow) {
@@ -61,22 +47,23 @@ void frame(ImDrawList* dl, ImVec2 a, ImVec2 b, float S, bool shadow) {
 
 float titleBarH(float S) { return std::floor(34 * S); }
 
-float titleBar(ImDrawList* dl, ImVec2 a, float w, float S, const char* title, const char* hint) {
+float titleBar(ImDrawList* dl, ImVec2 a, float w, float S, const char* titleIn, const char* hintIn) {
+    std::string tS = titleIn ? tr(std::string(titleIn)) : std::string(), hS = hintIn ? tr(std::string(hintIn)) : std::string();
+    const char* title = titleIn ? tS.c_str() : nullptr;
+    const char* hint = hintIn ? hS.c_str() : nullptr;
     float h = titleBarH(S), in = std::floor(3 * S);
     ImVec2 p0 = a + ImVec2(in, in), p1 = ImVec2(a.x + w - in, a.y + in + h);
     dl->AddRectFilledMultiColor(p0, p1, rgb(K_BAR), rgb(K_BAR), rgb(K_BAR_LO), rgb(K_BAR_LO));
     dl->AddLine(ImVec2(p0.x, p1.y), ImVec2(p1.x, p1.y), rgb(K_BRASS_LO), 1);
     dl->AddLine(ImVec2(p0.x, p1.y + 1), ImVec2(p1.x, p1.y + 1), rgb(0, 0.6f), 1);
-    // a red diamond, the title in letter-spaced capitals, and the hint after it
+    // the title in plain words, the hint after it
     float cy = (p0.y + p1.y) * 0.5f;
-    float x = p0.x + 18 * S;
-    diamond(dl, ImVec2(x, cy), 4.2f * S, rgb(K_RED), rgb(K_BRASS));
-    x += 13 * S;
-    std::string t = upper(title ? title : "");
-    ImFont* f = F.bar ? F.bar : ImGui::GetFont();
+    float x = p0.x + 14 * S;
+    const char* t = title ? title : "";
+    ImFont* f = F.uiMed ? F.uiMed : ImGui::GetFont();
     float fs = f->FontSize;
-    float tw = trackedWidth(f, fs, t.c_str(), 1.3f * S);
-    tracked(dl, f, fs, ImVec2(x, std::floor(cy - fs * 0.62f)), rgb(K_BRASS_HI), t.c_str(), 1.3f * S);
+    float tw = f->CalcTextSizeA(fs, FLT_MAX, 0, t).x;
+    dl->AddText(f, fs, ImVec2(x, std::floor(cy - fs * 0.55f)), rgb(K_BRASS_HI), t);
     x += tw + 12 * S;
     if (hint && *hint && F.uiSmall) {
         float hs = F.uiSmall->FontSize;
@@ -91,11 +78,8 @@ float titleBar(ImDrawList* dl, ImVec2 a, float w, float S, const char* title, co
 }
 
 void divider(ImDrawList* dl, ImVec2 a, float w, float S, float alpha) {
-    float cx = a.x + w * 0.5f;
-    ImU32 c = rgb(K_BRASS, 0.55f * alpha), none = rgb(K_BRASS, 0);
-    dl->AddRectFilledMultiColor(ImVec2(a.x, a.y), ImVec2(cx - 8 * S, a.y + 1), none, c, c, none);
-    dl->AddRectFilledMultiColor(ImVec2(cx + 8 * S, a.y), ImVec2(a.x + w, a.y + 1), c, none, none, c);
-    diamond(dl, ImVec2(cx, a.y + 0.5f), 3 * S, rgb(K_BRASS, alpha), 0);
+    dl->AddLine(a, ImVec2(a.x + w, a.y), rgb(K_BRASS, 0.35f * alpha), 1);
+    (void)S;
 }
 
 void well(ImDrawList* dl, ImVec2 a, ImVec2 b, float S) {

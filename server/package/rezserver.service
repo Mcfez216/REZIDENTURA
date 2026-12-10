@@ -1,0 +1,24 @@
+# systemd unit for rezserver on Ubuntu. Install (install.sh does this for you):
+#   sudo cp server/rezserver.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now rezserver
+[Unit]
+Description=Rezidentura world server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=rezidentura
+WorkingDirectory=/opt/rezidentura
+ExecStart=/opt/rezidentura/rezserver --port 7468 --data /opt/rezidentura/data --bots 2
+Restart=on-failure
+RestartSec=5
+# the server writes only its data folder
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/rezidentura/data
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

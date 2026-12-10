@@ -1,0 +1,148 @@
+REZIDENTURA: STEAM STORE PAGE
+Paste each part into the matching field in Steamworks (Store Presence > Edit Store Page).
+The long description uses Steam's own markup ([h2], [list], [*], [b], [img]).
+
+==============================================================================
+GAME NAME
+==============================================================================
+Rezidentura
+(The capsule art spells it РЕЗИДЕНТУРА. Steam search needs the Latin name in the
+title field; add "Резидентура" in the Russian store name.)
+
+==============================================================================
+SHORT DESCRIPTION (300 characters max; this is 263)
+==============================================================================
+London, 1968. You are a young KGB officer under diplomatic cover. Spot, assess and recruit
+agents, run them through dead drops and night meetings, and keep your habits out of the
+watchers' files. A career-length espionage strategy game, from Brezhnev to the fall.
+
+==============================================================================
+ABOUT THIS GAME (long description)
+==============================================================================
+[h2]A spy's career, not a spy film[/h2]
+You arrive at the Soviet Embassy as a junior officer with a cover job, a budget and a
+Rezident who wants results. Nobody hands you a mission. You find people with access, work
+out what they want, decide whether they can be trusted, and ask. Then you have to keep them.
+
+[h2]Every day is planned in three blocks[/h2]
+Morning, afternoon, evening, five weeks ahead. Cover duties keep the Ambassador happy.
+Detection routes cost a morning and tell you if you are followed. A meeting at the wrong
+café on the wrong Tuesday can end an agent's life and your posting.
+
+[h2]The other side learns[/h2]
+The security service keeps a file on your habits: the weekday, the time, the district. Be
+predictable and they will be waiting. Spot their teams and they change them. Their weekly
+assessment of you is the only report card that matters.
+
+[list]
+[*][b]Recruit and run agents[/b] whose real motives you never see directly: money, ideology,
+ego, fear. Assess them over months; get it wrong and you are running a provocation.
+[*][b]Tradecraft in detail:[/b] dead drops, signal sites, call-outs, one-time pads, cameras
+and film, countersurveillance teams, burned sites and staked-out drops.
+[*][b]Write up your material for Centre.[/b] How you rate a source is judged when the
+material is graded. Praise a fabricator and it counts against you.
+[*][b]Twenty-three years of history:[/b] Prague 1968, the 1971 London expulsions, détente,
+Afghanistan, the war scare of 1983, Gorbachev, the August 1991 coup.
+[*][b]Ten postings:[/b] London, Vienna, Washington, Delhi, Bonn, East and West Berlin,
+Helsinki, Paris, Rome. Where you go next depends on how the last tour went.
+[*][b]Other careers:[/b] an illegal under a false name with no diplomatic immunity, an
+officer of the East German HVA, or stay in Moscow with the Second Chief Directorate and hunt
+the traitors working for the West.
+[*][b]A life around the work:[/b] a family who came with you, health, friendships at the
+station, and the West's own approach, if you are willing to listen.
+[*][b]Shared online world, 1955-1991:[/b] other players' officers in every city on one
+calendar, the KGB and the Stasi against the Western services.
+[/list]
+
+[h2]Built from the record[/h2]
+The game's procedures follow the published histories of Soviet intelligence: the
+Mitrokhin archive, the memoirs of officers on both sides, the defectors' debriefings.
+Street photographs of the period come from public archives (Fortepan, the Library of
+Congress, the Finnish Heritage Agency).
+
+==============================================================================
+TAGS (Steam lets you pick up to 20; the first five count most)
+==============================================================================
+Strategy, Simulation, Espionage, Cold War, Management, Historical, Singleplayer,
+Turn-Based Strategy, Text-Based, Political Sim, Choices Matter, Life Sim, Indie,
+Massively Multiplayer, Realistic, Difficult, Replay Value, Character Customization,
+Sandbox, Narration
+
+==============================================================================
+GENRE / FEATURES (checkboxes)
+==============================================================================
+Genre: Strategy, Simulation, Indie
+Features: Single-player, Online PvP, Steam Cloud (if you add it), Full controller support:
+NO (mouse and keyboard)
+Languages: English (interface, full audio: none), Russian (interface)
+
+==============================================================================
+SYSTEM REQUIREMENTS
+==============================================================================
+WINDOWS
+  Minimum:      Windows 10 64-bit, any dual-core CPU, 4 GB RAM, DirectX 11 graphics
+                (software rendering works), 200 MB disk
+  Recommended:  Windows 11 64-bit, 8 GB RAM, 1920 x 1080 display
+
+LINUX (SteamOS / Steam Deck: untested, see notes)
+  Minimum:      64-bit distribution from 2020 on (glibc 2.31), SDL2, OpenGL 3.0, 4 GB RAM,
+                200 MB disk
+
+==============================================================================
+SCREENSHOTS (upload in this order; all 1920 x 1080)
+==============================================================================
+screenshots/01-dossier.png        an agent's file
+screenshots/02-case-board.png     the case board
+screenshots/03-city-map.png       planning on the city map
+screenshots/04-street.png         spotting the watchers
+screenshots/05-scene-agent.png    a meeting with an agent
+screenshots/06-centre.png         cables from Centre
+screenshots/07-sites.png          sites and routes
+screenshots/08-newspaper.png      the weekly paper
+screenshots/09-internal-arrest.png  the Second Chief Directorate
+screenshots/10-career-album.png   the career album
+
+==============================================================================
+ART FILES (Store Presence > Graphical Assets, and Library Assets)
+==============================================================================
+header_capsule_920x430.png      Header capsule
+small_capsule_462x174.png       Small capsule
+main_capsule_1232x706.png       Main capsule
+vertical_capsule_748x896.png    Vertical capsule
+page_background_1438x810.png    Page background (optional)
+library_capsule_600x900.png     Library capsule
+library_header_920x430.png      Library header
+library_hero_3840x1240.png      Library hero (art only, no text, as Steam asks)
+library_logo_1280x720.png       Library logo (transparent)
+Rezidentura-trailer.mp4         Trailer, 1920 x 1080, 67 seconds, H.264 + AAC
+
+==============================================================================
+BEFORE YOU SUBMIT: THINGS STEAM WILL ASK ABOUT
+==============================================================================
+1. AI-GENERATED CONTENT DISCLOSURE. Steam's Content Survey asks whether the game uses
+   content made with AI tools. The code, text and the drawn art were made with an AI
+   assistant, so this has to be declared ("pre-generated content"), with a sentence on
+   what it covers and how it was checked. Leaving it out can get the page rejected or
+   pulled later.
+
+2. THE HAMMER AND SICKLE. Soviet symbols are banned or restricted in public use in
+   several countries (among them Lithuania, Latvia, Estonia, Ukraine, Moldova, Georgia,
+   Poland and Indonesia). Steam lets you restrict sales by country; check with Valve's
+   review or a lawyer before release whether you need to, or whether a regional
+   capsule without the emblem is safer for those stores.
+
+3. MUSIC LICENCE. "Soviet March" by Shane Ivers is CC BY 4.0: commercial use is fine,
+   but the credit must stay in the game and the trailer (both have it). Add it to the
+   store page's legal line too:
+   Music: "Soviet March" by Shane Ivers, silvermansound.com, CC BY 4.0.
+
+4. PHOTOGRAPH LICENCES. The CC BY-SA photographs may be sold with the game as long as
+   photos\credits.txt ships with it and the adapted photos stay under CC BY-SA. Fonts
+   are under the SIL Open Font Licence (the OFL texts are in the fonts folder).
+
+5. THE ONLINE WORLD. Steam requires the online mode to work at review time, so the
+   server has to be up. If the server is not ready, untick the online features and
+   describe it as a later update.
+
+6. PRICE AND "COMING SOON". A Coming Soon page needs at least two weeks live before
+   launch; trailers and screenshots can be changed until then.

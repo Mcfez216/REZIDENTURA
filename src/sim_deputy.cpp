@@ -25,18 +25,20 @@ void Sim::deputyPlan() {
     auto pending = [&](int kind) { for (auto& x : g.pending) if (x.kind == kind) return true; return false; };
     bool busy = g.day <= g.busyUntil || onLeave(g.day);
     // ---- stores, before they run out
-    if (g.film < 4 && !pending(P_FILM)) { requestFilm(); did.push_back("film requisitioned"); }
+    const bool stores = g.delegate & DL_STORES, agenda = g.delegate & DL_AGENDA, routesOn = g.delegate & DL_ROUTES, routine = g.delegate & DL_ROUTINE;
+    if (g.delegate & DL_SITES) retireWornRoutes(did);
+    if (stores && g.film < 4 && !pending(P_FILM)) { requestFilm(); did.push_back("film requisitioned"); }
     bool needCam = false;
     for (auto& p : g.persons) if (p.stage == AGENT && p.handler == 0 && !p.camera) needCam = true;
-    if (needCam && g.cameras < 1 && !pending(P_CAMERA)) { requestCamera(); did.push_back("a camera requisitioned"); }
-    if (g.containers < 1 && !pending(P_CONTAINER)) { requestContainers(); did.push_back("containers ordered"); }
-    if (g.funds < P(40) && g.day - g.lastFundsReq > 60 && !pending(P_FUNDS)) {
+    if (stores && needCam && g.cameras < 1 && !pending(P_CAMERA)) { requestCamera(); did.push_back("a camera requisitioned"); }
+    if (stores && g.containers < 1 && !pending(P_CONTAINER)) { requestContainers(); did.push_back("containers ordered"); }
+    if (stores && g.funds < P(40) && g.day - g.lastFundsReq > 60 && !pending(P_FUNDS)) {
         bool queued = false;
         for (auto& c : g.outQ) if (c.kind == C_FUNDS) queued = true;
         if (!queued) { requestFunds(); did.push_back("supplementary funds asked of Centre"); }
     }
     // ---- today: the agenda of an agreed meeting nobody has looked at, a route before every act
-    for (int b = 0; b < 3 && !busy; b++) {
+    for (int b = 0; b < 3 && !busy && agenda; b++) {
         if (!isSet(g.day, b)) continue;
         Order o = order(g.day, b);
         Person* p = person(o.person);
@@ -48,7 +50,7 @@ void Sim::deputyPlan() {
     }
     // a detection route before every act of the coming week, in the block before it, so that you see them in the planner
     int routes = 0;
-    for (int d = g.day; d < g.day + 7 && d <= g.postEnd; d++)
+    for (int d = g.day; d < g.day + 7 && d <= g.postEnd && routesOn; d++)
         for (int b = 1; b < 3; b++) {
             if (d <= g.busyUntil || onLeave(d)) continue;
             int t = order(d, b).type;
@@ -73,15 +75,21 @@ void Sim::deputyPlan() {
         }
         return -1;
     };
-    if (g.paperwork > 6) {
+    if (!routine) {}
+    else if (busy && g.paperwork > 5) {               // you are away or ill: he writes up what he can himself
+        float done = std::min(g.paperwork - 3, 3.f);
+        g.paperwork -= done;
+        did.push_back(fstr("%.0f hours of your reports written up while you were away", done));
+    } else if (g.paperwork > 5) {                // keep well clear of the 8-hour arrears line
         int b = freeBlock(false);
         if (b >= 0) { Order o; o.type = O_OFFICE; setOrder(g.day, b, o); did.push_back(fstr("%.0f hours of reports written up", std::min(g.paperwork, 4.5f))); }
     }
-    if (g.fatigue > 65) {
+    if (routine && g.fatigue > 65) {
         int b = freeBlock(false);
         if (b >= 0 && order(g.day, b).type != O_REST) { Order o; o.type = O_REST; setOrder(g.day, b, o); did.push_back("an afternoon off: you are tired"); }
     }
     for (auto& p : g.persons) {
+        if (!routine) break;
         if (p.stage != AGENT || p.handler != 0) continue;
         Site* sg = site(p.signalSite);
         if (!sg || sg->retired || (g.wifeHere && g.wifeSignal == sg->id)) continue;

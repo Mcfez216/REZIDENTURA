@@ -79,6 +79,8 @@ struct Bot {
     }
 
     /** The bot's answer to a question put to it. It never goes over to the other side. */
+    long recN = 0, dropN = 0, vetN = 0;           // receptions worked, drops serviced by hand, questions put at the gate
+    long asked2 = 0;                          // second exchanges of an approach answered (they come up inside the day played again)
     int choose(const Decision& d) {
         int n = (int)d.opts.size();
         switch (d.kind) {
@@ -88,12 +90,31 @@ struct Bot {
                 if (d.text.find("frightened") != std::string::npos || d.text.find("followed") != std::string::npos || d.text.find("searched") != std::string::npos) return 0;
                 return careful ? (g.funds > s.P(60) ? 2 : 0) : 1;
             }
-            case DK_STREET: return careful ? (d.title.rfind("SURVEILLANCE", 0) == 0 ? 0 : 1) : n - 1;   // careful: walk on from a confirmed team
+            case DK_STREET: {                     // careful: walk on from a confirmed team, look again at a doubtful one; careless: the last move, then go through
+                int fin = n > 1 && d.opts[1].find("nothing change") != std::string::npos ? 3 : 2;
+                if (d.title.rfind("SURVEILLANCE", 0) == 0 && careful) return 0;
+                if (careful) return n > fin && g.day % 2 ? fin + 1 : 1;
+                return n - 1;
+            }
+            case DK_RECEPTION: { recN++; int m = 0, mins = 0;                 // the guests whose talk is of their work, within the two hours
+                for (int i = 0; i < n && i < 5; i++) { size_t t = d.opts[(size_t)i].rfind('\t'); int mm = t == std::string::npos ? 30 : atoi(d.opts[(size_t)i].c_str() + t + 1);
+                    bool good = d.opts[(size_t)i].find("ministry as if") != std::string::npos || d.opts[(size_t)i].find("Mentions his work") != std::string::npos;
+                    if ((good || !careful) && mins + mm <= 120 && !(careful && d.opts[(size_t)i].find("Seeks you out") != std::string::npos)) { m |= 1 << i; mins += mm; } }
+                return 100 + m; }
+            case DK_DROP: dropN++; return careful ? (g.day % 4 ? 1 : 0) : (g.day % 2 ? 2 : 1);
+            case DK_VET: { vetN++; int asked = (d.ref >> 2) & 15, nq = 0, votes[3] = {0, 0, 0};
+                for (int q = 0; q < 4; q++) if (asked & (1 << q)) { nq++; votes[(d.ref >> (6 + 2 * q)) & 3]++; }
+                if (nq < (careful ? 3 : 1)) for (int q = 0; q < 4; q++) if (!(asked & (1 << q))) return q;
+                return votes[0] > votes[1] && votes[0] > votes[2] ? 4 : votes[1] >= votes[2] ? 6 : 5; }
+            case DK_BRUSH: return careful ? (g.day % 3 ? 1 : 0) : (g.day % 2 ? 2 : 1);   // the pass made cleanly, fumbled, or not tried
+            case DK_ENCOUNTER: return std::min(n - 1, careful ? 0 : (int)(g.day % n));
+            case DK_SCENE2: asked2++; return careful ? (int)(g.day % 3) : 0;
             case DK_ORPHANS: return (int)(g.seed % 3);
             case DK_OP_OFFER: return careful || g.seed % 3 ? 0 : 1;
             case DK_WEST: return d.ref == 1 ? 0 : d.ref == 2 ? (int)(g.seed % 2) : d.ref == 4 ? (int)(g.seed % 3 == 0) : (g.westMeets % 4 == 3 || !g.escapeReady ? 3 : (int)(g.westMeets % 3));
             case DK_ESCAPE: return d.ref == 3 ? (int)(g.seed % 2) : 0;
             case DK_CONFRONT: return (int)(g.seed % 3);
+            case DK_CENTRE: return (int)(g.day % 4);
             case DK_OP_NAME: {                    // the officer a marked card caught, if any; otherwise nobody
                 int i = 0;
                 for (auto& x : g.officers) {
@@ -271,6 +292,8 @@ struct Bot {
             if (g.bugs > 0 && p.bug == 0 && p.estV[A_ACCESS] > 62 && !late) { o.bug = true; o.longMeet = true; }
             o.tempo = (careful && warned(p)) ? 0 : (careful ? 1 : 2);
             if (careful && (warned(p) || hotNow())) { o.collect = !warned(p); o.longMeet = !warned(p); o.policy = 0; }
+            // now and then, when only material is to change hands, a brush pass instead of an evening together
+            if (careful && p.stage == AGENT && !warned(p) && !o.exfil && !o.standing && !o.bug && !o.docs && day % 5 == 0) { o.brush = true; o.longMeet = false; o.present = false; }
             auto cs = g.csDays.find(day);
             o.cs = cs != g.csDays.end() && cs->second.state == 2;
             for (auto& q : g.reqs) if (!q.closed && q.kind == RK_COLLECT && q.sector == p.sector) { o.reqId = q.id; break; }

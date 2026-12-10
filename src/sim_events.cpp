@@ -27,7 +27,7 @@ void Sim::events() {
     if (training() || g.phase != PH_PLAY || !g.decisions.empty() || g.day <= g.busyUntil) return;
     int last = g.evLast.count(EVF_ANY) ? g.evLast[EVF_ANY] : g.postStart;
     if (g.day - last < 9 || g.day - g.postStart < 14 || g.postEnd - g.day < 10) return;
-    if (!pct(9)) return;
+    if (!pct(9 * g.sbEvents / 100.f)) return;
     auto ready = [&](int e) { return !g.evLast.count(e) || g.day - g.evLast[e] >= COOLDOWN[e]; };
     // candidates: event, its weight, and the person or site it concerns
     struct C { int ev; float w; int ref; };
@@ -125,7 +125,7 @@ void Sim::events() {
                         "Last night " + who + " failed to come back from the shops. His wife has been taken to the residential compound and is not allowed visitors. "
                         "By now he is talking to " + T().adversary + ", and he knew faces: who goes out in the evenings, who has a car, who never seems to be at his desk.\n\n"
                         "Line KR orders all officers to stand down from operational acts for ten days.",
-                        {"Stand down as ordered (your agents will miss their meetings)", "Stand down, but keep the agents' agreed meetings - only those"});
+                        {"Stand down as ordered (your agents will miss their meetings)", "Stand down, but keep the agents' agreed meetings, only those"});
             break;
         }
         case EV_CRASH:
@@ -208,16 +208,16 @@ void Sim::events() {
             break;
         case EV_GRU_POACH:
             if (!p) break;
-            addDecision(DK_EVENT, ref, "The neighbours want " + p->name,
-                        "The deputy of the military attache - which is to say the neighbours' Rezident - came to see " + std::string(T().role == 3 ? "you" : "your Rezident") + ". " + p->name + ", " + p->job + ", " + p->employer
+            addDecision(DK_EVENT, ref, "The GRU wants " + p->name,
+                        "The deputy of the military attache (which is to say the GRU Rezident) came to see " + std::string(T().role == 3 ? "you" : "your Rezident") + ". " + p->name + ", " + p->job + ", " + p->employer
                             + ", is theirs, he says: one of his officers has been working on the man since the spring, and here you are buying him lunch. He wants you to stand aside.\n\n"
                               "He may even be telling the truth.",
-                        {"Give the contact up to the neighbours", "Fight it: the man is yours, and the file shows it", "Propose to work him jointly, product shared"});
+                        {"Give the contact up to the GRU", "Fight it: the man is yours, and the file shows it", "Propose to work him jointly, product shared"});
             break;
         case EV_GRU_LEAD:
             if (!s) break;
-            addDecision(DK_EVENT, ref, "The neighbours offer a trade",
-                        "A colonel of the neighbours stopped you in the Embassy corridor. They have come across a man they cannot use - no military access at all, but a great deal of the other kind - and he would rather see him "
+            addDecision(DK_EVENT, ref, "The GRU offers a trade",
+                        "A GRU colonel stopped you in the Embassy corridor. They have come across a man they cannot use (no military access at all, but a great deal of the other kind) and he would rather see him "
                         "with you than with nobody. In return he asks for the use of " + s->name + " for one of his own people: 'You have more holes in the ground than you need.'",
                         {"Agree: his man for your drop", "Thank him, and decline"});
             break;
@@ -225,7 +225,7 @@ void Sim::events() {
             g.a4 = clampf(g.a4 + 0.3f, 0.3f, 2.4f);
             heat(1.5f);
             for (auto& o : g.officers) if (!o.gone) o.a.heat = clampf(o.a.heat + 1.5f, 0, 100);
-            cable("Line KR", "Arrest of an officer of the neighbours", std::string("An officer of the military attache's staff was detained last night by ") + T().adversary + " while receiving documents from an agent, and will be expelled. "
+            cable("Line KR", "Arrest of a GRU officer", std::string("An officer of the military attache's staff was detained last night by ") + T().adversary + " while receiving documents from an agent, and will be expelled. "
                   "The newspapers have it. For some weeks every Soviet official in " + T().city + " will be looked at more closely, and the watchers will be pleased with themselves.\n\nLINE KR");
             break;
         case EV_ENVELOPE:
@@ -236,7 +236,7 @@ void Sim::events() {
             break;
         case EV_STRANGER:
             addDecision(DK_EVENT, ref, "An acquaintance",
-                        std::string("At a reception a woman from one of the ministries - a secretary, she said, though she knew a good deal for a secretary - stayed talking to you for most of the evening, and at the end of it wrote a telephone number on a matchbook. ")
+                        std::string("At a reception a woman from one of the ministries (a secretary, she said, though she knew a good deal for a secretary) stayed talking to you for most of the evening, and at the end of it wrote a telephone number on a matchbook. ")
                             + (g.wifeHere ? "Your wife was at the other end of the room." : "You went home to an empty flat.")
                             + "\n\nShe has access, if she is what she says. If she is not what she says, somebody chose her with care.",
                         {"Report the acquaintance to Line KR, as the rules require, and leave it there", "Throw the matchbook away", "Telephone her"});
@@ -246,7 +246,7 @@ void Sim::events() {
             for (auto& o : g.officers) if (!o.gone && o.role == ROLE_COLLEAGUE) { c = &o; if (pct(50)) break; }
             if (!c) break;
             addDecision(DK_EVENT, c->id * 64 + EV_RIVAL, "Somebody else's credit",
-                        "At the weekly meeting " + c->title() + " reported to the Rezident, as the fruit of his own conversations, an item that came out of your material last month - you recognised your own phrases. "
+                        "At the weekly meeting " + c->title() + " reported to the Rezident, as the fruit of his own conversations, an item that came out of your material last month: you recognised your own phrases. "
                         "The Rezident wrote it down and nodded.",
                         {"Let it pass", "Raise it with the Rezident privately", "Say nothing, and see that something of his goes missing in its turn"});
             break;
@@ -401,25 +401,25 @@ void Sim::eventDecide(int ref, int option) {
             if (option == 0) {
                 clearAppointments(*p);
                 p->stage = TERMINATED;
-                file(*p, "Passed to the neighbours at their request. File closed.");
+                file(*p, "Passed to the GRU at their request. File closed.");
                 g.gru = clampf(g.gru + 14, 0, 100);
             } else if (option == 1) {
                 if (pct(45 + g.standRez / 3)) {
                     g.gru = clampf(g.gru - 16, 0, 100);
-                    file(*p, "The neighbours claimed him. The claim was rejected.");
-                    cable(T().chief, p->name, "The neighbours have been told that the contact is ours and that the file shows it. They did not like it.\n\n" + std::string(T().role == 3 ? "CENTRE" : "REZIDENT"));
+                    file(*p, "The GRU claimed him. The claim was rejected.");
+                    cable(T().chief, p->name, "The GRU has been told that the contact is ours and that the file shows it. They did not like it.\n\n" + std::string(T().role == 3 ? "CENTRE" : "REZIDENT"));
                 } else {
                     clearAppointments(*p);
                     p->stage = TERMINATED;
                     g.gru = clampf(g.gru - 8, 0, 100); g.standRez = clampf(g.standRez - 2, 0, 100);
-                    file(*p, "Passed to the neighbours on Centre's ruling. File closed.");
-                    cable("Centre", p->name, "The question was referred to Centre, which has consulted the General Staff. The contact goes to the neighbours. Do not let it happen again.\n\nCENTRE");
+                    file(*p, "Passed to the GRU on Centre's ruling. File closed.");
+                    cable("Centre", p->name, "The question was referred to Centre, which has consulted the General Staff. The contact goes to the GRU. Do not let it happen again.\n\nCENTRE");
                 }
             } else {
                 g.gru = clampf(g.gru + 6, 0, 100);
                 p->rapport = clampf(p->rapport - 5, 0, 100);
                 if (pct(30)) p->knownAdv = true;          // two services round one man are twice as easy to see
-                file(*p, "Worked jointly with the neighbours by agreement: product to be shared.");
+                file(*p, "Worked jointly with the GRU by agreement: product to be shared.");
             }
             break;
         case EV_GRU_LEAD:
@@ -433,8 +433,8 @@ void Sim::eventDecide(int ref, int option) {
                 np.tru[A_ACCESS] = clampf(np.tru[A_ACCESS] + rnd(10, 25), 5, 95);
                 if (!np.dangle) np.app[A_ACCESS] = np.tru[A_ACCESS];
                 np.rapport = 10;
-                file(np, "Passed to us by the neighbours, who had no use for him: " + np.job + ", " + np.employer + ".");
-                std::string line = "From the neighbours: " + np.name + ", " + np.job + ", " + np.employer + ". The file is in your card index. " + s->name + " is now known to them.";
+                file(np, "Passed to us by the GRU, who had no use for him: " + np.job + ", " + np.employer + ".");
+                std::string line = "From the GRU: " + np.name + ", " + np.job + ", " + np.employer + ". The file is in your card index. " + s->name + " is now known to them.";
                 g.totSpotted++; g.mSpotted++;
                 g.persons.push_back(np);
                 alert(line);
@@ -446,7 +446,7 @@ void Sim::eventDecide(int ref, int option) {
                 if (trap) {
                     heat(14); g.standRez = clampf(g.standRez - 5, 0, 100); g.cover = std::max(0.f, g.cover - 10);
                     cable("Line KR", "The envelope", "The envelope contained forty blank sheets and a page from a telephone directory. You were photographed taking it, from two sides; the pictures were in the evening papers "
-                          "under the words 'Soviet diplomat accepts secret documents'. The Foreign Ministry has protested, and so has the Ambassador - to the Rezident.\n\nLINE KR");
+                          "under the words 'Soviet diplomat accepts secret documents'. The Foreign Ministry has protested, and so has the Ambassador: to the Rezident.\n\nLINE KR");
                 } else {
                     cable("Line KR", "The envelope", "The envelope contained eleven pages that appear to be genuine, and a note saying where the writer can be found. He has been told to wait.\n\nLINE KR");
                     pend(g.day + 2 + r().n(4), P_WALKIN, 0, 0);

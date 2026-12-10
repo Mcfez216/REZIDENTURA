@@ -1,6 +1,7 @@
 // sim_spy.cpp - officers of foreign services as recruits, what they tell you about your own affairs,
 // getting an agent out of the country, and listening devices.
 #include "sim.h"
+static std::string upperS(std::string s) { for (auto& c : s) c = (char)toupper((unsigned char)c); return s; }
 
 static bool has(const std::vector<int>& v, int x) { return std::find(v.begin(), v.end(), x) != v.end(); }
 
@@ -209,11 +210,96 @@ void Sim::arrest(Person& p, const std::string& how) {
     // a chief with twenty agents loses more of them than an officer with two, and is judged accordingly
     g.standRez -= 10 / (1 + 0.5f * T().role); g.standCentre -= (p.service != SVC_NONE ? 9 : 6) / (1 + 0.5f * T().role); g.totArrested++;
     file(p, how);
+    for (auto& line : p.file)
+        if (line.find("You gave him your word that he would be brought out") != std::string::npos) {   // a promise not kept
+            g.standCentre -= 4;
+            g.standRez -= 2;
+            p.file.push_back(pad(fmtShort(g.day), 11) + "His family told Centre's people of the promise you made him. It was not kept.");
+            break;
+        }
+    extra(upperS(p.job) + " HELD IN SPY CASE", p.name + fstr(", %d, ", p.age) + p.job + " at " + p.employer + ", was arrested yesterday and charged under the secrets laws. Police said he had passed documents to \"a foreign power\" over a long period. Diplomatic sources named the Soviet Embassy.",
+          "SPIONAGEVERDACHT: FESTNAHME", p.name + fstr(", %d, ", p.age) + p.job + " bei " + p.employer + ", wurde gestern wegen des Verdachts der Spionage festgenommen. Er soll über längere Zeit Unterlagen an eine fremde Macht weitergegeben haben. In Diplomatenkreisen ist von der sowjetischen Botschaft die Rede.");
     Person* keep = subj; subj = &p;
     cable(T().chief, "Arrest of " + p.codename,
           "The newspapers report that " + p.name + fstr(", %d, ", p.age) + p.job + ", has been arrested and charged with espionage.\n\n"
               "Assume he is talking. Every site, signal and routine known to " + p.codename + " is finished as of today, and his case officer may be named in court. "
               "A full damage report is required.");
+    subj = keep;
+    if (p.handler == 0 && !training() && !g.scenario && g.phase == PH_PLAY) lossScene(p);
+}
+
+/** Your own agent is gone: the paper, the cell, and a letter from the people he leaves. What you do for them is watched by the others. */
+void Sim::lossScene(Person& p) {
+    Person* keep = subj; subj = &p;
+    std::string spouse = p.female ? "husband" : "wife";
+    int yrs = std::max(1, (g.day - p.firstDay) / 365);
+    static const char* hows[] = {
+        "They took him at home, at six in the morning, in front of the children. A neighbour watched from a window and told the papers he was in his dressing gown.",
+        "They took him at his desk. Two men in raincoats and his own security officer. He was walked out past everyone he worked with.",
+        "They took him at the meeting place you chose for him. He waited forty minutes for a man who was never coming, and then they came instead."};
+    std::string text = "\"" + upperS(p.job) + " HELD IN SPY CASE\"\n\n" + hows[p.id % 3] + "\n\n"
+        "Today a letter came through a cut-out, in the " + spouse + "'s hand. It does not use your name; she never knew it.\n\n"
+        "  \"I do not know who you are. I know he went out to meet someone on Tuesdays and came back quiet. "
+        "They have frozen our account. The lawyer wants money we do not have. The children ask when he is coming home and I do not know what to tell them. "
+        "He said once that if anything happened, his friends would not forget us. Were you his friends?\"\n\n"
+        + fstr("%d year%s of work. Every other agent you run will hear, sooner or later, what you did next.", yrs, yrs == 1 ? "" : "s");
+    if (p.female) {      // the letter is from the husband
+        size_t k; while ((k = text.find("in the wife's hand")) != std::string::npos) text.replace(k, 18, "in the husband's hand");
+        while ((k = text.find("; she never knew")) != std::string::npos) text.replace(k, 16, "; he never knew");
+    }
+    // ... and in Russian (the headline stays as the Western paper printed it)
+    bool f = p.female;
+    static const char* hm[] = {
+        "Его взяли дома, в шесть утра, на глазах у детей. Соседка видела всё из окна и рассказала газетам, что он был в халате.",
+        "Его взяли прямо за рабочим столом. Двое в плащах и его собственный офицер безопасности. Его провели мимо всех, с кем он работал.",
+        "Его взяли на месте встречи, которое выбрали для него вы. Он сорок минут ждал человека, который так и не пришёл, а потом пришли они."};
+    static const char* hf[] = {
+        "Её взяли дома, в шесть утра, на глазах у детей. Соседка видела всё из окна и рассказала газетам, что она была в халате.",
+        "Её взяли прямо за рабочим столом. Двое в плащах и её собственный офицер безопасности. Её провели мимо всех, с кем она работала.",
+        "Её взяли на месте встречи, которое выбрали для неё вы. Она сорок минут ждала человека, который так и не пришёл, а потом пришли они."};
+    std::string ru = "\"" + upperS(p.job) + " HELD IN SPY CASE\"\n\n" + (f ? hf : hm)[p.id % 3] + "\n\n"
+        + (f ? "Сегодня через связного пришло письмо, написанное рукой её мужа. В нём нет вашего имени: он его никогда не знал.\n\n"
+             : "Сегодня через связного пришло письмо, написанное рукой его жены. В нём нет вашего имени: она его никогда не знала.\n\n")
+        + (f ? "  «Я не знаю, кто вы. Я знаю, что по вторникам она уходила с кем-то встречаться и возвращалась молчаливой. "
+               "Наш счёт заморожен. Адвокат просит денег, которых у нас нет. Дети спрашивают, когда мама вернётся домой, а я не знаю, что им сказать. "
+               "Однажды она сказала, что если что-то случится, её друзья нас не забудут. Вы были её друзьями?»\n\n"
+             : "  «Я не знаю, кто вы. Я знаю, что по вторникам он уходил с кем-то встречаться и возвращался молчаливым. "
+               "Наш счёт заморожен. Адвокат просит денег, которых у нас нет. Дети спрашивают, когда папа вернётся домой, а я не знаю, что им сказать. "
+               "Однажды он сказал, что если что-то случится, его друзья нас не забудут. Вы были его друзьями?»\n\n")
+        + ruYears(yrs) + " работы. Все остальные ваши агенты рано или поздно узнают, что вы сделали дальше.";
+    addDecision(DK_LOSS, p.id, bil("Lost: " + p.label(), (f ? "Потеряна: " : "Потерян: ") + p.label()), bil(gx(&p, text), ru),
+                {"Ask Centre to look after the family", "Send them money quietly, yourself", "Nothing. It is the job"});
+    decisionWhys({fstr("The proper way: Centre pays a lawyer and a pension through a third country. It costs the station %d %s and a cable, and the others learn that we look after our own.", P(30), T().currency),
+                  fstr("Faster and warmer, %d %s out of the station's purse. But it is money going to a house the police are watching: you add to the heat on yourself.", P(12), T().currency),
+                  "Costs nothing today. The family is left alone, and agents talk to each other more than you think: the rest of your network will be colder, and so will you."});
+    subj = keep;
+}
+
+void Sim::lossDecide(const Decision& d, int option) {
+    Person* pp = person(d.ref);
+    if (!pp) return;
+    Person& p = *pp;
+    std::string res;
+    auto others = [&](float c) { for (auto& x : g.persons) if (x.stage == AGENT && x.handler == 0 && x.id != p.id) x.commitment = clampf(x.commitment + c, 0, 100); };
+    if (option == 0) {
+        money(-P(30), "a lawyer and a pension for " + p.label() + "'s family");
+        others(3);
+        g.standCentre = clampf(g.standCentre + 1, 0, 100);
+        res = "Centre agreed, after a second cable. A lawyer from a firm nobody connects with us took the case, and an envelope reaches the family each month from \"an uncle abroad\". "
+              "Your other agents will hear of it. It is the only recruiting speech that is never a lie.";
+    } else if (option == 1) {
+        money(-P(12), "money for " + p.label() + "'s family");
+        others(2);
+        g.you.heat = clampf(g.you.heat + 2, 0, 100);
+        res = "The money went in a plain envelope through a church collection. It arrived. Somebody in the surveillance service has noted that a family under watch has money it should not have.";
+    } else {
+        others(-4);
+        g.fatigue = clampf(g.fatigue + 5, 0, 100);
+        res = "You filed the letter and did not answer it. A week later one of your other agents asked, too casually, what happens to people who are caught. You told him the truth, and he did not like it.";
+    }
+    Person* keep = subj; subj = &p;
+    say("  " + upperS(p.label()) + "'S FAMILY. " + gx(&p, res));
+    file(p, "After the arrest: " + gx(&p, res));
     subj = keep;
 }
 

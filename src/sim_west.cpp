@@ -38,17 +38,17 @@ void Sim::westDawn() {
     if (g.phase != PH_PLAY || training() || !g.decisions.empty()) return;
     if (g.west == 1 && g.day >= g.westNext) {
         if (g.westLunch < 2) {
-            addDecision(DK_WEST, 1, "Lunch on Thursday - " + g.westMan,
+            addDecision(DK_WEST, 1, "Lunch on Thursday: " + g.westMan,
                         g.westMan + " had taken a table at the back, and ordered for both of you. He talked about books, and about the war, and about your daughter's school. "
-                        "He asked for nothing. At the end he said that men like you are the ones who will matter when things change in your country - and that things always change.\n\n"
+                        "He asked for nothing. At the end he said that men like you are the ones who will matter when things change in your country, and that things always change.\n\n"
                         "You have not reported him. Every lunch makes it harder to report him at all.",
                         {"Listen, and say little. Agree to lunch again", "Tell him it is finished, and do not come again"});
         } else {
-            addDecision(DK_WEST, 2, "The offer - " + g.westMan,
+            addDecision(DK_WEST, 2, "The offer: " + g.westMan,
                         "This time he did not talk about books. He said plainly that his service would like you to work with it: to tell them what you know, for as long as you are able, "
-                        "and that when the day comes - it always comes - they will bring you and your family out. They have done it before. They are good at it.\n\n"
+                        "and that when the day comes (it always comes) they will bring you and your family out. They have done it before. They are good at it.\n\n"
                         "He did not ask for an answer today. He asked for one before the coffee.",
-                        {"Yes - for what my country has become", "Yes - and they will pay for it, into an account in their country", "No. And report the whole thing to Line KR, late as it is"});
+                        {"Yes: for what my country has become", "Yes, and they will pay for it, into an account in their country", "No. And report the whole thing to Line KR, late as it is"});
         }
         return;
     }
@@ -73,12 +73,12 @@ void Sim::westDawn() {
         for (auto& o : g.officers) if (!o.gone && !o.mole && o.friendship >= 70 && (!f || o.friendship > f->friendship)) f = &o;
         g.molehunt = 70;
         if (f) {
-            addDecision(DK_CONFRONT, f->id, "A visit from a friend - " + f->title(),
+            addDecision(DK_CONFRONT, f->id, "A visit from a friend: " + f->title(),
                         f->title() + " came to your flat at nine in the evening with a bottle, as he has a hundred times. He did not open it.\n\n"
-                        "'They know,' he said. 'Not everything. Enough. They sent me because they thought you would listen to me. Come home with me, tell them all of it, and I give you my word - "
-                        "they have given me theirs - that you will live, and keep your pension. Otherwise it will be the others who come, and they will not bring a bottle.'\n\n"
+                        "'They know,' he said. 'Not everything. Enough. They sent me because they thought you would listen to me. Come home with me, tell them all of it, and I give you my word: "
+                        "they have given me theirs: that you will live, and keep your pension. Otherwise it will be the others who come, and they will not bring a bottle.'\n\n"
                         "He looked at you the way he always has. That was the worst of it.",
-                        {"Tell him everything, and go home with him", "Deny it. Laugh at him. Ask who has been telling him stories", g.escapeReady ? "Ask for a day to think - and use the escape plan tonight" : "Ask for a day to think - and run for the Embassy"});
+                        {"Tell him everything, and go home with him", "Deny it. Laugh at him. Ask who has been telling him stories", g.escapeReady ? "Ask for a day to think, and use the escape plan tonight" : "Ask for a day to think, and run for the Embassy"});
         } else summons();
         return;
     }
@@ -86,12 +86,12 @@ void Sim::westDawn() {
         int agents = 0;
         for (auto& p : g.persons) if (p.stage == AGENT && p.handler == 0) agents++;
         std::string dist = T().district[r().n(8)];
-        addDecision(DK_WEST, 3, "Evening - a flat in " + dist,
+        addDecision(DK_WEST, 3, "Evening: a flat in " + dist,
                     g.westMan + " let you in, as always, and put the kettle on, as always. The microphones are in the lamp; you have never asked. " + fstr("It is your %d", g.westMeets + 1)
                         + std::string(g.westMeets == 0 ? "st" : g.westMeets == 1 ? "nd" : g.westMeets == 2 ? "rd" : "th") + " meeting.\n\n"
                         + "What do you give them tonight?" + (g.westSit ? "  (They have agreed to sit on what you give them until you are out.)" : "  (They act on what you give them.)"),
                     {"Your station: its officers, what they do and how they do it",
-                     T().role >= 2 ? "Moscow's cables and plans - you see all of them now" : "Moscow's cables and plans, as much as reaches you",
+                     T().role >= 2 ? "Moscow's cables and plans: you see all of them now" : "Moscow's cables and plans, as much as reaches you",
                      fstr("The names of your agents (%d)", agents),
                      g.escapeReady ? "Nothing tonight. Talk, and go over the escape plan again" : "Nothing tonight. Ask them for an escape plan, and rehearse it"});
     }
@@ -123,7 +123,7 @@ void Sim::westDecide(const Decision& d, int option) {
         g.westMeets = 0;
         cable(g.westMan, "Thursday", "A postcard of the cathedral, unsigned. On the back, in pencil: 'Welcome. We will call you " + g.westCode + ".' And a telephone number you are to learn by heart and burn.");
         addDecision(DK_WEST, 4, "What they do with it",
-                    "Before you left, " + g.westMan + " asked one more thing. What you give them can be used - officers expelled, agents arrested, plans countered - and every use of it is a thread "
+                    "Before you left, " + g.westMan + " asked one more thing. What you give them can be used (officers expelled, agents arrested, plans countered) and every use of it is a thread "
                     "that leads back to the few who knew. Or they can sit on it, use it only to understand, and wait until you are out.",
                     {"Use it. It is what it is for", "Sit on it until I am out"});
         return;
@@ -185,7 +185,7 @@ void Sim::escapeDecide(const Decision& d, int option) {
         g.escapeMod += shook ? 15 : -15;
         g.escapeStage = 2;
         addDecision(DK_ESCAPE, 2, "The signal",
-                    std::string(shook ? "By the time you reached the corner nobody was behind you - as far as you could tell. " : "You could not be sure. A man in a raincoat had been on the same platform twice. ")
+                    std::string(shook ? "By the time you reached the corner nobody was behind you, as far as you could tell. " : "You could not be sure. A man in a raincoat had been on the same platform twice. ")
                         + "You stood at the corner by the bakery with the carrier bag from the shop you had been told to name, at half past seven, and waited, and tried to look like a man waiting for nobody.",
                     {"Wait"});
         return;
@@ -263,6 +263,7 @@ std::string Sim::drinksWith(Officer& o) {
     o.lastDrinks = g.day;
     money(-std::min(g.funds, P(3)), "Drinks with " + o.title());
     g.fatigue = std::min(100.f, g.fatigue + 4);
+    drinkUp(3);
     float gain = rnd(6, 12) * (o.friendship > 60 ? 0.5f : 1.f);
     o.friendship = clampf(o.friendship + gain, 0, 100);
     std::string sb = "An evening with " + o.title() + ". ";
@@ -272,7 +273,7 @@ std::string Sim::drinksWith(Officer& o) {
     else if (o.mole && pct(25)) sb += "\n\nHe asked a great many questions about your agents, in a friendly way. You told him little. You are not sure why.";
     else {
         static const char* const GOSSIP[] = {"He told you who in the station is drinking, and who is going home early.", "He thinks the Rezident will not last another year.",
-                                             "He told you a long story about the neighbours, which you suspect was about himself.", "He talked about his children, and about nothing else."};
+                                             "He told you a long story about the GRU, which you suspect was about himself.", "He talked about his children, and about nothing else."};
         sb += std::string("\n\n") + GOSSIP[r().n(4)];
     }
     if (o.file.empty() || o.file.back().find("Drinks") == std::string::npos) o.file.push_back(pad(fmtShort(g.day), 11) + "Drinks with you.");

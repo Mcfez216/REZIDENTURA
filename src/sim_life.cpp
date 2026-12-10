@@ -21,6 +21,9 @@ const std::vector<const char*>& makesFor(int theatre, int year) {
         case TH_VIENNA: return VIENNA;
         case TH_DELHI: return DELHI;
         case TH_WASHINGTON: return WASH;
+        case TH_ROME: { static const std::vector<const char*> IT = {"Fiat 128", "Fiat 124", "Alfa Romeo Giulia", "Lancia Fulvia", "Fiat 500", "Autobianchi A112", "Fiat 131"}; return IT; }
+        case TH_PARIS: { static const std::vector<const char*> FR = {"Renault 5", "Peugeot 504", "Citroën CX", "Renault 18", "Peugeot 305", "Citroën GS", "Simca Horizon"}; return FR; }
+        case TH_HELSINKI: { static const std::vector<const char*> FIN = {"Volvo 144", "Saab 99", "Lada 1200", "Moskvich 412", "Opel Rekord", "Ford Escort", "Datsun 120Y"}; return FIN; }
         default: return year < 1985 ? GER79 : GER86;
     }
 }
@@ -44,6 +47,9 @@ std::string Sim::makePlate() {
                               return k == 0 ? fstr("%d-%03d", 100 + r().n(900), r().n(1000)) : k == 1 ? fstr("%c%c%c-%03d", L(), L(), L(), r().n(1000)) : fstr("%c%c %d", L(), L(), 1000 + r().n(9000)); }
         case TH_BONN: { static const char* const AREA[] = {"BN", "BN", "BN", "K", "SU", "AW"};
                         return fstr("%s-%c%c %d", AREA[r().n(6)], L(), L(), 10 + r().n(990)); }
+        case TH_HELSINKI: return fstr("%c%c%c-%d", L(), L(), L(), 100 + r().n(900));
+        case TH_ROME: return fstr("ROMA %c%05d", L(), r().n(100000));
+        case TH_PARIS: return fstr("%d %c%c 75", 100 + r().n(9900), L(), L());
         default: return fstr("B-%c%c %d", L(), L(), 10 + r().n(990));
     }
 }
@@ -115,7 +121,7 @@ std::string Sim::noteVehicle(int b, int district, int signs, bool cov) {
         if (w.plate == seen.plate && w.make == seen.make) {
             w.seen++; w.lastDay = g.day;
             if (std::find(w.districts.begin(), w.districts.end(), district) == w.districts.end()) w.districts.push_back(district);
-            return " The " + w.colour + " " + w.make + ", " + w.plate + ", again" + (w.struck ? " (you had struck it off)." : fstr(" - seen %d times now.", w.seen));
+            return " The " + w.colour + " " + w.make + ", " + w.plate + ", again" + (w.struck ? " (you had struck it off)." : fstr(", seen %d times now.", w.seen));
         }
     Watcher w;
     w.id = g.nextId++;
@@ -167,7 +173,7 @@ void Sim::lifeEvent(Person& p) {
             break;
         case 4:
             p.sickUntil = g.day + 14 + r().n(40);
-            p.warn.push_back("has been ill - some weeks in hospital - and has photographed nothing.");
+            p.warn.push_back("has been ill (some weeks in hospital) and has photographed nothing.");
             break;
         case 5: {
             if (p.age > 58 || p.postDay >= 0 || p.codename.empty()) break;
@@ -203,7 +209,7 @@ void Sim::lifeEvent(Person& p) {
         default:
             p.tru[A_MONEY] = p.app[A_MONEY] = std::max(3.f, p.tru[A_MONEY] - 20);
             p.commitment = clampf(p.commitment - 8, 0, 100);
-            p.warn.push_back("has come into money - an inheritance - and talks of giving it all up.");
+            p.warn.push_back("has come into money (an inheritance) and talks of giving it all up.");
             break;
     }
 }
@@ -215,9 +221,9 @@ void Sim::postingDecision(Person& p) {
     addDecision(DK_POSTED, p.id, "A posting abroad: " + p.codename,
                 gx(&p, p.codename + " (" + p.name + ", " + p.job + ") has been offered a three-year posting to " + p.postCity + ", leaving " + fmtDay(p.postDay) + ".\n\n"
                            "If he goes, he leaves your network; Centre will hand him to the rezidentura there, and credits you with the man. "
-                           "If he refuses, he keeps his present access - but people ask why a man turns down a good posting."),
+                           "If he refuses, he keeps his present access, but people ask why a man turns down a good posting."),
                 {gx(&p, "Let him go. Centre hands him to the rezidentura in " + p.postCity + "."),
-                 gx(&p, "Let him go - but use the weeks that are left: collection at High tempo until he leaves."),
+                 gx(&p, "Let him go, but use the weeks that are left: collection at High tempo until he leaves."),
                  gx(&p, "Persuade him to turn the posting down.")});
 }
 
@@ -235,7 +241,7 @@ void Sim::leaveForPost(Person& p) {
     file(p, "Left for " + city + ". His file has gone to Centre; the rezidentura there will make contact.");
     Person* keep = subj; subj = &p;
     alert(p.codename + " has left for " + city + ". Centre has his file and will hand him to the rezidentura there.");
-    cable("Centre", "Agent " + p.codename + " - transfer", p.codename + " has taken up his posting in " + city + ". Contact will be restored there by the local rezidentura on the conditions you established. "
+    cable("Centre", "Agent " + p.codename + ": transfer", p.codename + " has taken up his posting in " + city + ". Contact will be restored there by the local rezidentura on the conditions you established. "
                                                             "Centre thanks the rezidentura for a source kept in good order.\n\nCENTRE");
     subj = keep;
 }

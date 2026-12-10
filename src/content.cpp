@@ -1,4 +1,4 @@
-// content.cpp - the four postings of the career: London, Vienna, Washington, Bonn.
+// content.cpp - the postings of the career: London, Vienna, Helsinki, Rome, New Delhi, Washington, Paris, Berlin, Bonn.
 // All people and agents are invented. Places and the historical backdrop are real.
 // To add content (jobs, names, requirements, districts, events) this is the only file you need to edit.
 #include "content.h"
@@ -131,8 +131,10 @@ static Theatre london() {
         {1970, 6, 19, "Embassy bulletin", "General election", "The Conservatives have won the general election against the forecasts. The Ambassador expects a harder line towards the size of Soviet establishments in London.", 0.05f, 0, 0, H_NONE},
         {1970, 8, 13, "Embassy bulletin", "Moscow Treaty", "The treaty between the USSR and the Federal Republic of Germany was signed in Moscow yesterday. Centre requires British reactions.", 0, 0, 0, H_NONE},
         {1971, 2, 15, "Embassy bulletin", "Decimal currency", "From today the British use a decimal currency. The accounts section asks officers not to submit claims in shillings.", 0, 0, 0, H_NONE},
-        {1971, 9, 3, "Rezident", "MOST URGENT - all officers", "", 0.15f, 0, 12, H_DEFECTION},
-        {1971, 9, 24, "Rezident", "The expulsions", "", 0.75f, 0, 0, H_FOOT}};
+        {1971, 9, 3, "Rezident", "MOST URGENT: all officers", "", 0.15f, 0, 12, H_DEFECTION},
+        {1971, 9, 24, "Rezident", "The expulsions", "", 0.75f, 0, 0, H_FOOT},
+        {1985, 8, 1, "Centre", "A defection in Rome", "A senior officer of the First Chief Directorate, deputy head of the department for the United States and Canada, has failed to return from a walk in Rome and must be presumed to be in the hands of the Americans. Every station that dealt with his department will review what he could have known.", 0, 0, 0, H_NONE},
+        {1985, 9, 12, "Centre", "The London expulsions", "", 0.3f, 0, 10, H_BETRAYED}};
     t.local = "The local surveillance service is stretched but it is not blind. Read the Zenit summary every morning.";
     t.tour = "";
     t.slot = 0; t.cityRu = "ЛОНДОН";
@@ -236,13 +238,13 @@ static Theatre vienna() {
         {1973, 9, 28, "Embassy bulletin", "Hostages at Marchegg", "Armed men have seized hostages from a train carrying emigrants at the frontier station of Marchegg. The gendarmerie and State Police are fully occupied and will remain so for days.", 0, -0.25f, 0, H_NONE},
         {1973, 10, 17, "Embassy bulletin", "The oil embargo", "The Arab oil producers have announced production cuts and an embargo. Everything the OPEC secretariat knows is now worth having, and it sits a tram-ride from this Embassy.", 0, 0, 0, H_NONE},
         {1973, 10, 30, "Embassy bulletin", "Force-reduction talks open", "The talks on mutual force reductions in Central Europe open in Vienna today. Every NATO capital has sent a delegation, with its clerks, its interpreters and its military advisers. They will be here for years.", 0.05f, 0, 0, H_NONE},
-        {1974, 4, 25, "Line KR", "Arrest in Bonn", "A personal assistant to the Federal Chancellor has been arrested as an agent of the friends in Berlin. Expect every Western security service to look again at officials with Eastern connections. Agents in government posts are to be handled with particular care.", 0.05f, 0, 0, H_NONE},
+        {1974, 4, 25, "Line KR", "Arrest in Bonn", "A personal assistant to the Federal Chancellor has been arrested as an agent of East German intelligence. Expect every Western security service to look again at officials with Eastern connections. Agents in government posts are to be handled with particular care.", 0.05f, 0, 0, H_NONE},
         {1975, 8, 1, "Embassy bulletin", "Helsinki Final Act", "The Final Act of the Conference on Security and Co-operation in Europe was signed today. Centre requires Western assessments of how the humanitarian provisions will be used.", 0, 0, 0, H_NONE},
         {1975, 12, 21, "Embassy bulletin", "Attack on the OPEC building", "An armed group has stormed the OPEC ministers' meeting on the Ring and taken the ministers hostage. Vienna is full of police; checkpoints on the roads out. For some weeks the city will be watched as it has never been.", 0.15f, 0.7f, 0, H_NONE},
         {1976, 9, 9, "Embassy bulletin", "Death of Mao", "Mao Tse-tung is dead. Centre requires everything obtainable on the succession from the Chinese mission and from those who talk to it.", 0, 0, 0, H_NONE},
         {1977, 1, 20, "Embassy bulletin", "New administration in Washington", "The new American President has taken office and speaks of human rights. The Western missions here are waiting for instructions; so are we.", 0, 0, 0, H_NONE}};
     t.local = "Vienna is neutral ground. The State Police are few and mostly watch the Arabs. Do not let that make you careless: the Americans run their own people in these streets, and every second man who is friendly to you at an Agency reception reports to somebody.";
-    t.tour = "CENTRE, 1972-1973\n\nYou spent twenty months at Yasenevo: a desk in the Third Department, reading other officers' cables from Britain and Scandinavia, and a course at the Red Banner Institute. You learned how a cable from the field looks from the receiving end - how little of it is read, and by whom.\n\nYour London file was well regarded. In the summer of 1973 the personnel directorate offered you Vienna - the best opening a major can hope for.";
+    t.tour = "CENTRE, 1972-1973\n\nYou spent twenty months at Yasenevo: a desk in the Third Department, reading other officers' cables from Britain and Scandinavia, and a course at the Red Banner Institute. You learned how a cable from the field looks from the receiving end: how little of it is read, and by whom.\n\nYour London file was well regarded. In the summer of 1973 the personnel directorate offered you Vienna: the best opening a major can hope for.";
     t.slot = 1; t.cityRu = "ВЕНА";
     fill(t.at, {Pt{0.60f, 0.60f}, Pt{0.50f, 0.50f}, Pt{0.47f, 0.67f}, Pt{0.62f, 0.41f}, Pt{0.40f, 0.23f}, Pt{0.20f, 0.68f}, Pt{0.85f, 0.33f}, Pt{0.21f, 0.11f}});
     t.river = {{0.26f, 0.0f}, {0.40f, 0.12f}, {0.52f, 0.22f}, {0.66f, 0.32f}, {0.78f, 0.46f}, {0.90f, 0.56f}, {1.0f, 0.62f}};
@@ -353,10 +355,11 @@ static Theatre washington() {
         {1982, 11, 10, "Centre", "Death of L. I. Brezhnev", "The General Secretary is dead. Comrade Yu. V. Andropov, for fifteen years Chairman of this Committee, succeeds him. You may assume that reporting from this rezidentura will now be read at the very top, and read by a professional.", 0, 0, 0, H_NONE},
         {1983, 3, 23, "Embassy bulletin", "The 'Star Wars' speech", "The President has announced a programme to build a defence against ballistic missiles based in space. Centre's requirements will follow within days and will be of the first priority.", 0, 0, 0, H_NONE},
         {1983, 9, 1, "Rezident", "The Korean airliner", "A South Korean airliner has been destroyed in Soviet airspace off Sakhalin. Demonstrations outside the Embassy; Aeroflot landing rights withdrawn. The Bureau will use the mood. Reduce operational acts to those that cannot wait.", 0.15f, 0.3f, 4, H_NONE},
-        {1983, 11, 7, "Centre", "FLASH - RYAN", "", 0, 0, 0, H_ABLE},
-        {1984, 2, 9, "Centre", "Death of Yu. V. Andropov", "The General Secretary is dead. Work continues under the existing instructions.", 0, 0, 0, H_NONE}};
+        {1983, 11, 7, "Centre", "FLASH: RYAN", "", 0, 0, 0, H_ABLE},
+        {1984, 2, 9, "Centre", "Death of Yu. V. Andropov", "The General Secretary is dead. Work continues under the existing instructions.", 0, 0, 0, H_NONE},
+        {1985, 8, 1, "Centre", "A defection in Rome", "", 0.2f, 0, 8, H_BETRAYED}};
     t.local = "This is the capital of the main adversary. The Bureau has more watchers than we have officers, radio cars on every avenue, and a lookout post opposite our gate. You may not travel more than twenty-five miles from the White House without notifying the State Department. Assume coverage until you have proved otherwise, and then go on assuming it.";
-    t.tour = "CENTRE, 1977-1979\n\nTwo years in the First Department - North America - as a desk officer for the Washington rezidentura: you drafted the requirements that other men ran risks to meet, and graded what they sent. You also sat on two commissions of inquiry into failed operations, and saw how blame is distributed.\n\nIn 1979 the department's chief put your name forward for Washington, as head of a line.";
+    t.tour = "CENTRE, 1977-1979\n\nTwo years in the First Department (North America) as a desk officer for the Washington rezidentura: you drafted the requirements that other men ran risks to meet, and graded what they sent. You also sat on two commissions of inquiry into failed operations, and saw how blame is distributed.\n\nIn 1979 the department's chief put your name forward for Washington, as head of a line.";
     t.slot = 2; t.cityRu = "ВАШИНГТОН";
     fill(t.at, {Pt{0.52f, 0.46f}, Pt{0.47f, 0.35f}, Pt{0.36f, 0.41f}, Pt{0.66f, 0.52f}, Pt{0.28f, 0.59f}, Pt{0.30f, 0.14f}, Pt{0.45f, 0.88f}, Pt{0.59f, 0.09f}});
     t.river = {{0.02f, 0.18f}, {0.16f, 0.30f}, {0.28f, 0.42f}, {0.38f, 0.52f}, {0.46f, 0.62f}, {0.52f, 0.74f}, {0.55f, 0.86f}, {0.60f, 1.0f}};
@@ -440,7 +443,7 @@ static Theatre bonn() {
         {POLITICAL, "The Federal Government and the INF talks", "Bonn's real position on the 'double zero'; the Pershing IA question; differences between the Chancellery and the Foreign Office.", 0, 170, 240, RK_COLLECT},
         {SCITECH, "Embargoed machine tools and controls", "Sources of multi-axis machine tools, numerical controls and software on the CoCom lists; firms and intermediaries willing to supply.", 0, 280, 0, RK_COLLECT},
         {MILITARY, "NATO command-post exercises", "Scenario documents, nuclear release procedure and after-action reports of the biennial alliance exercises.", 0, 260, 0, RK_COLLECT},
-        {SECURITY, "Counter-intelligence in the Federal Republic", "Working methods, current cases and sources of the Cologne office directed against the rezidentura and the friends.", 0, 200, 0, RK_COLLECT},
+        {SECURITY, "Counter-intelligence in the Federal Republic", "Working methods, current cases and sources of the Cologne office directed against the rezidentura and the East German service.", 0, 200, 0, RK_COLLECT},
         {POLITICAL, "Service A: modernisation of short-range missiles", "ACTIVE MEASURE. Place material in the West German press and with the parliamentary opposition against a successor to the Lance missile. Three placements required.", 8, 3, 300, RK_ACTIVE},
         {POLITICAL, "Bonn's policy toward the GDR", "Intentions for the visit of the General Secretary of the SED; credits, transit, the citizenship question.", 6, 150, 180, RK_COLLECT},
         {SCITECH, "Research networks", "Access to computers of research establishments and contractors in the West through the open data networks; source code, designs, passwords.", 5, 240, 0, RK_COLLECT},
@@ -453,7 +456,7 @@ static Theatre bonn() {
         {POLITICAL, "The German question", "The Federal Government's real intentions toward the GDR after the opening of the frontier: timetable, money, the alliances.", 38, 260, 240, RK_COLLECT},
         {POLITICAL, "The 'two plus four' negotiations", "Bonn's negotiating positions and fall-back lines on alliance membership, force ceilings and the withdrawal of Soviet forces; what it will pay.", 42, 300, 180, RK_COLLECT},
         {SCITECH, "Semiconductor production equipment", "Lithography, clean-room and test equipment of the newest generation; documentation and channels.", 30, 260, 0, RK_COLLECT},
-        {SECURITY, "The files of the friends", "What the West German services have obtained of the records of the Ministry for State Security, and whom they name.", 44, 220, 0, RK_COLLECT}};
+        {SECURITY, "The Stasi files", "What the West German services have obtained of the records of the Ministry for State Security, and whom they name.", 44, 220, 0, RK_COLLECT}};
     t.hist = {
         {1986, 10, 12, "Embassy bulletin", "Reykjavik", "The meeting between the General Secretary and the American President in Iceland ended without agreement, but everything is now on the table. Bonn's reactions are required.", 0, 0, 0, H_NONE},
         {1987, 5, 28, "Centre", "Incident on Red Square", "A West German amateur pilot has landed a light aircraft beside the Kremlin. The Minister of Defence has been dismissed. The departments here are looking for people to blame for many things; send nothing that is not solid.", 0, 0, 0, H_NONE},
@@ -464,9 +467,9 @@ static Theatre bonn() {
         {1989, 11, 28, "Embassy bulletin", "The Ten Points", "The Federal Chancellor has put a ten-point programme for German unity to the Bundestag without telling his allies or us. Centre requires, as the first priority of this rezidentura, to know how far and how fast he means to go.", 0, 0, 0, H_NONE},
         {1990, 1, 15, "Line KR", "The Normannenstrasse", "", 0.1f, 0, 0, H_ORPHANS},
         {1990, 7, 1, "Embassy bulletin", "Monetary union", "The West German mark is from today the currency of the GDR. The state we were allied with is ceasing to exist by the week.", 0, 0, 0, H_NONE},
-        {1990, 10, 3, "Embassy bulletin", "Unification", "The GDR acceded to the Federal Republic at midnight. The friends' service no longer exists; its officers are being questioned, and some of them are answering. Every source ever shared with them, or known to them, must be treated as named.", 0.2f, 0, 4, H_NONE}};
-    t.local = "You are the Rezident. The Cologne office is twenty minutes up the autobahn and has had forty years to study this Embassy. Your officers will take their habits from you. The friends in Berlin have more agents in this town than we do; do not rely on them, and do not let them know more of ours than they must.";
-    t.tour = "CENTRE, 1984-1986\n\nYou served two years in Directorate K, external counter-intelligence, and they were the years to be there. In 1985 one agent after another inside the Committee and the military neighbours was uncovered and brought home; nobody at your level was told how. In the same summer the acting Rezident in London was recalled, questioned, and then vanished from under surveillance in Moscow - to reappear in Britain. You read the damage assessments. Every one of them was about who had known what.\n\nYour record abroad was clean and your tours had been good ones. In 1986 you were appointed Rezident in Bonn.";
+        {1990, 10, 3, "Embassy bulletin", "Unification", "The GDR acceded to the Federal Republic at midnight. The East German service no longer exists; its officers are being questioned, and some of them are answering. Every source ever shared with them, or known to them, must be treated as named.", 0.2f, 0, 4, H_NONE}};
+    t.local = "You are the Rezident. The Cologne office is twenty minutes up the autobahn and has had forty years to study this Embassy. Your officers will take their habits from you. East German intelligence have more agents in this town than we do; do not rely on them, and do not let them know more of ours than they must.";
+    t.tour = "CENTRE, 1984-1986\n\nYou served two years in Directorate K, external counter-intelligence, and they were the years to be there. In 1985 one agent after another inside the Committee and military intelligence (the GRU) was uncovered and brought home; nobody at your level was told how. In the same summer the acting Rezident in London was recalled, questioned, and then vanished from under surveillance in Moscow: to reappear in Britain. You read the damage assessments. Every one of them was about who had known what.\n\nYour record abroad was clean and your tours had been good ones. In 1986 you were appointed Rezident in Bonn.";
     t.slot = 3; t.cityRu = "БОНН";
     fill(t.at, {Pt{0.49f, 0.67f}, Pt{0.41f, 0.42f}, Pt{0.45f, 0.54f}, Pt{0.59f, 0.40f}, Pt{0.69f, 0.75f}, Pt{0.77f, 0.28f}, Pt{0.25f, 0.17f}, Pt{0.09f, 0.06f}});
     t.river = {{0.74f, 1.0f}, {0.64f, 0.80f}, {0.57f, 0.64f}, {0.52f, 0.50f}, {0.49f, 0.38f}, {0.42f, 0.26f}, {0.32f, 0.14f}, {0.20f, 0.06f}, {0.14f, 0.0f}};
@@ -512,7 +515,7 @@ static Theatre moscow() {
     t.male = {"Alan", "Brian", "Colin", "Derek", "Edward", "Frank", "Gordon", "Harold", "Kenneth", "Leonard", "Norman", "Raymond", "Stanley", "Walter"};
     t.female = {"Barbara", "Doreen", "Margaret", "Sheila"};
     t.last = {"Ashworth", "Barlow", "Chadwick", "Dacre", "Fenwick", "Garside", "Hartley", "Jessop", "Lomax", "Naylor", "Pickering", "Rudge", "Tetlow", "Varley"};
-    for (int i = 0; i < 4; i++) t.jobs[i] = {{"'Clerk in a ministry' - a part played by a retired officer", "exercise FOREIGN CAPITAL", 50, 70, 50, 20, false}};
+    for (int i = 0; i < 4; i++) t.jobs[i] = {{"'Clerk in a ministry': a part played by a retired officer", "exercise FOREIGN CAPITAL", 50, 70, 50, 20, false}};
     t.local = "";
     t.tour = "";
     return t;
@@ -614,13 +617,13 @@ static Theatre delhi() {
         {1973, 10, 6, "Embassy bulletin", "War in the Middle East", "Egypt and Syria have attacked Israel. The Americans in Delhi will be reporting the Indian reaction and the oil position; so should we.", 0, 0, 0, H_NONE},
         {1973, 11, 26, "Rezident", "The General Secretary in Delhi", "L. I. Brezhnev arrives in Delhi on a state visit. The Intelligence Bureau and the police are wholly taken up with his protection. For a week nobody in this city has time to follow a Second Secretary.", 0, -0.35f, -2, H_NONE},
         {1974, 5, 18, "Centre", "Indian nuclear explosion", "India has exploded a nuclear device underground in Rajasthan. Centre learned of it from the wire services. An explanation is required of why the rezidentura gave no warning, and every source with access to the atomic establishment is to be put to work.", 0, 0, 0, H_NONE},
-        {1975, 6, 26, "Rezident", "State of emergency", "The President has proclaimed a state of emergency. The opposition leaders were arrested in the night; the newspapers are under censorship. The police have other work than us for the present - but editors will print nothing that has not been passed, and that includes what we give them.", -0.05f, -0.3f, 0, H_NONE},
+        {1975, 6, 26, "Rezident", "State of emergency", "The President has proclaimed a state of emergency. The opposition leaders were arrested in the night; the newspapers are under censorship. The police have other work than us for the present, but editors will print nothing that has not been passed, and that includes what we give them.", -0.05f, -0.3f, 0, H_NONE},
         {1975, 8, 15, "Embassy bulletin", "Coup in Dacca", "The President of Bangladesh has been killed with his family in a military coup. Delhi sees the Americans behind it. Centre wants the evidence, if there is any.", 0, 0, 0, H_NONE},
         {1976, 9, 9, "Embassy bulletin", "Death of Mao", "Mao Tse-tung is dead. The Chinese mission is the best window on the succession that this rezidentura has.", 0, 0, 0, H_NONE},
         {1977, 1, 18, "Embassy bulletin", "Elections called", "The Prime Minister has announced a general election for March and released the opposition leaders. Centre requires a forecast.", 0, 0, 0, H_NONE},
         {1977, 3, 22, "Centre", "The election result", "", 0.1f, 0, 0, H_JANATA}};
     t.local = "India is the friendliest ground you will ever work on. The Intelligence Bureau watches us because it must, and not very hard. Half the people you meet will offer to sell you something before the second whisky. That is the difficulty: Centre is tired of paying for what it could read in the Hindustan Times. The Americans, the Chinese and the atomic establishment are what will make your name here.";
-    t.tour = "CENTRE, 1972-1973\n\nYou spent twenty months at Yasenevo, at a desk in the Seventeenth Department - South Asia - which was not the desk you had asked for. The personnel directorate had read the file on your London tour and drawn its conclusions: a quiet station, a friendly country, and time to show what you can do.\n\nIn the summer of 1973 you were posted to New Delhi.";
+    t.tour = "CENTRE, 1972-1973\n\nYou spent twenty months at Yasenevo, at a desk in the Seventeenth Department (South Asia) which was not the desk you had asked for. The personnel directorate had read the file on your London tour and drawn its conclusions: a quiet station, a friendly country, and time to show what you can do.\n\nIn the summer of 1973 you were posted to New Delhi.";
     return t;
 }
 
@@ -696,7 +699,7 @@ static Theatre berlinBase() {
         {"Officer", "the British security organisation in Berlin", 62, 88, SVC_SECURITY},
         {"Officer", "the Berlin outstation of the Federal Intelligence Service", 65, 90, SVC_ADVERSARY},
         {"Officer", "French military security", 45, 72, SVC_THIRD}};
-    t.local = "You live and work in the East, among friends. Nobody follows you in Karlshorst, Mitte, Pankow or Köpenick, and a meeting there cannot be watched by the adversary. But the people worth meeting live in the Western sectors. Either you cross to them - under the eyes of the Allied services and the West Berlin police, without a diplomat's protection - or they cross to you, and every crossing is written down by somebody. The friends in the Normannenstrasse answer a trace in days. Remember that whatever they are asked, they file.";
+    t.local = "You live and work in the East, among allies. Nobody follows you in Karlshorst, Mitte, Pankow or Köpenick, and a meeting there cannot be watched by the adversary. But the people worth meeting live in the Western sectors. Either you cross to them (under the eyes of the Allied services and the West Berlin police, without a diplomat's protection) or they cross to you, and every crossing is written down by somebody. The Stasi in the Normannenstrasse answer a trace in days. Remember that whatever they are asked, they file.";
     return t;
 }
 
@@ -731,9 +734,9 @@ static Theatre berlin1() {
         {1982, 6, 11, "Embassy bulletin", "The American President in Berlin", "The American President is in the Western sectors today. Ten thousand police, Allied military police on every corner, and helicopters. No operational acts in the West this week.", 0, 0.7f, 0, H_NONE},
         {1982, 11, 10, "Centre", "Death of L. I. Brezhnev", "The General Secretary is dead. Comrade Yu. V. Andropov, for fifteen years Chairman of this Committee, succeeds him. Reporting will now be read at the very top, and read by a professional.", 0, 0, 0, H_NONE},
         {1983, 9, 1, "Head of the Representation", "The Korean airliner", "A South Korean airliner has been destroyed in Soviet airspace off Sakhalin. Demonstrations at the crossing points. Reduce acts in the West to those that cannot wait.", 0.15f, 0.3f, 3, H_NONE},
-        {1983, 11, 7, "Centre", "FLASH - RYAN", "", 0, 0, 0, H_ABLE},
+        {1983, 11, 7, "Centre", "FLASH: RYAN", "", 0, 0, 0, H_ABLE},
         {1984, 2, 9, "Centre", "Death of Yu. V. Andropov", "The General Secretary is dead. Work continues under the existing instructions.", 0, 0, 0, H_NONE}};
-    t.tour = "CENTRE, 1977-1979\n\nTwo years at Yasenevo, and not in the department you wanted. The Americans do not give visas to officers whose photographs are in their files, and the First Department had other candidates. You worked in the Fourth - the two Germanies - reading what Karlshorst sent in and learning how much of it came from the friends.\n\nIn 1979 you were posted to the Representation in Berlin, as head of a line working the Western sectors.";
+    t.tour = "CENTRE, 1977-1979\n\nTwo years at Yasenevo, and not in the department you wanted. The Americans do not give visas to officers whose photographs are in their files, and the First Department had other candidates. You worked in the Fourth (the two Germanies) reading what Karlshorst sent in and learning how much of it came from the East Germans.\n\nIn 1979 you were posted to the Representation in Berlin, as head of a line working the Western sectors.";
     return t;
 }
 
@@ -757,13 +760,13 @@ static Theatre berlin2() {
         {SECURITY, "Emigration and the Western services", "Use made by the Western services of GDR citizens leaving through Hungary and the embassies.", 34, 170, 150, RK_COLLECT},
         {SECURITY, "The opened frontier", "How the Western services are exploiting the opened frontier: recruitment of GDR officials, purchase of documents, approaches to our own people.", 39, 220, 0, RK_COLLECT},
         {POLITICAL, "The German question: Allied positions", "The real positions of the three Western powers on German unity, alliance membership and the future of their garrisons.", 40, 260, 240, RK_COLLECT},
-        {SECURITY, "The files of the friends", "What the Western services have obtained of the records of the Ministry for State Security, and whom they name.", 42, 220, 0, RK_COLLECT},
+        {SECURITY, "The Stasi files", "What the Western services have obtained of the records of the Ministry for State Security, and whom they name.", 42, 220, 0, RK_COLLECT},
         {MILITARY, "Withdrawal of the Western Group of Forces", "Western intentions and intelligence collection against the withdrawal of Soviet forces from Germany.", 46, 220, 0, RK_COLLECT}};
     t.hist = {
         {1986, 10, 12, "Embassy bulletin", "Reykjavik", "The meeting between the General Secretary and the American President in Iceland ended without agreement, but everything is now on the table. Allied reactions are required.", 0, 0, 0, H_NONE},
         {1987, 6, 12, "Embassy bulletin", "The American President at the Brandenburg Gate", "The American President spoke today on the Western side of the Brandenburg Gate and called on the General Secretary to tear down the Wall. Twenty-five thousand police. No operational acts in the West this week.", 0, 0.7f, 0, H_NONE},
         {1987, 9, 7, "Embassy bulletin", "The General Secretary of the SED in Bonn", "The East German leader begins an official visit to the Federal Republic. He believes it is the summit of his life's work. The friends are in excellent spirits.", 0, -0.1f, 0, H_NONE},
-        {1989, 9, 11, "Head of the Representation", "Hungary opens its frontier", "Hungary has opened its frontier to Austria for citizens of the GDR. They are leaving by the thousand. The friends ask us daily what Moscow intends. We have no instructions to give them.", 0, 0, 0, H_NONE},
+        {1989, 9, 11, "Head of the Representation", "Hungary opens its frontier", "Hungary has opened its frontier to Austria for citizens of the GDR. They are leaving by the thousand. The East Germans ask us daily what Moscow intends. We have no instructions to give them.", 0, 0, 0, H_NONE},
         {1989, 10, 9, "Embassy bulletin", "Leipzig", "Seventy thousand people marched through Leipzig last night. The security forces had orders and did not carry them out. Our forces stayed in barracks.", 0, 0, 0, H_NONE},
         {1989, 10, 18, "Embassy bulletin", "Change of leadership", "The General Secretary of the SED has been relieved of his offices 'at his own request'. Nobody in the Normannenstrasse can tell us who is now in charge of what.", 0, 0, 0, H_NONE},
         {1989, 11, 9, "Embassy bulletin", "The frontier is open", "", -0.1f, -0.3f, 0, H_WALL},
@@ -775,4 +778,364 @@ static Theatre berlin2() {
 }
 
 // The order here must match the TH_ numbers in content.h.
-const std::vector<Theatre> THEATRES = {moscow(), london(), vienna(), delhi(), washington(), berlin1(), bonn(), berlin2()};
+// ============================================================================ HELSINKI 1973-1977
+static Theatre helsinki() {
+    Theatre t{};
+    t.city = "Helsinki"; t.country = "Finland";
+    t.cover = "Second Secretary (Press)"; t.embassy = "Embassy of the USSR, Tehtaankatu 1, Helsinki";
+    t.adversary = "the Security Police and the Americans"; t.watchers = "Supo"; t.currency = "markkaa"; t.chief = "Rezident";
+    t.lang = 0;
+    t.sy = 1973; t.sm = 9; t.sd = 3; t.ey = 1977; t.em = 6; t.ed = 30;
+    t.role = 1; t.subs = 1; t.colleagues = 8;
+    t.price = 1.8f; t.a4Base = 0.5f; t.heat0 = 8; t.blownHeat = 5; t.dangle = 0.12f; t.walkIn = 0.25f; t.valuePar = 1500; t.gradeMult = 0.9f;
+    fill(t.district, {"Ullanlinna", "Kluuvi", "Kruununhaka", "Kallio", "Töölö", "Munkkiniemi", "Lauttasaari", "Tapiola"});
+    fill(t.dist, {0, 1, 1, 2, 1, 2, 2, 3});
+    fill(t.density, {0.20f, 0.16f, 0.08f, 0.06f, 0.07f, 0.05f, 0.04f, 0.03f});
+    streets(t, {"Tehtaankatu", "Laivurinkatu", "Kapteeninkatu", "Aleksanterinkatu", "Pohjoisesplanadi", "Mannerheimintie",
+                "Liisankatu", "Maneesikatu", "Mariankatu", "Hämeentie", "Fleminginkatu", "Helsinginkatu",
+                "Runeberginkatu", "Topeliuksenkatu", "Museokatu", "Munkkiniemen puistotie", "Huopalahdentie", "Laajalahdentie",
+                "Lauttasaarentie", "Otavantie", "Särkiniementie", "Tapiontori", "Itätuulenkuja", "Merituulentie"});
+    fill(t.park, {"the Kaivopuisto park", "the Esplanadi gardens", "the Tähtitorninvuori hill", "the Tokoinranta shore", "the Hesperia park", "the Seurasaari island park", "the Myllykallio woods", "the Tapiola garden"});
+    fill(t.station, {"the Kapteeninkatu tram stop", "the railway station", "the Market Square tram stop", "the Hakaniemi tram stop",
+                     "the National Museum tram stop", "the Munkkiniemi tram terminus", "the Lauttasaari bus terminus", "the Tapiola bus station"});
+    t.venue = {"Café Aalto", "Ravintola Kultainen Kala", "Café Satama", "Ravintola Pohjantähti", "the bar of the Hotel Merikoski", "Café Kuusi",
+               "Ravintola Hirvi", "Café Saaristo", "Ravintola Vanha Mylly", "Café Lumi"};
+    t.meetT = {"%P, %S", "café, %S", "public sauna, %S", "cinema foyer, %S", "hotel bar, %S", "shore walk, %K"};
+    t.dropT = {"loose stone, cemetery wall off %S", "under the jetty planks, shore of %K", "behind the radiator, stairwell by %T",
+               "magnetic container under the tram-stop rail, %S", "cellar grating, courtyard off %S", "in the split rock by the path, %K"};
+    t.signalT = {"chalk mark, lamp post, %S", "drawing-pin, bench in %K", "strip of tape, railing outside %T", "chalk mark, letter-box, %S"};
+    t.male = {"Matti", "Pekka", "Juhani", "Kari", "Heikki", "Jorma", "Seppo", "Timo", "Erkki", "Antti", "Raimo", "Pentti", "Veikko",
+              "Esko", "Olavi", "Lauri", "Mikko", "Ilkka", "Markku", "Jaakko", "Tapio", "Risto", "Kalevi", "Göran", "Bo",
+              "James", "Robert", "Lars", "Henrik", "Paul"};
+    t.female = {"Liisa", "Tuula", "Anneli", "Marja", "Riitta", "Sirkka", "Pirkko", "Leena", "Eeva", "Kaarina"};
+    t.last = {"Virtanen", "Korhonen", "Nieminen", "Mäkinen", "Hämäläinen", "Laine", "Heikkinen", "Koskinen", "Järvinen", "Lehtonen",
+              "Lehtinen", "Saarinen", "Salminen", "Heinonen", "Niemi", "Heikkilä", "Kinnunen", "Salonen", "Turunen", "Salo",
+              "Laitinen", "Tuominen", "Rantanen", "Karjalainen", "Jokinen", "Mattila", "Savolainen", "Lahtinen", "Ahonen", "Lindqvist",
+              "Lindholm", "Gustafsson", "Wikström", "Holmberg", "Nyström", "Sandberg", "Harrington", "Whitcombe", "Kessler", "Ek"};
+    t.jobs[POLITICAL] = {
+        {"Desk officer", "the political department of the Finnish Foreign Ministry", 45, 72, 40, 30, false},
+        {"Second secretary", "the embassy of a NATO state", 50, 78, 60, 20, false},
+        {"Party secretary's assistant", "a parliamentary party", 30, 58, 12, 65, false},
+        {"Foreign-affairs editor", "a Helsinki daily", 25, 50, 8, 85, false},
+        {"Conference officer", "the secretariat of the European security conference", 50, 80, 45, 15, false},
+        {"Secretary to the ambassador", "a Western embassy", 55, 85, 58, 5, false},
+        {"Aide", "the office of the President of the Republic", 50, 80, 55, 40, false},
+        {"Stringer", "a Swedish news agency", 20, 45, 6, 75, false}};
+    t.jobs[MILITARY] = {
+        {"Staff officer", "the Finnish Defence Staff", 50, 80, 60, 5, true},
+        {"Clerk", "the defence attaché's office of a NATO embassy", 50, 80, 66, 5, false},
+        {"Engineer", "a shipyard building icebreakers", 35, 62, 30, 5, true},
+        {"Radar technician", "the Finnish Air Force", 40, 70, 50, 5, true},
+        {"Analyst", "the military section of a Western embassy", 50, 78, 62, 10, false},
+        {"Naval officer", "the Coastal Defence", 45, 75, 55, 5, true}};
+    t.jobs[SCITECH] = {
+        {"Engineer", "a Finnish computer and electronics firm", 45, 75, 30, 10, false},
+        {"Sales manager", "a trading house in the Soviet trade", 40, 70, 15, 25, false},
+        {"Researcher", "the state technical research centre", 40, 70, 30, 15, false},
+        {"Nuclear engineer", "the power company building the reactor at Loviisa", 40, 68, 35, 10, false},
+        {"Export clerk", "a forwarding agency in Kotka", 40, 70, 12, 5, false},
+        {"Professor", "the University of Technology at Otaniemi", 35, 65, 20, 30, false},
+        {"Paper-machine engineer", "a forest-industry group", 30, 55, 20, 10, true}};
+    t.jobs[SECURITY] = {
+        {"Detective inspector", "the Security Police", 55, 82, 60, 5, true},
+        {"Passport officer", "the aliens' office", 40, 65, 40, 5, false},
+        {"Local security guard", "the United States Embassy", 45, 72, 58, 5, true},
+        {"Interpreter", "the frontier guard at Vaalimaa", 35, 60, 35, 10, false},
+        {"Clerk", "the Ministry of the Interior", 40, 68, 35, 5, false},
+        {"Private detective", "self-employed (ex-police)", 25, 50, 5, 15, true}};
+    t.reqs = {
+        {POLITICAL, "The European conference: Western positions", "Instructions, fall-back positions and differences among the Western delegations preparing the European security conference.", 0, 180, 0, RK_COLLECT},
+        {SECURITY, "The American station", "Identification of officers of the main adversary's station in Helsinki, their cover posts, vehicles and Finnish contacts.", 0, 160, 0, RK_COLLECT},
+        {SCITECH, "Western computers through Finnish firms", "Channels for acquiring computers and components on the CoCom lists through Finnish trading houses in the Soviet trade.", 1, 220, 0, RK_COLLECT},
+        {POLITICAL, "Service A: good neighbours", "ACTIVE MEASURE. Place material in the Finnish press on West German revanchism and the dangers of drifting towards the Common Market. Three placements required.", 2, 3, 300, RK_ACTIVE},
+        {POLITICAL, "The President's succession", "Intentions of the parties on the President's extended term; the candidates after him, and their Western friends.", 3, 130, 180, RK_COLLECT},
+        {MILITARY, "Finnish defence planning", "The Defence Staff's plans in case of war in the North; Western contacts of Finnish officers.", 4, 200, 0, RK_COLLECT},
+        {SECURITY, "Security Police methods", "Organisation, radio procedure and working methods of the Security Police surveillance groups.", 5, 130, 0, RK_COLLECT},
+        {POLITICAL, "Finland and the Common Market", "What the Finnish government and the industrialists promised the EEC in the free-trade agreement, and what they are asking for next.", 6, 120, 200, RK_COLLECT},
+        {MILITARY, "NATO's Northern Flank", "Norwegian and Danish reporting on NATO exercises in the North, through their diplomats in Helsinki.", 10, 200, 0, RK_COLLECT},
+        {SCITECH, "Icebreakers and the shipyards", "Designs, hull steels and propulsion of the Finnish icebreakers and offshore vessels; Western orders.", 12, 180, 0, RK_COLLECT},
+        {SECURITY, "Estonian exile circles", "Contacts between Estonian exiles in Sweden and Finland, their couriers and their Western sponsors.", 16, 120, 0, RK_COLLECT},
+        {POLITICAL, "Western reaction to the Final Act", "Assessments in the Western embassies of how the Final Act signed in this city is to be used against the socialist states.", 23, 140, 200, RK_COLLECT},
+        {POLITICAL, "The new American administration", "Reporting of the Western embassies on the foreign-policy intentions of the incoming administration in Washington.", 38, 140, 150, RK_COLLECT}};
+    t.hist = {
+        {1973, 10, 5, "Embassy bulletin", "The agreement with the Common Market", "Finland has signed its free-trade agreement with the EEC. Moscow has accepted it, with a face. Centre wants to know what the Finns promised the West in return.", 0, 0, 0, H_NONE},
+        {1973, 10, 17, "Embassy bulletin", "The oil embargo", "The Arab oil producers have announced production cuts and an embargo. Finland buys its oil from us, and is suddenly very glad of it.", 0, 0, 0, H_NONE},
+        {1975, 7, 28, "Embassy bulletin", "The summit comes to Helsinki", "Thirty-five heads of state and government arrive this week to sign the Final Act. Every police officer in Finland is on the streets, and so are the security men of thirty-five countries.", 0, 0.8f, 0, H_NONE},
+        {1975, 8, 1, "Embassy bulletin", "Helsinki Final Act", "The Final Act of the Conference on Security and Co-operation in Europe was signed today in Finlandia Hall. Centre requires Western assessments of how the humanitarian provisions will be used.", 0, 0, 0, H_NONE},
+        {1975, 9, 22, "Embassy bulletin", "The election", "Finland has voted. The coalition talks will take weeks, and every party will want to know what Moscow thinks. Some of them will ask you.", 0, -0.1f, 0, H_NONE},
+        {1976, 9, 9, "Embassy bulletin", "Death of Mao", "Mao Tse-tung is dead. Centre requires everything obtainable on the succession from the Chinese mission and from those who talk to it.", 0, 0, 0, H_NONE},
+        {1977, 1, 20, "Embassy bulletin", "New administration in Washington", "The new American President has taken office and speaks of human rights. The Western missions here are waiting for instructions; so are we.", 0, 0, 0, H_NONE}};
+    t.local = "Helsinki is the friendliest capital in the West, and the most dangerous place to forget that it is still the West. The President is our friend and the Security Police know it: they are few, careful and polite. "
+              "But the Americans, the Swedes and the British all work from here, and most Finns you meet will expect you to ask which side they are on.";
+    t.tour = "CENTRE, 1972-1973\n\nYou spent twenty months at Yasenevo: a desk in the Third Department, reading other officers' cables from Britain and Scandinavia, and a course at the Red Banner Institute. You learned how a cable from the field looks from the receiving end: how little of it is read, and by whom.\n\n"
+             "Your London file was well regarded. In the summer of 1973 the personnel directorate offered you Helsinki: the biggest station in the North, in a city where doors open before you knock.";
+    t.slot = 1; t.cityRu = "ХЕЛЬСИНКИ";
+    fill(t.at, {Pt{0.50f, 0.78f}, Pt{0.52f, 0.58f}, Pt{0.64f, 0.56f}, Pt{0.62f, 0.36f}, Pt{0.42f, 0.44f}, Pt{0.24f, 0.30f}, Pt{0.22f, 0.66f}, Pt{0.06f, 0.52f}});
+    t.river = {{0.0f, 0.86f}, {0.14f, 0.78f}, {0.30f, 0.80f}, {0.40f, 0.88f}, {0.56f, 0.92f}, {0.70f, 0.74f}, {0.78f, 0.58f}, {0.74f, 0.44f}, {0.86f, 0.32f}, {1.0f, 0.30f}};
+    t.spies = {
+        {"Detective inspector, counter-espionage", "the Security Police", 60, 85, SVC_SECURITY},
+        {"Observer, surveillance group", "the Security Police", 45, 68, SVC_SECURITY},
+        {"Second secretary (a station officer)", "the United States Embassy", 70, 93, SVC_ADVERSARY},
+        {"First secretary (a station officer)", "the British Embassy", 65, 88, SVC_ADVERSARY},
+        {"Attaché (an officer of the Swedish service)", "the Swedish Embassy", 55, 80, SVC_THIRD},
+        {"Correspondent (an officer of the Federal Intelligence Service)", "a West German newspaper", 55, 80, SVC_THIRD}};
+    return t;
+}
+
+// ============================================================================ ROME 1973-1977
+static Theatre rome() {
+    Theatre t{};
+    t.city = "Rome"; t.country = "Italy";
+    t.cover = "Second Secretary (Cultural)"; t.embassy = "Embassy of the USSR, Via Gaeta 5, Rome";
+    t.adversary = "the Defence Information Service and the Americans"; t.watchers = "SID"; t.currency = "lire"; t.chief = "Rezident";
+    t.lang = 0;
+    t.sy = 1973; t.sm = 9; t.sd = 3; t.ey = 1977; t.em = 6; t.ed = 30;
+    t.role = 1; t.subs = 1; t.colleagues = 9;
+    t.price = 1.6f; t.a4Base = 0.65f; t.heat0 = 10; t.blownHeat = 6; t.dangle = 0.16f; t.walkIn = 0.35f; t.valuePar = 1650;
+    fill(t.district, {"Castro Pretorio", "Centro Storico", "Prati", "Trastevere", "Parioli", "EUR", "San Lorenzo", "Monte Mario"});
+    fill(t.dist, {0, 1, 1, 2, 1, 3, 1, 2});
+    fill(t.density, {0.22f, 0.18f, 0.12f, 0.06f, 0.10f, 0.05f, 0.05f, 0.04f});
+    streets(t, {"Via Gaeta", "Via Volturno", "Via Marsala", "Via del Corso", "Via dei Coronari", "Via della Scrofa",
+                "Via Cola di Rienzo", "Via Crescenzio", "Viale Giulio Cesare", "Viale di Trastevere", "Via della Lungaretta", "Via Garibaldi",
+                "Viale Parioli", "Via Antonelli", "Via Bertoloni", "Viale Europa", "Viale America", "Via Cristoforo Colombo",
+                "Via dei Volsci", "Via Tiburtina", "Via dei Sabelli", "Via Trionfale", "Via Camilluccia", "Via della Balduina"});
+    fill(t.park, {"the Baths of Diocletian gardens", "the Pincio terrace", "the Castel Sant'Angelo gardens", "the Gianicolo walk", "the Villa Ada park", "the EUR lake park", "the Verano cemetery", "the Monte Mario reserve"});
+    fill(t.station, {"Termini station", "the Piazza Venezia bus stop", "the Piazza Risorgimento tram stop", "the Trastevere station", "the Piazza Ungheria tram stop",
+                     "the EUR Fermi metro station", "the Piazzale del Verano tram stop", "the Monte Mario station"});
+    t.venue = {"Bar Fontana", "Trattoria da Nino", "Caffè Sorrentino", "Osteria del Ponte", "Bar Vittoria", "Pasticceria Martelli",
+               "Trattoria Il Leone", "Caffè delle Logge", "Osteria Romana", "Bar dello Sport"};
+    t.meetT = {"%P, %S", "trattoria, %S", "church steps, %S", "cinema foyer, %S", "hotel bar, %S", "garden walk, %K"};
+    t.dropT = {"loose brick, wall of the lane off %S", "behind the fountain basin, %K", "behind the radiator, stairwell by %T",
+               "magnetic container under the bus-stop bench, %S", "drainpipe bracket, courtyard off %S", "hollow in the old pine, %K"};
+    t.signalT = {"chalk mark, church door, %S", "drawing-pin, bench in %K", "strip of tape, railing outside %T", "chalk mark, kiosk, %S"};
+    t.male = {"Giuseppe", "Giovanni", "Antonio", "Mario", "Luigi", "Francesco", "Angelo", "Vincenzo", "Pietro", "Salvatore", "Carlo", "Franco",
+              "Domenico", "Bruno", "Paolo", "Michele", "Giorgio", "Aldo", "Sergio", "Luciano", "Roberto", "Enzo", "Massimo", "Renato",
+              "Gianni", "James", "Robert", "William", "Klaus", "Henri"};
+    t.female = {"Maria", "Anna", "Giuseppina", "Rosa", "Angela", "Giovanna", "Teresa", "Lucia", "Carmela", "Franca"};
+    t.last = {"Rossi", "Russo", "Ferrari", "Esposito", "Bianchi", "Romano", "Colombo", "Ricci", "Marino", "Greco", "Bruno", "Gallo",
+              "Conti", "De Luca", "Mancini", "Costa", "Giordano", "Rizzo", "Lombardi", "Moretti", "Barbieri", "Fontana", "Santoro",
+              "Mariani", "Rinaldi", "Caruso", "Ferrara", "Galli", "Martini", "Leone", "Longo", "Gentile", "Martinelli", "Vitale",
+              "Lombardo", "Serra", "Coppola", "Harrington", "Whitcombe", "Kessler"};
+    t.jobs[POLITICAL] = {
+        {"Official", "the Italian Foreign Ministry at the Farnesina", 45, 72, 40, 30, false},
+        {"Second secretary", "the embassy of a NATO state", 50, 78, 60, 20, false},
+        {"Party functionary", "a governing party's foreign section", 30, 60, 12, 65, false},
+        {"Political correspondent", "a Rome daily", 25, 50, 8, 85, false},
+        {"Aide", "a minister's private office", 50, 80, 50, 40, false},
+        {"Secretary to the ambassador", "a Western embassy", 55, 85, 58, 5, false},
+        {"Official", "the Vatican Secretariat of State", 45, 75, 50, 30, true},
+        {"Stringer", "an American news agency", 20, 45, 6, 75, false}};
+    t.jobs[MILITARY] = {
+        {"Staff officer", "the Italian Defence General Staff", 50, 80, 60, 5, true},
+        {"Clerk", "the defence attaché's office of a NATO embassy", 50, 80, 66, 5, false},
+        {"Officer", "the NATO Defence College", 55, 85, 62, 5, true},
+        {"Engineer", "a helicopter and missile works", 40, 70, 40, 5, true},
+        {"Signals sergeant", "an American naval communications station", 45, 75, 60, 5, true},
+        {"Analyst", "the military section of a Western embassy", 50, 78, 62, 10, false}};
+    t.jobs[SCITECH] = {
+        {"Engineer", "an Italian electronics and computer firm", 45, 75, 30, 10, false},
+        {"Physicist", "the national nuclear energy committee", 45, 75, 40, 15, false},
+        {"Sales manager", "a trading company in the East-West trade", 40, 70, 15, 25, false},
+        {"Researcher", "the national research council", 35, 65, 20, 20, false},
+        {"Export clerk", "a forwarding agent at Fiumicino", 40, 70, 12, 5, false},
+        {"Engineer", "an aerospace company", 45, 75, 40, 10, true}};
+    t.jobs[SECURITY] = {
+        {"Officer", "the Defence Information Service", 55, 82, 60, 5, true},
+        {"Commissario", "the political office of the police headquarters", 50, 78, 50, 5, true},
+        {"Local security guard", "the United States Embassy", 45, 72, 58, 5, true},
+        {"Clerk", "the aliens' office of the police", 40, 65, 40, 5, false},
+        {"Carabiniere", "the guard at a NATO headquarters", 40, 65, 45, 5, true},
+        {"Private investigator", "self-employed (ex-carabiniere)", 25, 50, 5, 15, true}};
+    t.reqs = {
+        {POLITICAL, "The Italian Communists and the government", "Christian Democrat intentions towards the Communist Party; American pressure against its entry into government.", 0, 180, 0, RK_COLLECT},
+        {SECURITY, "The American station", "Identification of officers of the main adversary's station in Rome, their cover posts and their Italian contacts.", 0, 160, 0, RK_COLLECT},
+        {MILITARY, "NATO in the Mediterranean", "Plans and exercises of the Southern Command and the Sixth Fleet; the use of Italian bases.", 1, 220, 0, RK_COLLECT},
+        {POLITICAL, "The Vatican's Eastern policy", "The Holy See's contacts with the churches of the socialist countries; its channels to the dissidents.", 2, 140, 0, RK_COLLECT},
+        {POLITICAL, "Service A: the strategy of tension", "ACTIVE MEASURE. Place material in the Italian press on the links of the bombings to Western services. Three placements required.", 3, 3, 300, RK_ACTIVE},
+        {SCITECH, "Computers through Italian firms", "Channels for acquiring CoCom-listed equipment through Italian electronics and trading firms.", 4, 220, 0, RK_COLLECT},
+        {SECURITY, "SID's methods", "Organisation and working methods of the military security service's surveillance groups in Rome.", 5, 130, 0, RK_COLLECT},
+        {MILITARY, "The NATO Defence College", "Course papers, staff and students of the NATO Defence College; their later posts.", 8, 200, 0, RK_COLLECT},
+        {POLITICAL, "Italian Middle East policy", "Italy's dealings with the Arab states over oil, and with the Palestinians.", 10, 120, 180, RK_COLLECT},
+        {SCITECH, "Helicopters and missiles", "Designs and export contracts of the Italian helicopter and missile industry.", 14, 200, 0, RK_COLLECT},
+        {POLITICAL, "The 1976 election", "Assessments of the Western embassies of a Communist result in the general election; contingency plans.", 30, 150, 120, RK_COLLECT},
+        {POLITICAL, "The new American administration", "Reporting of the Western embassies on the intentions of the incoming administration in Washington.", 38, 140, 150, RK_COLLECT}};
+    t.hist = {
+        {1973, 10, 17, "Embassy bulletin", "The oil embargo", "The Arab oil producers have announced cuts and an embargo. Italy buys its oil from the Arabs, and its ministers are suddenly very interested in Moscow.", 0, 0, 0, H_NONE},
+        {1974, 5, 28, "Embassy bulletin", "A bomb in Brescia", "A bomb at a demonstration in Brescia has killed eight people. The police and the services are on the streets in every city, and their eyes are on the left.", 0, 0.4f, 0, H_NONE},
+        {1974, 8, 4, "Embassy bulletin", "The Italicus express", "A bomb on the Rome-Munich express has killed twelve. The press asks who is behind the bombings; some of the answers are useful to us.", 0, 0.3f, 0, H_NONE},
+        {1976, 6, 21, "Embassy bulletin", "The election", "The Communist Party has won a third of the vote, its best result. The Americans are alarmed; the Christian Democrats are counting. Centre wants every Western assessment.", 0, 0, 0, H_NONE},
+        {1976, 9, 9, "Embassy bulletin", "Death of Mao", "Mao Tse-tung is dead. Centre requires everything obtainable on the succession from the Chinese mission.", 0, 0, 0, H_NONE},
+        {1977, 1, 20, "Embassy bulletin", "New administration in Washington", "The new American President speaks of human rights. The Western missions here are waiting for instructions; so are we.", 0, 0, 0, H_NONE}};
+    t.local = "Rome is three capitals: the Italian government, the Vatican, and NATO's southern half. The Italian services are divided, the Communist Party is the largest in the West, and every second man you meet has a cousin in a ministry. "
+              "Do not confuse warmth with trust. The Americans are everywhere here, and some of the Italians who are kindest to you are theirs.";
+    t.tour = "CENTRE, 1972-1973\n\nTwenty months at Yasenevo: a desk in the Fifth Department (France, Italy, Benelux), reading other officers' cables, and a course at the Red Banner Institute.\n\n"
+             "Your London file was well regarded. In the summer of 1973 the personnel directorate offered you Rome: a large station, a friendly country, and a long way from the cold.";
+    t.slot = 1; t.cityRu = "РИМ";
+    fill(t.at, {Pt{0.62f, 0.42f}, Pt{0.48f, 0.47f}, Pt{0.38f, 0.33f}, Pt{0.42f, 0.62f}, Pt{0.56f, 0.20f}, Pt{0.50f, 0.92f}, Pt{0.72f, 0.48f}, Pt{0.20f, 0.24f}});
+    t.river = {{0.40f, 0.0f}, {0.46f, 0.14f}, {0.42f, 0.28f}, {0.44f, 0.40f}, {0.40f, 0.52f}, {0.44f, 0.64f}, {0.38f, 0.78f}, {0.30f, 1.0f}};
+    t.spies = {
+        {"Officer, counter-espionage section", "the Defence Information Service", 60, 85, SVC_SECURITY},
+        {"Watcher, surveillance group", "the Defence Information Service", 45, 68, SVC_SECURITY},
+        {"Second secretary (a station officer)", "the United States Embassy", 70, 93, SVC_ADVERSARY},
+        {"First secretary (a station officer)", "the British Embassy", 65, 88, SVC_ADVERSARY},
+        {"Monsignore (who reports to the Americans)", "the Vatican Secretariat of State", 55, 80, SVC_THIRD},
+        {"Correspondent (an officer of the Federal Intelligence Service)", "a West German newspaper", 55, 80, SVC_THIRD}};
+    return t;
+}
+
+// ============================================================================ PARIS 1979-1984
+static Theatre paris() {
+    Theatre t{};
+    t.city = "Paris"; t.country = "France";
+    t.cover = "First Secretary (Economic)"; t.embassy = "Embassy of the USSR, 40-50 Boulevard Lannes, Paris XVIe";
+    t.adversary = "the DST"; t.watchers = "DST"; t.currency = "francs"; t.chief = "Rezident";
+    t.lang = 0;
+    t.sy = 1979; t.sm = 10; t.sd = 1; t.ey = 1984; t.em = 6; t.ed = 29;
+    t.role = 2; t.subs = 3; t.colleagues = 8;
+    t.price = 2.6f; t.a4Base = 0.95f; t.heat0 = 18; t.blownHeat = 8; t.dangle = 0.15f; t.walkIn = 0.40f; t.valuePar = 2100;
+    fill(t.district, {"Passy", "Champs-Élysées", "Saint-Germain", "Latin Quarter", "the Marais", "La Défense", "Neuilly", "Montparnasse"});
+    fill(t.dist, {0, 1, 1, 2, 2, 2, 1, 2});
+    fill(t.density, {0.30f, 0.24f, 0.14f, 0.10f, 0.08f, 0.10f, 0.12f, 0.07f});
+    streets(t, {"Boulevard Lannes", "Avenue Henri-Martin", "Rue de la Pompe", "Avenue George-V", "Rue de Berri", "Rue Marbeuf",
+                "Boulevard Saint-Germain", "Rue du Bac", "Rue de Grenelle", "Rue Mouffetard", "Rue Saint-Jacques", "Boulevard Saint-Michel",
+                "Rue des Rosiers", "Rue de Turenne", "Rue Vieille-du-Temple", "Esplanade de la Défense", "Cours Michelet", "Boulevard Circulaire",
+                "Avenue Charles-de-Gaulle", "Boulevard Bineau", "Rue de Longchamp", "Boulevard du Montparnasse", "Rue de Rennes", "Rue de la Gaîté"});
+    fill(t.park, {"the Bois de Boulogne", "the Tuileries gardens", "the Luxembourg gardens", "the Jardin des Plantes", "the Place des Vosges", "the Parc André-Malraux", "the Île de la Jatte", "the Montparnasse cemetery"});
+    fill(t.station, {"the Porte Dauphine métro", "the George-V métro", "the Saint-Germain-des-Prés métro", "the Maubert-Mutualité métro", "the Saint-Paul métro",
+                     "the La Défense RER station", "the Pont de Neuilly métro", "the Montparnasse station"});
+    t.venue = {"Café du Commerce", "Brasserie Lorraine", "Café de la Paix du Midi", "Bistrot des Amis", "Le Petit Zinc", "Café Mirabeau",
+               "Brasserie du Port", "Le Relais d'Auteuil", "Café des Arts", "Le Bougnat"};
+    t.meetT = {"%P, %S", "brasserie, %S", "bookshop, %S", "cinema foyer, %S", "hotel bar, %S", "park walk, %K"};
+    t.dropT = {"loose stone, cemetery wall off %S", "behind the bench, %K", "behind the radiator, stairwell by %T",
+               "magnetic container under the métro railing, %S", "cellar grating, courtyard off %S", "hollow under the chestnut root, %K"};
+    t.signalT = {"chalk mark, Morris column, %S", "drawing-pin, bench in %K", "strip of tape, railing outside %T", "chalk mark, telephone box, %S"};
+    t.male = {"Jean", "Pierre", "Michel", "André", "Philippe", "Jacques", "Bernard", "Alain", "Claude", "Daniel", "Gérard", "François",
+              "Christian", "Patrick", "Jean-Pierre", "Marcel", "Henri", "Louis", "Yves", "Serge", "Roger", "Robert", "Georges", "Guy",
+              "Didier", "James", "Robert", "Klaus", "Paolo", "Hans"};
+    t.female = {"Marie", "Monique", "Françoise", "Nicole", "Catherine", "Sylvie", "Isabelle", "Jacqueline", "Martine", "Anne"};
+    t.last = {"Martin", "Bernard", "Dubois", "Thomas", "Robert", "Richard", "Petit", "Durand", "Leroy", "Moreau", "Simon", "Laurent",
+              "Lefebvre", "Michel", "Garcia", "David", "Bertrand", "Roux", "Vincent", "Fournier", "Morel", "Girard", "André", "Lefèvre",
+              "Mercier", "Dupont", "Lambert", "Bonnet", "François", "Martinez", "Legrand", "Garnier", "Faure", "Rousseau", "Blanc",
+              "Guérin", "Muller", "Harrington", "Whitcombe", "Kessler"};
+    t.jobs[POLITICAL] = {
+        {"Counsellor", "the French Foreign Ministry at the Quai d'Orsay", 50, 78, 50, 30, false},
+        {"Second secretary", "the embassy of a NATO state", 50, 78, 60, 20, false},
+        {"Adviser", "the private office of a minister", 50, 80, 50, 45, false},
+        {"Political editor", "a Paris weekly", 25, 50, 8, 85, false},
+        {"Official", "the OECD secretariat", 40, 68, 30, 20, false},
+        {"Secretary to the ambassador", "a Western embassy", 55, 85, 58, 5, false},
+        {"Party official", "a party of the governing coalition", 30, 60, 12, 65, false},
+        {"Stringer", "a news agency", 20, 45, 6, 75, false}};
+    t.jobs[MILITARY] = {
+        {"Staff officer", "the French General Staff", 55, 82, 65, 5, true},
+        {"Engineer", "the defence procurement directorate", 50, 80, 60, 5, false},
+        {"Clerk", "the defence attaché's office of a NATO embassy", 50, 80, 66, 5, false},
+        {"Engineer", "an aircraft and missile company", 45, 75, 45, 5, true},
+        {"Officer", "the nuclear forces staff", 60, 88, 75, 5, true},
+        {"Analyst", "the military section of a Western embassy", 50, 78, 62, 10, false}};
+    t.jobs[SCITECH] = {
+        {"Engineer", "a French computer firm", 45, 75, 35, 10, false},
+        {"Physicist", "the Atomic Energy Commission", 50, 80, 50, 15, false},
+        {"Engineer", "a telecommunications laboratory", 45, 75, 35, 10, false},
+        {"Sales manager", "a firm in the East-West trade", 40, 70, 15, 25, false},
+        {"Researcher", "an aerospace laboratory", 45, 75, 40, 15, false},
+        {"Export clerk", "a forwarding agent at Roissy", 40, 70, 12, 5, false},
+        {"Engineer", "a machine-tool manufacturer", 35, 62, 20, 10, true}};
+    t.jobs[SECURITY] = {
+        {"Inspector", "the DST", 55, 82, 65, 5, true},
+        {"Inspector", "the General Intelligence directorate of the police", 45, 72, 45, 5, true},
+        {"Local security guard", "the United States Embassy", 45, 72, 58, 5, true},
+        {"Clerk", "the aliens' office of the Prefecture", 40, 65, 40, 5, false},
+        {"Gendarme", "the guard at a defence establishment", 40, 65, 45, 5, true},
+        {"Private detective", "self-employed (ex-police)", 25, 50, 5, 15, true}};
+    t.reqs = {
+        {SCITECH, "Western technology through France", "Documentation and samples of computers, components and machine tools on the CoCom lists; French firms willing to supply.", 0, 240, 0, RK_COLLECT},
+        {SECURITY, "The DST", "Organisation, officers and methods of the DST's Soviet section; its liaison with the Americans.", 0, 160, 0, RK_COLLECT},
+        {MILITARY, "The French nuclear forces", "Targeting, readiness and modernisation of the French strategic and tactical nuclear forces.", 1, 240, 0, RK_COLLECT},
+        {POLITICAL, "The presidential election", "The chances and intentions of the candidates in the 1981 election; the Socialists' plans for the Communists.", 6, 160, 0, RK_COLLECT},
+        {POLITICAL, "Service A: the missiles in Europe", "ACTIVE MEASURE. Place material in the French press against the deployment of American missiles in Europe. Three placements required.", 8, 3, 300, RK_ACTIVE},
+        {SCITECH, "Aerospace", "Designs and test results of French military aircraft, engines and missiles.", 10, 220, 0, RK_COLLECT},
+        {POLITICAL, "Communist ministers", "What the Socialist government tells its Communist ministers, and what it keeps from them; American reactions.", 20, 140, 180, RK_COLLECT},
+        {MILITARY, "NATO and the missiles", "France's real position on the deployment of Pershing and cruise missiles; its contacts with NATO's military command.", 24, 200, 0, RK_COLLECT},
+        {SECURITY, "The expulsions", "Who in the French services knew what about this station before the expulsions; the source of their information.", 42, 150, 0, RK_COLLECT}};
+    t.hist = {
+        {1979, 12, 27, "Embassy bulletin", "Afghanistan", "Our forces have entered Afghanistan. The French press is furious; the Communist Party approves, and loses friends by it.", 0.05f, 0.1f, 2, H_NONE},
+        {1981, 5, 10, "Embassy bulletin", "A Socialist President", "François Mitterrand has been elected President. There will be Communist ministers in the government, and the Americans are alarmed. The DST will want to prove it is still reliable.", 0.08f, 0, 2, H_NONE},
+        {1981, 6, 23, "Embassy bulletin", "Communist ministers", "Four Communists have joined the government. The Americans are being told, privately, that nothing will reach them. Centre would like to know whether that is true.", 0.05f, 0, 0, H_NONE},
+        {1982, 11, 10, "Centre", "Death of L. I. Brezhnev", "The General Secretary is dead. Comrade Yu. V. Andropov succeeds him. Expect your reporting to be read at the very top.", 0, 0, 0, H_NONE},
+        {1983, 4, 5, "Centre", "The expulsions", "The French government has expelled forty-seven Soviet officials at once, on information it has had from somewhere for some time. The station is half what it was this morning. Every officer who remains is to assume that he is known.", 0.25f, 0.4f, 6, H_NONE},
+        {1983, 9, 1, "Rezident", "The Korean airliner", "A South Korean airliner has been destroyed in Soviet airspace. Demonstrations outside the Embassy. Reduce operational acts to those that cannot wait.", 0.12f, 0.3f, 4, H_NONE},
+        {1984, 2, 9, "Centre", "Death of Yu. V. Andropov", "The General Secretary is dead. Work continues under the existing instructions.", 0, 0, 0, H_NONE}};
+    t.local = "Paris is the best city in the West to work in, and the DST knows it. They are few, clever, and patient, and since the new President they have something to prove. "
+              "The French will sell us almost anything the Americans have not forbidden them to, and some things they have. Watch the Boulevard Lannes: they do.";
+    t.tour = "CENTRE, 1977-1979\n\nTwo years in the Fifth Department as deputy head of the French section: you read the Paris station's cables, wrote its requirements, and sat on the commission that graded its scientific and technical take.\n\n"
+             "In 1979 the department's chief put your name forward for Paris, as head of the scientific and technical line.";
+    t.slot = 2; t.cityRu = "ПАРИЖ";
+    fill(t.at, {Pt{0.18f, 0.52f}, Pt{0.38f, 0.40f}, Pt{0.52f, 0.58f}, Pt{0.62f, 0.66f}, Pt{0.72f, 0.48f}, Pt{0.06f, 0.24f}, Pt{0.16f, 0.30f}, Pt{0.50f, 0.78f}});
+    t.river = {{1.0f, 0.68f}, {0.84f, 0.60f}, {0.70f, 0.56f}, {0.56f, 0.50f}, {0.42f, 0.50f}, {0.30f, 0.56f}, {0.24f, 0.68f}, {0.14f, 0.62f}, {0.10f, 0.40f}, {0.04f, 0.30f}, {0.0f, 0.24f}};
+    t.spies = {
+        {"Inspector, Soviet section", "the DST", 65, 90, SVC_SECURITY},
+        {"Watcher, surveillance group", "the DST", 45, 70, SVC_SECURITY},
+        {"Second secretary (a station officer)", "the United States Embassy", 70, 93, SVC_ADVERSARY},
+        {"Officer", "the foreign intelligence service (SDECE)", 65, 90, SVC_THIRD},
+        {"First secretary (a station officer)", "the British Embassy", 65, 88, SVC_ADVERSARY},
+        {"Correspondent (an officer of the Federal Intelligence Service)", "a West German newspaper", 55, 80, SVC_THIRD}};
+    return t;
+}
+
+const std::vector<Theatre> THEATRES = {moscow(), london(), vienna(), delhi(), washington(), berlin1(), bonn(), berlin2(), helsinki(), rome(), paris()};
+
+// ============================================================================ THE WORLD, 1955-1991
+// On a world server the posting begins on the world's date, in any city, and these reach every station - unless the
+// city has its own account of the same day. Effects are modest: a4Base/a4Now on the watchers' effort, heat on you.
+const std::vector<HistT> WORLD_HIST = {
+    {1955, 5, 14, "TASS", "The Warsaw Treaty", "The governments of the socialist camp have signed a treaty of friendship, co-operation and mutual assistance in Warsaw. The Western press calls it an answer to the admission of the Federal Republic to NATO. Every adversary service will want to know what it means in divisions.", 0.02f, 0, 0, H_NONE},
+    {1955, 7, 18, "Centre", "The summit at Geneva", "The heads of government of the four powers meet at Geneva. For a few days there is talk of a 'spirit of Geneva'. Centre reminds all stations that spirits do not alter requirements.", 0, -0.05f, 0, H_NONE},
+    {1956, 2, 25, "Centre", "The closed session", "The First Secretary has addressed a closed session of the Twentieth Congress on the cult of personality. You will hear of it from the Western press before you hear of it from us. Say nothing to anyone about it.", 0, 0, 0, H_NONE},
+    {1956, 10, 29, "Embassy bulletin", "Suez", "Israeli forces have entered Sinai; Britain and France are expected to intervene at the canal. The Western alliance is quarrelling in public. Every service in the city is looking at the Middle East and not at us.", 0, -0.15f, 0, H_NONE},
+    {1956, 11, 4, "Centre", "Budapest", "Soviet forces have entered Budapest at the request of the Revolutionary Workers' and Peasants' Government. Expect demonstrations outside our missions, hostile press, and sympathisers of many years turning their backs on us. Some will be worth watching: anger makes men talk.", 0.08f, 0.2f, 3, H_NONE},
+    {1957, 10, 4, "TASS", "The first artificial satellite", "The Soviet Union has placed the first artificial satellite of the Earth in orbit. In every Western capital the papers ask how. Centre wants to know who is asking, and what their scientists are being told to do about it.", 0, 0, 0, H_NONE},
+    {1958, 11, 27, "Centre", "The Berlin note", "The Soviet government has proposed that West Berlin become a free city within six months. The Allies will refuse. Requirements on Allied military intentions in Germany are raised to the first priority.", 0.04f, 0, 1, H_NONE},
+    {1959, 9, 15, "Embassy bulletin", "The First Secretary in America", "N. S. Khrushchev arrives in the United States. The adversary services are taken up with his protection and with each other.", 0, -0.2f, 0, H_NONE},
+    {1960, 5, 1, "TASS", "The aircraft over Sverdlovsk", "An American reconnaissance aircraft has been brought down near Sverdlovsk; its pilot is alive and in our hands. The summit at Paris will not survive it. Every embassy of the adversary is busy explaining.", 0.05f, 0.1f, 2, H_NONE},
+    {1961, 4, 12, "TASS", "Gagarin", "Major Yu. A. Gagarin has flown around the Earth in the spacecraft Vostok and returned. People who have never spoken to a Soviet diplomat will be willing to talk to you this week.", 0, -0.05f, 0, H_NONE},
+    {1961, 4, 17, "Embassy bulletin", "The landing in Cuba", "An exile force landed at the Bay of Pigs with American support and has been destroyed. The administration is humiliated and its services are looking for someone to blame.", 0, -0.1f, 0, H_NONE},
+    {1961, 8, 13, "Centre", "The border in Berlin", "The government of the GDR has closed the sector border in Berlin. The Western press speaks of a wall. Tension will be high for months; expect closer watch on all our people.", 0.08f, 0.15f, 3, H_NONE},
+    {1962, 10, 22, "Centre", "FLASH: Cuba", "The American President has announced a 'quarantine' of Cuba. All stations to report immediately any sign of preparations for war: lights in ministries at night, reservists recalled, officials' families leaving the capital. This is not an exercise.", 0.1f, 0.3f, 5, H_NONE},
+    {1962, 10, 28, "Centre", "Cuba: the crisis passes", "Agreement has been reached. The ships turn back. Centre thanks every station for its reporting of the last week, and reminds you that the adversary will now study what we did.", -0.05f, -0.1f, -2, H_NONE},
+    {1963, 7, 1, "Centre", "Philby in Moscow", "Centre informs you, for your knowledge only, that a valued comrade from the British service has arrived safely in Moscow. The British will be turning their own house upside down for years. Do not gloat in front of contacts.", 0.06f, 0.1f, 1, H_NONE},
+    {1963, 11, 22, "Embassy bulletin", "Dallas", "The American President has been shot dead in Dallas. The man arrested once lived in the Soviet Union. Every Soviet official abroad is to be correct, sober and visible for the coming week.", 0.05f, 0.25f, 3, H_NONE},
+    {1964, 10, 15, "TASS", "Plenum of the Central Committee", "The plenum has released N. S. Khrushchev from his duties at his own request, for reasons of age and health. L. I. Brezhnev is elected First Secretary. Your contacts will ask what it means. You do not know.", 0, 0, 0, H_NONE},
+    {1965, 3, 8, "Embassy bulletin", "Marines at Da Nang", "American marines have landed at Da Nang. The war in Vietnam is becoming America's war. Opposition to it will be a door to many people in the West who would never have opened one to us.", 0, 0, 0, H_NONE},
+    {1966, 10, 22, "Centre", "Blake", "The British traitor's prison has proved less secure than the British thought. The comrade is safe. Their counter-intelligence will be in a foul temper.", 0.05f, 0.1f, 1, H_NONE},
+    {1967, 6, 5, "Embassy bulletin", "War in the Middle East", "War has broken out between Israel and its neighbours. Within days it will be over, and the Arab armies we equipped will have lost. Centre wants Western assessments of Soviet equipment, urgently.", 0, 0, 0, H_NONE},
+    {1968, 8, 21, "Centre", "Czechoslovakia", "Forces of the Warsaw Treaty have entered Czechoslovakia to defend socialism there. Contacts on the Western left will break with you; some will be very angry. Expect demonstrations and closer watch.", 0.08f, 0.2f, 3, H_NONE},
+    {1969, 7, 21, "Embassy bulletin", "The Moon", "Two American astronauts have walked on the Moon. The adversary is very pleased with itself, which is a good mood to find a man in.", 0, -0.05f, 0, H_NONE},
+    {1971, 9, 24, "Centre", "The British expulsions", "The British government has expelled one hundred and five Soviet officials at once, on the information of a defector from the London residency. Every station is to assume that what was known in London is known everywhere. Review your contacts.", 0.08f, 0.2f, 4, H_NONE},
+    {1972, 5, 26, "TASS", "The treaties signed in Moscow", "The General Secretary and the American President have signed treaties limiting strategic arms and missile defences. Detente will make doors easier to open, and the adversary's services are not pleased about it.", -0.04f, 0, -1, H_NONE},
+    {1973, 10, 6, "Embassy bulletin", "War in the Middle East", "Egypt and Syria have attacked Israel. There will be an oil crisis, and every Western ministry will be in turmoil for months.", 0, -0.05f, 0, H_NONE},
+    {1974, 8, 9, "Embassy bulletin", "The President resigns", "The American President has resigned over the Watergate affair. In Washington the services are being investigated by their own Congress, and will be for years.", -0.04f, 0, 0, H_NONE},
+    {1975, 8, 1, "TASS", "The Final Act at Helsinki", "Thirty-five states have signed the Final Act of the Conference on Security and Co-operation in Europe. Frontiers are recognised. So, unfortunately, are 'human rights', and the dissidents have read the text.", -0.03f, 0, 0, H_NONE},
+    {1977, 6, 1, "Centre", "Requirements: the neutron weapon", "The Americans are said to be developing an 'enhanced radiation' warhead for Europe. Centre wants everything: the debates in the Western ministries, the people who oppose it, the people who could be helped to oppose it louder.", 0, 0, 0, H_NONE},
+    {1978, 10, 16, "Embassy bulletin", "A Polish Pope", "The Archbishop of Krakow has been elected Pope. Centre is not amused.", 0, 0, 0, H_NONE},
+    {1979, 12, 27, "Centre", "Afghanistan", "A limited contingent of Soviet forces has entered Afghanistan at the request of its government. Expect the worst atmosphere in years: hostile press, restrictions, every agent's nerves tested. Centre wants Western intentions at once.", 0.1f, 0.15f, 3, H_NONE},
+    {1980, 8, 31, "Embassy bulletin", "Gdansk", "The Polish government has signed an agreement with the strikers at the Lenin shipyard. There is to be a free trade union. The West is delighted. Centre is not.", 0, 0, 0, H_NONE},
+    {1981, 5, 1, "Centre", "Operation RYAN", "The Chairman has ordered all stations to watch for signs that the adversary is preparing a sudden nuclear attack. Reports are expected regularly, whether or not there is anything to report.", 0.03f, 0, 0, H_NONE},
+    {1981, 12, 13, "Embassy bulletin", "Martial law in Poland", "General Jaruzelski has declared martial law in Poland. The adversary will make much of it; so will its press.", 0.04f, 0.1f, 1, H_NONE},
+    {1982, 11, 10, "TASS", "L. I. Brezhnev", "The General Secretary has died. Yu. V. Andropov, formerly Chairman of the Committee, will succeed him. Officers who served under him may expect his close attention to their reporting.", 0, 0, 0, H_NONE},
+    {1983, 9, 1, "Centre", "The Korean airliner", "A South Korean airliner has been destroyed in Soviet airspace. Our missions everywhere will face demonstrations and hostility. Reduce operational acts to those that cannot wait.", 0.12f, 0.3f, 4, H_NONE},
+    {1983, 11, 7, "Centre", "FLASH: a NATO exercise", "NATO has begun a command-post exercise rehearsing the release of nuclear weapons. Centre is concerned that it may be cover for the real thing. All stations to report any unusual activity at once: lights, movements, alerts.", 0.05f, 0.2f, 2, H_NONE},
+    {1984, 2, 9, "TASS", "Yu. V. Andropov", "The General Secretary has died. K. U. Chernenko is elected in his place.", 0, 0, 0, H_NONE},
+    {1985, 3, 11, "TASS", "A new General Secretary", "K. U. Chernenko has died. M. S. Gorbachev, fifty-four, is elected General Secretary. The adversary's analysts are already writing about a 'new generation'.", 0, 0, 0, H_NONE},
+    {1985, 8, 1, "Centre", "A defection in Rome", "A senior officer of the First Chief Directorate, deputy head of the department for the United States and Canada, has failed to return from a walk in Rome and must be presumed to be in the hands of the Americans. Every station that dealt with his department will review what he could have known.", 0, 0, 0, H_NONE},
+    {1985, 9, 12, "Centre", "The London expulsions", "The British have expelled twenty-five officials of the London residency, on information from a defector from the residency itself. Every station is to review what he could have known about it.", 0.08f, 0.2f, 3, H_NONE},
+    {1986, 4, 28, "Embassy bulletin", "Chernobyl", "The Swedes report radiation over Scandinavia. Moscow will confirm an accident at a power station in the Ukraine. Expect a hostile press and very many questions you cannot answer.", 0.03f, 0.1f, 1, H_NONE},
+    {1986, 10, 11, "Embassy bulletin", "Reykjavik", "The General Secretary and the American President are meeting at Reykjavik. There is talk of abolishing nuclear weapons altogether. Neither side's services expect it to happen.", 0, -0.1f, 0, H_NONE},
+    {1987, 12, 8, "TASS", "The treaty on intermediate missiles", "The General Secretary and the American President have signed a treaty eliminating a whole class of nuclear missiles. Detente returns; the services of both sides carry on as before.", -0.05f, 0, -1, H_NONE},
+    {1989, 2, 15, "TASS", "The withdrawal from Afghanistan", "The last Soviet soldier has crossed the bridge at Termez. Our internationalist duty in Afghanistan is completed.", 0, 0, 0, H_NONE},
+    {1989, 11, 9, "Centre", "The border in Berlin is open", "The government of the GDR has opened the crossing points in Berlin. Crowds are on the Wall. Centre has no instructions for you at present.", -0.05f, -0.2f, 0, H_NONE},
+    {1990, 10, 3, "Embassy bulletin", "Germany", "The GDR has acceded to the Federal Republic. There is one Germany again. The files of the Ministry for State Security are now open to the West German authorities.", 0, 0, 1, H_NONE},
+    {1991, 8, 19, "Centre", "The State Committee", "A State Committee for the State of Emergency has taken power in Moscow; the President is said to be ill. The Chairman of the Committee is among its members. Await instructions.", 0, 0, 0, H_NONE},
+    {1991, 8, 22, "Embassy bulletin", "The Committee has failed", "The State Committee has collapsed. The Chairman is under arrest. In the square at the Centre, a crane has lifted the statue from its plinth. Many of your contacts will now ask who you work for. So, perhaps, do you.", -0.1f, -0.2f, 0, H_NONE},
+    {1991, 12, 25, "TASS", "The end of the Union", "The President of the USSR has resigned. The red flag over the Kremlin has been lowered. The state you served no longer exists.", 0, 0, 0, H_NONE},
+};

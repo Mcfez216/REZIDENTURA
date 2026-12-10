@@ -3,6 +3,10 @@
 // plays it on. Around it, the shared world: who is in the city and where, the channels, factions and corporations.
 #include "ui.h"
 #include "imgui.h"
+#include "world_config.h"
+#include <fstream>
+#include <filesystem>
+#include <cstdlib>
 #include <ctime>
 #include <cfloat>
 using namespace gfx;
@@ -16,6 +20,18 @@ void App::onlineSend(const std::vector<std::string>& req, std::function<void(con
 }
 
 void App::onlineDrop(const std::string& why) {
+    if (on.tlsMode && on.state <= 2 && !on.triedPlain) {     // the encrypted connection could not be made: try the plain one, once
+        net::closeSock(on.c.s);
+        on.c = net::Conn();
+        on.state = 0;
+        on.waiting.clear();
+        on.triedPlain = true;
+        on.forceUrl = "ws://" + on.host + fstr(":%d", on.port == 443 ? 80 : on.port);
+        bool keepReset = on.resetting;
+        onlineConnect(on.reg);
+        on.resetting = keepReset || on.resetting;
+        return;
+    }
     net::closeSock(on.c.s);
     on.c = net::Conn();
     bool was = on.state == 4;
@@ -25,21 +41,84 @@ void App::onlineDrop(const std::string& why) {
     if (was) note = "The connection to the world server was lost: " + why + "\n\nYour career goes on here on the clock; reconnect from the Online screen and it is sent up again.";
 }
 
+int App::onlineWorldDay() const {
+    int64_t mins = 8 * 60 + (nowReal() - on.worldStart) * Sim::RT_SPEED / 60;
+    return on.fromDay + (int)(mins / 1440);
+}
+
+/** The name and password remembered on this computer, so that the password the server made need not be typed. */
+void App::onlineCreds(bool write) {
+    std::string path = saveDir + "/online-login.txt";
+    if (write) {
+        if (!on.remember) { std::remove(path.c_str()); return; }
+        std::ofstream f(path, std::ios::binary);
+        f << on.user << "\t" << on.pass << "\n";
+        return;
+    }
+    std::ifstream f(path, std::ios::binary);
+    std::string l;
+    if (std::getline(f, l)) {
+        size_t t = l.find('\t');
+        if (t != std::string::npos) {
+            snprintf(on.userBuf, sizeof on.userBuf, "%s", l.substr(0, t).c_str());
+            std::string p = l.substr(t + 1);
+            while (!p.empty() && (p.back() == '\r' || p.back() == '\n')) p.pop_back();
+            snprintf(on.passBuf, sizeof on.passBuf, "%s", p.c_str());
+        }
+    }
+}
+
+/** The password, in a text file the player can find: the saves folder, beside the game or in Saved Games. */
+std::string App::savePasswordFile() {
+    std::string name = on.user.empty() ? std::string("officer") : on.user;
+    std::string path = saveDir + "/Rezidentura password for " + name + ".txt";
+    std::ofstream f(path, std::ios::binary);
+    if (!f) return "";
+    f << "Rezidentura: " << WORLD_NAME << " (" << WORLD_HOST << ")\r\n\r\nName:      " << name << "\r\nPassword:  " << (passShow.empty() ? on.pass : passShow) << "\r\n";
+    f.close();
+    std::error_code ec;
+    std::string full = std::filesystem::absolute(path, ec).string();
+    return full.empty() ? path : full;
+}
+
 void App::onlineConnect(bool reg) {
-    std::string hp = on.hostBuf;
+    // the one world: the address is built in; REZ_SERVER=host:port points a test game elsewhere
+    std::string hp = WORLD_WEBSOCKET && WORLD_TLS ? std::string("wss://") + WORLD_HOST + ":443" : std::string(WORLD_WEBSOCKET ? "ws://" : "") + WORLD_HOST + fstr(":%d", WORLD_PORT);
+    if (const char* e = getenv("REZ_SERVER")) if (*e) hp = e;
+    if (!on.forceUrl.empty()) { hp = on.forceUrl; on.forceUrl.clear(); }
+    else on.triedPlain = false;
+    bool tls = hp.rfind("wss://", 0) == 0;
+    bool ws = tls || hp.rfind("ws://", 0) == 0;
+    if (tls) hp = hp.substr(6); else if (ws) hp = hp.substr(5);
+    on.tlsMode = tls;
+    std::string path = "/";
+    if (size_t sl = hp.find('/'); sl != std::string::npos) { path = hp.substr(sl); hp = hp.substr(0, sl); }
     size_t colon = hp.rfind(':');
     on.host = colon == std::string::npos ? hp : hp.substr(0, colon);
-    on.port = colon == std::string::npos ? 7468 : atoi(hp.c_str() + colon + 1);
+    on.port = colon == std::string::npos ? (tls ? 443 : ws ? 80 : 7468) : atoi(hp.c_str() + colon + 1);
     if (on.host.empty()) on.host = "localhost";
     on.user = on.userBuf; on.pass = on.passBuf; on.reg = reg;
-    if (!net::validName(on.user)) { on.status = "A name is 3 to 16 letters, digits, - or _."; return; }
-    if (on.pass.size() < 4) { on.status = "The password must be at least 4 characters."; return; }
+    if (!net::validName(on.user)) { on.status = "A name is 3 to 16 letters, digits, hyphens or underscores."; return; }
+    if (reg) {
+        std::string e = on.emailBuf;
+        if (e.find('@') == std::string::npos || e.find('.') == std::string::npos || e.size() < 5) { on.status = "Give an e-mail address."; return; }
+    } else if (on.resetting) {
+        std::string e = on.emailBuf;
+        if (e.find('@') == std::string::npos) { on.status = "Give the e-mail address you joined with."; on.resetting = false; return; }
+    } else if (on.pass.size() < 4) { on.status = "Type the password the server gave you."; return; }
     if (on.c.s != net::BAD) net::closeSock(on.c.s);
     on.c = net::Conn();
     on.waiting.clear();
     std::string e;
     on.c.s = net::connectTo(on.host, on.port, e);
     if (on.c.s == net::BAD) { on.state = 0; on.status = e; return; }
+    if (tls && !on.c.startTls(on.host)) {               // no secure connection to be had: the plain one
+        net::closeSock(on.c.s); on.c = net::Conn();
+        on.forceUrl = "ws://" + on.host + fstr(":%d", on.port == 443 ? 80 : on.port); on.triedPlain = true;
+        onlineConnect(reg);
+        return;
+    }
+    if (ws) on.c.startWs((on.port == 80 && !tls) || (on.port == 443 && tls) ? on.host : on.host + fstr(":%d", on.port), path);     // through the tunnel
     on.state = 1; on.t0 = nowSec();
     on.status = "Connecting to " + on.host + "...";
 }
@@ -59,21 +138,27 @@ void App::onlineEnterWorld(const std::vector<uint8_t>& save, int ver) {
         on.status = "At the desk: " + on.world + ".";
         return;
     }
-    bool resume = on.inWorld && inGame && sim.g.officer == on.user;          // a reconnection: the career on the desk is the newer
+    bool fresh = on.forceNew;
+    on.forceNew = false;
+    // a reconnection: the career on the desk is the newer - if it belongs to this war
+    bool resume = !fresh && on.inWorld && inGame && sim.g.officer == on.user && sim.g.world && sim.g.rtStart == on.worldStart;
     if (resume) { on.saveVer = ver; onlineUpload(); on.status = "Reconnected."; return; }
-    if (ver > 0 && !save.empty()) {
-        Sim t;
-        if (!t.load(save)) { on.status = "The server's copy of your career could not be read."; return; }
-        sim = t;
-    } else {
+    Sim t;
+    if (!fresh && ver > 0 && !save.empty() && t.load(save) && t.g.world && t.g.rtStart == on.worldStart) sim = t;
+    else {
+        // a new career: today's date in the world, in the city he chose, on the world's clock
         Sim::CareerOpts o;
-        o.start = on.theatre;
+        o.start = on.home;
+        o.worldDay = onlineWorldDay();
+        o.worldEnd = on.toDay;
+        o.agency = on.faction == 3 ? 2 : 0;
+        o.illegal = on.illegal;
         sim.newCareer((uint64_t)(now % 1000000) + 1, on.user, o);
         sim.g.wantRealtime = true;
         sim.startRealtime(now);
-        // the world's calendar: everybody in this city lives in the same week
-        if (on.worldStart > 0 && on.worldStart < now) { sim.g.rtStart = on.worldStart; sim.g.rtMin0 = (int64_t)sim.g.postStart * 1440 + 8 * 60; }
-        ver = 0;
+        sim.g.rtStart = on.worldStart;
+        sim.g.rtMin0 = (int64_t)on.fromDay * 1440 + 8 * 60;
+        if (ver > 0) on.status = "A new career begins.";
     }
     on.saveVer = ver;
     on.inWorld = true;
@@ -83,7 +168,7 @@ void App::onlineEnterWorld(const std::vector<uint8_t>& save, int ver) {
     forgetTextures("p");
     wantTab = T_ONLINE;
     on.status = "In the world: " + on.world + ".";
-    if (ver == 0) onlineUpload();
+    if (sim.g.postStart >= onlineWorldDay() - 1) onlineUpload();
 }
 
 void App::onlineUpload() {
@@ -95,6 +180,7 @@ void App::onlineUpload() {
         on.uploading = false;
         if (r.size() > 2 && r[0] == "OK") on.saveVer = atoi(r[2].c_str());
         else if (r.size() > 3 && r[2] == "stale") { on.saveVer = atoi(r[3].c_str()); onlineUpload(); }    // ours is the career being played
+        else if (r.size() > 2 && r[2] == "oldworld") { on.forceNew = true; onlineEnterWorld({}, on.saveVer); note = "That career belonged to a war that is over. A new one begins, in the world as it is now."; }
     });
 }
 
@@ -109,13 +195,36 @@ void App::onlinePoll() {
             on.status = "Connected. Greeting the server...";
             onlineSend({"HELLO", REZ_VERSION}, [this](const std::vector<std::string>& r) {
                 if (r.size() < 8 || r[0] != "OK") { onlineDrop("this is not a Rezidentura server"); return; }
-                on.world = r[2]; on.city = r[3]; on.theatre = atoi(r[4].c_str()); on.worldStart = atoll(r[5].c_str()); on.motd = r[6];
+                if (r.size() < 11 || r[6] != "2") { onlineDrop("the server is a different version of the game: update the game, or the server"); return; }
+                on.world = r[2]; on.era = atoi(r[3].c_str()); on.worldStart = atoll(r[4].c_str()); on.motd = r[5];
+                on.fromDay = atoi(r[8].c_str()); on.toDay = atoi(r[9].c_str());
                 on.state = 3;
-                std::vector<std::string> req = {on.reg ? "REGISTER" : "LOGIN", on.user, on.pass};
-                if (on.reg) req.push_back(std::to_string(on.faction));
+                if (on.resetting) {                   // not signing in: asking for a new password by e-mail
+                    on.resetting = false;
+                    onlineSend({"RESETPW", on.user, on.emailBuf}, [this](const std::vector<std::string>& r) {
+                        std::string m = r.size() > 2 ? r[2] : std::string("No answer.");
+                        onlineDrop(m);
+                        on.status = m;
+                    });
+                    return;
+                }
+                static const int CITY[] = {TH_LONDON, TH_VIENNA, TH_HELSINKI, TH_ROME, TH_DELHI, TH_WASHINGTON, TH_PARIS, TH_BERLIN1, TH_BONN};
+                std::vector<std::string> req = on.reg ? std::vector<std::string>{"REGISTER", on.user, on.emailBuf, on.mailing ? "1" : "0", std::to_string(on.faction), std::to_string(CITY[std::max(0, std::min(8, on.cityIdx))])}
+                                                      : std::vector<std::string>{"LOGIN", on.user, on.pass};
                 onlineSend(req, [this](const std::vector<std::string>& r2) {
-                    if (r2.size() < 7 || r2[0] != "OK") { std::string why = r2.size() > 2 ? r2[2] : "no answer"; onlineDrop(why); return; }
+                    if (r2.size() < 8 || r2[0] != "OK") { std::string why = r2.size() > 2 ? r2[2] : "no answer"; onlineDrop(why); return; }
                     on.user = r2[2]; on.faction = atoi(r2[3].c_str()); on.title = r2[4]; on.corp = r2[5];
+                    on.home = atoi(r2[7].c_str());
+                    on.theatre = Sim::worldCity(on.home, onlineWorldDay());
+                    if (on.reg && r2.size() > 8) {
+                        on.pass = r2[8];
+                        snprintf(on.passBuf, sizeof on.passBuf, "%s", on.pass.c_str());
+                        on.newMode = false;
+                        passShow = on.pass;
+                        note = "WELCOME, " + on.user + ".\n\nThe server has made your password (below). Copy it, or save it to a file, and keep it somewhere safe. " + (on.remember ? "This computer remembers it for you, so here you need only 'Sign in'; on another computer you will need to type it." : "You will need it to sign in.")
+                               + "\n\nNobody chose it but the server, and it is used nowhere else: if the server were ever broken into, no password of yours from anywhere else would go with it.";
+                    }
+                    onlineCreds(true);
                     on.state = 4;
                     on.lastMsg = 0; on.lastWho = on.lastMsgs = on.lastPres = -99;
                     onlineSend({"GETSAVE"}, [this](const std::vector<std::string>& r3) {
@@ -127,7 +236,7 @@ void App::onlinePoll() {
         } else if (t - on.t0 > 10) onlineDrop("the server did not answer at " + on.host + fstr(":%d", on.port));
     }
     if (on.state >= 2) {
-        if (!on.c.pump()) { onlineDrop("the server closed the connection"); return; }
+        if (!on.c.pump()) { onlineDrop(on.c.why.empty() ? "the server closed the connection" : on.c.why); return; }
         std::string l;
         while (on.c.line(l)) {
             auto f = net::split(l);
@@ -180,6 +289,7 @@ void App::onlinePoll() {
         on.lastGaz = t;
         onlineSend({"GAZETTE"}, [this](const std::vector<std::string>& r) { on.gaz.clear(); for (size_t i = 2; i < r.size(); i++) on.gaz.push_back(net::splitSub(r[i])); });
         onlineSend({"BOARD"}, [this](const std::vector<std::string>& r) { on.board.clear(); for (size_t i = 2; i < r.size(); i++) on.board.push_back(net::splitSub(r[i])); });
+        onlineSend({"HALL"}, [this](const std::vector<std::string>& r) { on.hall.clear(); for (size_t i = 2; i < r.size(); i++) on.hall.push_back(net::splitSub(r[i])); });
     }
     if (t - on.lastMsgs > 5) {
         on.lastMsgs = t;
@@ -201,7 +311,7 @@ void App::onlinePoll() {
 }
 
 // ============================================================================ the Online screen
-static const char* const FAC[] = {"KGB", "GRU", "Security", "Friends"};
+static const char* const FAC[] = {"KGB", "GRU", "Security", "Stasi"};
 
 void App::tabOnline() {
     ImVec2 avail = ImGui::GetContentRegionAvail();
@@ -220,7 +330,7 @@ void App::tabOnline() {
     // ---- left: who is in the world, and the corporations
     ImGui::BeginGroup();
     float whoH = std::floor(avail.y * 0.58f);
-    std::string hint = on.world + "  -  " + std::string(THEATRES[std::max(0, std::min(N_THEATRE - 1, on.theatre))].city);
+    std::string hint = on.world + fstr(", war %d, ", on.era) + fmtDay(onlineWorldDay());
     if (docPanel("onlWho", ImVec2(leftW, whoH), C_LEDGER, 12, "In the world", hint.c_str())) {
         ImGui::PushFont(F.ui);
         if (ImGui::BeginTable("who", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp, ImVec2(0, ImGui::GetContentRegionAvail().y - 70 * S))) {
@@ -245,7 +355,9 @@ void App::tabOnline() {
                 {   // a dot: green for signed in, hollow for away
                     ImDrawList* wdl = ImGui::GetWindowDrawList();
                     ImVec2 c = dp + ImVec2(6 * S, ImGui::GetTextLineHeight() / 2);
-                    if (live) wdl->AddCircleFilled(c, 4 * S, rgb(0x3E8E4A)); else wdl->AddCircle(c, 4 * S, rgb(C_INK_FADED), 0, 1.2f * S);
+                    bool ai = p.size() > 13 && p[13] == "1";
+                    if (ai) wdl->AddRectFilled(c - ImVec2(3.5f * S, 3.5f * S), c + ImVec2(3.5f * S, 3.5f * S), rgb(skin::K_BRASS));      // played by the server
+                    else if (live) wdl->AddCircleFilled(c, 4 * S, rgb(0x3E8E4A)); else wdl->AddCircle(c, 4 * S, rgb(C_INK_FADED), 0, 1.2f * S);
                 }
                 uiRec("who:" + p[0]);
                 ImGui::TableNextColumn(); ImGui::TextUnformatted(FAC[std::max(0, std::min(3, atoi(p[1].c_str())))]);
@@ -269,7 +381,7 @@ void App::tabOnline() {
             if (uiBtn("Appoint") && !on.post.empty()) { onlineSend({"APPOINT", (*selp)[0], on.post}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; on.lastWho = -99; }); on.post.clear(); }
         } else text(fstr("You: %s, %s", FAC[std::max(0, std::min(3, on.faction))], on.title.c_str()) + (on.corp.empty() ? "" : ", " + on.corp) + ".  Select an officer to write to him.", rgb(C_INK_FADED));
         // a colleague you suspect: report him to Directorate K
-        if (!on.ciMode && selp && selp->size() > 1 && atoi((*selp)[1].c_str()) == on.faction && (*selp)[0] != on.user && on.faction < 2) {
+        if (!on.ciMode && selp && selp->size() > 1 && atoi((*selp)[1].c_str()) == on.faction && (*selp)[0] != on.user && on.faction != 2) {
             ImGui::SameLine();
             if (uiBtn("Report him to Directorate K")) {
                 std::string who = (*selp)[0];
@@ -278,7 +390,7 @@ void App::tabOnline() {
             }
         }
         // favours between colleagues: they work whether he is here or not
-        if (!on.ciMode && selp && selp->size() > 1 && atoi((*selp)[1].c_str()) == on.faction && (*selp)[0] != on.user && on.faction < 2) {
+        if (!on.ciMode && selp && selp->size() > 1 && atoi((*selp)[1].c_str()) == on.faction && (*selp)[0] != on.user && on.faction != 2) {
             std::string col = (*selp)[0];
             static const char* const BL[] = {"morning", "afternoon", "evening"};
             std::vector<Opt> days, blocks;
@@ -294,7 +406,7 @@ void App::tabOnline() {
                     on.lastEv = -99;
                 });
             std::vector<Opt> files;
-            for (auto& p : sim.g.persons) if (p.live() && p.handler == 0) files.push_back({p.full() + " - " + STAGE_LABEL[p.stage], p.id});
+            for (auto& p : sim.g.persons) if (p.live() && p.handler == 0) files.push_back({p.full() + ", " + STAGE_LABEL[p.stage], p.id});
             if (!files.empty()) {
                 bool ok = false;
                 for (auto& f2 : files) if (f2.value == on.giftSel) ok = true;
@@ -304,7 +416,7 @@ void App::tabOnline() {
                 if (uiBtn(("Hand the file to " + col).c_str())) {
                     int pid = on.giftSel;
                     Person* gp = sim.person(pid);
-                    confirmText = "Hand " + (gp ? gp->full() : std::string("him")) + " over to " + col + "? The file goes with him - and so does whatever he really is.";
+                    confirmText = "Hand " + (gp ? gp->full() : std::string("him")) + " over to " + col + "? The file transfers with him, including anything not yet discovered about him.";
                     confirmAction = [this, pid, col]() {
                         auto bytes = sim.exportPerson(pid, col);
                         if (bytes.empty()) { note = "He cannot be handed over."; return; }
@@ -314,8 +426,8 @@ void App::tabOnline() {
                 }
             }
         }
-        if (!on.ciMode && on.faction < 2) {
-            if (uiCheck("Cover colleagues who ask - also while I am away", &on.helpOn)) onlineSend({"SETHELP", on.helpOn ? "1" : "0"});
+        if (!on.ciMode && on.faction != 2) {
+            if (uiCheck("Cover colleagues who ask: also while I am away", &on.helpOn)) onlineSend({"SETHELP", on.helpOn ? "1" : "0"});
         }
         if (!on.ciMode && sim.g.turned) text("You also work for the other side. Your handler writes to you on the private channel. Nothing you do must change.", rgb(C_RED));
     }
@@ -325,7 +437,7 @@ void App::tabOnline() {
         for (auto& c : on.corps) {
             if (c.size() < 5) continue;
             bool mine = c[0] == on.corp, invited = c[4] == "1";
-            text(c[0] + "  -  " + c[1] + (c[2].empty() ? "" : ":  " + c[2]), rgb(mine ? C_RED : C_INK));
+            text(c[0] + ": " + c[1] + (c[2].empty() ? "" : ":  " + c[2]), rgb(mine ? C_RED : C_INK));
             text("   members: " + c[3], rgb(C_INK_FADED));
             if (invited && on.corp.empty()) {
                 ImGui::PushID(c[0].c_str());
@@ -338,12 +450,34 @@ void App::tabOnline() {
             ImGui::SameLine();
             uiText("##corpdesc", on.newCorpDesc, ImVec2(200 * S, 0), false, "what it does");
             ImGui::SameLine();
-            if (uiBtn("Found it")) onlineSend({"CORP", "CREATE", on.newCorp, on.newCorpDesc}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; else { on.newCorp.clear(); on.newCorpDesc.clear(); } on.lastWho = -99; });
+            if (uiBtn("Found the corporation")) onlineSend({"CORP", "CREATE", on.newCorp, on.newCorpDesc}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; else { on.newCorp.clear(); on.newCorpDesc.clear(); } on.lastWho = -99; });
         } else {
             auto* selp = on.sel >= 0 && on.sel < (int)on.who.size() ? &on.who[on.sel] : nullptr;
             if (selp && (*selp)[0] != on.user && uiBtn(("Invite " + (*selp)[0]).c_str()))
                 onlineSend({"CORP", "INVITE", (*selp)[0]}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; });
             if (selp) ImGui::SameLine();
+            // the treasury: money from your safe in, and (the owner) out to a member
+            for (auto& c : on.corps) if (c.size() > 5 && c[0] == on.corp && !c[5].empty()) {
+                text("Treasury: " + c[5] + " roubles.", rgb(C_INK));
+                if (!on.ciMode && inGame) {
+                    ImGui::SetNextItemWidth(90 * S);
+                    ImGui::InputInt("##dep", &on.depositAmt, 10, 100);
+                    on.depositAmt = std::max(1, std::min(100000, on.depositAmt));
+                    ImGui::SameLine();
+                    if (uiBtn(fstr("Put %d %s in", on.depositAmt, sim.T().currency).c_str())) {
+                        if (!sim.spendOwnFunds(on.depositAmt, "To the treasury of " + on.corp)) note = "Your safe does not hold that much.";
+                        else { onlineSend({"CORP", "DEPOSIT", std::to_string(on.depositAmt)}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; on.lastWho = -99; }); on.lastUp = -999; }
+                    }
+                }
+                if (c[1] == on.user && selp && (*selp)[0] != on.user) {
+                    ImGui::SetNextItemWidth(90 * S);
+                    ImGui::InputInt("##pay", &on.payAmt, 10, 100);
+                    on.payAmt = std::max(1, on.payAmt);
+                    ImGui::SameLine();
+                    if (uiBtn(fstr("Pay %s %d roubles", (*selp)[0].c_str(), on.payAmt).c_str()))
+                        onlineSend({"CORP", "PAY", (*selp)[0], std::to_string(on.payAmt)}, [this](const std::vector<std::string>& r) { note = r.size() > 2 && r[0] == "ERR" ? r[2] : std::string("Paid."); on.lastWho = -99; });
+                }
+            }
             if (uiBtn("Leave the corporation")) onlineSend({"CORP", "LEAVE"}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; on.lastWho = -99; });
         }
     }
@@ -354,8 +488,113 @@ void App::tabOnline() {
     ImGui::BeginGroup();
     float rw = ImGui::GetContentRegionAvail().x;
     if (docPanel("onlMsgs", ImVec2(rw, avail.y), C_TELETYPE, 14, "Channels", on.motd.empty() ? nullptr : on.motd.c_str())) {
-        static const char* const VIEW[] = {"Channels", "The gazette", "Honour board"};
-        for (int i = 0; i < 3; i++) { if (i) ImGui::SameLine(); ImGui::RadioButton(VIEW[i], &on.view, i); uiRec(std::string("view:") + VIEW[i]); }
+        static const char* const VIEW[] = {"Channels", "The gazette", "Honour board", "Noticeboard", "Joint operations"};
+        // a strip of tabs: the view shown is the red one
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(4 * S, 6 * S));
+        for (int i = 0; i < 5; i++) {
+            if (i) ImGui::SameLine();
+            std::string lab = std::string(VIEW[i]) + "##view";
+            if (on.view == i ? uiPrimary(lab.c_str()) : uiBtn(lab.c_str())) on.view = i;
+            uiRec(std::string("view:") + VIEW[i]);
+        }
+        ImGui::PopStyleVar();
+        ImGui::Dummy(ImVec2(1, 2 * S));
+        if (on.view == 3) {               // the station noticeboard: notes for whoever is posted here next
+            if (ImGui::GetTime() - on.lastNotes > 10) {
+                on.lastNotes = ImGui::GetTime();
+                onlineSend({"NOTES"}, [this](const std::vector<std::string>& r) { on.notes.clear(); for (size_t i = 2; i < r.size(); i++) on.notes.push_back(net::splitSub(r[i])); });
+            }
+            text("Notes pinned up at your station by officers of your side: for whoever comes next. They stay up from one war to the next.", rgb(C_INK_FADED));
+            ImGui::BeginChild("##notes", ImVec2(0, ImGui::GetContentRegionAvail().y - 44 * S), 0);
+            for (auto& n : on.notes) {
+                if (n.size() < 4) continue;
+                time_t tt = (time_t)atoll(n[1].c_str());
+                char hm[24];
+                strftime(hm, sizeof hm, "%d %b %Y", localtime(&tt));
+                ImGui::PushFont(F.uiBold); text(n[2] + ": " + hm, rgb(C_INK)); ImGui::PopFont();
+                text(n[3], rgb(C_INK));
+                if (n[2] == on.user || on.title == "Head") {
+                    ImGui::PushID(n[0].c_str());
+                    if (uiBtn("Remove the note")) onlineSend({"NOTE_DEL", n[0]}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; on.lastNotes = -99; });
+                    ImGui::PopID();
+                }
+                ImGui::Dummy(ImVec2(1, 6 * S));
+            }
+            if (on.notes.empty()) text("The board is empty.", rgb(C_INK_FADED));
+            ImGui::EndChild();
+            uiText("##note", on.noteInput, ImVec2(rw - 200 * S, 0), false, "a note for the board");
+            ImGui::SameLine();
+            if (uiBtn("Post the note") && !on.noteInput.empty()) { onlineSend({"NOTE", on.noteInput}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; on.lastNotes = -99; }); on.noteInput.clear(); }
+            docEnd();
+            ImGui::EndGroup();
+            return;
+        }
+        if (on.view == 4) {               // joint operations: a contact worked by two officers
+            if (ImGui::GetTime() - on.lastNotes > 10) {
+                on.lastNotes = ImGui::GetTime();
+                onlineSend({"JOINTS"}, [this](const std::vector<std::string>& r) { on.joints.clear(); for (size_t i = 2; i < r.size(); i++) on.joints.push_back(net::splitSub(r[i])); });
+            }
+            text("Work one of your contacts with a colleague of your side in your city. He is behind you at every meeting with the man (it counts as a countersurveillance team), his view of the man goes into the approach, and if the man is recruited the credit is shared.", rgb(C_INK_FADED));
+            static const char* const STATE[] = {"offered", "running", "WON", "lost", "declined"};
+            for (auto& j : on.joints) {
+                if (j.size() < 6) continue;
+                int st = std::max(0, std::min(4, atoi(j[4].c_str())));
+                bool mineLead = j[1] == on.user;
+                text(j[3] + ": " + (mineLead ? "with " + j[2] : "for " + j[1]) + ": " + STATE[st], rgb(st == 2 ? 0x2F6B3A : st >= 3 ? C_INK_FADED : C_INK));
+                if (st == 0 && !mineLead) {
+                    ImGui::PushID(j[0].c_str());
+                    if (uiPrimary("Join the operation")) onlineSend({"JOINT_ACCEPT", j[0]}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; on.lastNotes = -99; });
+                    ImGui::SameLine();
+                    if (uiBtn("Decline")) onlineSend({"JOINT_DECLINE", j[0]}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; on.lastNotes = -99; });
+                    ImGui::PopID();
+                }
+            }
+            if (on.joints.empty()) text("You are in no joint operation.", rgb(C_INK_FADED));
+            if (!on.ciMode && inGame) {
+                ImGui::Dummy(ImVec2(1, 8 * S));
+                ImGui::PushFont(F.uiBold); text("PROPOSE ONE", rgb(C_INK)); ImGui::PopFont();
+                std::vector<Opt> ps, cs;
+                for (auto& p : sim.g.persons) if (p.live() && p.stage != AGENT && p.jointWith.empty() && p.handler == 0) ps.push_back({p.full() + ", " + p.job, p.id});
+                for (auto& w : on.who) if (w.size() > 5 && w[0] != on.user && atoi(w[1].c_str()) == on.faction && on.faction != 2 && Sim::worldCity(atoi(w[5].c_str()), sim.g.day) == Sim::worldCity(sim.g.theatre, sim.g.day))
+                    cs.push_back({w[0] + (w.size() > 13 && w[13] == "1" ? "  (played by the server)" : ""), (int)cs.size()});
+                if (ps.empty() || cs.empty()) text(ps.empty() ? "You have no contact to propose." : "There is no colleague of your side in your city.", rgb(C_INK_FADED));
+                else {
+                    if (on.jointPerson < 0 || !sim.person(on.jointPerson)) on.jointPerson = ps[0].value;
+                    if (on.jointCol < 0 || on.jointCol >= (int)cs.size()) on.jointCol = 0;
+                    uiCombo("##jp", on.jointPerson, ps, 360 * S);
+                    uiCombo("##jc", on.jointCol, cs, 360 * S);
+                    if (uiPrimary("Invite him to the operation")) {
+                        std::string col = cs[(size_t)on.jointCol].label;
+                        if (size_t sp = col.find("  ("); sp != std::string::npos) col = col.substr(0, sp);
+                        Person* jp = sim.person(on.jointPerson);
+                        if (jp) onlineSend({"JOINT_OFFER", col, std::to_string(jp->id), jp->name + ", " + jp->job}, [this](const std::vector<std::string>& r) { note = r.size() > 2 && r[0] == "ERR" ? r[2] : std::string("Asked. You will hear."); on.lastNotes = -99; });
+                    }
+                }
+            }
+            if (!on.ciMode && inGame && (sim.g.dfStage == 2 || sim.g.dfStage == 3) && sim.g.dfHelper.empty()) {
+                // the Western officer you are bringing out: a colleague in another city can be the other end of the route
+                ImGui::Dummy(ImVec2(1, 8 * S));
+                ImGui::PushFont(F.uiBold); text("A DEFECTOR ON HIS WAY OUT", rgb(C_INK)); ImGui::PopFont();
+                text("Ask a colleague of your side in another city to receive " + sim.g.dfName + " at the far end of the route. With a reception ready the attempt is likelier to succeed, and if he arrives the credit is shared.", rgb(C_INK_FADED));
+                std::vector<Opt> cs;
+                for (auto& w : on.who) if (w.size() > 5 && w[0] != on.user && atoi(w[1].c_str()) == on.faction && on.faction != 2 && Sim::worldCity(atoi(w[5].c_str()), sim.g.day) != Sim::worldCity(sim.g.theatre, sim.g.day))
+                    cs.push_back({w[0] + "  (" + THEATRES[std::max(0, std::min((int)THEATRES.size() - 1, Sim::worldCity(atoi(w[5].c_str()), sim.g.day)))].city + ")", (int)cs.size()});
+                if (cs.empty()) text("There is no colleague of your side in another city.", rgb(C_INK_FADED));
+                else {
+                    if (on.dfCol < 0 || on.dfCol >= (int)cs.size()) on.dfCol = 0;
+                    uiCombo("##dfc", on.dfCol, cs, 360 * S);
+                    if (uiPrimary("Ask him to receive the defector")) {
+                        std::string col = cs[(size_t)on.dfCol].label;
+                        if (size_t sp = col.find("  ("); sp != std::string::npos) col = col.substr(0, sp);
+                        onlineUpload();                // the server reads the defector from your saved game: send it first
+                        onlineSend({"DEFECTOR_ASK", col}, [this](const std::vector<std::string>& r) { note = r.size() > 2 && r[0] == "ERR" ? r[2] : std::string("Asked. You will hear."); on.lastNotes = -99; });
+                    }
+                }
+            }
+            docEnd();
+            ImGui::EndGroup();
+            return;
+        }
         if (on.view == 1) {               // the newspapers, and your side's bulletin
             ImGui::BeginChild("##gaz", ImVec2(0, 0), 0);
             ImGui::PushFont(F.small);
@@ -389,21 +628,52 @@ void App::tabOnline() {
                     ImGui::Dummy(ImVec2(1, 16 * S));
                     text("Every officer's graded material counts towards it. Fulfilled, the whole side is thanked; not, the whole side hears of it.", rgb(C_INK_FADED));
                     ImGui::Dummy(ImVec2(1, 8 * S));
+                    for (auto& b3 : on.board) if (b3.size() >= 4 && b3[0] == "PRIO")
+                        text(std::string("THE MONTH'S PRIORITY: ") + SECTOR_SHORT[std::max(0, std::min(3, atoi(b3[1].c_str())))] + " material counts for a fifth more, until " + fmtDay(atoi(b3[2].c_str())) + " (set by " + b3[3] + ").", rgb(C_RED));
+                    if (on.title == "Head" && on.faction != 2) {
+                        text("As head of the side, set the month's priority line:", rgb(C_INK_FADED));
+                        for (int k = 0; k < 4; k++) {
+                            if (k) ImGui::SameLine();
+                            ImGui::PushID(k);
+                            if (uiBtn(SECTOR_SHORT[k])) onlineSend({"PRIORITY", std::to_string(k)}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; on.lastGaz = -99; });
+                            ImGui::PopID();
+                        }
+                    }
                     ImGui::PushFont(F.uiBold); text("THIS MONTH, BY OFFICER", rgb(C_INK)); ImGui::PopFont();
                 } else if (b2[0] == "OFF" && b2.size() >= 6) {
-                    text(b2[1] + "  -  " + b2[2] + fstr(":  %s this month,  %s in all", b2[3].c_str(), b2[4].c_str()) + (b2[5] == "1" ? "  (gone)" : ""), rgb(b2[1] == on.user ? C_RED : C_INK));
+                    text(b2[1] + ": " + b2[2] + fstr(":  %s this month,  %s in all", b2[3].c_str(), b2[4].c_str()) + (b2[5] == "1" ? "  (gone)" : ""), rgb(b2[1] == on.user ? C_RED : C_INK));
                 }
             }
             ImGui::Dummy(ImVec2(1, 8 * S));
             ImGui::PushFont(F.uiBold); text("EACH SIDE, THIS MONTH", rgb(C_INK)); ImGui::PopFont();
-            for (auto& b2 : on.board) if (b2.size() >= 3 && b2[0] == "SIDE") text(b2[1] + ": " + b2[2], rgb(C_INK));
+            for (auto& b2 : on.board) if (b2.size() >= 3 && b2[0] == "SIDE") text(b2[1] + ": " + b2[2] + (b2.size() > 3 ? "   (the whole war: " + b2[3] + ")" : ""), rgb(C_INK));
+            ImGui::Dummy(ImVec2(1, 8 * S));
+            ImGui::PushFont(F.uiBold); text("THE WAR", rgb(C_INK)); ImGui::PopFont();
+            {
+                int wd = onlineWorldDay();
+                float pct = on.toDay > on.fromDay ? 100.f * (wd - on.fromDay) / (on.toDay - on.fromDay) : 0;
+                text(fstr("War %d of this world: ", on.era) + fmtDay(wd) + fstr(", %.0f%% of the way from January 1955 to December 1991. ", pct)
+                     + "When the Soviet Union ends, the side with the most to show for the war wins it, the result goes into the hall of fame, and the world begins again in 1955.", rgb(C_INK_FADED));
+            }
+            ImGui::Dummy(ImVec2(1, 8 * S));
+            ImGui::PushFont(F.uiBold); text("THE HALL OF FAME", rgb(C_INK)); ImGui::PopFont();
+            if (on.hall.empty()) text("No war has ended in this world yet.", rgb(C_INK_FADED));
+            for (auto& h : on.hall) if (h.size() >= 6)
+                text("War " + h[0] + ", won by the " + h[3] + ". " + h[4] + "." + (h[5].empty() ? "" : " Remembered: " + h[5] + ".") + (h.size() > 6 && !h[6].empty() ? " The service's best: " + h[6] + "." : ""), rgb(C_INK));
             ImGui::EndChild();
             docEnd();
             ImGui::EndGroup();
             return;
         }
         static const char* const CH[] = {"Everything", "World", "Faction", "Corporation", "Private"};
-        for (int i = 0; i < 5; i++) { if (i) ImGui::SameLine(); ImGui::RadioButton(CH[i], &on.chan, i); uiRec(std::string("chan:") + CH[i]); }
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(4 * S, 6 * S));
+        for (int i = 0; i < 5; i++) {
+            if (i) ImGui::SameLine();
+            std::string lab = std::string(CH[i]) + "##chan";
+            if (on.chan == i ? uiPrimary(lab.c_str()) : uiBtn(lab.c_str())) on.chan = i;
+            uiRec(std::string("chan:") + CH[i]);
+        }
+        ImGui::PopStyleVar();
         float inH = 40 * S;
         ImGui::BeginChild("##msgs", ImVec2(0, ImGui::GetContentRegionAvail().y - inH), 0);
         ImGui::PushFont(F.small);
@@ -418,6 +688,16 @@ void App::tabOnline() {
             std::string tag = kind == 1 ? "" : kind == 2 ? "[faction] " : kind == 3 ? "[" + ch.substr(5) + "] " : (m[2] == on.user ? "[to " + ch.substr(3) + "] " : "[private] ");
             ImU32 col = m[2] == "server" ? rgb(C_INK_FADED) : kind == 4 ? rgb(C_RED) : kind == 2 ? rgb(C_PENCIL_BLUE) : kind == 3 ? rgb(C_VIOLET) : rgb(C_INK);
             text(std::string(hm) + "  " + tag + m[2] + ": " + m[4], col);
+            if (m[2] != on.user && m[2] != "server") {      // right-click a line to report it to the administrator
+                ImGui::PushID(m[0].c_str());
+                if (ImGui::BeginPopupContextItem("rep", ImGuiPopupFlags_MouseButtonRight)) {
+                    ImGui::TextDisabled("Report this message to the administrator:");
+                    for (const char* why : {"Abuse or harassment", "Spam or advertising", "Cheating", "Something else"})
+                        if (ImGui::MenuItem(why)) onlineSend({"REPORT", m[0], why}, [this](const std::vector<std::string>& r) { note = r.size() > 2 && r[0] == "ERR" ? r[2] : std::string("Reported. The administrator will look at it."); });
+                    ImGui::EndPopup();
+                }
+                ImGui::PopID();
+            }
         }
         if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY() - 20) ImGui::SetScrollHereY(1.0f);
         ImGui::PopFont();
@@ -464,7 +744,7 @@ void App::ciScreen() {
     // ---- the top bar: who, where, when, and the score
     dl->AddRectFilledMultiColor(a, ImVec2(b.x, a.y + H), rgb(0x1B2230), rgb(0x1B2230), rgb(0x121722), rgb(0x121722));
     dl->AddLine(ImVec2(a.x, a.y + H), ImVec2(b.x, a.y + H), rgb(K_BRASS_LO), 1);
-    std::string who = on.user + "  -  Security Service";
+    std::string who = on.user + ": Security Service";
     dl->AddText(F.uiTitle, F.uiTitle->FontSize, a + ImVec2(20 * S, 12 * S), rgb(0xE8E2D0), who.c_str());
     std::string where = std::string(THEATRES[std::max(0, std::min(N_THEATRE - 1, on.theatre))].city) + "   \xC2\xB7   " + (on.wd > 0 ? fmtDay(on.wd) : std::string("...")) + "   \xC2\xB7   " + on.world;
     dl->AddText(F.uiSmall, F.uiSmall->FontSize, a + ImVec2(20 * S, 14 * S + F.uiTitle->FontSize), rgb(K_DIM), where.c_str());
@@ -488,7 +768,7 @@ void App::ciScreen() {
                     int ev = atoi(o[4].c_str());
                     bool sel = on.ciSel == o[1];
                     ImGui::PushID(o[1].c_str());
-                    if (ImGui::Selectable((o[1] + "  -  " + o[2] + (o[9] == "1" ? "  (OURS)" : "")).c_str(), sel)) on.ciSel = o[1];
+                    if (ImGui::Selectable((o[1] + ": " + o[2] + (o[9] == "1" ? "  (OURS)" : "")).c_str(), sel)) on.ciSel = o[1];
                     uiRec("ci:" + o[1]);
                     ImVec2 p = ImGui::GetCursorScreenPos();
                     float w = ImGui::GetContentRegionAvail().x - 60 * S;
@@ -518,7 +798,7 @@ void App::ciScreen() {
                 if (uiBtn(("Put the team on " + (on.ciSel.empty() ? std::string("...") : on.ciSel)).c_str()))
                     onlineSend({"CI_ASSIGN", std::to_string(on.team), on.ciSel, std::to_string(on.teamMask), std::to_string(on.teamOff)}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; ciRefresh(); });
                 ImGui::EndDisabled();
-                text("A team sees what he does in those blocks, and whom he meets - if he does not lose it. A man under a team is careful; a man who thinks himself alone is not.", rgb(C_INK_FADED));
+                text("A team sees what he does in those blocks, and whom he meets, if he does not lose it. A man under a team is careful; a man who thinks himself alone is not.", rgb(C_INK_FADED));
             }
             docEnd();
             ImGui::SameLine(0, 12 * S);
@@ -527,7 +807,7 @@ void App::ciScreen() {
             if (docPanel("ciFile", ImVec2(c2, avail.y), C_MANILA, 12, "His file", hint2.c_str())) {
                 int ev = 0;
                 bool ours = false;
-                for (auto& o : on.ciOff) if (o.size() >= 10 && o[1] == on.ciSel) { ev = atoi(o[4].c_str()); ours = o[9] == "1"; text(o[1] + ", " + o[3] + ", " + o[2] + (o[5] == "1" ? "  -  about the city now" : ""), rgb(C_INK)); }
+                for (auto& o : on.ciOff) if (o.size() >= 10 && o[1] == on.ciSel) { ev = atoi(o[4].c_str()); ours = o[9] == "1"; text(o[1] + ", " + o[3] + ", " + o[2] + (o[5] == "1" ? ": about the city now" : ""), rgb(C_INK)); }
                 text(fstr("Evidence: %d of the 100 the Foreign Office wants before it will expel a diplomat.", ev), rgb(ev >= 100 ? C_RED : C_INK));
                 if (ours) text("HE IS OURS. What he knows reaches this desk; write to him on the private channel.", rgb(C_RED));
                 ImGui::Dummy(ImVec2(1, 6 * S));
@@ -573,9 +853,9 @@ void App::ciScreen() {
                 for (auto& t : on.ciTargets) {
                     if (t.size() < 6) continue;
                     ImGui::PushID(t[1].c_str());
-                    text(t[2] + ", " + t[3] + ", " + t[4] + (t[5].empty() ? "" : "  -  recruited by somebody"), rgb(t[5].empty() ? C_INK : C_RED));
+                    text(t[2] + ", " + t[3] + ", " + t[4] + (t[5].empty() ? "" : ": recruited by somebody"), rgb(t[5].empty() ? C_INK : C_RED));
                     ImGui::SameLine();
-                    if (uiBtn("Watch him")) onlineSend({"CI_WATCH", t[1]}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; ciRefresh(); });
+                    if (uiBtn("Put a team on him")) onlineSend({"CI_WATCH", t[1]}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; ciRefresh(); });
                     ImGui::PopID();
                 }
                 if (on.ciTargets.empty()) text("None named yet.", rgb(C_INK_FADED));

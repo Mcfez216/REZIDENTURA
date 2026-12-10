@@ -197,9 +197,8 @@ Img finish(Buf& g, uint32_t seed, int era, float grain, float contrast, float vi
             v += r.gauss() * grain * (0.6f + 0.8f * v * (1 - v) * 2);
             v = cl(v);
             float rr, gg, bb;
-            if (era == ERA_60S) { rr = v * 1.06f + 0.02f; gg = v * 0.98f + 0.01f; bb = v * 0.84f; }
-            else if (era == ERA_70S) { rr = v * 1.03f + 0.01f; gg = v * 0.99f; bb = v * 0.92f; }
-            else { rr = v * 0.98f; gg = v * 0.99f; bb = v * 1.02f; }
+            (void)era;                                                      // plain black and white, whatever the decade
+            rr = gg = bb = v;
             uint32_t R8 = (uint32_t)(cl(rr) * 255 + 0.5f), G8 = (uint32_t)(cl(gg) * 255 + 0.5f), B8 = (uint32_t)(cl(bb) * 255 + 0.5f);
             im.px[(size_t)y * g.w + x] = 0xFF000000u | (B8 << 16) | (G8 << 8) | R8;
         }
@@ -209,8 +208,19 @@ Img finish(Buf& g, uint32_t seed, int era, float grain, float contrast, float vi
 }  // namespace
 
 // ============================================================================ the file photograph
+/** A drawing printed as a black-and-white photograph: its tones, a little grain, the corners darker. */
+static Img asPrint(const Img& im, uint32_t seed, float grain) {
+    Buf g(im.w, im.h);
+    for (int y = 0; y < im.h; y++)
+        for (int x = 0; x < im.w; x++) {
+            uint32_t c = im.px[(size_t)y * im.w + x];
+            g.at(x, y) = ((c & 255) * 0.30f + ((c >> 8) & 255) * 0.59f + ((c >> 16) & 255) * 0.11f) / 255.f;
+        }
+    return finish(g, seed, ERA_80S, grain, 1.06f, 0.22f);
+}
 Img portrait(const Face& f, int W, int H) {
     if (style == STYLE_PIXEL) return pixelPortrait(f, W, H);
+    if (style == STYLE_PHOTO) return asPrint(pixelPortrait(f, W, H), f.seed, 0.03f);     // the face from the file, as a print
     R r(f.seed * 2654435761u + 17);
     const int RW = W * 2, RH = H * 2;
     Buf g(RW, RH);
@@ -540,6 +550,38 @@ Img fromPhoto(const std::vector<uint8_t>& jpeg, uint32_t seed, int era, int W, i
     return finish(g, seed, era, era == ERA_60S ? 0.045f : 0.035f, 1.05f, 0.30f);
 }
 
+Img fromObject(const std::vector<uint8_t>& jpeg, uint32_t seed, int W, int H) {
+    Img none;
+    if (jpeg.empty() || W <= 0 || H <= 0) return none;
+    int sw = 0, sh = 0, n = 0;
+    unsigned char* px = stbi_load_from_memory(jpeg.data(), (int)jpeg.size(), &sw, &sh, &n, 1);
+    if (!px || sw < 16 || sh < 16) { if (px) stbi_image_free(px); return none; }
+    // the centre of the print at the target's shape, trimmed a little so the thing fills the frame
+    float aspect = (float)W / H;
+    float cw = (float)sw, ch = cw / aspect;
+    if (ch > sh) { ch = (float)sh; cw = ch * aspect; }
+    cw *= 0.94f; ch *= 0.94f;
+    float x0 = (sw - cw) * 0.5f, y0 = (sh - ch) * 0.5f;
+    Buf g(W, H);
+    float sx = cw / W, sy = ch / H;
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+            float fx0 = x0 + x * sx, fy0 = y0 + y * sy;
+            int ax = (int)fx0, ay = (int)fy0, bx = std::min(sw, std::max(ax + 1, (int)(fx0 + sx))), by = std::min(sh, std::max(ay + 1, (int)(fy0 + sy)));
+            float acc = 0; int cnt = 0;
+            for (int yy = ay; yy < by; yy++)
+                for (int xx = ax; xx < bx; xx++) { acc += px[(size_t)yy * sw + xx]; cnt++; }
+            g.at(x, y) = cnt ? acc / cnt / 255.f : 0.5f;
+        }
+    stbi_image_free(px);
+    std::vector<float> v = g.v;
+    std::sort(v.begin(), v.end());
+    float lo = v[v.size() / 100], hi = v[v.size() * 99 / 100];
+    if (hi - lo > 0.05f)
+        for (auto& p : g.v) p = cl((p - lo) / (hi - lo) * 0.94f + 0.03f);
+    return finish(g, seed, ERA_80S, 0.025f, 1.08f, 0.18f);
+}
+
 // ============================================================================ the covert photograph
 namespace {
 void person(Buf& b, R& r, float cx, float feet, float hgt, float tone, bool hat, bool facing = true) {
@@ -634,6 +676,7 @@ void facade(Buf& b, R& r, float x0, float x1, float top, float bottom, float ton
 
 Img street(uint32_t seed, int scene, int era, int W, int H) {
     if (style == STYLE_PIXEL) return pixelStreet(seed, scene, era, W, H);
+    if (style == STYLE_PHOTO) return asPrint(pixelStreet(seed, scene, era, W, H), seed, 0.03f);   // where there is no photograph of the place
     R r(seed * 40503u + scene * 7919u + 3);
     const int RW = W * 2, RH = H * 2;
     Buf g(RW, RH, 0.8f);

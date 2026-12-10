@@ -2029,6 +2029,17 @@ void App::popups() {
                 ImGui::Dummy(ImVec2(PW, pw * 0.75f + 22 * S));
                 if (sim.g.streetReal >= 0) spotPanel(d, PW);
             }
+            if (d.kind != DK_STREET && d.kind != DK_SCENE && d.kind != DK_LOSS && d.kind != DK_BRUSH && d.kind != DK_DROP && d.kind != DK_RECEPTION && d.kind != DK_WALK) {
+                // the thing it is about, on the desk: the camera, the cassette, the money
+                const Decision& d0 = g.decisions[0];
+                if (ImTextureID it = itemPhoto(enOf(d0.title) + "\n" + enOf(d0.text), (uint32_t)d0.id)) {
+                    ImDrawList* pdl = ImGui::GetWindowDrawList();
+                    float pw = std::min(PW * 0.45f, 250 * S);
+                    ImVec2 pp = ImGui::GetCursorScreenPos() + ImVec2((PW - pw) / 2, 8 * S);
+                    photo(pdl, it, pp, ImVec2(pw, pw * 0.7f), (d0.id % 2 ? 1.2f : -1.2f), S, true);
+                    ImGui::Dummy(ImVec2(PW, pw * 0.7f + 22 * S));
+                }
+            }
             ImGui::PushFont(F.uiTitle);
             std::string titleT = d.title;
             ImGui::TextColored(rgb4(skin::K_BRASS_HI), "%s", titleT.c_str());

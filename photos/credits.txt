@@ -2,6 +2,7 @@ Photographs in this folder
 
 Street photographs of the period, from public archives. Each is listed with its source and licence.
 They are shown in the game as covert photographs of places, never as pictures of any character.
+The things in objects/ (cameras, film, money, radios, papers) are shown beside the scenes that name them.
 Where a city had too few free photographs, streets of another Soviet city stand in, as noted.
 
 Vienna
@@ -78,6 +79,7 @@ london/street-048128840122.jpg: Piccadilly Circus (1975). Fortepan. CC BY-SA 4.0
 london/street-048128840123.jpg: Piccadilly Circus, reklámok (1975). Fortepan. CC BY-SA 4.0. https://www.europeana.eu/item/2048128/840123
 london/block-0579afbs4wan.jpg: 4 George Street, London, and neighbouring buildings, (1960). Wellcome Collection. CC BY 4.0. https://www.europeana.eu/item/9200579/afbs4wan
 london/block-0579r5ryzvh9.jpg: 4 George Street, London, subsequently 171 Gower Street, the (1960). Wellcome Collection. CC BY 4.0. https://www.europeana.eu/item/9200579/r5ryzvh9
+london/street-eu415440.jpg: London,Piccadilly Circus 1955 (1955). Sörmland Museum. CC0. https://www.europeana.eu/item/916123/SLM_item_415440
 
 Moscow (no free photographs of Moscow streets were found: these are streets in Omsk, Irkutsk and Tomsk)
 ------
@@ -95,6 +97,7 @@ Delhi
 -----
 delhi/street-ografi115137.jpg: Lakhsmitemplet, fotografi, photograph (1973). Museum of World Culture / Allwood, Carl Martin. CC0. https://www.europeana.eu/item/91609/SMVK_VKM_fotografi_115137
 delhi/street-ografi115139.jpg: Lakhsmitemplet, fotografi, photograph (1973). Museum of World Culture / Allwood, Carl Martin. CC0. https://www.europeana.eu/item/91609/SMVK_VKM_fotografi_115139
+delhi/street-eu004045373.jpg: Tourist destinations in India (Qutb Minar, Delhi) (1974). National Library of Israel. CC BY 4.0. https://www.europeana.eu/item/318/marc_nli_004045373
 
 Bonn
 ----
@@ -127,6 +130,38 @@ helsinki/park-647cfc659625.jpg: näkymä Susisaarelta (1970). Finnish Heritage A
 helsinki/block-22e4e2373b85.jpg: Hankkija office building (1958). Finnish Heritage Agency / Voutilainen, Erkki. CC BY 4.0. https://www.europeana.eu/item/2021009/_ADF79BC8B35311673DB822E4E2373B85
 
 
+Objects
+-------
+objects/camera-0.jpg: MINIATURE CAMERA MINOX II. Science Center and Technology Museum (NOESIS). CC BY-SA 4.0. https://www.europeana.eu/item/1453/https___www_searchculture_gr_aggregator_edm_DigNoesis_000191_00602
+objects/camera-enstttxjel.jpg: Hülsskaamera "VEF Minox" nahkvutlaris. Tallinn City Museum. CC BY 4.0. https://www.europeana.eu/item/401/item_DKCV3LOVPB2FUTX7OMECDNENSTTTXJEL
+objects/camera-am091393.jpg: Kamera. Army Museum. CC BY 4.0. https://www.europeana.eu/item/91616/arme_object_AM091393
+objects/camera-am091389.jpg: Kamera. Army Museum. CC BY 4.0. https://www.europeana.eu/item/91616/arme_object_AM091389
+objects/film-am005373.jpg: Roll Film Cassette. Army Museum. CC BY 4.0. https://www.europeana.eu/item/91616/arme_object_AM005373
+objects/film-am005368.jpg: Roll Film Cassette. Army Museum. CC BY 4.0. https://www.europeana.eu/item/91616/arme_object_AM005368
+objects/film-am005306.jpg: Rullfilmskassett. Army Museum. CC BY 4.0. https://www.europeana.eu/item/91616/arme_object_AM005306
+objects/roubles-jtkbytq62z.jpg: 10 rublane rahatäht. Pärnu Museum. CC0. https://www.europeana.eu/item/401/item_UGB3JCEZSOVMR5RKOUEIPSJTKBYTQ62Z
+objects/roubles-nsg5cjg2dd.jpg: 5 rublane rahatäht. Pärnu Museum. CC0. https://www.europeana.eu/item/401/item_FFBRD6XM3QKKDBS7W5RGGWNSG5CJG2DD
+objects/roubles-nb26lxyslq.jpg: 3 rublane rahaühik. Pärnu Museum. CC0. https://www.europeana.eu/item/401/item_76MVMFBU4S3NUZTGIEWKRSNB26LXYSLQ
+objects/roubles-401039477.jpg: SSRS. 1 rublis, 1964 m.. Šiauliai Aušros Museum. Public Domain Mark. https://www.europeana.eu/item/2021802/LIMIS_401039477
+objects/dollars-25526.jpg: Sedel. Skelleftea museum. CC BY-SA 4.0. https://www.europeana.eu/item/1465/skm_item_25526
+objects/passport-yhasz5larn.jpg: NSVL pass E. Mäe. Tallinn City Museum. CC0. https://www.europeana.eu/item/401/item_4MCRKPBYRJNIZS6AAA4U5YYHASZ5LARN
+objects/passport-l2wxvdld3o.jpg: NSVL pass L. Puusild. Tallinn City Museum. CC0. https://www.europeana.eu/item/401/item_5WK2OS2DGJJD3UGXDRWDGVL2WXVDLD3O
+objects/radio-6bhvz3gksz.jpg: Sovhoostehnikum, a dense forest. amateur radio transmitter. Estonian Rural Museum Foundation. CC0. https://www.europeana.eu/item/401/item_CYTIOSETWUSTLAHVSHC7CR6BHVZ3GKSZ
+objects/radio-6mfrgcodf6.jpg: raadiovastuvõtja PR-4-P. Saaremaa Museum. CC0. https://www.europeana.eu/item/401/item_XR5H4IXP3YUKMLMBC4A64B6MFRGCODF6
+objects/radio-veonnzxw4g.jpg: Radio receiver. Kazahstan.. Foundation of Haapsalu and Läänemaa Museums. CC0. https://www.europeana.eu/item/401/item_RTLDLSOVPHVWJTNDZZQ6BXVEONNZXW4G
+objects/radio-eks0007577.jpg: Radiomottagare. Swedish National Museum of Science and Technology. CC BY 4.0. https://www.europeana.eu/item/916118/S_TEK_object_TEKS0007577
+objects/radio-fvm127896.jpg: Telegrafnyckel. Swedish Air Force Museum. CC BY 4.0. https://www.europeana.eu/item/916113/S_FV_object_FVM127896
+objects/container-am093413.jpg: Behållare. Army Museum. CC BY 4.0. https://www.europeana.eu/item/91616/arme_object_AM093413
+objects/documents-pferlmlaxd.jpg: Secret Folder. Karilatsi Open Air Museum. CC0. https://www.europeana.eu/item/401/item_JY26MLYDJFR2DAFZ22OBIHPFERLMLAXD
+objects/documents-1061221.jpg: språkkurs, arkivalier, dokument. Museum of Gothenburg. Public Domain Mark. https://www.europeana.eu/item/91668/GSM_objekt_1061221
+objects/envelope-eks0024261.jpg: Kuvert. Swedish National Museum of Science and Technology. CC BY 4.0. https://www.europeana.eu/item/916118/S_TEK_object_TEKS0024261
+objects/envelope-3036866.jpg: kuvert. Museum of Gothenburg. CC BY 4.0. https://www.europeana.eu/item/91674/GSM_delobjekt_3036866
+objects/envelope-gl021925.jpg: Kuvert. Gamla Linköping Open-Air Museum. CC0. https://www.europeana.eu/item/565/S_GL_object_GL021925
+objects/briefcase-gfc14564.jpg: Portfölj. The Gotland Museum. CC BY 4.0. https://www.europeana.eu/item/1177/S_GOM_object_GFC14564
+objects/briefcase-165b0e5cab.jpg: A briefcase manufactured by Veljekset Åström Oy. Finnish Heritage Agency. CC BY 4.0. https://www.europeana.eu/item/2021009/_9A41AD713C535A61D12C7D165B0E5CAB
+
+
 Licences: CC BY-SA and CC BY photographs may be shared and adapted with credit; adaptations of CC BY-SA ones
 (here: made grey, cropped and grained by the game) stay under the same licence.
-Removing this folder brings back the drawn pictures.
+Without this folder the game prints its own drawings of the city instead.
+CC0 and Public Domain Mark items carry no conditions; they are credited all the same.

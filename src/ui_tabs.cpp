@@ -210,7 +210,7 @@ static Img streetOf(int theatre, uint32_t seed, int scene, int era) {
 }
 void App::setPictures(int v) {
     art::style = v ? art::STYLE_PHOTO : art::STYLE_PIXEL;
-    for (const char* k : {"pf:", "pc:", "po:", "pm:", "ps:", "pk:", "alf:", "alb:", "spot:"}) forgetTextures(k);
+    for (const char* k : {"pf:", "pc:", "po:", "pm:", "ps:", "pk:", "alf:", "alb:", "spot:", "obj:"}) forgetTextures(k);
 }
 ImTextureID App::realPhoto(const std::string& key, uint32_t seed, int theatre, int scene, int era) {
     if (art::style == art::STYLE_PIXEL) return (ImTextureID)0;        // pixel art draws every city itself
@@ -257,6 +257,59 @@ ImTextureID App::realPhoto(const std::string& key, uint32_t seed, int theatre, i
         Img im = art::fromPhoto(readAll(path), seed, era, 352, 264);
         return im.w ? im : streetOf(-1, seed, art::SC_CANDID, era);
     });
+}
+// ---- photographs of things: photos/objects/<item>-<anything>.jpg
+namespace {
+struct ItemWord { const char* item; const char* const* words; };
+const char* const W_CAMERA[] = {"minox", "camera", nullptr};
+const char* const W_FILM[] = {"film", "cassette", "negatives", nullptr};
+const char* const W_DOLLARS[] = {"dollar", nullptr};
+const char* const W_ROUBLES[] = {"rouble", "ruble", nullptr};
+const char* const W_MONEY[] = {"money", "cash", "banknote", "payment", "paid him", "pay him", "pay her", "his pay", "envelope of", nullptr};
+const char* const W_RADIO[] = {"radio set", "transmitter", "shortwave", "short-wave", "numbers station", nullptr};
+const char* const W_PAD[] = {"one-time pad", "cipher pad", "code pad", nullptr};
+const char* const W_CONTAINER[] = {"dead drop", "the drop", "container", "hollow", "loose brick", "concealment", nullptr};
+const char* const W_PASSPORT[] = {"passport", nullptr};
+const char* const W_ENVELOPE[] = {"envelope", "letter", nullptr};
+const char* const W_BRIEFCASE[] = {"briefcase", nullptr};
+const char* const W_DOCS[] = {"documents", "papers", "secret file", "copies", "photocop", nullptr};
+// first match wins: the more particular things before the general ones
+const ItemWord ITEM_WORDS[] = {{"camera", W_CAMERA}, {"film", W_FILM}, {"dollars", W_DOLLARS}, {"roubles", W_ROUBLES}, {"pad", W_PAD}, {"radio", W_RADIO},
+                               {"container", W_CONTAINER}, {"passport", W_PASSPORT}, {"money", W_MONEY}, {"briefcase", W_BRIEFCASE},
+                               {"documents", W_DOCS}, {"envelope", W_ENVELOPE}};
+}  // namespace
+ImTextureID App::itemPhoto(const std::string& text, uint32_t seed) {
+    if (art::style == art::STYLE_PIXEL) return (ImTextureID)0;
+    static std::map<std::string, std::vector<std::string>> lists;      // item -> files
+    static std::string scannedFor;
+    if (scannedFor != photoDir) {
+        scannedFor = photoDir;
+        lists.clear();
+        std::error_code ec;
+        std::vector<std::string> names;
+        for (auto& f : std::filesystem::directory_iterator(std::filesystem::u8path(photoDir + "/objects"), ec)) {
+            std::string fn = f.path().filename().u8string(), ext = f.path().extension().u8string();
+            for (auto& c : ext) c = (char)tolower((unsigned char)c);
+            if (ext == ".jpg" || ext == ".jpeg") names.push_back(fn);
+        }
+        std::sort(names.begin(), names.end());
+        for (auto& fn : names) lists[fn.substr(0, fn.find('-'))].push_back(photoDir + "/objects/" + fn);
+    }
+    std::string low = text;
+    for (auto& c : low) c = (char)tolower((unsigned char)c);
+    const std::vector<std::string>* pool = nullptr;
+    for (auto& iw : ITEM_WORDS) {                                         // the first thing named that there is a photograph of
+        bool named = false;
+        for (const char* const* w = iw.words; *w && !named; w++) named = low.find(*w) != std::string::npos;
+        if (!named) continue;
+        std::string item = iw.item;
+        if (item == "money") item = sim.g.theatre == 0 ? "roubles" : "dollars";     // at home roubles; abroad, the West's money
+        auto it = lists.find(item);
+        if (it != lists.end() && !it->second.empty()) { pool = &it->second; break; }
+    }
+    if (!pool) return (ImTextureID)0;
+    std::string path = (*pool)[seed % pool->size()];
+    return tex("obj:" + path, [path, seed] { return art::fromObject(readAll(path), seed, 300, 210); });
 }
 ImTextureID App::candidPhoto(const Person& p) {
     uint32_t s = hsh((uint32_t)sim.g.seed, (uint32_t)p.id + 7777);

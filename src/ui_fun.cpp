@@ -26,7 +26,8 @@ void drawBackdrop(ImDrawList* dl, int kind, uint32_t seed, int era, int theatre,
                         [kind, seed, era, theatre, w, h] { art::city = theatre; return art::pixelBackdrop(kind, seed, era, w, h); });
     dl->AddImage(t, a, b);
 }
-bool pixelArt() { return art::style == art::STYLE_PIXEL; }
+// The moving scenes (brush pass, reception, drop, walk) are always drawn in pixels: a photograph cannot walk.
+bool pixelArt() { return true; }
 }  // namespace
 
 // ============================================================================ the day on the map

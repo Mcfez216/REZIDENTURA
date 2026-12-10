@@ -13,7 +13,7 @@
 
 namespace art {
 
-int style = STYLE_PIXEL;
+int style = STYLE_PHOTO;
 int city = -1;
 
 namespace {

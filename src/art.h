@@ -44,6 +44,8 @@ Img street(uint32_t seed, int scene, int era, int w, int h);
 /** A real photograph from a JPEG file, made to match the rest: grey, cropped to W x H at a place the seed
  *  chooses, with the grain, tint and vignette of the era. Empty (w == 0) if the file cannot be read. */
 Img fromPhoto(const std::vector<uint8_t>& jpeg, uint32_t seed, int era, int w, int h, float zoom = 1.0f);
+/** A photograph of a thing on the desk (a camera, a cassette, banknotes): the whole of it, centred, in black and white. */
+Img fromObject(const std::vector<uint8_t>& jpeg, uint32_t seed, int w, int h);
 
 /** Tileable textures. */
 Img paperGrain(int size, uint32_t seed);   // brown fibres and specks, mostly transparent

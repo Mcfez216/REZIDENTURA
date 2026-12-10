@@ -38,7 +38,7 @@ struct Settings {
     bool ambOn = true;                        // the city, quietly, under everything at the desk
     int ambVol = 30;
     int lang = 0;                             // the interface: 0 English, 1 Russian
-    int pictures = 0;                         // faces and streets: 0 pixel art, 1 old grainy prints
+    int pictures = 1;                         // faces and streets: 0 pixel art, 1 period photographs (config key "pics")
     bool coach = true;                        // the guide on the course: each step outlined
     bool walks = true;                        // play the walk to each of your meetings and drops on a street map
     bool simple = true;                       // Simple mode: only the screens a new player needs; the rest a click away
@@ -366,6 +366,8 @@ private:
     void tabReport();
     // ---- (ui_fun.cpp) the day on the map, the brush pass, tradecraft, the daily challenge
 public:                                   // (the tests open the replay and read the day)
+    /** The thing a piece of text is about (a camera, film, money...), as a photograph from photos/objects: 0 when none. */
+    ImTextureID itemPhoto(const std::string& text, uint32_t seed);
     bool openReplay = false;
     static int todayUnix();
 private:

@@ -249,6 +249,8 @@ int main(int argc, char** argv) {
     io.DisplaySize = ImVec2((float)W, (float)H);
     gfx::loadFonts(fontDir, scale, "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf");
     {   // the pixel art: the same person is always the same face, two people are not, and every city has its streets
+        check(art::style == art::STYLE_PHOTO, "Settings -> Pictures: period photographs out of the box");
+        art::style = art::STYLE_PIXEL;
         art::Face f1; f1.seed = 12345; f1.age = 44; art::Face f2 = f1; f2.seed = 54321;
         Img a1 = art::portrait(f1, 240, 320), a2 = art::portrait(f1, 240, 320), b1 = art::portrait(f2, 240, 320);
         check(a1.w == 240 && a1.h == 320 && a1.px == a2.px, "pixel art: a face is the same each time it is drawn");
@@ -262,8 +264,7 @@ int main(int argc, char** argv) {
         check(wk.w == 68 && (wk.px[0] >> 24) == 0, "pixel art: a passer-by on a transparent ground");
         art::style = art::STYLE_PHOTO;
         Img old = art::portrait(f1, 240, 320);
-        art::style = art::STYLE_PIXEL;
-        check(old.w == 240 && old.px != a1.px, "Settings -> Pictures: the old prints are still there");
+        check(old.w == 240 && old.px != a1.px, "Settings -> Pictures: the period photographs are the default, pixel art the other choice");
     }
     {
         unsigned char* pix; int tw, th;
@@ -287,6 +288,17 @@ int main(int argc, char** argv) {
     a.S = scale;
     a.theme();
     a.saveDir = outDir + "/saves";
+    a.photoDir = "photos";
+    {   // the things you handle, photographed: a camera for a word about a Minox, nothing for a word about nothing; in black and white
+        check(a.itemPhoto("He brought back the Minox, all fifty frames gone.", 3) != (ImTextureID)0, "item photographs: a Minox in the text shows the camera");
+        check(a.itemPhoto("He was late, and it rained.", 3) == (ImTextureID)0, "item photographs: no picture where no thing is named");
+        std::ifstream f("photos/objects/" + std::string("camera-am091393.jpg"), std::ios::binary);
+        std::vector<uint8_t> jp((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        Img ob = art::fromObject(jp, 1, 300, 210);
+        bool grey = ob.w == 300;
+        for (size_t i = 0; grey && i < ob.px.size(); i += 97) { uint32_t c = ob.px[i]; grey = (c & 0xFF) == ((c >> 8) & 0xFF) && (c & 0xFF) == ((c >> 16) & 0xFF); }
+        check(grey, "item photographs: in plain black and white");
+    }
     { std::ifstream f("manual.txt"); if (f) a.manual.assign((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>()); }
     App::recordRects = true;
     a.cfg.toasts = false;                               // the notices after each day are tested on their own, below
@@ -2886,6 +2898,22 @@ int main(int argc, char** argv) {
             if (onScreen("letters:close")) click("letters:close");
             frames(2);
             a.lettersPerson = -1;
+        }
+        {   // a decision about a thing shows the thing: the Minox on the desk, the money in the envelope
+            Decision d; d.id = 990001; d.kind = DK_EVENT; d.day = a.sim.g.day;
+            d.title = "The camera comes back";
+            d.text = "Your agent hands back the Minox in a cigarette packet. He says the film is all used, fifty frames of the ministry's papers.";
+            d.opts = {"Take it and pay him", "Ask him to keep it a week longer"};
+            for (int k = 0; k < 4 && onScreen("OK##note"); k++) { click("OK##note"); frames(2); }
+            a.sim.g.decisions.insert(a.sim.g.decisions.begin(), d);
+            frames(4);
+            shot("68-item-photo");
+            Decision m = d; m.id = 990002; m.title = "His money"; m.text = "He asks for his money in cash, in dollars, today.";
+            a.sim.g.decisions[0] = m;
+            frames(4);
+            shot("68-item-money");
+            a.sim.g.decisions.erase(a.sim.g.decisions.begin());
+            frames(2);
         }
         a.inGame = false;
     }

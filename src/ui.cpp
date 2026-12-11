@@ -186,7 +186,7 @@ bool uiModal(const char* name, bool* open, ImGuiWindowFlags flags, const char* t
         ImVec2 c(w->Pos.x + w->Size.x - 22 * S, w->Pos.y + 3 * S + skin::titleBarH(S) * 0.5f);
         ImVec2 keepMax = w->DC.CursorMaxPos;                  // (the cross must not widen a window that sizes itself to its contents)
         ImGui::SetCursorScreenPos(c - ImVec2(12 * S, 12 * S));
-        if (ImGui::InvisibleButton("##close", ImVec2(24 * S, 24 * S))) { *open = false; ImGui::CloseCurrentPopup(); }
+        if (uiInvisibleButton("##close", ImVec2(24 * S, 24 * S))) { *open = false; ImGui::CloseCurrentPopup(); }
         skin::icon(dl, skin::IC_CLOSE, c, 20 * S, rgb(ImGui::IsItemHovered() ? skin::K_BRASS_HI : skin::K_BRASS));
         w->DC.CursorMaxPos = keepMax;
     }
@@ -259,18 +259,18 @@ bool uiCheck(const char* label, bool* v) {
     const ImGuiStyle& st = ImGui::GetStyle();
     float box = ImGui::GetFrameHeight(), avail = ImGui::GetContentRegionAvail().x - box - st.ItemInnerSpacing.x;
     if (avail <= 40 || ImGui::CalcTextSize(shown.c_str()).x <= avail) {
-        bool r = g_lang ? ImGui::Checkbox((text + "###" + label).c_str(), v) : ImGui::Checkbox(label, v);
+        bool r = g_lang ? uiCheckbox((text + "###" + label).c_str(), v) : uiCheckbox(label, v);
         uiRec(label);
         return r;
     }
     ImGui::BeginGroup();
-    bool r = ImGui::Checkbox((std::string("###") + label).c_str(), v);
+    bool r = uiCheckbox((std::string("###") + label).c_str(), v);
     ImGui::SameLine(0, st.ItemInnerSpacing.x);
     ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + avail);
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + st.FramePadding.y);
     ImGui::TextUnformatted(shown.c_str());
     ImGui::PopTextWrapPos();
-    if (ImGui::IsItemClicked()) { *v = !*v; r = true; }
+    if (ImGui::IsItemClicked()) { *v = !*v; r = true; g_uiClicked = true; }
     ImGui::EndGroup();
     uiRec(label);
     return r;
@@ -299,8 +299,10 @@ bool uiCombo(const char* label, int& value, const std::vector<Opt>& opts, float 
         int fr = ImGui::GetFrameCount();
         bool wasOpen = openPrev == pid && openPrevFrame >= fr - 1;
         if (!win->SkipItems && !wasOpen && !ImGui::IsPopupOpen(pid, ImGuiPopupFlags_None) && ImGui::IsMouseClicked(0) && ImGui::IsWindowHovered()
-            && ImGui::IsMouseHoveringRect(p, ImVec2(p.x + w, p.y + h)))
+            && ImGui::IsMouseHoveringRect(p, ImVec2(p.x + w, p.y + h))) {
             ImGui::OpenPopupEx(pid, ImGuiPopupFlags_None);
+            g_uiClicked = true;
+        }
         if (ImGui::IsPopupOpen(pid, ImGuiPopupFlags_None)) { openPrev = pid; openPrevFrame = fr; }
     }
     void* rootW = ImGui::GetCurrentWindow()->RootWindow;
@@ -330,7 +332,7 @@ bool uiCombo(const char* label, int& value, const std::vector<Opt>& opts, float 
         for (size_t i = 0; i < opts.size(); i++) {
             ImGui::PushID((int)i);
             bool sel = opts[i].value == value;
-            if (ImGui::Selectable((tr(opts[i].label) + "##" + std::to_string(i)).c_str(), sel)) { value = opts[i].value; changed = true; }
+            if (uiSelectable((tr(opts[i].label) + "##" + std::to_string(i)).c_str(), sel)) { value = opts[i].value; changed = true; }
             uiRec("opt:" + opts[i].label);
             if (sel) ImGui::SetItemDefaultFocus();
             ImGui::PopID();
@@ -422,7 +424,7 @@ void uiTyped(const std::string& text, ImU32 col, ImFont* font, const LineStyle& 
 
 bool uiSlip(const char* id, const char* ru_, const char* en, ImVec2 size, float S, unsigned paper, ImU32 ink) {
     ImVec2 p = ImGui::GetCursorScreenPos();
-    bool r = ImGui::InvisibleButton(id, size);
+    bool r = uiInvisibleButton(id, size);
     uiRec(id);
     bool hov = ImGui::IsItemHovered();
     bool act = ImGui::IsItemActive();
@@ -609,7 +611,7 @@ void App::interludeScreen() {
             for (int v = 0; v < 3; v++) {
                 if (v) ImGui::SameLine();
                 ImGui::PushID((int)i * 10 + v);
-                if (ImGui::RadioButton(skin::tr(DESK_VERDICT[v]), g.deskRate[i] == v)) sim.deskRateCase((int)i, v);
+                if (uiRadioButton(skin::tr(DESK_VERDICT[v]), g.deskRate[i] == v)) sim.deskRateCase((int)i, v);
                 uiRec(fstr("desk:%d:%d", (int)i, v));
                 ImGui::PopID();
             }
@@ -621,7 +623,7 @@ void App::interludeScreen() {
         static const char* const SIDE[] = {"Sign your patron's memorandum", "Sign the other camp's", "Sign nothing"};
         for (int v = 0; v < 3; v++) {
             if (v) ImGui::SameLine();
-            if (ImGui::RadioButton(skin::tr(SIDE[v]), g.deskSide == v)) sim.deskSign(v);
+            if (uiRadioButton(skin::tr(SIDE[v]), g.deskSide == v)) sim.deskSign(v);
             uiRec(fstr("desk:side%d", v));
         }
         ImGui::PopTextWrapPos();
@@ -838,7 +840,7 @@ void App::drawTab(int t) {
 /** A square icon button (the top bar's Save and Menu). */
 static bool iconButton(const char* id, int ic, ImVec2 p, ImVec2 size, float S) {
     ImGui::SetCursorScreenPos(p);
-    bool hit = ImGui::InvisibleButton(id, size);
+    bool hit = uiInvisibleButton(id, size);
     uiRec(id);
     bool hov = ImGui::IsItemHovered(), held = ImGui::IsItemActive();
     float al = ImGui::GetStyle().Alpha;
@@ -885,7 +887,7 @@ void App::header(ImVec2 a, ImVec2 b) {
     float bx = b.x - 14 * S - wIcon * 2 - gap - wRun - gap - wEnd - gap;
     auto bigButton = [&](const char* id, const char* label, int ic, ImVec2 p, ImVec2 size, int kind) {
         ImGui::SetCursorScreenPos(p);
-        bool hit = ImGui::InvisibleButton(id, size);
+        bool hit = uiInvisibleButton(id, size);
         uiRec(id);
         bool hov = ImGui::IsItemHovered(), held = ImGui::IsItemActive();
         float al = ImGui::GetStyle().Alpha;
@@ -912,7 +914,7 @@ void App::header(ImVec2 a, ImVec2 b) {
         dl->AddText(F.uiSmall, F.uiSmall->FontSize, ca + ImVec2(100 * S, bh / 2 - F.uiSmall->FontSize - 1 * S), rgb(K_DIM), BLOCK_LABEL[Sim::blockAt(nm)]);
         dl->AddText(F.uiSmall, F.uiSmall->FontSize, ca + ImVec2(100 * S, bh / 2 + 1 * S), rgb(g.decisions.empty() ? K_TEXT : 0xE0503A), sub.c_str());
         ImGui::SetCursorScreenPos(ca);
-        ImGui::InvisibleButton("rtclock", cb - ca);
+        uiInvisibleButton("rtclock", cb - ca);
         if (ImGui::IsItemHovered() && cfg.tooltips)
             ImGui::SetTooltip("Real time: one real day is one game week, and the world runs while the game is closed.\nThe day's orders are carried out and reported at midnight, game time: about every three and a half hours.\nA block that has begun can no longer be changed.");
     } else {
@@ -988,7 +990,7 @@ void App::header(ImVec2 a, ImVec2 b) {
     dl->AddText(F.uiSmall, F.uiSmall->FontSize, ImVec2(tx, da.y + (bh + F.uiTitle->FontSize - F.uiSmall->FontSize) / 2 - 1 * S + inY), rgb(K_DIM, inA), dayTxt.c_str());
     dl->PopClipRect();
     ImGui::SetCursorScreenPos(da);
-    ImGui::InvisibleButton("calendar", db - da);
+    uiInvisibleButton("calendar", db - da);
     uiRec("calendar");
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", (fmtDay(g.day) + (hol.empty() ? std::string("") : ": " + hol + " (public holiday)") + "\n" + sim.weatherLine() + "\nTomorrow: " + g.forecast + ".").c_str());
@@ -1053,7 +1055,7 @@ void App::header(ImVec2 a, ImVec2 b) {
                     dl->AddRect(p - ImVec2(2 * S, 2 * S), q + ImVec2(2 * S, 2 * S), rgb(0xFF5A3C, pulse), 0, 0, 2 * S);
                     if (ImGui::IsMouseHoveringRect(p, q)) {
                         ImGui::SetTooltip("%s", deadTip.c_str());
-                        if (ImGui::IsMouseClicked(0)) wantTab = T_NOTES;
+                        if (ImGui::IsMouseClicked(0)) { wantTab = T_NOTES; g_uiClicked = true; }
                     }
                 }
                 fEnd = p.x - 14 * S;
@@ -1086,7 +1088,7 @@ void App::header(ImVec2 a, ImVec2 b) {
             trendTip = fstr("\n\nOver the last week: %s by %d%s. The chart on the Career screen shows the whole posting.", tdelta > 0 ? "up" : "down", std::abs(tdelta), tk == 5 ? "" : " points (of 100)");
         }
         ImGui::SetCursorScreenPos(ImVec2(fx, a.y + 6 * S));
-        ImGui::InvisibleButton(f.label, ImVec2(w, b.y - a.y - 12 * S));
+        uiInvisibleButton(f.label, ImVec2(w, b.y - a.y - 12 * S));
         uiRec(std::string("fig:") + f.label);
         if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s", (std::string(f.tip) + trendTip).c_str());
         fx += w + (f.bar >= 0 ? 44 * S : 26 * S);
@@ -1135,14 +1137,14 @@ void App::nav(ImVec2 a, ImVec2 b) {
         ImVec2 ta(a.x + 6 * S, y), tb(b.x - 6 * S, y + th - 2 * S);
         ImGui::SetCursorScreenPos(ta);
         ImGui::SetNextItemAllowOverlap();
-        if (ImGui::InvisibleButton((std::string("tab:") + EN[i]).c_str(), tb - ta)) { if (popped[i]) focusTab = i; else tab = i; }
+        if (uiInvisibleButton((std::string("tab:") + EN[i]).c_str(), tb - ta)) { if (popped[i]) focusTab = i; else tab = i; }
         uiRec(std::string("tab:") + EN[i]);
         bool hov = ImGui::IsItemHovered();
         if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) popOut(i, !popped[i]);
         // the mark that lifts the screen off the desk into a window of its own (or puts it back)
         ImVec2 pc(tb.x - 16 * S, (ta.y + tb.y) / 2);
         ImGui::SetCursorScreenPos(pc - ImVec2(9 * S, 9 * S));
-        if (ImGui::InvisibleButton((std::string("pop:") + EN[i]).c_str(), ImVec2(18 * S, 18 * S))) popOut(i, !popped[i]);
+        if (uiInvisibleButton((std::string("pop:") + EN[i]).c_str(), ImVec2(18 * S, 18 * S))) popOut(i, !popped[i]);
         uiRec(std::string("pop:") + EN[i]);
         bool phov = ImGui::IsItemHovered();
         if (phov && cfg.tooltips) ImGui::SetTooltip("%s", popped[i] ? "Put this screen back on the desk" : "Open this screen in its own window\n(it can be dragged to another monitor; right-clicking the name does the same)");
@@ -1581,7 +1583,7 @@ void App::orderEditor() {
             for (auto& s : siteOpts(ST_MEET, -1, -1)) {
                 bool in = std::find(o.meetSites.begin(), o.meetSites.end(), s.value) != o.meetSites.end(), was = in;
                 ImGui::PushID(s.value);
-                ImGui::Checkbox(s.label.c_str(), &in);
+                uiCheckbox(s.label.c_str(), &in);
                 ImGui::PopID();
                 if (in && !was) o.meetSites.push_back(s.value);
                 if (!in && was) o.meetSites.erase(std::find(o.meetSites.begin(), o.meetSites.end(), s.value));
@@ -1803,19 +1805,19 @@ void App::popups() {
             ImGui::Dummy(ImVec2(1, 6 * S));
             auto group = [&](const char* title, const char* help) { ImGui::PushFont(F.uiBold); ImGui::TextUnformatted(title); ImGui::PopFont(); if (help) { ImGui::SameLine(); ImGui::TextDisabled("(?)"); if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", help); } };
             group("The source, in the report", "The more Centre can see of who he is, the more weight it gives his material, and the more harm if the report is read by the wrong man.");
-            ImGui::RadioButton("Codename only##ws0", &wSrc, 0); uiRec("wsrc:0"); ImGui::SameLine();
-            ImGui::RadioButton("His access##ws1", &wSrc, 1); uiRec("wsrc:1"); ImGui::SameLine();
-            ImGui::RadioButton("Name and post##ws2", &wSrc, 2); uiRec("wsrc:2");
+            uiRadioButton("Codename only##ws0", &wSrc, 0); uiRec("wsrc:0"); ImGui::SameLine();
+            uiRadioButton("His access##ws1", &wSrc, 1); uiRec("wsrc:1"); ImGui::SameLine();
+            uiRadioButton("Name and post##ws2", &wSrc, 2); uiRec("wsrc:2");
             group("Your rating of the source", "Centre will compare it with what his material proves to be. Doubts that prove founded are noted to your credit; praise of a false source, against you.");
-            for (int i = 0; i < 6; i++) { if (i % 3) ImGui::SameLine(); ImGui::RadioButton((std::string(Sim::REL_LABEL[i]) + "##wr" + std::to_string(i)).c_str(), &wRel, i); uiRec(fstr("wrel:%d", i)); }
+            for (int i = 0; i < 6; i++) { if (i % 3) ImGui::SameLine(); uiRadioButton((std::string(Sim::REL_LABEL[i]) + "##wr" + std::to_string(i)).c_str(), &wRel, i); uiRec(fstr("wrel:%d", i)); }
             group("Your rating of the information", "Does it agree with what is known? Centre will see.");
-            for (int i = 0; i < 6; i++) { if (i % 2) ImGui::SameLine(); ImGui::RadioButton((std::string(Sim::CRED_LABEL[i]) + "##wc" + std::to_string(i)).c_str(), &wCred, i); uiRec(fstr("wcred:%d", i)); }
+            for (int i = 0; i < 6; i++) { if (i % 2) ImGui::SameLine(); uiRadioButton((std::string(Sim::CRED_LABEL[i]) + "##wc" + std::to_string(i)).c_str(), &wCred, i); uiRec(fstr("wcred:%d", i)); }
             group("Lead with", "A report that leads with the line its material is really about is read sooner and by the right desk.");
-            for (int i = 0; i < 4; i++) { if (i) ImGui::SameLine(); ImGui::RadioButton((std::string(SECTOR_SHORT[i]) + "##wl" + std::to_string(i)).c_str(), &wLead, i); }
+            for (int i = 0; i < 4; i++) { if (i) ImGui::SameLine(); uiRadioButton((std::string(SECTOR_SHORT[i]) + "##wl" + std::to_string(i)).c_str(), &wLead, i); }
             group("Length", nullptr);
             int full = wFull ? 1 : 0;
-            ImGui::RadioButton("A full report (1.5 hours: worth more)##wf1", &full, 1); uiRec("wfull:1"); ImGui::SameLine();
-            ImGui::RadioButton("A short covering note##wf0", &full, 0); uiRec("wfull:0");
+            uiRadioButton("A full report (1.5 hours: worth more)##wf1", &full, 1); uiRec("wfull:1"); ImGui::SameLine();
+            uiRadioButton("A short covering note##wf0", &full, 0); uiRec("wfull:0");
             wFull = full == 1;
             ImGui::EndChild();
             ImGui::SameLine(0, 14 * S);
@@ -1885,7 +1887,7 @@ void App::popups() {
         ImGui::Spacing();
         static const char* const WHY[] = {"works on somebody who needs money", "works on somebody with a weakness and a marriage", "weak, but it rarely fails; worse for him the stricter his employer"};
         for (int k = 0; k < 3; k++) {
-            ImGui::RadioButton(gx(kp, std::string(KOMP_LABEL[k]) + fstr("  (%d %s)", sim.kompCost(k), t.currency)).c_str(), &kompKind, k);
+            uiRadioButton(gx(kp, std::string(KOMP_LABEL[k]) + fstr("  (%d %s)", sim.kompCost(k), t.currency)).c_str(), &kompKind, k);
             uiRec(fstr("komp:%d", k));
             ImGui::SameLine();
             ImGui::TextDisabled("- %s", gx(kp, WHY[k]).c_str());
@@ -2084,7 +2086,7 @@ void App::popups() {
                 const std::string why = i < d.whys.size() ? trn(d.whys[i]) : std::string();
                 ImVec2 ws = why.empty() ? ImVec2(0, 0) : F.uiSmall->CalcTextSizeA(F.uiSmall->FontSize, FLT_MAX, tw, why.c_str());
                 float h = std::max(34 * S, ts.y + 16 * S + (why.empty() ? 0 : ws.y + 4 * S));
-                bool hit = d.kind == DK_BRUSH ? true : ImGui::InvisibleButton("opt", ImVec2(PW, h));
+                bool hit = d.kind == DK_BRUSH ? true : uiInvisibleButton("opt", ImVec2(PW, h));
                 if (d.kind == DK_BRUSH) ImGui::Dummy(ImVec2(1, 1));
                 else uiRec(fstr("decision:%d", (int)i));
                 bool hov = ImGui::IsItemHovered();

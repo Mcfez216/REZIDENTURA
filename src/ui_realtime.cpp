@@ -67,7 +67,7 @@ void App::whereYouAre() {
     // how you travel
     ImGui::PushFont(F.uiSmall);
     static const char* const MODE[] = {"On foot", "Embassy car", "Taxi"};
-    for (int i = 0; i < 3; i++) { if (i) ImGui::SameLine(); ImGui::RadioButton(MODE[i], &mapMode, i); uiRec(std::string("mode:") + MODE[i]); }
+    for (int i = 0; i < 3; i++) { if (i) ImGui::SameLine(); uiRadioButton(MODE[i], &mapMode, i); uiRec(std::string("mode:") + MODE[i]); }
     line(mapMode == 0 ? "Slow, tiring over distance, and the easiest way to see who is behind you." : mapMode == 1 ? "Quick and free, and its diplomatic plates are known to every team in the city."
                                                                                                    : "Quick, costs money, and changing vehicles breaks a team's contact. Some drivers talk.", rgb(C_INK_FADED));
     ImGui::PopFont();

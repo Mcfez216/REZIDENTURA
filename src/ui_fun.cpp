@@ -845,7 +845,7 @@ int App::walkGame(const Decision& d, float PW) {
             ImVec2 c = P(nx, ny);
             ImGui::SetCursorScreenPos(c - ImVec2(14 * S, 14 * S));
             ImGui::PushID(j + 900);
-            bool hit = ImGui::InvisibleButton("##wk", ImVec2(28 * S, 28 * S));
+            bool hit = uiInvisibleButton("##wk", ImVec2(28 * S, 28 * S));
             ImGui::PopID();
             uiRec(fstr("walk:%d:%d", nx, ny));
             bool hov = ImGui::IsItemHovered();
@@ -910,7 +910,7 @@ int App::walkGame(const Decision& d, float PW) {
                 ImVec2 c = q + ImVec2(160 * S + j * 46 * S, fh);
                 ImGui::SetCursorScreenPos(c - ImVec2(16 * S, fh));
                 ImGui::PushID(r * 16 + (int)j + 2000);
-                if (ImGui::InvisibleButton("##fig", ImVec2(32 * S, fh))) { int k = lookKey(p); if (!W.marked.erase(k)) W.marked.insert(k); }
+                if (uiInvisibleButton("##fig", ImVec2(32 * S, fh))) { int k = lookKey(p); if (!W.marked.erase(k)) W.marked.insert(k); }
                 ImGui::PopID();
                 if (rows == 0) uiRec(fstr("walkfig:%d", (int)j));
                 if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", lookName(p).c_str());

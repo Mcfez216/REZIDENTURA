@@ -37,7 +37,7 @@ void App::casesWindow(ImVec2 centre) {
         ImGui::PushID(i);
         std::string label = std::string(c.code) + "  " + c.title;
         ImGui::PushFont(caseSel == i ? F.uiBold : F.ui);
-        if (ImGui::Selectable(label.c_str(), caseSel == i)) { caseSel = i; caseDoc = 0; caseAns.assign(c.qs.size(), -1); caseGraded = false; }
+        if (uiSelectable(label.c_str(), caseSel == i)) { caseSel = i; caseDoc = 0; caseAns.assign(c.qs.size(), -1); caseGraded = false; }
         ImGui::PopFont();
         uiRec(fstr("case:%d", i));
         ImGui::PushFont(F.uiSmall);
@@ -108,7 +108,7 @@ void App::casesWindow(ImVec2 centre) {
                 else if (caseGraded && sel) ImGui::PushStyleColor(ImGuiCol_Text, rgb4(0xD0553C));
                 else ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_Text));
                 ImGui::BeginDisabled(caseGraded);
-                if (ImGui::RadioButton("##r", sel)) caseAns[(size_t)q] = o;
+                if (uiRadioButton("##r", sel)) caseAns[(size_t)q] = o;
                 ImGui::EndDisabled();
                 uiRec(fstr("caseq:%d:%d", q, o));
                 ImGui::SameLine();

@@ -479,7 +479,7 @@ void App::tabPlanner() {
                     ImU32 ink = o.appointment ? rgb(C_RED) : !set ? rgb(C_INK_FADED, 0.75f) : street ? rgb(C_PENCIL_RED) : o.type == O_SDR ? rgb(C_PENCIL_BLUE) : rgb(C_INK);
                     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(ink));
                     std::string label = std::string(bare ? "! " : "") + sim.describe(o) + fstr("##p%d_%d", r, b);
-                    if (ImGui::Selectable(label.c_str(), selRow == r && selCol == b + 1, ImGuiSelectableFlags_AllowDoubleClick)) {
+                    if (uiSelectable(label.c_str(), selRow == r && selCol == b + 1, ImGuiSelectableFlags_AllowDoubleClick)) {
                         selRow = r; selCol = b + 1;
                         if (cfg.oneClickPlan || ImGui::IsMouseDoubleClicked(0)) beginEdit(day, b);
                     }
@@ -678,7 +678,7 @@ void App::tabPlanner() {
                     wdl->AddText(F.uiBold, F.uiBold->FontSize, p0, rgb(C_INK), t1.c_str());
                     wdl->AddText(F.uiSmall, F.uiSmall->FontSize, p0 + ImVec2(0, F.uiBold->FontSize + 2 * S), rgb(C_INK_FADED), t2.c_str());
                     ImGui::SetCursorScreenPos(p0);
-                    ImGui::InvisibleButton("##wn", ImVec2(tw, rowH - 6 * S));
+                    uiInvisibleButton("##wn", ImVec2(tw, rowH - 6 * S));
                     if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s\n\n%s", a.text.c_str(), a.why.c_str());
                     ImGui::SetCursorScreenPos(p0 + ImVec2(iw - bw, 2 * S));
                     bool act = a.act != Sim::AV_NONE;
@@ -856,7 +856,7 @@ void App::tabContacts() {
                         ImGui::SameLine(0, 6 * S);
                     }
                     ImGui::PushStyleColor(ImGuiCol_Text, k == 2 ? rgb4(C_INK_FADED) : (k == 0 ? rgb4(C_RED) : rgb4(C_INK)));
-                    if (ImGui::Selectable(p.full().c_str(), selPerson == p.id, ImGuiSelectableFlags_SpanAllColumns, ImVec2(0, ImGui::GetTextLineHeight() * 1.5f))) selPerson = p.id;
+                    if (uiSelectable(p.full().c_str(), selPerson == p.id, ImGuiSelectableFlags_SpanAllColumns, ImVec2(0, ImGui::GetTextLineHeight() * 1.5f))) selPerson = p.id;
                     ImGui::PopStyleColor();
                     uiRec("person:" + p.name);
                     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s, %s", p.job.c_str(), p.employer.c_str());
@@ -953,7 +953,7 @@ void App::tabContacts() {
                 if (ImGui::BeginPopup("##moreacts")) {
                     for (auto& a : acts) if (!a.main) {
                         if (a.label == "Terminate contact") ImGui::Separator();
-                        if (ImGui::Selectable(a.label.c_str(), false, 0, ImVec2(300 * S, 0))) run = a.go;
+                        if (uiSelectable(a.label.c_str(), false, 0, ImVec2(300 * S, 0))) run = a.go;
                         uiRec(a.label);
                     }
                     ImGui::EndPopup();
@@ -1341,7 +1341,7 @@ void App::drawMap(ImVec2 a, ImVec2 b) {
     if (mapReplay) return;
     // clicking: the nearest site, else the nearest district
     ImGui::SetCursorScreenPos(a);
-    ImGui::InvisibleButton("map", b - a);
+    uiInvisibleButton("map", b - a);
     uiRec("map");
     if (ImGui::IsItemHovered()) {
         ImVec2 m = ImGui::GetIO().MousePos;
@@ -1442,7 +1442,7 @@ void App::tabMap() {
             for (auto& x : g.sites) {
                 if (x.retired || x.district != selDistrict) continue;
                 ImGui::PushID(x.id);
-                if (ImGui::Selectable((std::string(x.flat ? "Safe flat" : SITETYPE_LABEL[x.type]) + ": " + x.name).c_str(), false)) selSite = x.id;
+                if (uiSelectable((std::string(x.flat ? "Safe flat" : SITETYPE_LABEL[x.type]) + ": " + x.name).c_str(), false)) selSite = x.id;
                 ImGui::PopID();
             }
             ImGui::PopFont();
@@ -1483,7 +1483,7 @@ void App::tabSites() {
                     ImGui::TableNextColumn();
                     ImGui::PushID(s.id);
                     ImGui::PushStyleColor(ImGuiCol_Text, s.retired ? rgb4(C_INK_FADED) : (s.exposure > 55 ? rgb4(C_RED) : rgb4(C_INK)));
-                    if (ImGui::Selectable(s.name.c_str(), selSite == s.id, ImGuiSelectableFlags_SpanAllColumns)) selSite = s.id;
+                    if (uiSelectable(s.name.c_str(), selSite == s.id, ImGuiSelectableFlags_SpanAllColumns)) selSite = s.id;
                     ImGui::PopStyleColor();
                     uiRec("site:" + s.name);
                     ImGui::PopID();
@@ -1616,7 +1616,7 @@ void App::tabMaterial() {
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
                 ImGui::PushID(r.id);
-                if (ImGui::Selectable(fstr("%d", r.id).c_str(), selRoll == r.id, ImGuiSelectableFlags_SpanAllColumns)) selRoll = r.id;
+                if (uiSelectable(fstr("%d", r.id).c_str(), selRoll == r.id, ImGuiSelectableFlags_SpanAllColumns)) selRoll = r.id;
                 uiRec(fstr("roll:%d", r.id));
                 ImGui::PopID();
                 cell(p ? p->label() : std::string("?"));
@@ -1927,7 +1927,7 @@ void App::tabCentre() {
                     ImGui::TableNextColumn();
                     ImGui::PushID(q.id);
                     ImGui::PushStyleColor(ImGuiCol_Text, q.closed ? rgb4(C_INK_FADED) : rgb4(C_INK));
-                    if (ImGui::Selectable(fstr("%d", q.id).c_str(), selReq == q.id, ImGuiSelectableFlags_SpanAllColumns)) selReq = q.id;
+                    if (uiSelectable(fstr("%d", q.id).c_str(), selReq == q.id, ImGuiSelectableFlags_SpanAllColumns)) selReq = q.id;
                     ImGui::PopID();
                     cell(q.kind == RK_ACTIVE ? "Service A" : q.kind == RK_LINEN ? "Line N" : SECTOR_SHORT[q.sector]);
                     cell(q.title);
@@ -1996,7 +1996,7 @@ void App::tabCentre() {
                     ImGui::PushStyleColor(ImGuiCol_Text, fresh ? rgb4(C_INK) : c.routine() ? rgb4(0x7A7266) : rgb4(C_INK_FADED));
                     ImGui::PushFont(fresh ? F.uiBold : F.ui);
                     ImVec2 rp = ImGui::GetCursorScreenPos();
-                    if (ImGui::Selectable(("     " + fmtShort(c.day)).c_str(), selCable == i, ImGuiSelectableFlags_SpanAllColumns)) { selCable = i; c.read = true; }
+                    if (uiSelectable(("     " + fmtShort(c.day)).c_str(), selCable == i, ImGuiSelectableFlags_SpanAllColumns)) { selCable = i; c.read = true; }
                     if (fresh) ImGui::GetWindowDrawList()->AddCircleFilled(rp + ImVec2(6 * S, ImGui::GetTextLineHeight() / 2), 3.5f * S, rgb(0xB3241B));
                     if (r == 0) uiRec("cable:0");
                     ImGui::PopID();
@@ -2387,7 +2387,7 @@ void App::tabStation() {
                     ImGui::TableNextColumn();
                     ImGui::PushID(o.id);
                     ImGui::PushStyleColor(ImGuiCol_Text, o.gone ? rgb4(C_INK_FADED) : rgb4(C_INK));
-                    if (ImGui::Selectable(o.title().c_str(), selOfficer == o.id, ImGuiSelectableFlags_SpanAllColumns)) selOfficer = o.id;
+                    if (uiSelectable(o.title().c_str(), selOfficer == o.id, ImGuiSelectableFlags_SpanAllColumns)) selOfficer = o.id;
                     uiRec("officer:" + o.name);
                     ImGui::PopID();
                     cell(sim.training() ? OROLE_T[o.role] : OROLE[o.role]);
@@ -2675,7 +2675,7 @@ void App::vehicleCards(float w, float height) {
         }
         ImGui::SetCursorScreenPos(p + ImVec2(8 * S, ch - 26 * S));
         ImGui::PushFont(F.uiSmall);
-        if (ImGui::SmallButton(v.struck ? "Restore" : "Strike off")) sim.strikeWatcher(v.id, !v.struck);
+        if (uiSmallButton(v.struck ? "Restore" : "Strike off")) sim.strikeWatcher(v.id, !v.struck);
         uiRec(fstr("car:%d", shown));
         ImGui::PopFont();
         ImGui::SetCursorScreenPos(p);
@@ -3019,7 +3019,7 @@ void App::tabCareer() {
             }
             // today, and what the pointer is over
             cl->AddLine(ImVec2(X(g.day), pa.y), ImVec2(X(g.day), pb.y), rgb(C_INK, 0.35f), 1);
-            ImGui::InvisibleButton("trendchart", csz);
+            uiInvisibleButton("trendchart", csz);
             uiRec("trendchart");
             if (ImGui::IsItemHovered() && !pts.empty()) {
                 float mx = ImGui::GetIO().MousePos.x;
@@ -3319,7 +3319,7 @@ void App::tabBoard() {
         // an invisible button over the card, for the tests and for double-clicking into the file
         ImGui::SetCursorScreenPos(ImVec2(c.c.x - c.w / 2, tl.y));
         ImGui::PushID((int)key(c.kind, c.id));
-        ImGui::InvisibleButton("card", ImVec2(c.w, c.h + labelH));
+        uiInvisibleButton("card", ImVec2(c.w, c.h + labelH));
         ImGui::PopID();
         uiRec(std::string("board:") + c.name);
         if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0)) {
@@ -3656,7 +3656,7 @@ void App::spotPanel(const Decision& d, float PW) {
             ImGui::BeginGroup();
             ImVec2 p = ImGui::GetCursorScreenPos();
             ImGui::PushID(slot + 4000);
-            bool clicked = ImGui::InvisibleButton("face", ImVec2(tw, th));
+            bool clicked = uiInvisibleButton("face", ImVec2(tw, th));
             ImGui::PopID();
             if (r == 1) uiRec(fstr("spot:%d", i));
             dl->AddImage(faceTex(slot), p, p + ImVec2(tw, th));

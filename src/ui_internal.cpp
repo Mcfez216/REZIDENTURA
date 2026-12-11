@@ -120,7 +120,7 @@ void App::tabIOps() {
                 uiRec(fstr("iteam:%d", i));
                 ImGui::EndDisabled();
                 ImGui::TableNextColumn();
-                if (t.kind == 1) { bool c = t.close; if (ImGui::Checkbox("##close", &c)) { t.close = c; if (g.delegate & DL_ROUTINE) setDelegate(g.delegate & ~DL_ROUTINE); } uiRec(fstr("iclose:%d", i)); }
+                if (t.kind == 1) { bool c = t.close; if (uiCheckbox("##close", &c)) { t.close = c; if (g.delegate & DL_ROUTINE) setDelegate(g.delegate & ~DL_ROUTINE); } uiRec(fstr("iclose:%d", i)); }
                 ImGui::PopID();
             }
             ImGui::EndTable();
@@ -183,7 +183,7 @@ void App::tabIForeigners() {
                 ImGui::PushID(f.id);
                 std::string lab = f.name + (f.arrived > g.day ? " (arriving)" : f.gone == 2 ? " (expelled)" : f.gone ? " (gone home)" : "");
                 if (f.gone) ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-                if (ImGui::Selectable(lab.c_str(), iFxSel == f.id, ImGuiSelectableFlags_SpanAllColumns)) iFxSel = f.id;
+                if (uiSelectable(lab.c_str(), iFxSel == f.id, ImGuiSelectableFlags_SpanAllColumns)) iFxSel = f.id;
                 if (f.gone) ImGui::PopStyleColor();
                 uiRec(fstr("ifx:%d", f.id));
                 ImGui::PopID();
@@ -244,7 +244,7 @@ void App::tabICases() {
             ImGui::PushID(c.id);
             std::string lab = c.code + (c.state == 1 ? "  (solved)" : c.state == 2 ? "  (shelved)" : "");
             if (c.state) ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-            if (ImGui::Selectable(lab.c_str(), iCaseSel == c.id)) { iCaseSel = c.id; iSusSel = -1; }
+            if (uiSelectable(lab.c_str(), iCaseSel == c.id)) { iCaseSel = c.id; iSusSel = -1; }
             if (c.state) ImGui::PopStyleColor();
             uiRec(fstr("icase:%d", c.id));
             ImGui::PushFont(F.uiSmall);
@@ -293,7 +293,7 @@ void App::tabICases() {
                 ImGui::TableNextColumn(); ImGui::TextUnformatted(fmtShort(k.day).c_str());
                 ImGui::TableNextColumn();
                 bool use = !k.ignored;
-                if (c->state == 0 && ImGui::Checkbox("##use", &use)) note = sim.iIgnoreClue(c->id, i, !use);
+                if (c->state == 0 && uiCheckbox("##use", &use)) note = sim.iIgnoreClue(c->id, i, !use);
                 uiRec(fstr("iclue:%d", i));
                 ImGui::PopID();
             }
@@ -351,7 +351,7 @@ void App::tabICases() {
                 ImGui::TableNextColumn();
                 ImGui::PushID(s.id);
                 if (s.state) ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-                if (ImGui::Selectable(s.name.c_str(), iSusSel == s.id, ImGuiSelectableFlags_SpanAllColumns)) iSusSel = s.id;
+                if (uiSelectable(s.name.c_str(), iSusSel == s.id, ImGuiSelectableFlags_SpanAllColumns)) iSusSel = s.id;
                 if (s.state) ImGui::PopStyleColor();
                 uiRec(fstr("isus:%d", s.id));
                 ImGui::PopID();

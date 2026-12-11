@@ -74,7 +74,7 @@ bool menuRow(const char* id, const char* titleIn, const char* subIn, float w, fl
     ImVec2 p = ImGui::GetCursorScreenPos();
     float h = (sub && *sub ? 50 : 38) * S;
     ImGui::BeginDisabled(!enabled);
-    bool r = ImGui::InvisibleButton(id, ImVec2(w, h));
+    bool r = uiInvisibleButton(id, ImVec2(w, h));
     ImGui::EndDisabled();
     uiRec(id);
     bool hov = enabled && ImGui::IsItemHovered();
@@ -241,7 +241,7 @@ void App::titleScreen() {
     {
         auto ctl = [&](const char* id, ImVec2 c, bool close) {
             ImGui::SetCursorScreenPos(c - ImVec2(17 * S, 14 * S));
-            bool hit = ImGui::InvisibleButton(id, ImVec2(34 * S, 28 * S));
+            bool hit = uiInvisibleButton(id, ImVec2(34 * S, 28 * S));
             uiRec(id);
             bool hov = ImGui::IsItemHovered();
             if (hov) dl->AddRectFilled(c - ImVec2(17 * S, 14 * S), c + ImVec2(17 * S, 14 * S), rgb(close ? K_RED : K_ROW));
@@ -305,7 +305,7 @@ void App::launchHome() {
         float cw = w - 8 * S, h = 78 * S;
         ImGui::SetCursorScreenPos(p);
         ImGui::BeginDisabled(!peekOk);
-        bool hit = ImGui::InvisibleButton("Continue", ImVec2(cw, h));
+        bool hit = uiInvisibleButton("Continue", ImVec2(cw, h));
         ImGui::EndDisabled();
         uiRec("Continue");
         bool hov = peekOk && ImGui::IsItemHovered();
@@ -380,7 +380,7 @@ static bool backLink(float S) {
     ImVec2 p = ImGui::GetCursorScreenPos();
     float tw = trackedWidth(F.uiCaps, F.uiCaps->FontSize, "BACK", 2 * S);
     ImVec2 sz(tw + 30 * S, 24 * S);
-    bool r = ImGui::InvisibleButton(id, sz);
+    bool r = uiInvisibleButton(id, sz);
     uiRec(id);
     bool hov = ImGui::IsItemHovered();
     ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -523,7 +523,7 @@ void App::launchNew() {
         for (int i = 0; i < 4; i++) {
             if (i) flowNext(KIDS[i], LW);
             int v = newKids + 1;
-            if (ImGui::RadioButton(tr(KIDS[i]), &v, i)) newKids = v - 1;
+            if (uiRadioButton(tr(KIDS[i]), &v, i)) newKids = v - 1;
             uiRec(std::string("kids:") + KIDS[i]);
         }
         ImGui::SetCursorPosX(LW);
@@ -540,7 +540,7 @@ void App::launchNew() {
             "Everything is yours: every report, every requisition, every route, the grant split line by line and each technical project chosen."};
         for (int i = 0; i < 3; i++) {
             if (i) flowNext(DEPTH[i], LW);
-            if (ImGui::RadioButton(tr(DEPTH[i]), &newDepth, i)) {}
+            if (uiRadioButton(tr(DEPTH[i]), &newDepth, i)) {}
             uiRec(std::string("depth:") + DEPTH[i]);
         }
         ImGui::SetCursorPosX(LW);
@@ -587,9 +587,9 @@ void App::launchNew() {
     }
     row("Service");
     {
-        ImGui::RadioButton(tr("The KGB (First Chief Directorate)"), &newAgency, 0); uiRec("agency:kgb");
+        uiRadioButton(tr("The KGB (First Chief Directorate)"), &newAgency, 0); uiRec("agency:kgb");
         flowNext("East German intelligence (Stasi HVA)", LW);
-        ImGui::RadioButton(tr("East German intelligence (Stasi HVA)"), &newAgency, 2); uiRec("agency:hva");
+        uiRadioButton(tr("East German intelligence (Stasi HVA)"), &newAgency, 2); uiRec("agency:hva");
         ImGui::SetCursorPosX(LW);
         uiCheck("An illegal: a false name and a business, no Embassy, no colleagues, no diplomatic passport", &newIllegal); uiRec("illegal");
         ImGui::SetCursorPosX(LW);
@@ -601,9 +601,9 @@ void App::launchNew() {
     row("Time");
     {
         int rt = newRealtime ? 1 : 0;
-        ImGui::RadioButton(tr("Real time"), &rt, 1); uiRec("Real time");
+        uiRadioButton(tr("Real time"), &rt, 1); uiRec("Real time");
         flowNext("Turn by turn", LW);
-        ImGui::RadioButton(tr("Turn by turn"), &rt, 0); uiRec("Turn by turn");
+        uiRadioButton(tr("Turn by turn"), &rt, 0); uiRec("Turn by turn");
         newRealtime = rt == 1;
         ImGui::SetCursorPosX(LW);
         ImGui::BeginGroup(); ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + FW);
@@ -620,7 +620,7 @@ void App::launchNew() {
             "One real day is three game days: a posting takes about a year and a half. For a slow game in odd moments."};
         for (int i = 0; i < 3; i++) {
             if (i) flowNext(PACE[i], LW);
-            ImGui::RadioButton(tr(PACE[i]), &newRtPace, i);
+            uiRadioButton(tr(PACE[i]), &newRtPace, i);
             uiRec(PACE[i]);
         }
         ImGui::SetCursorPosX(LW);
@@ -631,7 +631,7 @@ void App::launchNew() {
     row("Opposition");
     for (int i = 0; i < 3; i++) {
         if (i) flowNext(DIFF_LABEL[i], LW);
-        ImGui::RadioButton(tr(DIFF_LABEL[i]), &newDifficulty, i);
+        uiRadioButton(tr(DIFF_LABEL[i]), &newDifficulty, i);
         uiRec(DIFF_LABEL[i]);
     }
     ImGui::SetCursorPosX(LW);
@@ -803,10 +803,10 @@ void App::launchOnline() {
     ImGui::BeginDisabled(busy);
     ImGui::SetCursorPosX(LW);
     int mode = on.newMode ? 1 : 0;
-    if (ImGui::RadioButton(tr("I have an officer"), &mode, 0)) on.newMode = false;
+    if (uiRadioButton(tr("I have an officer"), &mode, 0)) on.newMode = false;
     uiRec("online:signin");
     ImGui::SameLine();
-    if (ImGui::RadioButton(tr("New officer"), &mode, 1)) on.newMode = true;
+    if (uiRadioButton(tr("New officer"), &mode, 1)) on.newMode = true;
     uiRec("online:new");
     row("Name");
     ImGui::SetNextItemWidth(FW);
@@ -818,13 +818,13 @@ void App::launchOnline() {
         ImGui::InputText("##pass", on.passBuf, sizeof on.passBuf, passPeek ? 0 : ImGuiInputTextFlags_Password);
         uiRec("online:pass");
         ImGui::SameLine();
-        ImGui::Checkbox("Show", &passPeek);
+        uiCheckbox("Show", &passPeek);
         if (on.passBuf[0]) {
             ImGui::SameLine();
             if (uiBtn("Copy##lpass")) ImGui::SetClipboardText(on.passBuf);
         }
         ImGui::SetCursorPosX(LW);
-        ImGui::Checkbox(tr("Remember me on this computer"), &on.remember);
+        uiCheckbox(tr("Remember me on this computer"), &on.remember);
         ImGui::Dummy(ImVec2(1, 8 * S));
         ImGui::SetCursorPosX(LW);
         if (uiPrimary("Sign in", ImVec2(160 * S, 34 * S))) onlineConnect(false);
@@ -846,25 +846,25 @@ void App::launchOnline() {
         ImGui::InputText("##email", on.emailBuf, sizeof on.emailBuf);
         uiRec("online:email");
         ImGui::SetCursorPosX(LW);
-        ImGui::Checkbox(tr("Send me news of the world (the mailing list)"), &on.mailing);
+        uiCheckbox(tr("Send me news of the world (the mailing list)"), &on.mailing);
         uiRec("online:mailing");
         ImGui::SetCursorPosX(LW);
         hint("Your address is kept on the mailing list and nowhere else, not with your officer, not with your name. Untick the box and it is not kept at all.");
         row("Your side");
-        ImGui::RadioButton(tr("KGB rezidentura"), &on.faction, 0); uiRec("KGB rezidentura");
+        uiRadioButton(tr("KGB rezidentura"), &on.faction, 0); uiRec("KGB rezidentura");
         flowNext("GRU", LW);
-        ImGui::RadioButton(tr("GRU"), &on.faction, 1); uiRec("GRU");
+        uiRadioButton(tr("GRU"), &on.faction, 1); uiRec("GRU");
         flowNext("Security service", LW);
-        ImGui::RadioButton(tr("Security service"), &on.faction, 2); uiRec("Security service");
+        uiRadioButton(tr("Security service"), &on.faction, 2); uiRec("Security service");
         flowNext("East German intelligence (Stasi)", LW);
-        ImGui::RadioButton(tr("East German intelligence (Stasi)"), &on.faction, 3); uiRec("Stasi");
+        uiRadioButton(tr("East German intelligence (Stasi)"), &on.faction, 3); uiRec("Stasi");
         if (on.faction != 2) { ImGui::SetCursorPosX(LW); uiCheck("As an illegal: a false name, no Embassy, arrest if caught", &on.illegal); uiRec("online:illegal"); }
         row("Your city");
         static const char* const CITY[] = {"London", "Vienna", "Helsinki", "Rome", "New Delhi", "Washington", "Paris", "Berlin", "Bonn"};    // the order of CITY in ui_online.cpp
         for (int i = 0; i < 9; i++) {
             if (i == 5) ImGui::SetCursorPosX(LW);
             else if (i) ImGui::SameLine(LW + (i % 5) * 110 * S);
-            ImGui::RadioButton(tr(CITY[i]), &on.cityIdx, i);
+            uiRadioButton(tr(CITY[i]), &on.cityIdx, i);
             uiRec(std::string("city:") + CITY[i]);
         }
         ImGui::SetCursorPosX(LW);

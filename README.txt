@@ -122,6 +122,12 @@ REFINEMENTS SINCE 1.6
     lire). A game saved in one of those postings under the old sums is converted once, on
     loading. Money photographs follow the posting: Austrian schilling, Finnish markka, Italian
     lira and Deutsche Mark banknotes from museum collections; never another country's notes.
+  - A PERIOD TYPEFACE: typed files, cables and reports are in Courier Prime, the letters of an
+    office typewriter (Russian from PT Mono); the desk reads in PT Serif like a printed form, with
+    ParaType's PT Sans Narrow for labels, figures and buttons. No more modern app look.
+  - A CLICK EVERYWHERE: lists, tick boxes, choice buttons, the title-screen menu, the top bar's
+    icons, tabs, drop-down lists and the map now give the same soft click as buttons (Settings ->
+    Sound -> "A click on buttons" turns it off).
   - CLEANER ITEM PHOTOGRAPHS: the things on the desk are printed larger and sharper, with gentler
     contrast and no dust, and a long thing such as a banknote is shown whole instead of cropped.
   - THE WALK ON THE COURSE: the tail check, the meeting and the hiding place are walked by hand.
@@ -460,9 +466,9 @@ TO CHANGE THE GAME
   its LICENSE.txt).
 
   The typefaces in "fonts" are under the SIL Open Font License (the OFL-*.txt files):
-  IBM Plex Mono (the typewriter text), Oswald (titles and labels), PT Sans and PT Sans
-  Caption (the rest of the desk), PT Sans Narrow and PT Serif (ParaType), Russo One,
-  Stalinist One, and Bad Script (pencil).
+  Courier Prime and PT Mono (the typewriter text), PT Serif and PT Serif Caption (the desk's
+  text), PT Sans Narrow (titles, labels, buttons), IBM Plex Mono, Oswald and PT Sans (the
+  handbook and store art), Russo One, Stalinist One, and Bad Script (pencil).
 
 All characters are fictional, and so are their faces, which are drawn by the program. Photographs of
 places and things are period photographs from public archives (see photos\credits.txt).

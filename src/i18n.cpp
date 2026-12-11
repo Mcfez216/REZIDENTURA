@@ -23,7 +23,9 @@ static const std::unordered_map<std::string, const char*>& dict() {
         {"Your boss", "Начальник"}, {"Moscow", "Москва"}, {"Watched", "Слежка"}, {"Paperwork", "Отчёты"},
         {"Taken up", "Занят"}, {"Over-tired", "Переутомление"}, {"Reports in arrears", "Отчёты просрочены"},
         // the launcher
-        {"New career", "Новая карьера"}, {"Play online", "Игра по сети"}, {"Load a saved game", "Загрузить игру"}, {"Service records", "Послужные списки"}, {"Settings", "Настройки"},
+        {"New career", "Новая карьера"}, {"First time?", "Впервые?"}, {"Captain", "Капитан"}, {"Major", "Майор"}, {"Lieutenant-Colonel", "Подполковник"}, {"Colonel", "Полковник"}, {"Major-General", "Генерал-майор"},
+        {"The goal of a career: Major-General. Each tour is marked out of 100 when it ends: product, Centre's requirements met, agents recruited and kept, operations won, less agents lost. 30 or more can bring a rank, 50 or more a faster one, and a Rezident who scores 72 or more on the last posting is made a general. Expulsion and recall cost a great deal.",
+         "Цель карьеры: генерал-майор. Каждая командировка в конце оценивается из 100: материал, выполненные задания Центра, завербованные и сохранённые агенты, выигранные операции, за вычетом потерянных агентов. От 30 баллов можно получить звание, от 50 быстрее, а резидент, набравший 72 и больше в последней командировке, становится генералом. Высылка и отзыв стоят очень дорого."}, {"Start here", "Начните здесь"}, {"Training in Moscow with a guide at every step, then your first posting", "Учёба в Москве с подсказкой на каждом шаге, затем первая командировка"}, {"Play online", "Игра по сети"}, {"Load a saved game", "Загрузить игру"}, {"Service records", "Послужные списки"}, {"Settings", "Настройки"},
         {"Officer's Handbook", "Наставление офицеру"}, {"Quit", "Выход"}, {"Play", "Играть"}, {"Back", "Назад"},
         {"Choose where to begin, your background and the rules", "Где начать, кем были раньше, правила"},
         {"The shared world, 1955-1991: other officers, every city, one calendar", "Общий мир, 1955-1991: другие офицеры, все города, один календарь"},

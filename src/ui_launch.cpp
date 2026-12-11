@@ -334,6 +334,12 @@ void App::launchHome() {
     int n = 0;
     for (bool x : got) n += x;
     std::string rec = archive.empty() ? std::string("No career has ended yet") : fstr("%d career%s on file  \xC2\xB7  %d of %d citations", (int)archive.size(), archive.size() == 1 ? "" : "s", n, N_CITATION);
+    if (!peekOk && peekLine1.empty() && archive.empty()) {          // nobody has played on this machine: one clear way in
+        menuHead("First time?", S);
+        if (menuRow("Start here", "Start here", "Training in Moscow with a guide at every step, then your first posting", w, S, true, IC_BOOK)) {
+            newStart = TH_MOSCOW; newInternal = 0; newScenario = 0; quickGo = false; page = 1;
+        }
+    }
     menuHead("Play", S);
     if (menuRow("New career", "New career", "Choose where to begin, your background and the rules", w, S, true, IC_NEW)) { page = 1; }
     if (menuRow("One evening", "One evening  (20-30 minutes)", "A short case in one city: one operation, a few weeks, a score out of 100. The quickest way in", w, S, true, IC_SKIP)) {

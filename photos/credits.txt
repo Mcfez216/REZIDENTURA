@@ -80,6 +80,8 @@ london/street-048128840123.jpg: Piccadilly Circus, reklámok (1975). Fortepan. C
 london/block-0579afbs4wan.jpg: 4 George Street, London, and neighbouring buildings, (1960). Wellcome Collection. CC BY 4.0. https://www.europeana.eu/item/9200579/afbs4wan
 london/block-0579r5ryzvh9.jpg: 4 George Street, London, subsequently 171 Gower Street, the (1960). Wellcome Collection. CC BY 4.0. https://www.europeana.eu/item/9200579/r5ryzvh9
 london/street-eu415440.jpg: London,Piccadilly Circus 1955 (1955). Sörmland Museum. CC0. https://www.europeana.eu/item/916123/SLM_item_415440
+london/street-eu7xweaf.jpg: London 1979. Tartu Art Museum. CC0. https://www.europeana.eu/item/401/item_D7XWEAFABVUKB2TOURLGAGQASYBHJD6B
+london/street-eu415431.jpg: London, National Gallery 1955. Sörmland Museum. CC0. https://www.europeana.eu/item/916123/SLM_item_415431
 
 Moscow (no free photographs of Moscow streets were found: these are streets in Omsk, Irkutsk and Tomsk)
 ------
@@ -98,11 +100,18 @@ Delhi
 delhi/street-ografi115137.jpg: Lakhsmitemplet, fotografi, photograph (1973). Museum of World Culture / Allwood, Carl Martin. CC0. https://www.europeana.eu/item/91609/SMVK_VKM_fotografi_115137
 delhi/street-ografi115139.jpg: Lakhsmitemplet, fotografi, photograph (1973). Museum of World Culture / Allwood, Carl Martin. CC0. https://www.europeana.eu/item/91609/SMVK_VKM_fotografi_115139
 delhi/street-eu004045373.jpg: Tourist destinations in India (Qutb Minar, Delhi) (1974). National Library of Israel. CC BY 4.0. https://www.europeana.eu/item/318/marc_nli_004045373
+delhi/street-ografi115118.jpg: Gatubild, tvätt, fotografi, photograph (1973). Museum of World Culture / Allwood, Carl Martin. CC0. https://www.europeana.eu/item/91609/SMVK_VKM_fotografi_115118
+delhi/street-ografi115134.jpg: Gatuscen, fotografi, photograph (1973). Museum of World Culture / Allwood, Carl Martin. CC0. https://www.europeana.eu/item/91609/SMVK_VKM_fotografi_115134
 
 Bonn
 ----
 bonn/street-048128579414.jpg: Utcakép (1972). Fortepan / Bauer Sándor, fényképész. CC BY-SA 4.0. https://www.europeana.eu/item/2048128/579414
 bonn/street-048128579415.jpg: Utcakép (1972). Fortepan / Bauer Sándor, fényképész. CC BY-SA 4.0. https://www.europeana.eu/item/2048128/579415
+bonn/street-pragher3n5m6a.jpg: Bonn: Bundeshaus, von Nordwesten (undated). Landesarchiv Baden-Württemberg, Staatsarchiv Freiburg, W 134 (Willy Pragher). CC BY 3.0. https://www.europeana.eu/item/542/item_3N5M6A2DCB3U4OFTYZLYEWLWB7MGTJPU
+bonn/street-pragher6nxc4j.jpg: Bonn: Eingang des Bundeshauses (1970). Landesarchiv Baden-Württemberg, Staatsarchiv Freiburg, W 134 (Willy Pragher). CC BY 3.0. https://www.europeana.eu/item/542/item_6NXC4JXLIOPSY5XTNZOH2VHCXBXLKTSB
+bonn/street-praghera2mta2.jpg: Bonn: Eingang des Bundeshauses (1970). Landesarchiv Baden-Württemberg, Staatsarchiv Freiburg, W 134 (Willy Pragher). CC BY 3.0. https://www.europeana.eu/item/542/item_A2MTA2I46SFQ2IQDU2J6NUDNBMZPAZ73
+bonn/street-pragherbpx6hs.jpg: Bonn: Eingang des Bundeshauses (1970). Landesarchiv Baden-Württemberg, Staatsarchiv Freiburg, W 134 (Willy Pragher). CC BY 3.0. https://www.europeana.eu/item/542/item_BPX6HS2222SUPP76KF77EQL6WUNSUKUU
+bonn/street-pragherszxyvy.jpg: Bonn: [Tulpenfeld] (1970). Landesarchiv Baden-Württemberg, Staatsarchiv Freiburg, W 134 (Willy Pragher). CC BY 3.0. https://www.europeana.eu/item/542/item_SZXYVYBMFHYNE5T7BTOLSRDOIMWLJZDW
 
 Washington
 ----------

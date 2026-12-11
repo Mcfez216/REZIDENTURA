@@ -681,6 +681,22 @@ void App::overScreen() {
     }, 13);
     ImGui::EndChild();
     stamp(dl, ImVec2(pb.x - 104 * S, pa.y + 300 * S), "РАССЕКРЕЧЕНО", rgb(C_RED, 0.8f), -12, F.stampBig, 28 * S, 1, "DECLASSIFIED 1992");
+    if (!g.scenario && !g.internal) {          // how far you rose: the five ranks, the one you reached ringed in red
+        float x0 = pb.x - 186 * S, y0 = pa.y + 360 * S, step = 40 * S;
+        dl->AddText(F.uiCaps, F.uiCaps->FontSize, ImVec2(x0, y0), rgb(C_INK_FADED), bi("FINAL RANK", "ЗВАНИЕ"));
+        dl->AddText(F.uiBold, F.uiBold->FontSize, ImVec2(x0, y0 + F.uiCaps->FontSize + 4 * S), rgb(C_INK), tr(RANK[g.rank]));
+        float ly = y0 + F.uiCaps->FontSize + F.uiBold->FontSize + 16 * S;
+        dl->AddLine(ImVec2(x0 + 4 * S, ly), ImVec2(x0 + 4 * S + step * 4, ly), rgb(C_INK_FADED, 0.6f), 1.5f * S);
+        dl->AddLine(ImVec2(x0 + 4 * S, ly), ImVec2(x0 + 4 * S + step * g.rank, ly), rgb(C_RED), 2.5f * S);
+        for (int k = 0; k < 5; k++) {
+            ImVec2 c(x0 + 4 * S + step * k, ly);
+            if (k <= g.rank) dl->AddCircleFilled(c, (k == g.rank ? 6.f : 4.f) * S, rgb(C_RED), 16);
+            else dl->AddCircle(c, 4 * S, rgb(C_INK_FADED), 16, 1.2f * S);
+        }
+        std::string facts = fstr(bi("Decorations: %d\nAgents recruited: %d\nAgents lost: %d", "Награды: %d\nЗавербовано агентов: %d\nПотеряно агентов: %d"), (int)g.awards.size(), g.totRecruited, g.totArrested);
+        dl->AddText(F.uiSmall, F.uiSmall->FontSize, ImVec2(x0, ly + 14 * S), rgb(C_INK), facts.c_str());
+        if (g.rank >= 4) stamp(dl, ImVec2(x0 + 80 * S, ly + 100 * S), "ГЕНЕРАЛ", rgb(C_RED, 0.75f), 8, F.stamp, 18 * S, 1, "GENERAL");
+    }
     ImGui::SetCursorScreenPos(ImVec2(pa.x + 30 * S, pb.y - 46 * S));
     if (on.inWorld && online()) {
         if (uiPrimary("Begin a new career in the world")) { on.forceNew = true; onlineEnterWorld({}, on.saveVer); }

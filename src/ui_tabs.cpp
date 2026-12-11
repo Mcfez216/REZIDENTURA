@@ -592,7 +592,9 @@ void App::tabPlanner() {
             float rowH = std::floor(F.uiBold->FontSize + F.uiSmall->FontSize + 14 * S);
             bool goal = g.goalKind >= 0 && !g.scenario;
             float goalH = goal ? std::floor(F.uiBold->FontSize + 22 * S) : 0;
-            float wh = std::floor(66 * S + goalH + rowH * adv.size() + ImGui::GetFrameHeight() + 12 * S);
+            bool career = !g.scenario && !sim.training() && !g.internal;
+            float carH = career ? std::floor(F.uiSmall->FontSize * 2 + 16 * S) : 0;
+            float wh = std::floor(66 * S + goalH + carH + rowH * adv.size() + ImGui::GetFrameHeight() + 12 * S);
             if (docPanel("whatNow", ImVec2(rw, wh), C_MANILA, 14, "What now?", "one click does it", ImGuiWindowFlags_NoScrollbar)) {
                 float iw = ImGui::GetContentRegionAvail().x, bw = 104 * S;
                 if (goal) {            // this month's goal from Centre, where it cannot be missed: how far, and how long left
@@ -616,6 +618,38 @@ void App::tabPlanner() {
                     ImGui::Dummy(ImVec2(iw, goalH));
                     if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s", "Centre's goal for this month. Your monthly report card is graded against it.");
                     uiRec("whatnow:goal");
+                }
+                if (career) {          // the career: five ranks, where you stand, and what this tour must score for the next
+                    ImVec2 q = ImGui::GetCursorScreenPos();
+                    ImDrawList* cdl = ImGui::GetWindowDrawList();
+                    float step = (iw - 8 * S) / 4.f, cy = q.y + 5 * S;
+                    cdl->AddLine(ImVec2(q.x + 4 * S, cy), ImVec2(q.x + 4 * S + step * g.rank, cy), rgb(C_RED), 2.5f * S);
+                    cdl->AddLine(ImVec2(q.x + 4 * S + step * g.rank, cy), ImVec2(q.x + iw - 4 * S, cy), rgb(0xB8A47A), 1.5f * S);
+                    for (int k = 0; k < 5; k++) {
+                        ImVec2 c(q.x + 4 * S + step * k, cy);
+                        if (k <= g.rank) cdl->AddCircleFilled(c, (k == g.rank ? 5.f : 3.5f) * S, rgb(C_RED), 16);
+                        else cdl->AddCircle(c, 3.5f * S, rgb(C_INK_FADED), 16, 1.2f * S);
+                    }
+                    int need = sim.promotionNeed(), fc = (int)std::lround(sim.tourForecast());
+                    std::string line = std::string(bi("CAREER: ", "КАРЬЕРА: ")) + tr(RANK[g.rank]);
+                    if (g.rank >= 4) line += bi(". The top of the service.", ". Вершина службы.");
+                    else if (need) line += fstr(bi(". Next, %s: this tour must score %d. On course for %d.", ". Дальше: %s, нужно %d баллов за командировку. Сейчас: %d."), tr(RANK[g.rank + 1]), need, fc);
+                    else line += fstr(bi(". No promotion on this posting; it is judged for the next. On course for %d.", ". В этой командировке повышения нет. Сейчас: %d."), fc);
+                    ImU32 lc = need && fc >= need ? rgb(0x2F6B3A) : rgb(C_INK);
+                    ImGui::SetCursorScreenPos(q + ImVec2(0, 12 * S));
+                    ImGui::PushStyleColor(ImGuiCol_Text, lc);
+                    ImGui::PushFont(F.uiSmall);
+                    ImGui::PushTextWrapPos(q.x + iw);
+                    ImGui::TextUnformatted(line.c_str());
+                    ImGui::PopTextWrapPos();
+                    ImGui::PopFont();
+                    ImGui::PopStyleColor();
+                    ImGui::SetCursorScreenPos(q);
+                    ImGui::Dummy(ImVec2(iw, carH));
+                    if (ImGui::IsItemHovered() && cfg.tooltips)
+                        ImGui::SetTooltip("%s", tr("The goal of a career: Major-General. Each tour is marked out of 100 when it ends: product, Centre's requirements met, agents recruited and kept, operations won, less agents lost. "
+                                                   "30 or more can bring a rank, 50 or more a faster one, and a Rezident who scores 72 or more on the last posting is made a general. Expulsion and recall cost a great deal."));
+                    uiRec("whatnow:career");
                 }
                 for (size_t i = 0; i < adv.size(); i++) {
                     const auto& a = adv[i];
@@ -1641,7 +1675,30 @@ void App::tabMaterial() {
         ImDrawList* dl = ImGui::GetWindowDrawList();
         skin::frame(dl, sa, sa + ImVec2(rw, safeH), S);
         float bh = skin::titleBar(dl, sa, rw, S, "Safe No. 3", "what is in it tonight");
-        drawSafe(dl, sa + ImVec2(14 * S, bh + 12 * S), sa + ImVec2(rw - 16 * S, safeH - 16 * S), S, g, sim.T(), passports);
+        ImVec2 ia = sa + ImVec2(14 * S, bh + 12 * S), ib = sa + ImVec2(rw - 16 * S, safeH - 16 * S);
+        // in period-photograph style the safe's contents are photographs of the real things, each with its count
+        struct Item { const char* word; std::string label; int n; };
+        std::vector<Item> items;
+        if (art::style == art::STYLE_PHOTO) {
+            const Theatre& t = sim.T();
+            items = {{"money", fstr("%d %s", g.funds, t.currency), g.funds}, {"film", fstr("film: %d", g.film), g.film}, {"minox", fstr("Minox: %d", g.cameras), g.cameras},
+                     {"one-time pad", fstr("pads: %d", g.pads), g.pads}, {"container", fstr("containers: %d", g.containers), g.containers}};
+            if (passports > 0) items.push_back({"passport", fstr("passports: %d", passports), passports});
+            for (auto it = items.begin(); it != items.end();) it = itemPhoto(it->word, 1) ? it + 1 : items.erase(it);
+        }
+        if (items.size() >= 3) {
+            dl->AddRectFilled(ia, ib, rgb(0x262C29), 6 * S);
+            dl->AddRect(ia, ib, rgb(0x5C6862), 6 * S, 0, 2 * S);
+            float n = (float)items.size(), gap = 10 * S, pw = std::min(150 * S, ((ib.x - ia.x) - gap * (n + 1)) / n), ph = pw * 0.72f;
+            float y = ia.y + ((ib.y - ia.y) - ph - F.small->FontSize - 8 * S) / 2;
+            for (size_t i = 0; i < items.size(); i++) {
+                ImVec2 pp(ia.x + gap + i * (pw + gap), y);
+                ImTextureID tex = itemPhoto(items[i].word, (uint32_t)(g.seed + i));
+                photo(dl, tex, pp, ImVec2(pw, ph), (i % 2 ? 1.5f : -1.5f), S, true);
+                if (items[i].n <= 0) dl->AddRectFilled(pp, pp + ImVec2(pw, ph), rgb(0x262C29, 0.6f));     // none in the safe: the print is greyed
+                dl->AddText(F.small, F.small->FontSize, ImVec2(pp.x, pp.y + ph + 6 * S), rgb(0xE6E0D0, items[i].n > 0 ? 0.9f : 0.45f), items[i].label.c_str());
+            }
+        } else drawSafe(dl, ia, ib, S, g, sim.T(), passports);
     }
     ImGui::Dummy(ImVec2(rw, safeH + 12 * S));
     float reqH = lineH() * 3.2f;

@@ -103,6 +103,19 @@ REFINEMENTS SINCE 1.6
     the pixel-art faces printed in black and white: never real people. Settings -> Pictures
     switches everything to colour pixel art; the moving scenes (brush pass, drop, reception,
     walk) are pixel art in either case.
+  - A CAREER GOAL YOU CAN SEE: the "What now?" panel on the Planner shows your rank on the road
+    from captain to Major-General, what this tour must score for the next rank, and what it is
+    on course for today. The end of a career shows the rank you reached, your decorations and
+    the agents you recruited and lost beside the declassified record.
+  - FIRST TIME? START HERE: on a computer where nobody has played yet, the title screen opens
+    with one clear way in: a new career that begins with the training course in Moscow.
+  - A FAIRER FIRST POSTING: a new officer's first year is judged more gently (a poor month costs
+    less with the Rezident, a refused pitch costs half as much, the other side waits longer
+    before turning his agents), and "What now?" warns early when the Rezident is losing
+    patience, with the cure one click away. Careless play is still punished as before.
+  - THE SAFE IN PHOTOGRAPHS: in period-photograph style the Material screen's safe shows real
+    photographs of your money, film, cameras and containers, each with its count.
+  - MORE CITY PHOTOGRAPHS: Bonn (Willy Pragher's 1970 Bundeshaus pictures), London and Delhi.
   - THE WALK ON THE COURSE: the tail check, the meeting and the hiding place are walked by hand.
   - MEETINGS WITH A PROBLEM: about one in five, the agent wants out, tells a story that does not
     fit, wants more money, or thinks he is watched. Read him right; a wrong read costs.

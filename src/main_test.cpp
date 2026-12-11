@@ -1543,6 +1543,13 @@ int main(int argc, char** argv) {
                 a.undoPlan();
             }
         }
+        // the career goal: the ranks, and what this tour must score for the next
+        if (!s.training() && !s.g.scenario) {
+            check(onScreen("whatnow:career"), "the career goal is on the Planner");
+            int need = s.promotionNeed();
+            float fc = s.tourForecast();
+            check((need == 0 || need == 30 || need == 50 || need == 72) && fc >= 0 && fc <= 100, fstr("the tour forecast is sensible (%.0f, needs %d)", fc, need));
+        }
         // Simple mode: the specialist screens leave the list, and come back with one click
         a.cfg.simple = true; frames(2);
         check(onScreen("tab:Planner") && onScreen("tab:Contacts") && !onScreen("tab:Station") && !onScreen("tab:Accounts") && !onScreen("tab:Case board") && onScreen("nav:simple"), "Simple mode leaves the specialist screens out of the list");
@@ -1985,6 +1992,7 @@ int main(int argc, char** argv) {
         for (auto& p : s.g.persons) if (p.stage == AGENT && p.handler == 0) own++;
         if (own >= 2) {
             for (auto& o : s.g.ops) if (o.state == OPS_ACTIVE || o.state == OPS_OFFERED) o.state = OPS_DECLINED;
+            if (s.g.record.empty()) s.g.record.emplace_back();     // (on a first posting it comes only for a real double; this is a second)
             s.opOffer(OP_DOUBLE);
             int did = -1;
             for (auto& d : s.g.decisions) if (d.kind == DK_OP_OFFER) did = d.id;
@@ -2253,6 +2261,9 @@ int main(int argc, char** argv) {
 
     // ---- save and load through the screens
     if (s.g.phase == PH_PLAY) {
+        for (int k = 0; k < 6 && !s.g.decisions.empty(); k++) s.decide(s.g.decisions[0].id, s.defaultOption(s.g.decisions[0]));
+        frames(2);
+        if (onScreen("OK##note")) click("OK##note");
         int day = s.g.day;
         click("Save"); shot("23-save"); click("Save##do");
         check(onScreen("OK##note"), "save reports back"); click("OK##note");
@@ -2303,13 +2314,17 @@ int main(int argc, char** argv) {
         if (posting == 1) {
             click("tab:Material");
             s.g.funds += 2000;
-            click("Rent a safe flat...");
-            shot("4x-flat");
-            click("Rent it");
-            if (onScreen("OK##note")) { shot("4x-flat-note"); click("OK##note"); }
-            bool pend = false;
-            for (auto& x : s.g.pending) if (x.kind == P_FLAT) pend = true;
-            check(pend, "a safe flat is being rented");
+            bool already = false;
+            for (auto& x : s.g.sites) if (x.flat) already = true;
+            if (!already && onScreen("Rent a safe flat...")) {           // (some stations already have one)
+                click("Rent a safe flat...");
+                shot("4x-flat");
+                click("Rent it");
+                if (onScreen("OK##note")) { shot("4x-flat-note"); click("OK##note"); }
+                bool pend = false;
+                for (auto& x : s.g.pending) if (x.kind == P_FLAT) pend = true;
+                check(pend, "a safe flat is being rented");
+            }
             for (int k = 0; k < 40 && s.g.phase == PH_PLAY; k++) { bool has = false; for (auto& x : s.g.sites) if (x.flat) has = true; if (has) break; play(1); }
             for (int k = 0; k < 6 && !s.g.decisions.empty(); k++) s.decide(s.g.decisions[0].id, s.defaultOption(s.g.decisions[0]));      // (what dawn brought)
             frames(2);
@@ -2914,6 +2929,10 @@ int main(int argc, char** argv) {
             shot("68-item-money");
             a.sim.g.decisions.erase(a.sim.g.decisions.begin());
             frames(2);
+        }
+        if (a.sim.g.phase == PH_PLAY && a.sim.g.decisions.empty() && onScreen("tab:Material")) {   // the safe, in photographs
+            click("tab:Material"); frames(3);
+            shot("68-material-photos");
         }
         a.inGame = false;
     }

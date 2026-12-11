@@ -428,6 +428,8 @@ HOW A POSTING ENDS
 
 BETWEEN POSTINGS Centre evaluates the tour: the worth of the product against what the post should yield, requirements met, recruitments, the network you leave to your successor, less the agents arrested. The verdict decides promotion and decorations, and how Centre regards you when the next tour begins. You choose one course before you leave: operational tradecraft, assessment of people, or the next country's language. Your skills come with you. Your knowledge of the city, your sites, your agents and your standing with the local chief do not.
 
+THE GOAL OF A CAREER is the rank of Major-General. The ranks are captain, major, lieutenant-colonel, colonel and major-general. A tour scored 30 or more can bring the next rank, 50 or more brings it faster, and a Rezident who scores 72 or more on the last posting is made a general. The "What now?" panel on the Planner shows your rank, the score this tour needs for the next one, and what it is on course for today (product, requirements met, agents recruited and kept, operations won and lost, Centre's opinion of you; an expulsion or a recall at the end costs a great deal more). A first posting is judged more gently: in the first year a bad month costs less with your chief, and a refused pitch costs half as much.
+
 Then the files are opened. The Career screen shows the actual status of each of your agents (genuine, a provocation from the start, or turned later) and whether there was a traitor in the station.
 
 WHAT ENDS A CAREER EARLY

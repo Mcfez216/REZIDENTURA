@@ -890,3 +890,24 @@ void Sim::decide(int decisionId, int option) {
         default: break;
     }
 }
+
+// ---------------------------------------------------------------------------- the career goal, as it stands today
+float Sim::tourForecast() const {
+    const Theatre& t = T();
+    int agents = 0;
+    for (auto& p : g.persons) if (!p.codename.empty() && p.stage == AGENT) agents++;
+    float score = 30 * std::min(1.5f, g.totValue / t.valuePar) + g.totReqDone * 2 + std::min(g.totRecruited, 8) * 1.f + std::min(agents, 6) * 2
+                  - g.totArrested * 5 / (1 + 0.5f * t.role) + std::min(g.totExfil, 3) * 2.f + std::min(g.opsWon, 4) * 3.f - std::min(g.opsLost, 3) * 1.f + (g.standCentre - 50) * 0.25f;
+    if (!t.training) score += clampf((g.patron - 30) * 0.1f, -3, 6);
+    if (g.ryanPolicy == 0) score += 4;
+    return clampf(score, 0, 100);
+}
+
+int Sim::promotionNeed() const {
+    const Theatre& t = T();
+    if (t.training) return 0;
+    if (g.rank < (g.world ? 2 : t.slot)) return 30;
+    if (g.rank < (g.world ? 3 : std::min(3, t.slot + 1))) return 50;
+    if (!g.world && t.slot == 3 && t.role == 3 && g.rank == 3) return 72;
+    return 0;
+}

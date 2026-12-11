@@ -1000,7 +1000,7 @@ void App::header(ImVec2 a, ImVec2 b) {
     struct Fig { const char* label; std::string value; int warn; float bar; const char* tip; int ic; };
     float fat = g.fatigue;
     std::vector<Fig> figs = {
-        {"Funds", funds, g.funds < 40 ? 1 : 0, -1, "Operational funds in the station safe. They pay agents, lunches, rent and requisitions.\nBelow 40 they are running low: ask Centre for supplementary funds on the Material screen.", IC_FUNDS},
+        {"Funds", funds, g.funds < sim.P(40) ? 1 : 0, -1, "Operational funds in the station safe. They pay agents, lunches, rent and requisitions.\nBelow 40 they are running low: ask Centre for supplementary funds on the Material screen.", IC_FUNDS},
         {"Fatigue", fstr("%d", (int)std::lround(fat)), fat > 70 ? 2 : fat > 50 ? 1 : 0, fat / 100, "0 to 100. Operational acts and long days raise it; rest, quiet evenings and a settled home lower it.\nAbove 50 you begin to miss surveillance; above 70 mistakes are likely; at 92 you fall ill and lose the day.", IC_FATIGUE},
         {"Cover", word(g.cover, COVER, 5), g.cover < 40 ? 2 : g.cover < 55 ? 1 : 0, -1, "Your diplomatic cover: how convincing you are in your official Embassy job, from blown to solid.\n(Not the same as a site's 'natural cover', which is about a place.)\nEach block of Cover duties restores it; about five a week keep it steady. Neglect it and the Embassy complains and the watchers take more interest.", IC_COVER},
         {"Paperwork", fstr("%.0f h", std::ceil(g.paperwork)), g.paperwork > 8 ? 2 : g.paperwork > 5 ? 1 : 0, -1, "Hours of written reports outstanding. A block of paperwork clears about four and a half hours.\nAbove 8 hours they are in arrears, and every week in arrears counts against you with your chief.", IC_PEN},
@@ -1492,7 +1492,7 @@ void App::orderEditor() {
         label(agent || load ? "Money to hand over" : "Money / gift to offer");
         ImGui::SetNextItemWidth(150 * S);
         ImGui::InputInt("##pay", &o.pay, sim.P(5), sim.P(20));
-        o.pay = std::max(0, std::min(o.pay, 99999));
+        o.pay = std::max(0, std::min(o.pay, 99999999));
         ImGui::SameLine();
         if (agent || load) ImGui::TextDisabled("%s", gx(p, fstr("(he is owed %d; you hold %d %s)", p ? std::max(0, p->owed) : 0, g.funds, sim.T().currency)).c_str());
         else ImGui::TextDisabled("(you hold %d %s)", g.funds, sim.T().currency);

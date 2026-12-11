@@ -97,7 +97,7 @@ REFINEMENTS SINCE 1.6
     back the old grainy prints (and the real period photographs in the photos folder).
   - PERIOD PHOTOGRAPHS BY DEFAULT: places are real black-and-white street photographs of the
     period, and the things you handle are photographed too: when a decision names a Minox, a
-    film cassette, roubles or dollars, a radio set, a passport, a hiding container, papers, an
+    film cassette, the local banknotes, a radio set, a passport, a hiding container, papers, an
     envelope or a briefcase, a museum photograph of it lies on the desk above the choice. All
     are from public archives under free licences (photos\credits.txt lists each one). Faces are
     the pixel-art faces printed in black and white: never real people. Settings -> Pictures
@@ -116,6 +116,14 @@ REFINEMENTS SINCE 1.6
   - THE SAFE IN PHOTOGRAPHS: in period-photograph style the Material screen's safe shows real
     photographs of your money, film, cameras and containers, each with its count.
   - MORE CITY PHOTOGRAPHS: Bonn (Willy Pragher's 1970 Bundeshaus pictures), London and Delhi.
+  - THE RIGHT MONEY: every posting keeps its accounts in its own currency at the sums of the day.
+    Vienna pays in Austrian schillings (it used dollars before), and Helsinki, Rome and Paris now
+    count in real markkaa, lire and francs (a month's advance in Rome is tens of thousands of
+    lire). A game saved in one of those postings under the old sums is converted once, on
+    loading. Money photographs follow the posting: Austrian schilling, Finnish markka, Italian
+    lira and Deutsche Mark banknotes from museum collections; never another country's notes.
+  - CLEANER ITEM PHOTOGRAPHS: the things on the desk are printed larger and sharper, with gentler
+    contrast and no dust, and a long thing such as a banknote is shown whole instead of cropped.
   - THE WALK ON THE COURSE: the tail check, the meeting and the hiding place are walked by hand.
   - MEETINGS WITH A PROBLEM: about one in five, the agent wants out, tells a story that does not
     fit, wants more money, or thinks he is watched. Read him right; a wrong read costs.

@@ -384,6 +384,22 @@ int main(int argc, char** argv) {
         play(60);
         check(s.g.phase != PH_OVER || s.g.overTitle.size() > 0, std::string("sixty days in ") + THEATRES[th].city);
     }
+    {   // money in the real currency, and a save from the old token sums put into it
+        Sim::CareerOpts o;
+        o.start = TH_VIENNA;
+        s.newCareer(11, "Petrov", o);
+        check(std::string(s.T().currency) == "schillings" && s.g.funds > 2000, "Vienna keeps its accounts in schillings: " + std::to_string(s.g.funds));
+        int real = s.g.funds;
+        auto down = [](int& v) { v = (int)std::lround(v * 2.0 / 45.0); };
+        down(s.g.funds);
+        for (auto& l : s.g.ledger) { down(l.amt); down(l.bal); }
+        for (auto& p : s.g.persons) down(p.salary);
+        s.rescaleOldMoney();
+        check(std::abs(s.g.funds - real) <= 30, "an old Vienna save in dollars is put into schillings: " + std::to_string(s.g.funds));
+        int once = s.g.funds;
+        s.rescaleOldMoney();
+        check(s.g.funds == once, "and only once");
+    }
     {
         Sim::CareerOpts o;
         o.start = TH_LONDON;
@@ -2933,6 +2949,15 @@ int main(int argc, char** argv) {
         if (a.sim.g.phase == PH_PLAY && a.sim.g.decisions.empty() && onScreen("tab:Material")) {   // the safe, in photographs
             click("tab:Material"); frames(3);
             shot("68-material-photos");
+        }
+        {   // the money in the safe is the posting's own: schillings in Vienna, not dollars
+            Sim::CareerOpts o; o.start = TH_VIENNA;
+            a.sim.newCareer(21, "Petrov", o);
+            a.sim.g.decisions.clear();
+            a.inGame = true; frames(3);
+            for (int k = 0; k < 4 && onScreen("OK##note"); k++) { click("OK##note"); frames(2); }
+            if (onScreen("tab:Material")) { click("tab:Material"); frames(4); shot("69-vienna-schillings"); }
+            check(std::string(a.sim.T().currency) == "schillings", "the Vienna safe holds schillings");
         }
         a.inGame = false;
     }

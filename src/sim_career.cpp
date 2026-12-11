@@ -28,7 +28,46 @@ bool Sim::load(const std::vector<uint8_t>& data) {
     rep = nullptr; subj = nullptr; attention = false;
     actAs(nullptr);
     attempted.clear(); gradeLines.clear(); closeCalls.clear(); careerGen++;
+    rescaleOldMoney();
     return true;
+}
+
+/** Before version 1.7's money in real currencies, Vienna kept its accounts in dollars and Helsinki, Rome and Paris in
+ *  small token sums. A game saved during such a posting is put into the real currency once, on loading: the balance
+ *  taken over from the predecessor (always P(120) times known factors) shows which scale the posting began in. */
+void Sim::rescaleOldMoney() {
+    static const struct { int th; float oldPrice; } OLD[] = {{TH_VIENNA, 2}, {TH_HELSINKI, 1.8f}, {TH_ROME, 1.6f}, {TH_PARIS, 2.6f}};
+    float oldPrice = 0;
+    for (auto& o : OLD) if (o.th == g.theatre) oldPrice = o.oldPrice;
+    if (oldPrice <= 0) return;
+    const Theatre& t = T();
+    int start = -1;
+    for (auto& l : g.ledger) if (l.day >= g.postStart && l.what == "Balance taken over from your predecessor") start = l.amt;
+    float ratio;
+    if (start > 0) ratio = start / (120.f * (1 + 0.5f * t.subs) * (g.nature == 4 ? 1.5f : 1.f) * t.price);
+    else {                                                     // no opening entry kept: the monthly advance, or failing that the agents' pay
+        int adv = -1;
+        for (auto& l : g.ledger) if (l.day >= g.postStart && l.what == "Monthly operational advance") adv = l.amt;
+        if (adv > 0) ratio = adv / (60.f * t.price);
+        else {
+            int sal = 0;
+            for (auto& p : g.persons) if (p.stage == AGENT && p.salary > 0) sal = std::max(sal, p.salary);
+            if (sal <= 0) return;
+            ratio = sal / (40.f * t.price);
+        }
+    }
+    if (ratio > 0.2f) return;                                  // already in the real currency
+    float f = t.price / oldPrice;
+    auto sc = [f](int& v) { v = (int)std::lround(v * (double)f); };
+    sc(g.funds);
+    for (auto& p : g.persons) { sc(p.salary); sc(p.owed); sc(p.paidTotal); sc(p.paid90); }
+    for (auto& s2 : g.sites) sc(s2.cash);
+    for (auto& d : g.plan) for (auto& o : d.second) sc(o.pay);
+    for (auto& x : g.pending) if (x.kind == P_FUNDS) sc(x.amt);
+    for (auto& l : g.ledger) { sc(l.amt); sc(l.bal); }
+    for (auto& m : g.stats) sc(m.funds);
+    sc(g.devGrant);
+    g.projBank *= f;
 }
 
 // ============================================================================ generators

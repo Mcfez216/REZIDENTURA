@@ -155,11 +155,11 @@ static Theatre vienna() {
     Theatre t{};
     t.city = "Vienna"; t.country = "Austria";
     t.cover = "Second Secretary, Permanent Mission to the International Organisations"; t.embassy = "Embassy of the USSR, Reisnerstrasse 45-47, Vienna III";
-    t.adversary = "the State Police and the Americans"; t.watchers = "Stapo"; t.currency = "dollars"; t.chief = "Rezident";
+    t.adversary = "the State Police and the Americans"; t.watchers = "Stapo"; t.currency = "schillings"; t.chief = "Rezident";
     t.lang = 1;
     t.sy = 1973; t.sm = 9; t.sd = 3; t.ey = 1977; t.em = 6; t.ed = 30;
     t.role = 1; t.subs = 1; t.colleagues = 6;
-    t.price = 2; t.a4Base = 0.6f; t.heat0 = 10; t.blownHeat = 5; t.dangle = 0.15f; t.walkIn = 0.30f; t.valuePar = 1700;
+    t.price = 45; t.a4Base = 0.6f; t.heat0 = 10; t.blownHeat = 5; t.dangle = 0.15f; t.walkIn = 0.30f; t.valuePar = 1700; // Austrian schillings
     fill(t.district, {"Landstraße", "Innere Stadt", "Wieden", "Leopoldstadt", "Döbling", "Hietzing", "Donaustadt", "Klosterneuburg"});
     fill(t.dist, {0, 1, 1, 1, 2, 2, 3, 3});
     fill(t.density, {0.22f, 0.22f, 0.10f, 0.09f, 0.07f, 0.06f, 0.04f, 0.03f});
@@ -787,7 +787,7 @@ static Theatre helsinki() {
     t.lang = 0;
     t.sy = 1973; t.sm = 9; t.sd = 3; t.ey = 1977; t.em = 6; t.ed = 30;
     t.role = 1; t.subs = 1; t.colleagues = 8;
-    t.price = 1.8f; t.a4Base = 0.5f; t.heat0 = 8; t.blownHeat = 5; t.dangle = 0.12f; t.walkIn = 0.25f; t.valuePar = 1500; t.gradeMult = 0.9f;
+    t.price = 9; t.a4Base = 0.5f; t.heat0 = 8; t.blownHeat = 5; t.dangle = 0.12f; t.walkIn = 0.25f; t.valuePar = 1500; t.gradeMult = 0.9f; // Finnish markkaa
     fill(t.district, {"Ullanlinna", "Kluuvi", "Kruununhaka", "Kallio", "Töölö", "Munkkiniemi", "Lauttasaari", "Tapiola"});
     fill(t.dist, {0, 1, 1, 2, 1, 2, 2, 3});
     fill(t.density, {0.20f, 0.16f, 0.08f, 0.06f, 0.07f, 0.05f, 0.04f, 0.03f});
@@ -891,7 +891,7 @@ static Theatre rome() {
     t.lang = 0;
     t.sy = 1973; t.sm = 9; t.sd = 3; t.ey = 1977; t.em = 6; t.ed = 30;
     t.role = 1; t.subs = 1; t.colleagues = 9;
-    t.price = 1.6f; t.a4Base = 0.65f; t.heat0 = 10; t.blownHeat = 6; t.dangle = 0.16f; t.walkIn = 0.35f; t.valuePar = 1650;
+    t.price = 1500; t.a4Base = 0.65f; t.heat0 = 10; t.blownHeat = 6; t.dangle = 0.16f; t.walkIn = 0.35f; t.valuePar = 1650; // Italian lire
     fill(t.district, {"Castro Pretorio", "Centro Storico", "Prati", "Trastevere", "Parioli", "EUR", "San Lorenzo", "Monte Mario"});
     fill(t.dist, {0, 1, 1, 2, 1, 3, 1, 2});
     fill(t.density, {0.22f, 0.18f, 0.12f, 0.06f, 0.10f, 0.05f, 0.05f, 0.04f});
@@ -992,7 +992,7 @@ static Theatre paris() {
     t.lang = 0;
     t.sy = 1979; t.sm = 10; t.sd = 1; t.ey = 1984; t.em = 6; t.ed = 29;
     t.role = 2; t.subs = 3; t.colleagues = 8;
-    t.price = 2.6f; t.a4Base = 0.95f; t.heat0 = 18; t.blownHeat = 8; t.dangle = 0.15f; t.walkIn = 0.40f; t.valuePar = 2100;
+    t.price = 11; t.a4Base = 0.95f; t.heat0 = 18; t.blownHeat = 8; t.dangle = 0.15f; t.walkIn = 0.40f; t.valuePar = 2100; // French francs
     fill(t.district, {"Passy", "Champs-Élysées", "Saint-Germain", "Latin Quarter", "the Marais", "La Défense", "Neuilly", "Montparnasse"});
     fill(t.dist, {0, 1, 1, 2, 2, 2, 1, 2});
     fill(t.density, {0.30f, 0.24f, 0.14f, 0.10f, 0.08f, 0.10f, 0.12f, 0.07f});

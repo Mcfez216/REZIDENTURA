@@ -153,6 +153,17 @@ objects/roubles-nsg5cjg2dd.jpg: 5 rublane rahatäht. Pärnu Museum. CC0. https:/
 objects/roubles-nb26lxyslq.jpg: 3 rublane rahaühik. Pärnu Museum. CC0. https://www.europeana.eu/item/401/item_76MVMFBU4S3NUZTGIEWKRSNB26LXYSLQ
 objects/roubles-401039477.jpg: SSRS. 1 rublis, 1964 m.. Šiauliai Aušros Museum. Public Domain Mark. https://www.europeana.eu/item/2021802/LIMIS_401039477
 objects/dollars-25526.jpg: Sedel. Skelleftea museum. CC BY-SA 4.0. https://www.europeana.eu/item/1465/skm_item_25526
+objects/schillings-wettstein1962.jpg: 50 Schilling banknote, 1962 (Richard Wettstein). Berlin-Dahlem Botanical Garden and Botanical Museum. CC BY-SA 4.0. https://www.europeana.eu/item/1443/item_S2AH3I35FM2RCTQIMSZMIH7Z5OT5AHAP
+objects/schillings-hb20.jpg: 20 Schilling banknote. City Museum Hollabrunn. CC BY 4.0. https://www.europeana.eu/item/489/https___id_kulturpool_at_f3f7af6b_5b3c_4097_9fa6_9b0cfe1d6fc3_cho
+objects/schillings-hb50.jpg: 50 Schilling banknote. City Museum Hollabrunn. CC BY 4.0. https://www.europeana.eu/item/489/https___id_kulturpool_at_7d9e50fd_7f5b_4a58_a67d_963ebb8edc90_cho
+objects/schillings-hb100.jpg: 100 Schilling banknote. City Museum Hollabrunn. CC BY 4.0. https://www.europeana.eu/item/489/https___id_kulturpool_at_fb05b987_dea0_4386_ae6b_b4e8bf4033dd_cho
+objects/markkaa-hkm1963.jpg: 50 markkaa banknote, 1963. Helsinki City Museum. CC BY 4.0. https://www.europeana.eu/item/117/_566F9C2A_76CF_47F5_8CD9_219ED624DBC3
+objects/markkaa-hkm1975.jpg: 500 markkaa banknote, 1975. Helsinki City Museum. CC BY 4.0. https://www.europeana.eu/item/117/_4ADFB99A_87B2_45D0_B2FF_8D2428F9782D
+objects/markkaa-hkm1986.jpg: 50 markkaa banknote, 1986. Helsinki City Museum. CC BY 4.0. https://www.europeana.eu/item/117/_56A9FEE6_08BC_4075_BFF8_AB0FEE026CED
+objects/markkaa-mv100.jpg: 100 markkaa banknote. Finnish Heritage Agency. CC BY 4.0. https://www.europeana.eu/item/2021009/_B3B404E37DA88C8D7BC4696D3A95CE4B
+objects/lire-bukovina1.jpg: 50 lire banknote, 1943. National Museum of Bukovina. CC BY-SA 4.0. https://www.europeana.eu/item/953/Culturalia_216c28fa_cf62_4f12_95c7_910f19f2fb36
+objects/lire-bukovina2.jpg: 50 lire banknote, 1943. National Museum of Bukovina. CC BY-SA 4.0. https://www.europeana.eu/item/953/Culturalia_5cea1243_058b_4540_a294_7810e533c543
+objects/marks-serie1948.jpg: Fünf Deutsche Mark, Bank deutscher Länder, Serie 1948. Einbeck City Museum. CC BY-SA 4.0. https://www.europeana.eu/item/1014/item_LFZEVCNI5WX3WSLAP6GAA5I6LHJA5J2T
 objects/passport-yhasz5larn.jpg: NSVL pass E. Mäe. Tallinn City Museum. CC0. https://www.europeana.eu/item/401/item_4MCRKPBYRJNIZS6AAA4U5YYHASZ5LARN
 objects/passport-l2wxvdld3o.jpg: NSVL pass L. Puusild. Tallinn City Museum. CC0. https://www.europeana.eu/item/401/item_5WK2OS2DGJJD3UGXDRWDGVL2WXVDLD3O
 objects/radio-6bhvz3gksz.jpg: Sovhoostehnikum, a dense forest. amateur radio transmitter. Estonian Rural Museum Foundation. CC0. https://www.europeana.eu/item/401/item_CYTIOSETWUSTLAHVSHC7CR6BHVZ3GKSZ

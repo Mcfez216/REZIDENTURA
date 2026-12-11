@@ -44,7 +44,7 @@ std::string upper(std::string s) {
 bool has(const std::string& s, const char* w) { return s.find(w) != std::string::npos; }
 const char* curSym(const char* cur) {
     std::string c = cur;
-    return c == "pounds" ? "£" : c == "dollars" ? "$" : c == "marks" ? "DM" : c == "rupees" ? "Rs" : c == "roubles" ? "руб" : "S";
+    return c == "pounds" ? "£" : c == "dollars" ? "$" : c == "marks" ? "DM" : c == "rupees" ? "Rs" : c == "roubles" ? "руб" : c == "lire" ? "L" : c == "francs" ? "F" : c == "markkaa" ? "mk" : "S";
 }
 /** A line typed all in capitals is a heading. */
 bool heading(const std::string& l) {
@@ -265,6 +265,13 @@ const char* const W_CAMERA[] = {"minox", "camera", nullptr};
 const char* const W_FILM[] = {"film", "cassette", "negatives", nullptr};
 const char* const W_DOLLARS[] = {"dollar", nullptr};
 const char* const W_ROUBLES[] = {"rouble", "ruble", nullptr};
+const char* const W_POUNDS[] = {"pound note", " pounds", "sterling", nullptr};
+const char* const W_SCHILLINGS[] = {"schilling", nullptr};
+const char* const W_DMARKS[] = {"deutschmark", "deutsche mark", " marks", "d-mark", nullptr};
+const char* const W_MARKKAA[] = {"markkaa", "markka", nullptr};
+const char* const W_LIRE[] = {" lire", " lira", nullptr};
+const char* const W_FRANCS[] = {"franc", nullptr};
+const char* const W_RUPEES[] = {"rupee", nullptr};
 const char* const W_MONEY[] = {"money", "cash", "banknote", "payment", "paid him", "pay him", "pay her", "his pay", "envelope of", nullptr};
 const char* const W_RADIO[] = {"radio set", "transmitter", "shortwave", "short-wave", "numbers station", nullptr};
 const char* const W_PAD[] = {"one-time pad", "cipher pad", "code pad", nullptr};
@@ -274,7 +281,8 @@ const char* const W_ENVELOPE[] = {"envelope", "letter", nullptr};
 const char* const W_BRIEFCASE[] = {"briefcase", nullptr};
 const char* const W_DOCS[] = {"documents", "papers", "secret file", "copies", "photocop", nullptr};
 // first match wins: the more particular things before the general ones
-const ItemWord ITEM_WORDS[] = {{"camera", W_CAMERA}, {"film", W_FILM}, {"dollars", W_DOLLARS}, {"roubles", W_ROUBLES}, {"pad", W_PAD}, {"radio", W_RADIO},
+const ItemWord ITEM_WORDS[] = {{"camera", W_CAMERA}, {"film", W_FILM}, {"dollars", W_DOLLARS}, {"roubles", W_ROUBLES}, {"markkaa", W_MARKKAA}, {"pounds", W_POUNDS},
+                               {"schillings", W_SCHILLINGS}, {"marks", W_DMARKS}, {"lire", W_LIRE}, {"francs", W_FRANCS}, {"rupees", W_RUPEES}, {"pad", W_PAD}, {"radio", W_RADIO},
                                {"container", W_CONTAINER}, {"passport", W_PASSPORT}, {"money", W_MONEY}, {"briefcase", W_BRIEFCASE},
                                {"documents", W_DOCS}, {"envelope", W_ENVELOPE}};
 }  // namespace
@@ -303,13 +311,13 @@ ImTextureID App::itemPhoto(const std::string& text, uint32_t seed) {
         for (const char* const* w = iw.words; *w && !named; w++) named = low.find(*w) != std::string::npos;
         if (!named) continue;
         std::string item = iw.item;
-        if (item == "money") item = sim.g.theatre == 0 ? "roubles" : "dollars";     // at home roubles; abroad, the West's money
+        if (item == "money") item = sim.T().currency;      // the money of the country you are in, never another's
         auto it = lists.find(item);
         if (it != lists.end() && !it->second.empty()) { pool = &it->second; break; }
     }
     if (!pool) return (ImTextureID)0;
     std::string path = (*pool)[seed % pool->size()];
-    return tex("obj:" + path, [path, seed] { return art::fromObject(readAll(path), seed, 300, 210); });
+    return tex("obj:" + path, [path, seed] { return art::fromObject(readAll(path), seed, 420, 294); });
 }
 ImTextureID App::candidPhoto(const Person& p) {
     uint32_t s = hsh((uint32_t)sim.g.seed, (uint32_t)p.id + 7777);

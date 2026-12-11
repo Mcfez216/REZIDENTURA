@@ -458,6 +458,7 @@ public:
     bool freeBlock(int& d, int& b, const Order& o, bool evening = false);   // the first block from today that is left to routine and takes o
     void arcDecide(const Decision& d, int option);
     int goalNow() const;
+    void rescaleOldMoney();                       // a save from before the real currencies, put into them
     float tourForecast() const;                  // the tour's score as Centre would mark it today, before the reckoning at the end
     int promotionNeed() const;                   // the tour score that brings the next rank on this posting; 0 if none can
     std::string adBlocked(const Person& p) const;

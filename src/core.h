@@ -928,7 +928,7 @@ struct GameState {
     bool turned = false;                     // you work for the other side as well
     std::string turnedBy;
     // ---- a double life (version 20): working for the West from inside the service
-    int west = 0;                            // 0 no, 1 being courted at lunches, 2 working for them, 3 finished
+    int west = 0;                            // 0 no, 1 being courted at lunches, 2 working for them, 3 finished, 4 you offered yourself and wait
     std::string westCode, westMan;           // the name they gave you; the man who runs you
     float westValue = 0;                     // what you have given them, as they value it
     float molehunt = 0;                      // HIDDEN - how close Directorate K is to the leak

@@ -116,6 +116,14 @@ REFINEMENTS SINCE 1.6
   - THE SAFE IN PHOTOGRAPHS: in period-photograph style the Material screen's safe shows real
     photographs of your money, film, cameras and containers, each with its count.
   - MORE CITY PHOTOGRAPHS: Bonn (Willy Pragher's 1970 Bundeshaus pictures), London and Delhi.
+  - BECOME A DOUBLE AGENT, BY CHOICE: the Private life screen now has THE OTHER SIDE. Offer
+    yourself to them: an unsigned letter (slow, safest, they may take it for a provocation), a word
+    with their man at a reception (a week; a colleague may notice), or walk in at their Embassy
+    gate (an answer tomorrow; our own people photograph that gate). If they take you on, you have
+    a codename, secret evenings in a flat, a mole hunt you only hear about, and an escape plan to
+    rehearse. Or do it for Centre: propose to Line KR that you pose as a traitor, and play their
+    man along to learn what they know of us. Until now both stories began only if they happened
+    to approach you.
   - THE RIGHT MONEY: every posting keeps its accounts in its own currency at the sums of the day.
     Vienna pays in Austrian schillings (it used dollars before), and Helsinki, Rome and Paris now
     count in real markkaa, lire and francs (a month's advance in Rome is tens of thousands of

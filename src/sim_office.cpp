@@ -549,6 +549,9 @@ std::string Sim::privateText() {
     if (training()) return "PRIVATE LIFE\n\nOn the course you have none.\n";
     std::string sec;
     if (g.west == 1) sec = "THURSDAYS\n  You lunch now and then with " + g.westMan + ". You have not reported him.\n\n";
+    if (g.west == 4) sec = std::string("THURSDAYS  (this page is for you alone)\n  You have offered yourself to the other side")
+                           + (g.westLunch == 0 ? ", in an unsigned letter" : g.westLunch == 1 ? ", in a word at a reception" : ", at the gate of their Embassy")
+                           + ". You wait for their answer, and look at the faces in the corridor.\n\n";
     if (g.west == 2) {
         static const char* const MH[] = {"nothing is being said", "nothing you have heard", "people are asking questions", "the circle is narrowing", "they are very close"};
         std::string said = g.mhHint >= 2 ? MH[3] : g.mhHint >= 1 ? MH[2] : MH[1];

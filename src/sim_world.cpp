@@ -374,6 +374,7 @@ void Sim::gameSanction() {
               "Centre reminds you that such games are proposed by Line KR, not by the officer approached.\n\nCENTRE");
         return;
     }
+    bool dangle = g.gameLog == "dangle";
     g.game = 2;
     g.gameName = GAME_NAMES[r().n(8)];
     g.gameNext = g.day + 5 + r().n(6);
@@ -381,6 +382,17 @@ void Sim::gameSanction() {
     g.gameDoubt = 10;
     g.gameSuspect = clampf(15 + g.you.heat / 3, 0, 60);
     g.gameLog = fmtShort(g.day) + "  Centre sanctions the game against " + g.gameName + ".\n";
+    if (dangle) {
+        g.gameSuspect = clampf(g.gameSuspect + 15, 0, 70);         // a volunteer is a provocation until he proves otherwise
+        g.gameLog = fmtShort(g.day) + "  Centre sanctions the game: you offer yourself to " + g.gameName + " as a traitor.\n";
+        cable("Centre", "Operational game sanctioned",
+              "Centre SANCTIONS your proposal. Line KR has arranged for you to be seated beside " + g.gameName + " at a reception; you will let him see an officer who drinks a little too much "
+              "and is bitter about his posting, and you will agree to lunch on Thursday.\n\n"
+              "They will suspect a provocation. Let them. A man who offers himself is tested harder than a man who is recruited, and every test tells us what they want to know. "
+              "Line KR will give you material prepared by Centre (true, checkable and worthless) and will hear every word through the device you will carry.\n\n"
+              "You will report every meeting in full. If you begin to enjoy it, say so.\n\nCENTRE");
+        return;
+    }
     cable("Centre", "Operational game sanctioned",
           "Centre SANCTIONS an operational game. You will go to the Thursday lunch and let " + g.gameName + " believe that you are interested. "
           "Line KR will give you material prepared by Centre (true, checkable and worthless) and will hear every word through the device you will carry.\n\n"

@@ -2901,6 +2901,35 @@ void App::tabPrivate() {
                 confirmAction = [this, v]() { note = sim.setSkim(v); };
             } else note = sim.setSkim(skimSel);
         }
+        // ---- the other side: a double agent, for them or for us
+        if (!g.internal && t.slot >= 0) {
+            head("THE OTHER SIDE");
+            std::string no = sim.westBlocked();
+            if (!no.empty()) hint(no + (g.west == 1 || g.west == 2 || g.west == 4 ? "  (Thursdays, on the left.)" : ""));
+            else {
+                hint("Become a double agent. Work for them in secret, from inside, until they bring you out, or the mole hunt finds you. "
+                     "Or let Centre send you to them as a false traitor, and learn what they know of us.");
+                static const char* const HOW[] = {"An unsigned letter to their station##west0", "A word with their man at a reception##west1", "Walk into their Embassy##west2"};
+                static const char* const WHY[] = {
+                    "Slow (one to three weeks) and the safest; they may well take it for a provocation and never answer.",
+                    "About a week. They usually answer. A colleague may notice you talking to him.",
+                    "They answer tomorrow, and almost always yes. Our own people photograph everyone who goes in at that gate."};
+                Flow fl;
+                for (int k = 0; k < 3; k++)
+                    if (fl.btn(HOW[k])) {
+                        confirmText = std::string("Offer yourself to ") + t.adversary + "?\n\n" + WHY[k] + "\n\nThis is treason. If they accept, you will meet them in secret, give them what you choose, "
+                                      "and ask them for an escape plan. Directorate K will start to hunt for the leak; friends at the station slow it down. It ends with your escape, or with a summons home.";
+                        confirmAction = [this, k]() { note = sim.offerToWest(k); };
+                    }
+                uiRec("home:west");
+                if (uiBtn("Propose to Line KR: offer yourself to them on Centre's orders##dangle")) {
+                    confirmText = "Propose an operational game in which you pose as a traitor?\n\nIf Centre sanctions it, you will be put in their way, and lunch with their man on Thursdays. "
+                                  "You give him Centre's prepared material and try to learn what they know about us. They will test you hard; Centre will wonder whose side you are on if it takes too long.";
+                    confirmAction = [this]() { note = sim.proposeDangle(); };
+                }
+                uiRec("home:dangle");
+            }
+        }
     }
     docEnd();
 }

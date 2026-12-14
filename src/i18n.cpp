@@ -48,7 +48,9 @@ static const std::unordered_map<std::string, const char*>& dict() {
         {"Begin a new career in the world", "Начать новую карьеру в мире"}, {"More actions", "Ещё действия"},
         // the planner and orders
         {"Day planner", "План дня"}, {"Edit order...", "Изменить приказ..."}, {"Repeat for 3 weeks", "Повторить на 3 недели"}, {"Fill in the usual agenda", "Обычная повестка"},
-        {"Back to routine", "Обычный распорядок"}, {"Book a countersurveillance team", "Заказать контрнаблюдение"}, {"Apply for leave", "Подать на отпуск"}, {"Cancel the leave", "Отменить отпуск"},
+        {"Back to routine", "Обычный распорядок"}, {"Book a countersurveillance team", "Заказать контрнаблюдение"}, {"Apply for leave", "Подать на отпуск"}, {"THE OTHER SIDE", "ДРУГАЯ СТОРОНА"}, {"An unsigned letter to their station", "Анонимное письмо в их резидентуру"},
+        {"A word with their man at a reception", "Шепнуть их человеку на приёме"}, {"Walk into their Embassy", "Прийти в их посольство"},
+        {"Propose to Line KR: offer yourself to them on Centre's orders", "Предложить линии КР: выйти на них по заданию Центра"}, {"Cancel the leave", "Отменить отпуск"},
         {"Contact / agent", "Связь / агент"}, {"Getting there", "Как добраться"}, {"If surveillance is seen", "Если замечено наблюдение"}, {"Route", "Маршрут"},
         {"Long meeting, about two hours (untick for a ten-minute contact)", "Долгая встреча, около двух часов (снять для десятиминутного контакта)"},
         {"Give instruction (long meetings only)", "Инструктаж (только долгая встреча)"}, {"Instruction in", "Инструктаж по"}, {"Tempo of collection", "Темп работы"},

@@ -1163,6 +1163,40 @@ int main(int argc, char** argv) {
         if (onScreen("OK##note")) click("OK##note");
         s.g.west = 0;
     }
+    {   // becoming a double agent by choice: go to them yourself, or let Centre send you as a false traitor
+        Sim::CareerOpts o;
+        o.start = TH_LONDON;
+        s.newCareer(61, "Petrov", o);
+        a.inGame = true;
+        s.g.decisions.clear();
+        click("tab:Private life");
+        check(onScreen("home:west") && onScreen("home:dangle"), "the Private life screen offers a way to the other side");
+        shot("70-other-side");
+        int answered = 0, taken = 0;
+        for (uint64_t seed = 61; seed < 69 && taken == 0; seed++) {
+            if (seed > 61) { s.newCareer(seed, "Petrov", o); s.g.decisions.clear(); }
+            s.offerToWest(2);
+            bool waiting = s.g.west == 4;
+            if (seed == 61) check(waiting && s.privateText().find("You have offered yourself") != std::string::npos && !s.westBlocked().empty(), "an offer made at their gate is waited on, and cannot be made twice");
+            const Decision* their = nullptr;
+            for (int day = 0; day < 6 && s.g.phase == PH_PLAY && s.g.west == 4; day++) {
+                for (size_t k = 0; k < s.g.decisions.size();) { if (s.g.decisions[k].kind != DK_WEST) s.decide(s.g.decisions[k].id, s.defaultOption(s.g.decisions[k])); else k++; }
+                s.endDay();
+            }
+            for (auto& d : s.g.decisions) if (d.kind == DK_WEST && d.ref == 2) their = &d;
+            if (their || s.g.west == 0) answered++;
+            if (their) {
+                s.decide(their->id, 0);
+                if (s.g.west == 2 && !s.g.westCode.empty()) taken++;
+            }
+        }
+        check(answered > 0 && taken > 0, "they answer an officer who walks in, and take him on with a codename: " + s.g.westCode);
+        s.newCareer(71, "Petrov", o);
+        s.g.decisions.clear();
+        s.proposeDangle();
+        check(s.g.game == 1 && s.g.west == 0, "a false traitor is proposed to Centre through Line KR");
+        s.g.west = 0; s.g.game = 0;
+    }
     // ---- scenarios: one operation, a few months, a score
     for (int k = 1; k < N_SCENARIO; k++) {
         Sim::CareerOpts o;
@@ -2897,7 +2931,7 @@ int main(int argc, char** argv) {
             g_lang = 1; frames(2); shot("66-walk-truth-ru"); g_lang = 0; frames(1);     // and in Russian
             int res = a.walk.result;
             click("walk:continue"); frames(3);
-            check(s.g.day == day0 + 1 && (res == 1 || res == 2), fstr("the walk's result goes back to the day (%d), and the day is played", res));
+            check(s.g.day == day0 + 1 && (res == 1 || res == 2), fstr("the walk's result goes back to the day (%d), and the day is played (day %d -> %d, phase %d, decisions %d)", res, day0, s.g.day, (int)s.g.phase, (int)s.g.decisions.size()) + (s.g.decisions.empty() ? std::string() : " " + s.g.decisions[0].title + " kind " + std::to_string(s.g.decisions[0].kind)));
             while (!s.g.decisions.empty()) s.g.decisions.clear();
             frames(2);
         }

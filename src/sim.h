@@ -364,6 +364,12 @@ public:
     void drinkUp(float d);
     std::string healthWords() const;
     std::string seeDoctor();
+    /** You go to them: 0 an unsigned letter, 1 a word with their man at a reception, 2 the front door of their Embassy. */
+    std::string offerToWest(int how);
+    /** Propose to Line KR that you offer yourself to the other side as a traitor, on Centre's orders. */
+    std::string proposeDangle();
+    /** Why you cannot go to the other side now ("" if you can). */
+    std::string westBlocked() const;
     std::string drinkWords() const;
     void honeyDawn();
     void honeyDecide(const Decision& d, int option);

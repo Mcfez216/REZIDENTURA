@@ -91,7 +91,7 @@ std::string Sim::dossier(const Person& p, bool withHead) {
     }
     if (p.service != SVC_NONE) sb += serviceNote(p) + "\n";
     if (p.walkIn) sb += "WALK-IN: he came to us.\n";
-    if (p.orphan) sb += "TAKEN OVER from the friends' service; his name is in their records.\n";
+    if (p.orphan) sb += "TAKEN OVER from the East German service; his name is in their records.\n";
     if (p.service != SVC_NONE || p.walkIn || p.orphan) sb += "\n";
     sb += std::string("Status: ") + STAGE_LABEL[p.stage] + "     First contact: " + (p.firstDay < g.postStart ? std::string("before your arrival") : fmtShort(p.firstDay)) + "\n";
     sb += fstr("Meetings: %d     Last contact: ", p.meetings) + (p.lastContact < 0 ? std::string("-") : fmtShort(p.lastContact)) + "\n";
@@ -400,12 +400,19 @@ std::string Sim::districtText(int d) {
 // ============================================================================ conveniences for the player
 /** What wants doing, most pressing first. Built only from what you already know - nothing hidden is used. */
 std::vector<Sim::Todo> Sim::todo() {
+    if (g.internal) return iTodo();
     std::vector<Todo> v;
     auto add = [&](int level, int tab, const std::string& t) { v.push_back({level, tab, t}); };
     Date d = dateOf(g.day);
     if (g.day <= g.standDownUntil) add(0, TD_PLAN, "Line KR's stand-down is in force until " + fmtShort(g.standDownUntil) + ".");
     if (g.day <= g.busyUntil) add(0, TD_PLAN, "You are taken up until " + fmtShort(g.busyUntil) + ": " + g.busyWhy + ".");
     if (unread() > 0) add(1, TD_CENTRE, fstr("%d unread cable%s.", unread(), unread() == 1 ? "" : "s"));
+    if (g.goalKind >= 0 && !training()) {
+        int now = goalNow();
+        bool met = g.goalKind == 3 ? now <= g.goalN : g.goalKind == 4 ? now == 0 : now >= g.goalN;
+        std::string so = g.goalKind == 4 ? (now ? fstr(" (%d days in arrears)", now) : std::string(" (none)")) : g.goalKind == 3 ? fstr(" (now %d)", now) : fstr(" (%d so far)", now);
+        add(met ? 0 : 1, g.goalKind == 4 ? TD_CENTRE : TD_PLAN, "Centre's goal this month: " + goalText() + so + (met ? ". Met." : "."));
+    }
     // meetings
     for (auto& p : g.persons) {
         if (p.stage != AGENT || p.handler != 0) continue;
@@ -550,6 +557,10 @@ std::string Sim::endingKey() const {
     if (t == "LEFORTOVO") return "lefortovo";
     if (t == "A DESK IN THE ARCHIVES") return "archives";
     if (t == "TRANSFERRED TO THE RESERVE") return "reserve";
+    if (t == "THE STATE COMMITTEE") return "1991-committee";
+    if (t == "THE LUBYANKA, AUGUST 1991") return g.rank >= 2 ? "internal-kept" : "internal-retired";
+    if (t == "THE WHITE HOUSE") return "1991-whitehouse";
+    if (t == "THE FILES BURNED") return "1991-burned";
     if (t == "MOSCOW, AUGUST 1991") {
         float avg = 0;
         for (auto& x : g.record) avg += x.score;
@@ -561,7 +572,7 @@ std::string Sim::endingKey() const {
 
 std::vector<int> Sim::careerCitations() const {
     std::vector<int> v;
-    bool full = g.overTitle == "MOSCOW, AUGUST 1991";
+    bool full = g.overTitle == "MOSCOW, AUGUST 1991" || g.overTitle == "THE LUBYANKA, AUGUST 1991" || g.overTitle == "THE STATE COMMITTEE" || g.overTitle == "THE WHITE HOUSE" || g.overTitle == "THE FILES BURNED";
     int recruited = 0;
     bool banner = false, network = false, nobody = false, wash = false, bonn = false, png = false, taken = false, clean = true, out = false;
     for (auto& r : g.record) {
@@ -592,6 +603,20 @@ std::vector<int> Sim::careerCitations() const {
     if (taken) v.push_back(CI_TAKEN);
     if (out || g.totExfil > 0) v.push_back(CI_BROUGHT_OUT);
     if (full && THEATRES[g.startTheatre].slot >= 1) v.push_back(CI_LATE);
+    bool rome = false, paris = false;
+    for (auto& r : g.record) { if (r.theatre == TH_ROME) rome = true; if (r.theatre == TH_PARIS) paris = true; }
+    if (g.feats & FEAT_HONEY) v.push_back(CI_HONEY);
+    if (g.dfDone > 0) v.push_back(CI_DEFECTOR);
+    if (g.darkroomBest >= 90) v.push_back(CI_STEADY);
+    if (g.padsDone >= 20) v.push_back(CI_CIPHER);
+    if (g.feats & FEAT_ADS) v.push_back(CI_ADS);
+    if (g.numDone >= 10) v.push_back(CI_NUMBERS);
+    if (g.feats & FEAT_DESK) v.push_back(CI_DESK);
+    if (g.feats & FEAT_WIFE) v.push_back(CI_WIFE);
+    if (rome && paris) v.push_back(CI_LATIN);
+    if (full && g.drink < 15 && !g.internal) v.push_back(CI_SOBER);
+    if (g.internal && g.in.caught >= 3) v.push_back(CI_MOLEHUNT);
+    if (g.internal && g.in.handlers >= 1) v.push_back(CI_INTHEACT);
     return v;
 }
 

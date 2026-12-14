@@ -33,9 +33,70 @@ void Sim::westStart() {
     g.mhHint = 0;
 }
 
+std::string Sim::westBlocked() const {
+    if (g.phase != PH_PLAY) return "Not now.";
+    if (training()) return "Not on the course.";
+    if (g.internal || T().slot < 0) return "There is nobody from the other side to go to in Moscow.";
+    if (g.west == 4) return "You have made your offer. Now you wait for their answer.";
+    if (g.west == 1 || g.west == 2) return "You are already theirs, or nearly.";
+    if (g.west == 3) return "That is over.";
+    if (g.game == 1 || g.game == 2) return "You are already in an operational game.";
+    return "";
+}
+
+std::string Sim::offerToWest(int how) {
+    std::string no = westBlocked();
+    if (!no.empty()) return no;
+    how = std::max(0, std::min(2, how));
+    g.west = 4;
+    g.westMan = WMEN[r().n(6)];
+    g.westLunch = how;
+    g.molehunt = 0; g.mhHint = 0;
+    g.westNext = g.day + (how == 0 ? 10 + r().n(16) : how == 1 ? 5 + r().n(6) : 1);
+    // who might have seen it: a source of ours inside their service, a colleague at the reception, our own people across the street from their Embassy
+    float seen = how == 0 ? 8 : how == 1 ? 15 + g.you.heat / 6 : 35 + g.you.heat / 4;
+    if (pct(seen)) {
+        g.molehunt = how == 2 ? 35 : 20;
+        pend(g.day + 15 + r().n(60), P_SECRET, 0, 3);
+    }
+    say(std::string("  ") + (how == 0 ? "You posted the letter at a box across town, wearing gloves. Unsigned; a way to answer you, and something to prove you are who you say."
+                           : how == 1 ? "At the reception you found their man by the window, and said quietly that you would like to talk to him, somewhere else, about your future."
+                                      : "You walked in through the front gate of their Embassy in daylight, and asked to see somebody from security. They kept you waiting forty minutes."));
+    return how == 0 ? "The letter is in the post. If they answer, it will be in their own time: a week or three. They may think it a provocation."
+         : how == 1 ? "He heard you out and gave nothing away. An answer, if there is one, in a week or so. Somebody may have seen you talking."
+                    : "You are on their books now, one way or the other. Their answer tomorrow. Our own people photograph everyone who goes in at that gate.";
+}
+
+std::string Sim::proposeDangle() {
+    std::string no = westBlocked();
+    if (!no.empty()) return no;
+    g.paperwork += 3;
+    g.gameLog = "dangle";
+    gameStart();
+    cable("Line KR", "Your proposal", "Your proposal to offer yourself to the adversary's service as a disaffected officer has gone to Centre with this Line's support. "
+          "Until Centre answers you will do nothing, and discuss it with nobody, including your wife.\n\nLINE KR");
+    return "Your proposal has gone to Centre through Line KR. If Centre sanctions it, you will be put in his way.";
+}
+
 /** Each morning: lunches, meetings, the hunt, the hints, and the end of it. */
 void Sim::westDawn() {
     if (g.phase != PH_PLAY || training() || !g.decisions.empty()) return;
+    if (g.west == 4 && g.day >= g.westNext) {                 // their answer to an officer who came to them
+        float yes = g.westLunch == 0 ? 55 : g.westLunch == 1 ? 75 : 95;
+        if (!pct(yes)) {
+            g.west = 0;
+            cable("(private)", "No answer", g.westLunch == 0 ? "No answer came to the letter: not in the small ads, not at the box. Either it never reached them, or they took it for one of ours."
+                                                             : "Their man looked through you at the next reception. Whatever they made of you, they have decided it is a provocation.");
+            return;
+        }
+        g.west = 1; g.westLunch = 2;
+        addDecision(DK_WEST, 2, "Their answer: " + g.westMan,
+                    std::string("A man who called himself ") + g.westMan + " sat down beside you on a bench in the park, opened a newspaper, and spoke without looking at you.\n\n"
+                    "They have checked you, he said, as far as they can. They are prepared to believe you. If you mean it, you will work for them from where you are, for as long as you can bear it, "
+                    "and when the day comes they will bring you and your family out. If you do not mean it, he would rather know now: they are patient people, but not that patient.",
+                    {"Yes: for what my country has become", "Yes, and they will pay for it, into an account in their country", "No. It was a mistake. Walk away, and pray nobody saw"});
+        return;
+    }
     if (g.west == 1 && g.day >= g.westNext) {
         if (g.westLunch < 2) {
             addDecision(DK_WEST, 1, "Lunch on Thursday: " + g.westMan,
@@ -110,6 +171,11 @@ void Sim::westDecide(const Decision& d, int option) {
         return;
     }
     if (d.ref == 2) {                                     // the offer
+        if (option == 2 && d.title.rfind("Their answer", 0) == 0) {     // you went to them, and lost your nerve
+            g.west = 0;
+            if (pct(20)) pend(g.day + 30 + r().n(120), P_SECRET, 0, 3);
+            return;
+        }
         if (option == 2) {
             g.west = 0;
             g.standRez = clampf(g.standRez - 6, 0, 100); g.paperwork += 6;
@@ -263,6 +329,7 @@ std::string Sim::drinksWith(Officer& o) {
     o.lastDrinks = g.day;
     money(-std::min(g.funds, P(3)), "Drinks with " + o.title());
     g.fatigue = std::min(100.f, g.fatigue + 4);
+    drinkUp(3);
     float gain = rnd(6, 12) * (o.friendship > 60 ? 0.5f : 1.f);
     o.friendship = clampf(o.friendship + gain, 0, 100);
     std::string sb = "An evening with " + o.title() + ". ";
@@ -272,7 +339,7 @@ std::string Sim::drinksWith(Officer& o) {
     else if (o.mole && pct(25)) sb += "\n\nHe asked a great many questions about your agents, in a friendly way. You told him little. You are not sure why.";
     else {
         static const char* const GOSSIP[] = {"He told you who in the station is drinking, and who is going home early.", "He thinks the Rezident will not last another year.",
-                                             "He told you a long story about the neighbours, which you suspect was about himself.", "He talked about his children, and about nothing else."};
+                                             "He told you a long story about the GRU, which you suspect was about himself.", "He talked about his children, and about nothing else."};
         sb += std::string("\n\n") + GOSSIP[r().n(4)];
     }
     if (o.file.empty() || o.file.back().find("Drinks") == std::string::npos) o.file.push_back(pad(fmtShort(g.day), 11) + "Drinks with you.");

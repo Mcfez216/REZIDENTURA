@@ -10,6 +10,9 @@ namespace gfx {
 
 // ---------------------------------------------------------------------------- the palette
 ImU32 rgb(unsigned hex, float a = 1);
+/** Readability: a palette for colour-blind players (greens become blue, reds orange), darker faded ink, and plain paper without grain or wear. */
+struct Access { int palette = 0; bool contrast = false; bool plain = false; };
+extern Access access;
 ImVec4 rgb4(unsigned hex, float a = 1);
 /** While drawing on a dark surface, the ink colours (C_INK, C_RED, the pencils...) are lightened so that
     text written for paper reads on it. Pushed by dark panels and dialogues, popped when they end. */
@@ -31,8 +34,8 @@ struct Fonts {
     ImFont *title = nullptr, *cal = nullptr;                                     // the title; the calendar's day number
     ImFont *hand = nullptr, *handBig = nullptr;                                  // pencil
     ImFont *serif = nullptr;                                                     // newspaper headlines
-    // the interface itself: PT Sans for reading, Oswald (condensed capitals) for titles and labels; the
-    // typewriter is kept for what is typed - cables, reports, files
+    // the interface itself: PT Serif for reading, PT Sans Narrow for titles, labels and buttons; the
+    // typewriter (Courier Prime, PT Mono for Cyrillic) is kept for what is typed - cables, reports, files
     ImFont *ui = nullptr, *uiMed = nullptr, *uiBold = nullptr, *uiSmall = nullptr, *uiCaps = nullptr, *uiTitle = nullptr, *uiBig = nullptr, *uiItalic = nullptr;
     ImFont *label = nullptr, *bar = nullptr, *btn = nullptr, *figure = nullptr;
 };

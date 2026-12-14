@@ -1,0 +1,24 @@
+Sound recordings supplied for Rezidentura by its author, cut, levelled and looped for the game.
+
+  morse.wav          from "morsecode-ligthouse" (u_fbdxgfdezt, Pixabay, 255394)
+  amb_delhi.mp3      from "street cafe very busy, motorcycle stopping by" (freesound_community, Pixabay, 56168)
+  amb_cafe.mp3       from "cafe noise" (freesound_community, Pixabay, 32940)
+  amb_cafe_2.mp3     from "casual cafe restaurant noise" (freesound_community, Pixabay, 73945)
+  amb_radio.mp3      from "spy radio station" (freesound_community, Pixabay, 34545)
+  desk_typing.mp3    from "keyboard typing sfx" (soundreality, Pixabay, 525007)
+  desk_pencil.mp3    from "pencil scribbling" (voicebosch, Pixabay, 200560)
+  amb_london, amb_vienna, amb_berlin, amb_washington, amb_bonn, amb_moscow
+                     from "Street Ambience" 1 to 6
+  amb_park, amb_park_2, amb_park_3
+                     from "City Park Ambience" 1 to 3
+  typewriter, teleprinter, phone, static, stamp, footsteps, car, page, click (.wav)
+                     the author's own collection
+  amb_london_rain    from "the rain and the city traffic" (sachintempini, Pixabay, 190469)
+  amb_vienna_rain    from "light rain" (liecio, Pixabay, 109591)
+  amb_berlin_rain    from "city rain" (freesound_community, Pixabay, 17985)
+  amb_bonn_rain      from "rain in the city 2, water drops" (sspsurvival, Pixabay, 8978)
+  amb_washington_rain from "city traffic in the rain" (freesound_community, Pixabay, 72651)
+  amb_delhi_rain     from "heavy rain with thundering in city" (Pixabay, 199194)
+  amb_moscow_rain    from "rain on city deck" (freesound_community, Pixabay, 53170)
+
+Pixabay recordings are used under the Pixabay Content License.

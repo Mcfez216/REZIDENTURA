@@ -1,6 +1,7 @@
 // sim_day.cpp - the day planner, staff actions, and everything that happens in the street.
 #include "sim.h"
 #include <cstdarg>
+#include <cstring>
 
 // ============================================================================ small helpers
 const char* W_RAPPORT[5] = {"cold", "polite", "friendly", "warm", "close"};
@@ -9,6 +10,17 @@ const char* W_LEVEL[5] = {"very low", "low", "moderate", "high", "very high"};
 const char* W_STAND[5] = {"very poor", "poor", "fair", "good", "excellent"};
 
 std::string word(float v, const char* const* w, int n) { return w[(int)(clampf(v, 0, 99.9f) / 100.f * n)]; }
+
+std::string ruCurrency(const char* en) {
+    static const char* const C[][2] = {{"pounds", "фунтов"}, {"dollars", "долларов"}, {"francs", "франков"}, {"lire", "лир"}, {"marks", "марок"},
+                                      {"markkaa", "марок"}, {"rupees", "рупий"}, {"roubles", "рублей"}, {"schillings", "шиллингов"}};
+    for (auto& c : C) if (!strcmp(c[0], en)) return c[1];
+    return en;
+}
+std::string ruYears(int n) {
+    int a = n % 100, b = n % 10;
+    return std::to_string(n) + (a >= 11 && a <= 14 ? " лет" : b == 1 ? " год" : b >= 2 && b <= 4 ? " года" : " лет");
+}
 
 std::string fstr(const char* fmt, ...) {
     char b[1024];
@@ -70,10 +82,16 @@ void Sim::cable(const std::string& from, const std::string& subject, const std::
 }
 /** Every movement of operational funds goes through here so that it lands in the accounts. */
 void Sim::money(int delta, const std::string& what) {
+    std::string w = what;
+    if (delta < 0 && g.funds + delta < 0) {        // the safe never goes below nothing: Centre pays the rest, and remembers
+        delta = -std::max(0, g.funds);
+        g.standCentre = clampf(g.standCentre - 1, 0, 100);
+        w += " (part paid by Centre)";
+    }
     if (delta == 0) return;
     g.funds += delta;
     Ledger l;
-    l.day = g.day; l.amt = delta; l.bal = g.funds; l.what = what;
+    l.day = g.day; l.amt = delta; l.bal = g.funds; l.what = w;
     g.ledger.push_back(l);
 }
 void Sim::queue(int kind, int ref, int groups, const std::string& subject, int p1, int p2, int p3) {
@@ -131,21 +149,21 @@ std::string Sim::describe(const Order& o) {
     std::string tr = isOp(o.type) && o.travel ? (o.travel == 1 ? "  (car)" : "  (taxi)") : "";
     std::string d = [&]() -> std::string {
     switch (o.type) {
-        case O_COVER: return "Cover duties";
+        case O_COVER: return "Day job";
         case O_OFFICE: return "Paperwork";
         case O_REST: return "Rest";
-        case O_FUNCTION: return std::string("Function: ") + SECTOR_SHORT[o.sector];
-        case O_CASE: return "Case: " + shortSite(s);
+        case O_FUNCTION: return std::string("Reception: ") + SECTOR_SHORT[o.sector];
+        case O_CASE: return "Re-check: " + shortSite(s);
         case O_SCOUT: return std::string("Scout ") + T().district[o.district] + " (" + SITETYPE_LABEL[o.siteType] + ")";
-        case O_SDR: return o.route >= 0 && site(o.route) ? "SDR: " + shortSite(site(o.route)) : "SDR: improvised route";
-        case O_MEET_OVERT: return "Social: " + pn + (o.am >= 0 ? " [Service A]" : "");
+        case O_SDR: return o.route >= 0 && site(o.route) ? "Tail check: " + shortSite(site(o.route)) : "Tail check (SDR)";
+        case O_MEET_OVERT: return "Lunch: " + pn + (o.am >= 0 ? " [Service A]" : "");
         case O_MEET_CLAN: return std::string(o.appointment ? "MEET* " : "MEET ") + pn + (o.pitch >= 0 ? " [PITCH]" : "") + (o.brush ? " [BRUSH]" : "") + (o.exfil ? " [EXFIL]" : "") + " @ " + shortSite(s);
-        case O_LOAD_DROP: return "LOAD drop for " + pn + ": " + shortSite(s);
-        case O_UNLOAD_DROP: return "UNLOAD drop: " + shortSite(s);
-        case O_READ_SIGNAL: return "Read signal: " + shortSite(s);
-        case O_PLACE_SIGNAL: return "Call-out signal for " + pn;
-        case O_LINE_N: return "LINE N load: " + shortSite(s);
-        case O_CONTROL: return "CONTROL op: " + shortSite(s);
+        case O_LOAD_DROP: return "Fill hiding place for " + pn + ": " + shortSite(s);
+        case O_UNLOAD_DROP: return "Empty hiding place: " + shortSite(s);
+        case O_READ_SIGNAL: return "Check chalk mark: " + shortSite(s);
+        case O_PLACE_SIGNAL: return "Leave chalk mark for " + pn;
+        case O_LINE_N: return "Line N hiding place: " + shortSite(s);
+        case O_CONTROL: return "Control operation: " + shortSite(s);
         default: return "?";
     }
     }();
@@ -600,8 +618,16 @@ void Sim::csWitness(Person* p, Site* s) {
  * Everything that happens between leaving the Embassy and reaching the place.
  * A full route in the block before gives a much better chance of seeing watchers than the short check en route.
  */
+Sim::Walk Sim::walkOf(int ref) {
+    Walk w;
+    w.block = ref & 3; w.watchers = (ref >> 2) & 3; w.skill = (ref >> 4) & 3;
+    w.sdr = (ref >> 6) & 1; w.cs = (ref >> 7) & 1; w.meet = (ref >> 8) & 1; w.seed = (uint32_t)(ref >> 9) & 0xFFFFF;
+    return w;
+}
+
 Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     Ap a;
+    if (me()) encounter(b, district);                // something not in anybody's plan; may stop the day to ask
     bool cov = A->covered[b];
     int q = A->teamQ[b];
     if (!cov && g.hot[district] && pct(25)) { cov = true; q = 55; }
@@ -610,6 +636,7 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     if (ciTeam) { cov = true; q = std::max(q, eq); }
     bool home = eastSide(district);
     if (home) cov = false;
+    if (cov && me() && pct(bonus(BN_SHAKE))) cov = false;        // the station's own counter-surveillance broke the team's contact before it began
     bool longSdr = me() ? (b > 0 && sdrDone[b - 1]) : (O->a.tradecraft > 30);
     Site* route = me() && longSdr ? site(sdrRoute[b - 1]) : nullptr;
     std::string helper;
@@ -617,8 +644,10 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     if (!cs && me() && o.person >= 0) if (Person* jp = person(o.person)) if (!jp->jointWith.empty()) { cs = true; helper = jp->jointWith; }   // the joint operation's partner is behind you
     float fat = fatigueNow();
     float fatPen = fat > 70 ? 15 : (fat > 50 ? 6 : 0);
+    if (me() && hasPerk(7)) fatPen *= 0.5f;      // tradecraft: an iron constitution
+    if (me()) fatPen += fieldPenalty();          // drink and illness slow the eyes
     float det = (longSdr ? 66 : 36) + (A->tradecraft - 50) * 0.5f + A->street * 0.25f - q * 0.3f - fatPen
-                + (cs ? 25 : 0) + (g.secBonusUntil >= g.day ? 10 : 0) + (st ? (st->sight - 50) * 0.15f : 0);
+                + (cs ? 25 : 0) + (g.secBonusUntil >= g.day ? 10 : 0) + (st ? (st->sight - 50) * 0.15f : 0) + (me() ? bonus(BN_SIGHT) : 0);
     if (longSdr && me()) {
         if (route) {
             det += (route->sight - 50) * 0.3f + route->casing * 2;
@@ -643,19 +672,59 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     if (me() && cov) det += recognise(b);       // a car you know by its plate is a team you see at once
     if (tr == 1 && me()) g.lastCarDay = g.day;
     // the weather and the light: what hides them from you also hides you from them
-    std::string wx;
+    std::string wx, wxRu;                            // (the Russian for the walk's opening line)
     bool dark = b == 2 && g.sunset < 19 * 60 + 15;
     if (dark) { det -= 4; wx = ", after dark"; if (cov && pct(15)) cov = false; }
     switch (g.wx) {
-        case WX_RAIN: det -= 3; wx += ", in the rain"; if (cov && pct(8)) cov = false; break;
-        case WX_FOG: det -= 8; wx += ", in fog"; if (cov && pct(25)) cov = false; break;
-        case WX_SNOW: det -= 2; wx += ", in snow"; if (cov && pct(6)) cov = false; tire(2); break;
+        case WX_RAIN: det -= 3; wx += ", in the rain"; wxRu += ", под дождём"; if (cov && pct(8)) cov = false; break;
+        case WX_FOG: det -= 8; wx += ", in fog"; wxRu += ", в тумане"; if (cov && pct(25)) cov = false; break;
+        case WX_SNOW: det -= 2; wx += ", in snow"; wxRu += ", в снег"; if (cov && pct(6)) cov = false; tire(2); break;
         default: break;
     }
-    if (g.temp >= 31 || g.temp <= -12) { tire(2); wx += g.temp > 0 ? fstr(", %d C in the shade", g.temp) : fstr(", %d C", g.temp); }
-    if (tr == 0 && strikeToday(g) && !home) { tire(5); wx += ", on foot through the strike"; }
+    if (g.temp >= 31 || g.temp <= -12) { tire(2); wx += g.temp > 0 ? fstr(", %d C in the shade", g.temp) : fstr(", %d C", g.temp); wxRu += g.temp > 0 ? fstr(", %d° в тени", g.temp) : fstr(", %d°", g.temp); }
+    if (tr == 0 && strikeToday(g) && !home) { tire(5); wx += ", on foot through the strike"; wxRu += ", пешком через забастовку"; }
     if (home) cov = false;
+    bool tailOn = tailOnTeam(cov, home, det);       // the watcher you know by sight, who knows your tricks as well
     det = clampf(det, 4, 95);
+    // the walk to your own act, played by hand: you look for them yourself, and you decide
+    int walkRes = -1;
+    bool hotWalk = o.type == O_MEET_CLAN || o.type == O_LOAD_DROP || o.type == O_UNLOAD_DROP || o.type == O_LINE_N || (o.type == O_CASE && walkCourse());
+    bool course = walkCourse();
+    if (me() && hotWalk && askWalk && (!training() || course) && rep && !freeAct && !g.realtime && (!home || course)) {
+        int f = g.walkForce[b];
+        if (f < 0) {
+            StreetHalt h;
+            h.kind = DK_WALK;
+            int n = !cov ? 0 : q < 45 ? 1 : q < 70 ? 2 : 3;
+            int sk = std::max(0, std::min(3, q / 25));
+            bool meet = o.type == O_MEET_CLAN && !course;      // (on the course the instructor waits as long as it takes)
+            if (course) { n = cov ? std::min(n, 2) : 0; sk = 0; }
+            uint32_t seed = (uint32_t)(g.day * 131 + b * 17 + district * 7 + o.site * 3) & 0xFFFFF;
+            h.block = b | (n << 2) | (sk << 4) | ((longSdr ? 1 : 0) << 6) | ((cs ? 1 : 0) << 7) | ((meet ? 1 : 0) << 8) | ((int)seed << 9);
+            Person* p = person(o.person);
+            std::string where = st ? st->name : std::string(T().district[district]);
+            h.title = "THE WALK: " + std::string(meet ? "TO MEET " + (p ? p->codename : std::string("YOUR AGENT")) : std::string(OTYPE_LABEL[o.type])) ;
+            for (auto& ch : h.title) ch = (char)toupper((unsigned char)ch);
+            h.text = fstr("%s, %s%s. From the Embassy to %s, on foot.", DOW[dateOf(g.day).dow], BLOCK_LABEL[b], wx.c_str(), where.c_str());
+            std::string stake = streetStakes(o, st);
+            if (!stake.empty()) h.text += "\n\nAT STAKE: " + stake;
+            {   // and in Russian
+                static const char* const DOW_RU[7] = {"Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"};
+                static const char* const BLOCK_RU[3] = {"утро", "день", "вечер"};
+                const char* act = o.type == O_LOAD_DROP ? "ЗАЛОЖИТЬ ТАЙНИК" : o.type == O_UNLOAD_DROP ? "ИЗЪЯТЬ ИЗ ТАЙНИКА" : o.type == O_LINE_N ? "ТАЙНИК ДЛЯ НЕЛЕГАЛА"
+                                : o.type == O_CASE ? "ПРОВЕРКА МЕСТА" : "ВСТРЕЧА";
+                std::string tRu = "ПЕШКОМ: " + (meet ? "НА ВСТРЕЧУ С " + (p ? p->codename : std::string("АГЕНТОМ")) : std::string(act));
+                std::string xRu = std::string(DOW_RU[dateOf(g.day).dow % 7]) + ", " + BLOCK_RU[std::max(0, std::min(2, b))] + wxRu + ". От посольства до места (" + where + "), пешком.";
+                std::string sRu = streetStakesRu(o);
+                if (!sRu.empty()) xRu += "\n\nНА КОНУ: " + sRu;
+                h.title = bil(h.title, tRu);
+                h.text = bil(h.text, xRu);
+            }
+            h.opts = {"Turn back", "Go through with it", "Go through with it, still followed", "Too late", "", "", "", "", "Let it play out (no walk)"};
+            throw h;
+        }
+        if (f != 8) walkRes = f;
+    }
     int signs = 0;
     if (cov) {
         float x = r().f() * 100;
@@ -674,17 +743,33 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     }
     std::string how = std::string(home ? "own territory; " : "") + std::string(longSdr ? (route ? "prepared route" : "improvised route") : "short check en route") + (cs ? ", countersurveillance team out" : "")
                       + (tr == 1 ? ", by car" : tr == 2 ? ", by taxi" : "") + wx;
-    if (signs == 0) a.txt = "SDR (" + how + "): no surveillance detected.";
-    else if (signs == 1) a.txt = "SDR (" + how + "): POSSIBLE surveillance, " + pick(WEAK) + ".";
-    else a.txt = "SDR (" + how + "): SURVEILLANCE CONFIRMED, " + pick(STRONG) + ".";
+    if (signs == 0) a.txt = "On the way (" + how + "): no surveillance detected.";
+    else if (signs == 1) a.txt = "On the way (" + how + "): POSSIBLE surveillance, " + pick(WEAK) + ".";
+    else a.txt = "On the way (" + how + "): SURVEILLANCE CONFIRMED, " + pick(STRONG) + ".";
+    tailSighting(signs, cov, home, tailOn, a.txt);
     a.abort = (signs == 2 && o.policy != 2) || (signs == 1 && o.policy == 0);
+    if (walkRes >= 0) {                              // what you saw and did yourself replaces the dice
+        int code = walkRes & 3;
+        bool real = cov;
+        if (code == 1) cov = false;                 // nobody behind you at the end: there was none, or you lost them
+        a.abort = code == 0 || code == 3;
+        signs = code == 0 && real ? 2 : 0;
+        a.txt = "On the way (on foot" + wx + "): " + std::string(code == 0 ? (real ? "you saw them, turned back and made it an innocent errand." : "you turned back. Nobody was there, as it happens.")
+                : code == 1 ? (real ? "you shook them off, and went on alone." : "nobody behind you, and you went on.")
+                : code == 2 ? "you went on, and they were still behind you." : "you arrived too late.");
+        if (walkRes & 4) { heat(1.0f); a.txt += " Diving into the metro with a team on you is the kind of trick they write down."; }
+        if (code == 0 && real) A->tradecraft = std::min(92.f, A->tradecraft + 0.4f);
+    }
     // your own meeting or drop, with something seen: the decision is yours, on the spot
     bool hotAct = o.type == O_MEET_CLAN || o.type == O_LOAD_DROP || o.type == O_UNLOAD_DROP || o.type == O_LINE_N;
-    if (me() && signs > 0 && hotAct && askInStreet && !training() && rep && !freeAct) {
+    if (me() && signs > 0 && hotAct && askInStreet && !training() && rep && !freeAct && walkRes < 0) {
+        std::string walk = streetWalk(b, cov, signs, q, tailOn);        // what you did in the street before deciding
         int f = g.streetForce[b];
-        if (f < 0) {
+        if (signs == 0) f = 3;
+        else if (f < 0) {
             StreetHalt h;
             h.block = b;
+            h.real = cov ? 1 : 0;
             Person* p = person(o.person);
             std::string where = st ? st->name : std::string(T().district[district]);
             std::string up = where;
@@ -694,13 +779,30 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
             h.text = fstr("%s, %s. ", DOW[dateOf(g.day).dow], BLOCK_LABEL[b]) + "On your way to " + (o.type == O_MEET_CLAN ? "meet " + (p ? p->label() : std::string("your man")) : std::string(OTYPE_LABEL[o.type])) + " at " + where + ".\n\n"
                      + "You saw: " + seen + "\n\n" + streetStakes(o, st)
                      + "\n\nYour standing order for this act: " + POLICY[std::max(0, std::min(2, o.policy))] + ".";
-            if (o.type == O_MEET_CLAN) h.opts = {"Walk on. Make it an innocent errand and go home", "Go to the meeting, but let nothing change hands", "Go through with all of it"};
-            else h.opts = {"Walk on. Make it an innocent errand and go home", "Go through with it"};
+            if (!walk.empty()) h.text += "\n\nSince then:" + walk;
+            if (o.type == O_MEET_CLAN) {
+                h.opts = {"Walk on. Make it an innocent errand and go home", "Go to the meeting, but let nothing change hands", "Go through with all of it"};
+                h.whys = {"Costs you the evening and nothing more. If they are there, they learn nothing: the agent stays unknown and the site stays clean.",
+                          "He keeps his faith in you and nothing incriminating is seen. But a watched meeting still shows them his face.",
+                          "Material and money change hands tonight. If the team is real, they may photograph it, and the agent is lost."};
+            } else {
+                h.opts = {"Walk on. Make it an innocent errand and go home", "Go through with it"};
+                h.whys = {"The act waits a day. Nobody learns where the site is.", "Done tonight. If they are really there, they see the site, and it is burned."};
+            }
+            if (streetMoveCount(g.streetMoves[b]) < 2) {        // or find out more first
+                h.opts.push_back("First turn into a side street and see who follows");
+                h.opts.push_back("First stop at a shop window and watch the glass");
+                h.opts.push_back("First jump on a bus at the last moment");
+                h.whys.push_back("A follower must show himself or lose you. The surest test, but a team that sees you do it knows you are trained.");
+                h.whys.push_back("Quiet: you watch the street in the glass without turning round. Tells you less, and tells them nothing.");
+                h.whys.push_back("Can shake a team off altogether. A good team with a car will simply follow the bus. Costs a fare.");
+            }
             throw h;
         }
         a.abort = f == 0;
-        static const char* const WHAT[] = {" You walked on.", " You went to the meeting, and nothing changed hands.", " You went through with it."};
-        a.txt += WHAT[std::max(0, std::min(2, f))];
+        a.txt += walk;
+        static const char* const WHAT[] = {" You walked on.", " You went to the meeting, and nothing changed hands.", " You went through with it.", " You were clean, and went on."};
+        a.txt += WHAT[std::max(0, std::min(3, f))];
     }
     if (a.abort) {
         a.txt += " Act aborted; the route was completed as an innocent errand.";
@@ -740,6 +842,30 @@ Sim::Ap Sim::approach(const Order& o, int b, int district, Site* st) {
     if (tr == 1 && a.observed && st) {        // the car with diplomatic plates was seen parked by the place
         st->exposure += 6;
         if (pct(20)) st->burned = true;
+    }
+    if (me() && !home && rep) {             // what made your check good or poor today: what you can learn from, never whether they were there
+        std::vector<std::string> up, dn;
+        if (longSdr && route && route->exposure <= 45) up.push_back("a prepared route");
+        else if (longSdr && route) dn.push_back("a worn route");
+        else if (longSdr) up.push_back("an improvised route");
+        else dn.push_back("having no route before it");
+        if (cs) up.push_back("the team covering you");
+        if (fatPen > 0) dn.push_back("fatigue");
+        if (tr == 1) dn.push_back("the Embassy car");
+        if (tr == 2) up.push_back("the taxi");
+        if (g.wx == WX_FOG) dn.push_back("fog");
+        if (dark) dn.push_back("the dark");
+        if (st && st->casing >= 2) up.push_back("a place you know");
+        auto join = [](const std::vector<std::string>& v) { std::string s; for (size_t i = 0; i < v.size(); i++) s += (i ? ", " : "") + v[i]; return s; };
+        a.txt += " Your check was " + std::string(up.empty() ? "" : "helped by " + join(up)) + (up.empty() || dn.empty() ? "" : ", and ") + (dn.empty() ? "" : "hindered by " + join(dn)) + ".";
+    }
+    if (me()) {                                  // for the day on the map
+        Trail t;
+        t.block = b; t.district = district; t.site = st ? st->id : -1; t.route = route ? route->id : -1; t.travel = tr;
+        t.cov = cov; t.q = q; t.team = 3 + q / 20; t.signs = signs; t.abort = a.abort; t.home = home;
+        t.act = OTYPE_LABEL[o.type]; t.where = st ? st->name : std::string(T().district[district]);
+        if (trailDay != g.day) { trail.clear(); trailDay = g.day; }
+        trail.push_back(t);
     }
     if (me()) {
         SdrLog l;
@@ -829,7 +955,7 @@ void Sim::spot(int sector, const std::string& how, int handler) {
 }
 
 void Sim::casingEstimate(Site& s) {
-    float n = (3 - s.casing) * 11 + 3.f;
+    float n = ((3 - s.casing) * 11 + 3.f) * (hasPerk(6) ? 0.6f : 1.f);     // tradecraft: a careful caser
     s.estCover = clampf(s.cover + r().gauss() * n, 0, 100);
     s.estSight = clampf(s.sight + r().gauss() * n, 0, 100);
 }
@@ -844,7 +970,7 @@ void Sim::resolve(const Order& o, int b) {
             if (pct(2.5f)) spot(pct(60) ? POLITICAL : r().n(4), "through your cover work", 0);
             break;
         case O_OFFICE: {
-            float done = std::min(g.paperwork, 4.5f);
+            float done = std::min(g.paperwork, 4.5f * (1 + bonus(BN_PAPER) / 100.f));
             g.paperwork -= done; g.fatigue += 2; g.cover = std::min(100.f, g.cover + 0.5f);
             say(fstr("  %.1f hours of reports written up. Outstanding: %.1f h.", done, g.paperwork));
             break;
@@ -854,9 +980,12 @@ void Sim::resolve(const Order& o, int b) {
             break;
         case O_FUNCTION: {
             g.fatigue += 6; g.cover = std::min(100.f, g.cover + 0.8f); g.paperwork += 0.5f;
+            drinkUp(2.5f);
+            talkTooMuch();
             money(-std::min(g.funds, P(3)), std::string("Function: fares, drinks (") + SECTOR_SHORT[o.sector] + " circle)");
             if (A->covered[b]) heat(-0.2f);
-            if (pct(20 + lang() * 0.2f)) {
+            if (receptionScene(o, b)) { /* worked by hand: the guests you chose */ }
+            else if (pct(20 + lang() * 0.2f + (me() ? bonus(BN_SPOT) : 0))) {
                 spot(o.sector, "at a function", 0);
                 if (pct(10)) spot(o.sector, "at the same function", 0);
             } else {
@@ -864,6 +993,7 @@ void Sim::resolve(const Order& o, int b) {
                                                    "You collected visiting cards from people with no access to anything."};
                 say(std::string("  ") + pick(DULL));
             }
+            if (me()) nemesisAtFunction();
             lang() = std::min(95.f, lang() + 0.08f);
             break;
         }
@@ -878,6 +1008,13 @@ void Sim::resolve(const Order& o, int b) {
                 if (A->covered[b] && pct(50)) rt->burned = true;
                 if (rt->exposure > 45) say("    You have walked this route too often. A team that knows it need not follow you round it.");
             } else say("  Two hours of buses, shops and back streets, watching your own back.");
+            if (me()) {
+                Trail t;
+                t.block = b; t.route = rt ? rt->id : -1; t.district = rt ? rt->district : 0; t.cov = A->covered[b]; t.q = A->teamQ[b]; t.team = 3 + t.q / 20;
+                t.act = OTYPE_LABEL[o.type]; t.where = rt ? rt->name : std::string("");
+                if (trailDay != g.day) { trail.clear(); trailDay = g.day; }
+                trail.push_back(t);
+            }
             if (b == 2 || !isOp(order(g.day, b + 1).type)) say("  (No operational act followed the route.)");
             break;
         }
@@ -1108,7 +1245,8 @@ void Sim::meetClan(const Order& o, int b) {
     float show = agent ? 95 - p.stress / 5.f : 45 + p.rapport * 0.4f + p.commitment * 0.3f - (p.commitment < 15 ? 20 : 0);
     if (!agent && home) show -= 15;            // a man who is not yet ours thinks twice about crossing to us
     if (agent && p.callout) show = show * p.diligence / 100.f;
-    if (controlled(p) || training()) show = 98;
+    if (controlled(p)) show = 98;
+    if (training()) show = 100;                // on the course the instructor playing the agent always comes: a miss there taught nothing
     // an agent already under investigation who tries to cross a frontier is stopped at it
     if (home && agent && !controlled(p) && p.suspicion >= 75 && pct(40)) {
         say("    " + p.label() + " did not appear.");
@@ -1151,11 +1289,19 @@ void Sim::meetClan(const Order& o, int b) {
         if (observed && p.suspicion >= 75 && pct(35 * hard())) { flagrante(&p, &s); return; }
     }
 
-    if (brush) { say("    The pass was made: twelve seconds, no words."); brushAgenda(o, p); }
+    if (brush) {
+        bool skip = false;
+        brushScene(o, p, b, observed, skip);       // played by hand; may stop the day to ask
+        if (skip) return;
+        if (g.brushForce[b] < 0 || !askScenes) say("    The pass was made: twelve seconds, no words.");
+        brushAgenda(o, p);
+    }
     else {
         say(std::string("    Meeting held (") + (o.longMeet ? "about two hours" : "ten minutes") + ").");
         Order oo = o;
+        meetPause = 0;
         if (me() && askScenes && rep && !training() && o.longMeet) scene(oo, p, b);     // you play it yourself; this may stop the day to ask
+        if (!p.live()) return;                       // you let him go at the table
         if (agent) agentAgenda(oo, p, s); else contactAgenda(oo, p, s);
     }
     if (g.phase != PH_PLAY) return;
@@ -1175,12 +1321,18 @@ void Sim::meetClan(const Order& o, int b) {
     p.lastContact = g.day; p.meetings++; g.mMeetings++; paper(brush ? 1 : 2);
     if (me()) g.assessment = std::min(92.f, g.assessment + 0.12f);
     if (p.stage == AGENT) nextAppointment(p);
+    if (meetPause > 0 && p.stage == AGENT && p.nextMeet >= 0 && p.nextMeet < g.day + meetPause) {
+        p.nextMeet = g.day + meetPause; schedule(p);
+        say("    (No contact for a month, as agreed at the table. Next meeting " + fmtDay(p.nextMeet) + ".)");
+    }
+    meetPause = 0;
 }
 
 /** A brush pass: packages change hands in a crowd and nothing is said. */
 void Sim::brushAgenda(const Order& o, Person& p) {
     if (o.collect && !p.held.empty()) {
         int n = 0;
+        agentLetter(p);                              // a few lines of his own with the film
         for (int id : p.held) if (Roll* x = roll(id)) { x->state = R_YOU; x->stateDay = g.day; n++; }
         p.held.clear();
         say(fstr("    Received %d exposed cassette%s.", n, n == 1 ? "" : "s"));
@@ -1335,7 +1487,8 @@ void Sim::pitch(const Order& o, Person& p, Site& s) {
     if (p.service != SVC_NONE) score -= 8;               // he knows exactly what is being asked of him, and what it costs
     if (!p.jointWith.empty()) score += 5;      // a colleague worked on him too, and has his own view of the man
     if (g.agency == 2 && (g.theatre == TH_BONN || g.theatre == TH_BERLIN1 || g.theatre == TH_BERLIN2)) score += 6;     // the friends' officer speaks as a German to a German
-    float chance = clampf(score / 50.f * 100.f, 2, 92);
+    float chance = clampf(score / 50.f * 100.f + pitchMod + (me() && hasPerk(9) ? 8 : 0), 2, 92);
+    pitchMod = 0;
     bool yes = controlled(p) ? pct(92) : pct(chance);
     if (yes) {
         p.stage = AGENT;
@@ -1362,6 +1515,7 @@ void Sim::pitch(const Order& o, Person& p, Site& s) {
         int np = std::min(o.pads, g.pads);
         if (np > 0) { g.pads -= np; p.pads += np; p.radio = true; }
         g.totRecruited++; g.standRez = clampf(g.standRez + 8, 0, 100); g.standCentre = clampf(g.standCentre + 4, 0, 100);
+        if (me()) earnPerk(1, "a recruitment");
         std::string lower = PITCH[o.pitch];
         for (auto& ch : lower) ch = (char)tolower((unsigned char)ch);
         file(p, "RECRUITED" + (me() ? std::string("") : " by " + O->title()) + " on the basis of " + lower + ". Codename " + p.codename
@@ -1374,7 +1528,7 @@ void Sim::pitch(const Order& o, Person& p, Site& s) {
     float report = (100 - p.tru[A_DISC]) * 0.5f + p.empSec * 0.2f + (o.pitch == 3 ? 20 : 0);
     if (p.service != SVC_NONE) report = std::max(report, 75.f);
     if (pct(report)) {
-        heat(p.service != SVC_NONE ? 15.f : 10.f); g.standRez -= 8 / (1 + 0.5f * T().role);
+        heat(p.service != SVC_NONE ? 15.f : 10.f); g.standRez -= (g.record.empty() && !g.illegal ? 4 : 8) / (1 + 0.5f * T().role);   // a first posting is allowed to learn
         p.knownAdv = true;
         if (pct(30)) {     // the adversary sends him back
             makeDangle(p);
@@ -1410,6 +1564,7 @@ void Sim::loadDrop(const Order& o, int b) {
     say("    " + a.txt);
     if (a.abort) return;
     if (s.staked && stakeoutSeen(o, s)) return;
+    { bool skip = false; dropScene(s, b, true, a.observed, skip); if (skip) return; }      // played by hand; may stop the day to ask
     int cash = std::min(o.pay, g.funds), nf = std::min(o.film, g.film);
     bool cam = o.camera && g.cameras > 0;
     if (cash == 0 && nf == 0 && !cam && o.tempo < 0 && o.reqId == -2) { say("    Nothing to load."); return; }
@@ -1462,11 +1617,12 @@ void Sim::unloadDrop(const Order& o, int b) {
         }
         heat(20);
     }
+    { bool skip = false; dropScene(s, b, false, a.observed, skip); if (skip) return; }     // played by hand; may stop the day to ask
     s.uses++; s.lastUsed = g.day; s.exposure += 5; paper(1);
     if (g.wx == WX_SNOW) { s.exposure += 6; say("    Fresh snow: your footprints lead to the place and away again."); }
     if (!has) { say("    The drop was empty."); if (a.observed) { s.burned = true; heat(6); } return; }
     int n = 0;
-    for (int id : s.rolls) if (Roll* x = roll(id)) { x->state = R_YOU; x->stateDay = g.day; n++; }
+    for (int id : s.rolls) if (Roll* x = roll(id)) { x->state = R_YOU; x->stateDay = g.day; n++; if (n == 1) if (Person* ow = person(x->agentId)) agentLetter(*ow); }
     s.rolls.clear();
     if (n > 0) say(fstr("    Recovered %d exposed cassette%s.", n, n == 1 ? "" : "s"));
     if (s.cash > 0 || s.film > 0 || s.camera) {
@@ -1568,6 +1724,37 @@ void Sim::controlOp(const Order& o, int b) {
 }
 
 /** What hangs on the next few minutes, as an officer in the street would put it to himself. */
+/** What is at stake on the way to an act, in Russian (see streetStakes). */
+std::string Sim::streetStakesRu(const Order& o) {
+    Person* p = person(o.person);
+    bool fm = p && p->female;
+    std::string sb;
+    if (o.type == O_MEET_CLAN && p) {
+        bool agent = p->stage == AGENT;
+        bool carry = !p->held.empty() && o.collect && agent;
+        if (agent) sb += p->label() + " будет там" + (carry ? " с отснятой плёнкой при себе." : ".") + " Если вас возьмут вместе, вас вышлют, а " + (fm ? "её" : "его") + " посадят. ";
+        else sb += p->name + " будет ждать" + (o.pitch >= 0 ? std::string(", и сегодня вы хотите ") + (fm ? "её" : "его") + " завербовать. " : std::string(". "));
+        if (o.pay > 0 || o.film > 0) {
+            sb += "При вас ";
+            if (o.pay > 0) sb += std::to_string(o.pay) + " " + ruCurrency(T().currency);
+            if (o.pay > 0 && o.film > 0) sb += " и ";
+            if (o.film > 0) { int n = o.film % 100, d = n % 10; sb += std::to_string(o.film) + (n >= 11 && n <= 14 ? " кассет" : d == 1 ? " кассета" : d >= 2 && d <= 4 ? " кассеты" : " кассет"); }
+            sb += ". ";
+        }
+        if (agent) sb += fm ? "Если вы пройдёте мимо, она подождёт пятнадцать минут и уйдёт домой; запасная встреча через неделю, и она будет гадать почему."
+                            : "Если вы пройдёте мимо, он подождёт пятнадцать минут и уйдёт домой; запасная встреча через неделю, и он будет гадать почему.";
+        else sb += fm ? "Если вы пройдёте мимо, она удивится, и это будет стоить вам части её расположения."
+                      : "Если вы пройдёте мимо, он удивится, и это будет стоить вам части его расположения.";
+    } else if (o.type == O_UNLOAD_DROP) {
+        sb += "Если тайник заложен и за ним следят, вас возьмут с материалом в руках. Если вы пройдёте мимо, он пролежит там ещё день, а с ним и риск, что его найдёт кто-то другой.";
+    } else if (o.type == O_LOAD_DROP) {
+        sb += "Если они увидят, как вы закладываете тайник, у них будет и тайник, и тот, кто придёт его изъять. Если вы пройдёте мимо, " + (p ? p->label() : std::string("агент")) + " ничего не найдёт при следующей выемке.";
+    } else if (o.type == O_LINE_N) {
+        sb += "Если они увидят, как вы оставляете пакет, через неделю нелегал сам придёт к ним в руки, и годы чьей-то работы пропадут. Центр этого не забудет.";
+    }
+    return sb;
+}
+
 std::string Sim::streetStakes(const Order& o, Site* st) {
     Person* p = person(o.person);
     std::string sb;

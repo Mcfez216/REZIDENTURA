@@ -144,6 +144,20 @@ int main(int argc, char** argv) {
     auto cs = a.call({"CORPS"});
     check(cs.size() > 2 && cs[2].find("Sokolov") != std::string::npos, "the corporation lists its members");
     check(a.call({"LOGIN", "Sokolov", "wrong"})[0] == "ERR", "a wrong password is refused");
+    {
+        // the daily challenge: the best score of each officer is kept and the board ranks them
+        std::string dd = std::to_string(net::unixNow() / 86400);
+        check(a.call({"CHAL", dd, "61"})[0] == "OK" && a.call({"CHAL", dd, "40"})[2] == "61", "a challenge score is kept, and a worse one does not replace it");
+        check(b.call({"CHAL", dd, "77"})[0] == "OK", "a second officer plays the same challenge");
+        check(a.call({"CHAL", "1000", "50"})[0] == "ERR", "an old day's challenge is refused");
+        auto ct = a.call({"CHALTOP", dd});
+        check(ct.size() == 4 && ct[2].rfind("Volkov", 0) == 0 && ct[3].rfind("Sokolov", 0) == 0, "the board ranks the day's officers, best first");
+        std::string wk = std::to_string(1000000 + (net::unixNow() / 86400 + 3) / 7);
+        check(a.call({"CHAL", wk, "55"})[0] == "OK" && b.call({"CHAL", wk, "35"})[0] == "OK", "the weekly challenge keeps its own scores");
+        check(a.call({"CHAL", std::to_string(1000000 + 10), "50"})[0] == "ERR", "an old week's challenge is refused");
+        auto wt = a.call({"CHALTOP", wk});
+        check(wt.size() == 4 && wt[2].rfind("Sokolov", 0) == 0, "the weekly board is its own, best first");
+    }
     Sim old = s;
     old.g.rtStart = worldStart - 3600;
     auto po = a.call({"PUTSAVE", "1", net::base64(old.save())});
@@ -316,6 +330,7 @@ int main(int argc, char** argv) {
             for (auto& x : me.g.sites) if (!x.retired && !x.staked) { sx = &x; break; }
             if (sx) { Order o; o.type = O_CASE; o.site = sx->id; o.policy = 2; me.setOrder(me.g.day, 0, o); me.setOrder(me.g.day, 1, o); }
             me.g.extCover[me.g.day] = "7|60|Sharp";
+            while (!me.g.decisions.empty()) me.decide(me.g.decisions[0].id, me.defaultOption(me.g.decisions[0]));   // (his first case, a watcher: answered as his standing orders say)
             me.g.realtime = false; me.endDay(); me.g.realtime = true;
             upload(a2, me, ver2);
             auto s2 = c.call({"CI_STATE"});
@@ -444,6 +459,36 @@ int main(int argc, char** argv) {
                 std::this_thread::sleep_for(std::chrono::milliseconds(200));
             }
             check(ended && stood, "he is recruited: the operation is won, and both are credited");
+        }
+        // a Western defector brought out with a colleague at the far end of the route, in another city
+        {
+            Cli ov;
+            check(ov.open(port) && reg(ov, "Orlova", 0, TH_VIENNA), "an officer of the side in Vienna");
+            Sim ovs = freshCareer("Orlova", 61);
+            int ovv = 0;
+            check(upload(ov, ovs, ovv), "with a career on the server");
+            ov.call({"PRESENCE", std::to_string(TH_VIENNA), std::to_string(jvs.g.day), "5", "5", "1", "Captain", "Orlova"});
+            check(iv.call({"DEFECTOR_ASK", "Orlova"})[0] == "ERR", "nobody can be asked to receive a defector who is not on his way");
+            jvs.g.dfStage = 3; jvs.g.dfName = "Robert Hale"; jvs.g.dfGenuine = true; jvs.g.dfDone = 0; jvs.g.dfDay = jvs.g.day + 3; jvs.g.dfHelper.clear();
+            upload(iv, jvs, jv);
+            check(iv.call({"DEFECTOR_ASK", "Petrov"})[0] == "ERR", "the far end of the route must be in another city");
+            auto da = iv.call({"DEFECTOR_ASK", "Orlova"});
+            check(da.size() > 2 && da[0] == "OK", "Ivanov asks Orlova in Vienna to receive his defector");
+            auto oj = ov.call({"JOINTS"});
+            check(oj.size() > 2 && oj[2].find("Robert Hale") != std::string::npos, "she sees the request");
+            check(ov.call({"JOINT_ACCEPT", da.size() > 2 ? da[2] : "0"})[0] == "OK", "and agrees");
+            applyEvents(iv, jvs);
+            check(jvs.g.dfHelper == "Orlova", "Ivanov's career knows the reception is ready");
+            jvs.g.dfStage = 0; jvs.g.dfDone = 1; jvs.g.dfHelper.clear();          // he got out
+            upload(iv, jvs, jv);
+            bool ended = false, stood = false;
+            for (int k = 0; k < 20 && !(ended && stood); k++) {
+                auto ev = ov.call({"EVENTS", "0"});
+                for (size_t i = 2; i < ev.size(); i++) { if (ev[i].find("JOINTEND") != std::string::npos && ev[i].find("is in Moscow") != std::string::npos) ended = true; if (ev[i].find("your part in receiving") != std::string::npos) stood = true; }
+                std::this_thread::sleep_for(std::chrono::milliseconds(200));
+            }
+            check(ended && stood, "he arrives: both officers are credited");
+            ov.close();
         }
     }
     iv.close(); pe.close();
@@ -593,7 +638,7 @@ int main(int argc, char** argv) {
         std::string botName;
         for (size_t i = 2; i < wx.size(); i++) { auto r = net::splitSub(wx[i]); if (r.size() > 13 && r[13] == "1") { bots++; cities.insert(atoi(r[5].c_str()) == TH_BERLIN2 ? TH_BERLIN1 : atoi(r[5].c_str())); if (r[1] == "0" && botName.empty()) botName = r[0]; } }
         botCities = (int)cities.size();
-        check(bots == 21 && botCities == 6, fstr("server officers in every city, and the friends in Berlin, Bonn and Vienna (%d officers, %d cities)", bots, botCities));
+        check(bots == 30 && botCities == 9, fstr("server officers in every city, and the friends in Berlin, Bonn and Vienna (%d officers, %d cities)", bots, botCities));
         std::ifstream af(d2 / "accounts.tsv");
         std::string al((std::istreambuf_iterator<char>(af)), std::istreambuf_iterator<char>());
         for (auto& e : fs::directory_iterator(d2 / "saves")) if (e.path().extension() == ".rez") botCareers++;

@@ -28,7 +28,16 @@ const Climate& climate(int th) {
                                    {.42f, .38f, .38f, .36f, .38f, .40f, .42f, .40f, .36f, .36f, .42f, .44f}, {.09f, .07f, .04f, .02f, .02f, .02f, .02f, .03f, .05f, .09f, .11f, .10f}};
     static const Climate BONN = {50.7f, 12 * 60 + 32, {2, 3, 6, 10, 14, 17, 19, 18, 15, 11, 6, 3},
                                  {.45f, .40f, .42f, .40f, .42f, .42f, .42f, .40f, .38f, .40f, .45f, .47f}, {.10f, .08f, .05f, .03f, .02f, .02f, .02f, .03f, .07f, .12f, .14f, .12f}};
+    static const Climate HELSINKI = {60.17f, 12 * 60 + 20, {-6, -7, -3, 3, 10, 15, 17, 16, 11, 6, 1, -3},
+                                     {.45f, .38f, .32f, .30f, .30f, .35f, .40f, .45f, .42f, .45f, .50f, .50f}, {.06f, .05f, .05f, .05f, .04f, .03f, .03f, .04f, .06f, .08f, .09f, .07f}};
+    static const Climate ROME = {41.9f, 12 * 60 + 10, {8, 9, 11, 14, 18, 22, 25, 25, 22, 17, 12, 9},
+                                 {.30f, .28f, .26f, .28f, .22f, .14f, .08f, .10f, .20f, .30f, .36f, .34f}, {.06f, .05f, .03f, .02f, .01f, .01f, .01f, .01f, .02f, .04f, .06f, .07f}};
+    static const Climate PARIS = {48.86f, 12 * 60 + 50, {4, 5, 8, 11, 15, 18, 20, 20, 17, 12, 7, 5},
+                                  {.40f, .36f, .36f, .36f, .38f, .32f, .30f, .30f, .32f, .38f, .40f, .42f}, {.09f, .07f, .05f, .03f, .02f, .02f, .02f, .03f, .05f, .08f, .10f, .10f}};
     switch (th) {
+        case TH_ROME: return ROME;
+        case TH_PARIS: return PARIS;
+        case TH_HELSINKI: return HELSINKI;
         case TH_MOSCOW: return MOSCOW;
         case TH_LONDON: return LONDON;
         case TH_VIENNA: return VIENNA;
@@ -45,6 +54,9 @@ bool summerTime(int th, Date d) {
         case TH_MOSCOW: return d.y >= 1981 && d.m >= 4 && d.m <= 9;
         case TH_WASHINGTON: return d.m >= 5 && d.m <= 10;
         case TH_DELHI: return false;
+        case TH_HELSINKI: return d.y >= 1981 && d.m >= 4 && d.m <= 9;
+        case TH_ROME: return d.m >= 6 && d.m <= 9;
+        case TH_PARIS: return d.y >= 1976 && d.m >= 4 && d.m <= 9;
         default: return d.y >= 1980 && d.m >= 4 && d.m <= 9;            // Austria and the Federal Republic from 1980
     }
 }
@@ -145,6 +157,47 @@ std::string Sim::holiday(int day) const {
             if (is(12, 25)) return "Christmas Day";
             if (is(12, 26)) return "St Stephen's Day";
             return "";
+        case TH_ROME:
+            if (is(1, 1)) return "New Year";
+            if (y < 1977 && is(1, 6)) return "Epiphany";
+            if (day == e + 1) return "Easter Monday";
+            if (is(4, 25)) return "Liberation Day";
+            if (is(5, 1)) return "Labour Day";
+            if (y < 1977 && is(6, 2)) return "Republic Day";
+            if (is(8, 15)) return "Ferragosto";
+            if (is(11, 1)) return "All Saints";
+            if (is(12, 8)) return "Immaculate Conception";
+            if (is(12, 25)) return "Christmas Day";
+            if (is(12, 26)) return "St Stephen's Day";
+            return "";
+        case TH_PARIS:
+            if (is(1, 1)) return "New Year";
+            if (day == e + 1) return "Easter Monday";
+            if (is(5, 1)) return "Labour Day";
+            if (y >= 1982 && is(5, 8)) return "Victory in Europe Day";
+            if (day == e + 39) return "Ascension";
+            if (day == e + 50) return "Whit Monday";
+            if (is(7, 14)) return "Bastille Day";
+            if (is(8, 15)) return "Assumption";
+            if (is(11, 1)) return "All Saints";
+            if (is(11, 11)) return "Armistice Day";
+            if (is(12, 25)) return "Christmas Day";
+            return "";
+        case TH_HELSINKI: {
+            if (is(1, 1)) return "New Year";
+            if (is(1, 6)) return "Epiphany";
+            if (day == e - 2) return "Good Friday";
+            if (day == e + 1) return "Easter Monday";
+            if (is(5, 1)) return "May Day";
+            if (day == e + 39) return "Ascension";
+            int mid = dayOf(y, 6, 19); while (dateOf(mid).dow != 4) mid++;      // Midsummer Eve: the Friday between 19 and 25 June
+            if (day == mid) return "Midsummer Eve";
+            if (is(12, 6)) return "Independence Day";
+            if (is(12, 24)) return "Christmas Eve";
+            if (is(12, 25)) return "Christmas Day";
+            if (is(12, 26)) return "St Stephen's Day";
+            return "";
+        }
         case TH_DELHI:
             if (is(1, 26)) return "Republic Day";
             if (is(8, 15)) return "Independence Day";
@@ -203,7 +256,7 @@ std::string Sim::rentFlat(int district) {
     if (training()) return "There are no safe flats on the course.";
     if (district < 0 || district > 7) return "Choose a district.";
     if (T().role == 0) return "A case officer on his first posting does not rent flats. That is for the Rezident to decide, and he has decided no.";
-    if (eastSide(district)) return "On our side of the frontier the friends provide flats, and you need none of your own.";
+    if (eastSide(district)) return "On our side of the frontier the East German service provides flats, and you need none of your own.";
     int n = 0, limit = T().role >= 3 ? 3 : 2;
     for (auto& s : g.sites) if (s.flat && !s.retired) n++;
     for (auto& x : g.pending) if (x.kind == P_FLAT) n++;
@@ -321,6 +374,7 @@ void Sim::gameSanction() {
               "Centre reminds you that such games are proposed by Line KR, not by the officer approached.\n\nCENTRE");
         return;
     }
+    bool dangle = g.gameLog == "dangle";
     g.game = 2;
     g.gameName = GAME_NAMES[r().n(8)];
     g.gameNext = g.day + 5 + r().n(6);
@@ -328,6 +382,17 @@ void Sim::gameSanction() {
     g.gameDoubt = 10;
     g.gameSuspect = clampf(15 + g.you.heat / 3, 0, 60);
     g.gameLog = fmtShort(g.day) + "  Centre sanctions the game against " + g.gameName + ".\n";
+    if (dangle) {
+        g.gameSuspect = clampf(g.gameSuspect + 15, 0, 70);         // a volunteer is a provocation until he proves otherwise
+        g.gameLog = fmtShort(g.day) + "  Centre sanctions the game: you offer yourself to " + g.gameName + " as a traitor.\n";
+        cable("Centre", "Operational game sanctioned",
+              "Centre SANCTIONS your proposal. Line KR has arranged for you to be seated beside " + g.gameName + " at a reception; you will let him see an officer who drinks a little too much "
+              "and is bitter about his posting, and you will agree to lunch on Thursday.\n\n"
+              "They will suspect a provocation. Let them. A man who offers himself is tested harder than a man who is recruited, and every test tells us what they want to know. "
+              "Line KR will give you material prepared by Centre (true, checkable and worthless) and will hear every word through the device you will carry.\n\n"
+              "You will report every meeting in full. If you begin to enjoy it, say so.\n\nCENTRE");
+        return;
+    }
     cable("Centre", "Operational game sanctioned",
           "Centre SANCTIONS an operational game. You will go to the Thursday lunch and let " + g.gameName + " believe that you are interested. "
           "Line KR will give you material prepared by Centre (true, checkable and worthless) and will hear every word through the device you will carry.\n\n"

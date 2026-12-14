@@ -14,15 +14,28 @@ static bool has(const std::vector<int>& v, int x) { return std::find(v.begin(), 
 void Sim::endDay() {
     closeCalls.clear();
     if (g.phase != PH_PLAY || !g.decisions.empty()) return;
+    if (g.internal) { internalDay(); return; }
     deputyPlan();
-    bool mayAsk = (askInStreet || askScenes) && !training();
+    bool mayAsk = ((askInStreet || askScenes || askWalk) && !training()) || (askWalk && walkCourse() && !g.realtime);
+    // a chance encounter in the street: about one day in fifteen with a trip into the city (decided from the day itself,
+    // not from the random numbers, so that the day played again meets it too)
+    encPlanned = false;
+    if (askInStreet && !training() && !g.realtime) {
+        bool street = false;
+        for (int b = 0; b < 3; b++) { int t = order(g.day, b).type; if (t == O_SCOUT || t == O_CASE || isOp(t)) street = true; }
+        uint32_t h = (uint32_t)g.day * 2246822519u ^ (uint32_t)g.seed * 3266489917u;
+        h ^= h >> 15; h *= 2654435761u; h ^= h >> 13;
+        encPlanned = street && h % 100 < 7;
+    }
     if (mayAsk) {
-        mayAsk = false;
+        mayAsk = encPlanned;
         for (int b = 0; b < 3; b++) {
             int t = order(g.day, b).type;
-            if ((askInStreet && (t == O_MEET_CLAN || t == O_LOAD_DROP || t == O_UNLOAD_DROP || t == O_LINE_N)) || (askScenes && t == O_MEET_CLAN)) mayAsk = true;
+            if ((askInStreet && (t == O_MEET_CLAN || t == O_LOAD_DROP || t == O_UNLOAD_DROP || t == O_LINE_N)) || (askScenes && (t == O_MEET_CLAN || t == O_FUNCTION || t == O_LOAD_DROP || t == O_UNLOAD_DROP))
+                || (askWalk && !g.realtime && (t == O_MEET_CLAN || t == O_LOAD_DROP || t == O_UNLOAD_DROP || t == O_LINE_N || (walkCourse() && t == O_CASE)))) mayAsk = true;
         }
     }
+    if (!mayAsk) encPlanned = false;
     if (!mayAsk) { endDayInner(); return; }
     GameState morning = g;
     try {
@@ -32,6 +45,8 @@ void Sim::endDay() {
         closeCalls.clear();
         rep = nullptr; subj = nullptr; actAs(nullptr);
         addDecision(h.kind, h.block, h.title, h.text, h.opts);
+        decisionWhys(h.whys);
+        if (h.kind == DK_STREET) g.streetReal = h.real;
         attention = true;
     }
 }
@@ -41,10 +56,11 @@ void Sim::endDayInner() {
     std::vector<std::string> earlier = *rep;          // what you did on the spot during the day (real time)
     rep->clear();
     attempted.clear();
+    trail.clear(); trailDay = g.day; encUsed = false; pitchMod = 0; encNew.clear();
     say("OPERATIONS REPORT: " + upper(fmtDay(g.day)) + ", " + upper(T().city));
     say("");
     if (!earlier.empty()) { say("IN THE CITY"); for (auto& l : earlier) rep->push_back(l); say(""); }
-    if (g.deputy && !deputyLog.empty()) { say(deputyLog); say(""); }
+    if (g.deputy && !training() && !deputyLog.empty()) { say(deputyLog); say(""); }
     for (int b = 0; b < 3; b++) { sdrDone[b] = false; sdrRoute[b] = -1; }
     if (g.fatigue >= 92) {
         alert("You are ill with exhaustion and stayed in your flat all day. Today's orders were not carried out.");
@@ -76,12 +92,22 @@ void Sim::endDayInner() {
             if (b == 2 && g.phase == PH_PLAY) embassyReception(b);
         }
     }
+    for (auto& np : encNew) g.persons.push_back(np);      // people met by chance join the card index once the day's trips are over
+    encNew.clear();
     if (g.phase == PH_PLAY) officersDay();
     if (g.phase == PH_PLAY) night();
     if (g.phase == PH_PLAY && training()) tutorialNight();
+    if (g.phase == PH_PLAY) rezNote();
     g.plan.erase(g.day);
     for (int& f : g.streetForce) f = -1;
+    for (int& f : g.streetMoves) f = 0;
     for (int& f : g.sceneForce) f = -1;
+    for (int& f : g.brushForce) f = -1;
+    for (int& f : g.encForce) f = -1;
+    for (int& f : g.scene2Force) f = -1;
+    for (int& f : g.recForce) f = -1;
+    for (int& f : g.dropForce) f = -1;
+    for (int& f : g.walkForce) f = -1;
     if (g.phase == PH_PLAY) { g.day++; dawn(); }
     if (g.phase == PH_PLAY && g.deputy) {          // he plans the new day before you see it, so that you can change what he did
         deputyPlan();
@@ -288,7 +314,7 @@ void Sim::night() {
     // --- you
     homeNight();
     g.fatigue = std::max(0.f, g.fatigue - (training() ? 10 : g.wifeHere ? 10 + (g.home - 50) / 12.5f : 9));     // a man sleeps better in a quiet house
-    if (!dayOff(g.day) && !onLeave(g.day)) g.cover = std::max(0.f, g.cover - 1.6f);
+    if (!dayOff(g.day) && !onLeave(g.day)) g.cover = std::max(0.f, g.cover - 1.6f * std::max(0.3f, 1 - bonus(BN_COVER) / 100.f));
     for (int k = -1; k < (int)g.officers.size(); k++) {
         Actor& a = k < 0 ? g.you : g.officers[k].a;
         float floor = std::max(8.f, a.peakHeat * 0.3f);     // once carded you are never quite forgotten
@@ -317,6 +343,10 @@ void Sim::night() {
         g.standRez = 24;
         cable("Centre", "The question of your recall", "The question of your recall was raised by the station and has been closed by the leadership of the directorate. "
               "General " + g.patronName + " has said what he had to say on your behalf. He will not say it a second time.\n\nCENTRE");
+    }
+    if (g.standRez < 6 && g.record.empty() && !g.illegal && !training() && g.day - g.postStart < 365 && g.warnedLow) {
+        g.standRez = 8;                          // a first posting: in the first year the Rezident warns, and waits
+        return;
     }
     if (g.standRez < 6)
         endPosting(END_RECALLED, "RECALLED TO MOSCOW", T().role == 3
@@ -496,10 +526,12 @@ void Sim::serviceDrop(Person& p) {
 
 void Sim::caught(Person& p) {
     float turn = 25 + (100 - p.tru[A_NERVE]) / 2.5f;
+    bool green = g.record.empty() && !g.illegal;    // the first posting of a career: the adversary has no file on you yet, and is less patient
+    if (green) turn *= 0.5f;
     Actor& ha = p.handler && officer(p.handler) ? officer(p.handler)->a : g.you;
     if (pct(turn) && !p.orphan) {           // confessed, and agreed to go on meeting. You are told nothing.
         p.doubled = true; p.suspicion = 0; p.stress = 15;
-        p.trapDay = g.day + 60 + r().n(200);
+        p.trapDay = g.day + 60 + r().n(200) + (green ? 120 : 0);   // and, on a first posting, the trap is laid slowly: time to read the signs
         for (int id : p.meetSites) if (Site* s = site(id)) s->burned = true;
         if (Site* s = site(p.dropSite)) s->burned = true;
         if (ha.heat < 45) ha.heat = 45;
@@ -617,15 +649,19 @@ void Sim::grade(Roll& x) {
         x.grade = "disregarded (playback)";
         x.state = R_GRADED; x.stateDay = g.day;
         g.totRolls++; g.mRolls++;
-        gradeLines.push_back(fstr("No. %d (", x.id) + src + "): read for what it shows of the adversary's intentions, and otherwise disregarded.");
+        materialEcho(x, p);
+    gradeLines.push_back(fstr("No. %d (", x.id) + src + "): read for what it shows of the adversary's intentions, and otherwise disregarded.");
         return;
     }
     std::string judged;
     judgeWriteUp(x, pts, judged);
-    if (g.extPriority == x.sector && g.day <= g.extPriorityUntil) { pts *= 1.2f; judged += " (This month's priority line for your side.)"; }                 // how you wrote it up: its weight, and Centre's view of your judgement
+    if (g.extPriority == x.sector && g.day <= g.extPriorityUntil) { pts *= 1.2f; judged += " (This month's priority line for your side.)"; }
+    if (centreLineSector(g.day) == x.sector) { pts *= 1.15f; judged += " (In Centre's present line.)"; }
+    if (shockSector(g.day) == x.sector) { pts *= 1.15f; judged += " (What Centre needs in the present crisis.)"; }                 // how you wrote it up: its weight, and Centre's view of your judgement
     x.grade = gr + (note.empty() ? "" : " (queried)");
     if (p && p->verify == 2) verifyRoll(*p, x);
     x.state = R_GRADED; x.stateDay = g.day;
+    pts *= 1 + bonus(BN_VALUE) / 100.f;
     g.totRolls++; g.mRolls++; g.totValue += pts; g.mValue += pts;
     g.standCentre = clampf(g.standCentre + pts / (80.f * (1 + 0.5f * T().role)), 0, 100);
     credit(x.sector, pts, x.reqId);
@@ -651,7 +687,7 @@ float Sim::habitLift(int b) const {
 void Sim::coverage(Actor& a, bool isYou) {
     bool prev = false;
     for (int b = 0; b < 3; b++) {
-        float p = clampf(0.04f + a.heat / 100.f * 0.72f, 0, 0.85f) * g.a4 * (b == 0 ? 0.7f : 1.f) * (dayOff(g.day) ? 0.8f : 1.f);
+        float p = clampf(0.04f + a.heat / 100.f * 0.72f, 0, 0.85f) * g.a4 * (g.sbWatch / 100.f) * (b == 0 ? 0.7f : 1.f) * (dayOff(g.day) ? 0.8f : 1.f);
         if (isYou) p = std::min(0.92f, p * (1 + habitLift(b)));        // they put the team out when they expect you to move
         bool c = (b > 0 && r().f() < 0.55f) ? prev : r().f() < p;
         a.covered[b] = c; prev = c;
@@ -742,10 +778,13 @@ void Sim::dawn() {
     if (g.game == 2) gameRound();
     if (g.rank < std::min(3, T().slot + 1) && g.standCentre >= 72 && g.day - g.postStart > 365) {
         g.rank++;
-        cable("Centre", "Promotion", std::string("By order of the Chairman of the Committee you are promoted to the rank of ") + RANK[g.rank] + ".\n\nCENTRE");
+        g.perkPts += 2; g.perkEarned += 2;
+        cable("Centre", "Promotion", std::string("By order of the Chairman of the Committee you are promoted to the rank of ") + RANK[g.rank] + ".\n\n" + promotionCitation()
+              + "\n\nCENTRE\n\n(Two points of tradecraft to spend on the Career screen.)");
     }
     g.standRez = clampf(g.standRez, 0, 100); g.standCentre = clampf(g.standCentre, 0, 100);
-    statDawn(); ambitionDawn(); agentAskDawn();
+    statDawn(); ambitionDawn(); agentAskDawn(); serviceDawn();
+    if (g.phase != PH_PLAY) return;
     // --- the morning brief
     std::string sb = "MORNING BRIEF: " + fmtDay(g.day) + "\n\n";
     {
@@ -756,17 +795,24 @@ void Sim::dawn() {
             at += "  " + std::string(x.days < 0 ? "" : x.days == 0 ? "[TODAY] " : x.days == 1 ? "[1 DAY] " : fstr("[%d DAYS] ", x.days)) + x.what + "\n";
             n++;
         }
-        if (!at.empty()) sb += "AT STAKE (full list on the Checklist, F2):\n" + at + "\n";
+        if (!at.empty()) sb += "COMING UP (full list on the Checklist, F2):\n" + at + "\n";
     }
     sb += sinceYesterday();
+    {
+        std::string svc = centreLineBrief() + lineNBrief();
+        if (!svc.empty()) sb += "\n" + svc;
+    }
     sb += std::string("ZENIT (intercept of the ") + T().watchers + " radio net):\n";
-    if (pct(5)) { sb += "  No summary today: receiver fault.\n"; g.zenit[g.day] = "no summary"; }
+    if (!training() && !radioWorking()) { sb += "  No summary: the radio post is stood down.\n"; g.zenit[g.day] = "no summary"; }
+    else if (!training() && g.radioMode == 2) { sb += "  No summary: the post is working the government telex lines.\n"; g.zenit[g.day] = "no summary"; }
+    else if (pct(5)) { sb += "  No summary today: receiver fault.\n"; g.zenit[g.day] = "no summary"; }
     else {
         float seen = g.a4 + r().gauss() * 0.12f;
         std::string traffic = seen < 0.68f ? "LIGHT" : (seen < 1.0f ? "NORMAL" : (seen < 1.4f ? "HEAVY" : "VERY HEAVY"));
         sb += "  Traffic: " + traffic + ".\n";
         std::string h;
-        for (int i = 0; i < 8; i++) if ((g.hot[i] && pct(70)) || (!g.hot[i] && pct(7))) h += std::string(h.empty() ? "" : ", ") + T().district[i];
+        float hit = training() ? 70.f : radioHitChance() * 0.9f;
+        for (int i = 0; i < 8; i++) if ((g.hot[i] && pct(hit)) || (!g.hot[i] && pct(g.radioMode == 1 && !training() ? 10.f : 7.f))) h += std::string(h.empty() ? "" : ", ") + T().district[i];
         sb += "  Teams working: " + (h.empty() ? std::string("no district identified") : h) + ".\n";
         g.zenit[g.day] = traffic + (h.empty() ? "" : "; " + h);
     }
@@ -784,7 +830,7 @@ void Sim::dawn() {
         if (pt.n >= 4 && pt.slotN * 100 >= pt.n * 40) {
             std::string blk = BLOCK_LABEL[pt.slotB];
             for (auto& ch : blk) ch = (char)tolower((unsigned char)ch);
-            std::string t = fstr("%d of your last %d operational acts were on ", pt.slotN, pt.n) + DOW[pt.slotDow] + " " + blk + "s. A routine the adversary can learn is one it will use.";
+            std::string t = fstr("%d of your last %d operational acts were on ", pt.slotN, pt.n) + DOW[pt.slotDow] + " " + blk + "s. The other side can learn a routine like that.";
             sb += "  " + t + "\n";
             g.krLog.push_back(pad("", 11) + t);
         }
@@ -840,7 +886,7 @@ void Sim::arrive(const Pending& x) {
             cable("Centre", "Trace: " + p->name,
                   "Reference your request for traces on " + p->name + ", " + p->job + ", " + p->employer + ".\n\n"
                       + (flag ? "CAUTION. The name appears in the records in connection with the adversary's special services (source and reliability not stated). Proceed only with the greatest care and report every contact."
-                              : "No compromising information in the records of Centre or of the friends. His position is confirmed as described.") + "\n\nCENTRE");
+                              : "No compromising information in the records of Centre or of the Stasi. His position is confirmed as described.") + "\n\nCENTRE");
             break;
         }
         case P_SANCTION: {
@@ -1083,6 +1129,7 @@ void Sim::monthly() {
     int basic = (int)std::lround(P(60) * (1 + 0.25f * subs));
     int allot = basic + (int)std::lround(sal * 0.8f);
     money(allot, "Monthly operational advance");
+    stationMonth();
     if (!onLeave(g.day)) g.paperwork += 3 + T().role;
     const Officer* rz = rezident();
     int tp = rz && T().role < 3 ? rz->temper : 0;
@@ -1092,6 +1139,7 @@ void Sim::monthly() {
     if (tp == 1) delta *= 1.5f;                              // a careerist: loud praise, long memory
     if (tp == 3) delta *= 0.6f;                              // an old hand: little moves him
     if (tp == 2 && g.you.heat > 45) delta -= 2;              // cautious: the watchers' interest in you worries him
+    if (g.record.empty() && !g.illegal && !training()) delta = std::max(delta, -1.5f);   // a new man's first year is judged gently
     // yesterday's successes are forgotten, and so in time are yesterday's failures: both standings drift back towards the ordinary
     g.standRez = clampf(g.standRez + delta + (g.standRez > 50 ? -1.5f : (g.standRez < 35 ? 1.5f : 0.5f)), 0, 100);
     g.standCentre = clampf(g.standCentre + (g.standCentre > 45 ? -1.5f : 0.5f), 0, 100);
@@ -1127,6 +1175,7 @@ void Sim::monthly() {
     monthRecord();
     krVehicles();
     cityChanges();
+    reportCard(score, par);
     g.mSpotted = g.mMeetings = g.mAborts = g.mRolls = 0; g.mValue = 0;
 }
 
@@ -1239,6 +1288,7 @@ void Sim::history(const Date& d) {
                 break;
             }
             case H_FOOT: {
+                extra("105 RUSSIANS TO GO", "The Government has expelled ninety Soviet officials and barred fifteen more from returning, after a defector gave details of espionage by the Soviet Embassy and trade delegation. It is the largest expulsion of diplomats ever made by any country.", "", "");
                 float chance = clampf(8 + g.you.heat * 0.9f, 10, 92);
                 if (pct(chance)) {
                     endPosting(END_EXPELLED, "EXPELLED: 24 SEPTEMBER 1971",
@@ -1250,6 +1300,11 @@ void Sim::history(const Date& d) {
                 text = "The British have expelled ninety of our people and barred fifteen more. You are not on the list.\n\n"
                        "Understand what that means. The watchers who could not cover two hundred of us can now cover every one of those who remain, every day. "
                        "Put your agents on ice or run them with the greatest care.\n\nACTING REZIDENT";
+                break;
+            }
+            case H_BETRAYED: {
+                text = betrayal(h);
+                if (g.phase != PH_PLAY) return;                  // expelled
                 break;
             }
             case H_RYAN:
@@ -1277,17 +1332,17 @@ void Sim::history(const Date& d) {
                 break;
             case H_ORPHANS:
                 text = "Demonstrators have occupied the headquarters of the Ministry for State Security in Berlin. Files are being carried out by the armful. "
-                       "Assume that the friends' knowledge of our operations, and their own agent records, will reach the West German services in whole or in part.";
-                addDecision(DK_ORPHANS, 0, "The friends' sources",
-                    "A colonel of the friends' foreign service, a man you have dealt with for three years, asked to see you alone. His service has weeks to live. "
+                       "Assume that the East German service's knowledge of our operations, and their own agent records, will reach the West German services in whole or in part.";
+                addDecision(DK_ORPHANS, 0, "The East German service's sources",
+                    "A colonel of the East German foreign service, a man you have dealt with for three years, asked to see you alone. His service has weeks to live. "
                     "He has three sources in " + std::string(g.theatre == TH_BONN ? "the Bonn ministries" : "the West Berlin Senate and the Allied missions") + " who have never been met by anyone but him, and he would rather give them to you than see them abandoned. He can introduce them once.\n\n"
                     "They are productive, trained and frightened. Their names are also in a card index in the Normannenstrasse, and nobody can tell you whether that index has been burned or sold.",
                     {"Take over all three", "Take over only the one with the best access", "Decline. Their files are not in your safe and never will be"});
                 break;
             case H_UNIFY:
                 g.wallDown = true;
-                text = "The GDR ceased to exist at midnight. From today the security services of the Federal Republic have authority in what was its capital, and the friends' service is being wound up by the people it worked against. "
-                       "Its officers are being questioned, and some of them are answering.\n\nKarlshorst is an island. Treat every district of the city as hostile ground, and every source ever known to the friends as named.";
+                text = "The GDR ceased to exist at midnight. From today the security services of the Federal Republic have authority in what was its capital, and the East German service is being wound up by the people it worked against. "
+                       "Its officers are being questioned, and some of them are answering.\n\nKarlshorst is an island. Treat every district of the city as hostile ground, and every source ever known to the Stasi as named.";
                 break;
             case H_JANATA: {
                 bool forecast = false;

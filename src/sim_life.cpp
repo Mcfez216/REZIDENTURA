@@ -21,6 +21,9 @@ const std::vector<const char*>& makesFor(int theatre, int year) {
         case TH_VIENNA: return VIENNA;
         case TH_DELHI: return DELHI;
         case TH_WASHINGTON: return WASH;
+        case TH_ROME: { static const std::vector<const char*> IT = {"Fiat 128", "Fiat 124", "Alfa Romeo Giulia", "Lancia Fulvia", "Fiat 500", "Autobianchi A112", "Fiat 131"}; return IT; }
+        case TH_PARIS: { static const std::vector<const char*> FR = {"Renault 5", "Peugeot 504", "Citroën CX", "Renault 18", "Peugeot 305", "Citroën GS", "Simca Horizon"}; return FR; }
+        case TH_HELSINKI: { static const std::vector<const char*> FIN = {"Volvo 144", "Saab 99", "Lada 1200", "Moskvich 412", "Opel Rekord", "Ford Escort", "Datsun 120Y"}; return FIN; }
         default: return year < 1985 ? GER79 : GER86;
     }
 }
@@ -44,6 +47,9 @@ std::string Sim::makePlate() {
                               return k == 0 ? fstr("%d-%03d", 100 + r().n(900), r().n(1000)) : k == 1 ? fstr("%c%c%c-%03d", L(), L(), L(), r().n(1000)) : fstr("%c%c %d", L(), L(), 1000 + r().n(9000)); }
         case TH_BONN: { static const char* const AREA[] = {"BN", "BN", "BN", "K", "SU", "AW"};
                         return fstr("%s-%c%c %d", AREA[r().n(6)], L(), L(), 10 + r().n(990)); }
+        case TH_HELSINKI: return fstr("%c%c%c-%d", L(), L(), L(), 100 + r().n(900));
+        case TH_ROME: return fstr("ROMA %c%05d", L(), r().n(100000));
+        case TH_PARIS: return fstr("%d %c%c 75", 100 + r().n(9900), L(), L());
         default: return fstr("B-%c%c %d", L(), L(), 10 + r().n(990));
     }
 }

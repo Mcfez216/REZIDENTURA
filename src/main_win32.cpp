@@ -187,6 +187,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
     if (GetFileAttributesW((dirW + L"\\Officer's Handbook.pdf").c_str()) != INVALID_FILE_ATTRIBUTES) app.pdfPath = dir + "\\Officer's Handbook.pdf";
     if (GetFileAttributesW((dirW + L"\\music\\title.mp3").c_str()) != INVALID_FILE_ATTRIBUTES) app.musicPath = dir + "\\music\\title.mp3";
     app.soundDir = dir + "\\sounds";
+    app.photoDir = dir + "\\photos";
 
     // --- how big everything is drawn: the desk is laid out for 1600 x 1000 pixels and scaled to the screen
     MONITORINFO mi = {sizeof(mi)};
@@ -249,7 +250,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
         while (PeekMessageW(&msg, nullptr, 0U, 0U, PM_REMOVE)) {
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
-            g_wake = 4;                     // (a window on another monitor has its own procedure; anything at all wakes us)
+            g_wake = 10;                    // (a window on another monitor has its own procedure; anything at all wakes us)
             if (msg.message == WM_QUIT) done = true;
         }
         if (done) break;

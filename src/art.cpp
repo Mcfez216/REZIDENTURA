@@ -4,6 +4,22 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-function"
+#pragma GCC diagnostic ignored "-Wsign-compare"
+#pragma GCC diagnostic ignored "-Wmissing-field-initializers"
+#pragma GCC diagnostic ignored "-Wimplicit-fallthrough"
+#endif
+#define STB_IMAGE_IMPLEMENTATION
+#define STBI_ONLY_JPEG
+#define STBI_NO_STDIO
+#define STBI_NO_HDR
+#define STBI_NO_LINEAR
+#include "../third_party/stb_image.h"
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
 
 namespace art {
 namespace {
@@ -138,17 +154,38 @@ void line(Buf& b, float x0, float y0, float x1, float y1, float width, float val
 }
 
 /** The look of a print: contrast, grain, vignette, dust, and a tint for the decade. */
-Img finish(Buf& g, uint32_t seed, int era, float grain, float contrast, float vignette) {
+// A print copied on an office machine: hard contrast, toner dots, a light streak where the drum was worn.
+void photocopy(Buf& g, uint32_t seed, float scale) {
+    R r(seed ^ 0x51C0);
+    float cell = 2.7f * std::max(1.f, scale), ang = 0.6f;
+    float ca = std::cos(ang), sa = std::sin(ang);
+    float lift = r.rnd(0.02f, 0.08f), streak = r.f() * g.w;
+    for (int y = 0; y < g.h; y++)
+        for (int x = 0; x < g.w; x++) {
+            float v = g.at(x, y);
+            v = cl(0.5f + (v - 0.48f) * 1.55f + lift);                      // the copier's contrast
+            float u = (x * ca + y * sa) / cell, w = (-x * sa + y * ca) / cell;
+            float fu = u - std::floor(u) - 0.5f, fw = w - std::floor(w) - 0.5f;
+            float d = std::sqrt(fu * fu + fw * fw) * 1.41f;                  // 0 at a dot's centre, 1 at a corner
+            float ink = 1 - v;
+            float dot = sstep(std::sqrt(ink) + 0.10f, std::sqrt(ink) - 0.10f, d);
+            v = mix(v, 1 - dot, 0.45f);
+            v += 0.06f * sstep(18, 0, std::fabs(x - streak)) * (1 - v);      // a worn stripe on the drum
+            g.at(x, y) = cl(v * 0.94f + 0.04f);
+        }
+}
+
+Img finish(Buf& g, uint32_t seed, int era, float grain, float contrast, float vignette, bool dust = true) {
     R r(seed ^ 0xA5A5);
     Img im;
     im.w = g.w; im.h = g.h; im.px.resize((size_t)g.w * g.h);
     // dust and a scratch or two
-    int specks = 6 + r.n(10);
+    int specks = dust ? 6 + r.n(10) : 0;
     for (int i = 0; i < specks; i++) {
         float x = r.f() * g.w, y = r.f() * g.h, rad = r.rnd(0.4f, 1.3f);
         ellipse(g, x, y, rad, rad * r.rnd(0.6f, 1.6f), r.pct(70) ? 0.97f : 0.08f, 0.8f, 0.5f);
     }
-    if (r.pct(45)) { float x = r.f() * g.w; line(g, x, 0, x + r.rnd(-6, 6), (float)g.h, 0.6f, 0.95f, 0.35f); }
+    if (dust && r.pct(45)) { float x = r.f() * g.w; line(g, x, 0, x + r.rnd(-6, 6), (float)g.h, 0.6f, 0.95f, 0.35f); }
     for (int y = 0; y < g.h; y++)
         for (int x = 0; x < g.w; x++) {
             float v = g.at(x, y);
@@ -160,9 +197,8 @@ Img finish(Buf& g, uint32_t seed, int era, float grain, float contrast, float vi
             v += r.gauss() * grain * (0.6f + 0.8f * v * (1 - v) * 2);
             v = cl(v);
             float rr, gg, bb;
-            if (era == ERA_60S) { rr = v * 1.06f + 0.02f; gg = v * 0.98f + 0.01f; bb = v * 0.84f; }
-            else if (era == ERA_70S) { rr = v * 1.03f + 0.01f; gg = v * 0.99f; bb = v * 0.92f; }
-            else { rr = v * 0.98f; gg = v * 0.99f; bb = v * 1.02f; }
+            (void)era;                                                      // plain black and white, whatever the decade
+            rr = gg = bb = v;
             uint32_t R8 = (uint32_t)(cl(rr) * 255 + 0.5f), G8 = (uint32_t)(cl(gg) * 255 + 0.5f), B8 = (uint32_t)(cl(bb) * 255 + 0.5f);
             im.px[(size_t)y * g.w + x] = 0xFF000000u | (B8 << 16) | (G8 << 8) | R8;
         }
@@ -172,7 +208,19 @@ Img finish(Buf& g, uint32_t seed, int era, float grain, float contrast, float vi
 }  // namespace
 
 // ============================================================================ the file photograph
+/** A drawing printed as a black-and-white photograph: its tones, a little grain, the corners darker. */
+static Img asPrint(const Img& im, uint32_t seed, float grain) {
+    Buf g(im.w, im.h);
+    for (int y = 0; y < im.h; y++)
+        for (int x = 0; x < im.w; x++) {
+            uint32_t c = im.px[(size_t)y * im.w + x];
+            g.at(x, y) = ((c & 255) * 0.30f + ((c >> 8) & 255) * 0.59f + ((c >> 16) & 255) * 0.11f) / 255.f;
+        }
+    return finish(g, seed, ERA_80S, grain, 1.06f, 0.22f);
+}
 Img portrait(const Face& f, int W, int H) {
+    if (style == STYLE_PIXEL) return pixelPortrait(f, W, H);
+    if (style == STYLE_PHOTO) return asPrint(pixelPortrait(f, W, H), f.seed, 0.03f);     // the face from the file, as a print
     R r(f.seed * 2654435761u + 17);
     const int RW = W * 2, RH = H * 2;
     Buf g(RW, RH);
@@ -454,9 +502,110 @@ Img portrait(const Face& f, int W, int H) {
         line(g, X(hx - eyeDX + 0.25f * rx), Y(eyeY - 0.01f), X(hx + eyeDX - 0.25f * rx), Y(eyeY - 0.01f), 0.018f * S, rim);
     }
 
+    // A drawn face never passes for a photograph, so the file holds a copy of one: a print that has been
+    // through the office copier. Soft focus, crushed contrast and a coarse dot screen keep the impression
+    // of a person and lose the detail that would give the drawing away.
     blur(g, 1.5f);
     Buf h = half(g);
-    return finish(h, f.seed, f.era, f.era == ERA_60S ? 0.048f : 0.036f, f.era == ERA_80S ? 1.10f : 1.02f, 0.34f);
+    blur(h, 1.7f * W / 240.f);
+    photocopy(h, f.seed, W / 240.f);
+    return finish(h, f.seed, f.era, 0.05f, 1.0f, 0.22f);
+}
+
+// ============================================================================ a real photograph
+Img fromPhoto(const std::vector<uint8_t>& jpeg, uint32_t seed, int era, int W, int H, float zoom) {
+    Img none;
+    if (jpeg.empty() || W <= 0 || H <= 0) return none;
+    int sw = 0, sh = 0, n = 0;
+    unsigned char* px = stbi_load_from_memory(jpeg.data(), (int)jpeg.size(), &sw, &sh, &n, 1);
+    if (!px || sw < 16 || sh < 16) { if (px) stbi_image_free(px); return none; }
+    R r(seed * 2246822519u + 3);
+    // the crop: the target's shape, a little tighter than the whole print, at a place of the seed's choosing
+    float aspect = (float)W / H;
+    float cw = (float)sw, ch = cw / aspect;
+    if (ch > sh) { ch = (float)sh; cw = ch * aspect; }
+    float z = std::max(0.62f, std::min(1.f, r.rnd(0.80f, 0.96f) / std::max(0.5f, zoom)));
+    cw *= z; ch *= z;
+    float x0 = r.f() * (sw - cw), y0 = (0.25f + 0.5f * r.f()) * (sh - ch);
+    // sample at twice the size with a box filter, then treat it like any other print
+    Buf g(W, H);
+    float sx = cw / W, sy = ch / H;
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+            float fx0 = x0 + x * sx, fy0 = y0 + y * sy;
+            int ax = (int)fx0, ay = (int)fy0, bx = std::max(ax + 1, (int)(fx0 + sx)), by = std::max(ay + 1, (int)(fy0 + sy));
+            bx = std::min(bx, sw); by = std::min(by, sh);
+            float acc = 0; int cnt = 0;
+            for (int yy = ay; yy < by; yy++)
+                for (int xx = ax; xx < bx; xx++) { acc += px[(size_t)yy * sw + xx]; cnt++; }
+            g.at(x, y) = cnt ? acc / cnt / 255.f : 0.5f;
+        }
+    stbi_image_free(px);
+    // level the print: stretch to the 2nd and 98th percentiles, so a pale scan or a dark one reads the same
+    std::vector<float> v = g.v;
+    std::sort(v.begin(), v.end());
+    float lo = v[v.size() * 2 / 100], hi = v[v.size() * 98 / 100];
+    if (hi - lo > 0.05f)
+        for (auto& p : g.v) p = cl((p - lo) / (hi - lo) * 0.92f + 0.04f);
+    return finish(g, seed, era, era == ERA_60S ? 0.045f : 0.035f, 1.05f, 0.30f);
+}
+
+Img fromObject(const std::vector<uint8_t>& jpeg, uint32_t seed, int W, int H) {
+    Img none;
+    if (jpeg.empty() || W <= 0 || H <= 0) return none;
+    int sw = 0, sh = 0, n = 0;
+    unsigned char* px = stbi_load_from_memory(jpeg.data(), (int)jpeg.size(), &sw, &sh, &n, 1);
+    if (!px || sw < 16 || sh < 16) { if (px) stbi_image_free(px); return none; }
+    // the background: the middle tone of the print's edge, so a thing laid on a table stays on its table
+    std::vector<unsigned char> edge;
+    for (int x = 0; x < sw; x++) { edge.push_back(px[x]); edge.push_back(px[(size_t)(sh - 1) * sw + x]); }
+    for (int y = 0; y < sh; y++) { edge.push_back(px[(size_t)y * sw]); edge.push_back(px[(size_t)y * sw + sw - 1]); }
+    std::nth_element(edge.begin(), edge.begin() + edge.size() / 2, edge.end());
+    float bg = edge[edge.size() / 2] / 255.f;
+    // a thing of about the frame's shape fills it, trimmed a little; a long one (a banknote) is shown whole
+    float aspect = (float)W / H, src = (float)sw / sh;
+    bool whole = src > aspect * 1.2f || src < aspect / 1.2f;
+    float cw, ch, dx0 = 0, dy0 = 0, dw = (float)W, dh = (float)H;
+    if (whole) {
+        float k = std::min(W * 0.92f / sw, H * 0.92f / sh);
+        dw = sw * k; dh = sh * k; dx0 = (W - dw) * 0.5f; dy0 = (H - dh) * 0.5f;
+        cw = (float)sw; ch = (float)sh;
+    } else {
+        cw = (float)sw; ch = cw / aspect;
+        if (ch > sh) { ch = (float)sh; cw = ch * aspect; }
+        cw *= 0.94f; ch *= 0.94f;
+    }
+    float x0 = (sw - cw) * 0.5f, y0 = (sh - ch) * 0.5f;
+    Buf g(W, H);
+    float sx = cw / dw, sy = ch / dh;
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+            float u = x + 0.5f - dx0, w = y + 0.5f - dy0;
+            if (u < 0 || w < 0 || u >= dw || w >= dh) { g.at(x, y) = bg; continue; }
+            // a bilinear sample when enlarging, an average when reducing
+            float fx = x0 + u * sx - 0.5f, fy = y0 + w * sy - 0.5f;
+            if (sx <= 1.f && sy <= 1.f) {
+                int ax = std::max(0, std::min(sw - 2, (int)std::floor(fx))), ay = std::max(0, std::min(sh - 2, (int)std::floor(fy)));
+                float tx = cl(fx - ax), ty = cl(fy - ay);
+                auto P = [&](int xx, int yy) { return px[(size_t)yy * sw + xx] / 255.f; };
+                g.at(x, y) = (P(ax, ay) * (1 - tx) + P(ax + 1, ay) * tx) * (1 - ty) + (P(ax, ay + 1) * (1 - tx) + P(ax + 1, ay + 1) * tx) * ty;
+                continue;
+            }
+            int ax = std::max(0, (int)(fx - sx * 0.5f + 0.5f)), ay = std::max(0, (int)(fy - sy * 0.5f + 0.5f));
+            int bx = std::min(sw, std::max(ax + 1, (int)(fx + sx * 0.5f + 0.5f))), by = std::min(sh, std::max(ay + 1, (int)(fy + sy * 0.5f + 0.5f)));
+            float acc = 0; int cnt = 0;
+            for (int yy = ay; yy < by; yy++)
+                for (int xx = ax; xx < bx; xx++) { acc += px[(size_t)yy * sw + xx]; cnt++; }
+            g.at(x, y) = cnt ? acc / cnt / 255.f : bg;
+        }
+    stbi_image_free(px);
+    // level gently: the whole range of the print kept, a little air left at both ends
+    std::vector<float> v = g.v;
+    std::sort(v.begin(), v.end());
+    float lo = v[v.size() / 200], hi = v[v.size() * 199 / 200];
+    if (hi - lo > 0.05f)
+        for (auto& p : g.v) p = cl((p - lo) / (hi - lo) * 0.88f + 0.06f);
+    return finish(g, seed, ERA_80S, 0.012f, 1.0f, 0.10f, false);
 }
 
 // ============================================================================ the covert photograph
@@ -552,6 +701,8 @@ void facade(Buf& b, R& r, float x0, float x1, float top, float bottom, float ton
 }  // namespace
 
 Img street(uint32_t seed, int scene, int era, int W, int H) {
+    if (style == STYLE_PIXEL) return pixelStreet(seed, scene, era, W, H);
+    if (style == STYLE_PHOTO) return asPrint(pixelStreet(seed, scene, era, W, H), seed, 0.03f);   // where there is no photograph of the place
     R r(seed * 40503u + scene * 7919u + 3);
     const int RW = W * 2, RH = H * 2;
     Buf g(RW, RH, 0.8f);

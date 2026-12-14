@@ -1,3 +1,6 @@
 build/
 saves/
 dist/
+/*.png
+server-data/
+server.log

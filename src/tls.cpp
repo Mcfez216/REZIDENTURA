@@ -156,6 +156,99 @@ std::shared_ptr<Tls> tlsClient(const std::string& host) {
 }
 }  // namespace net
 
+#elif defined(REZ_OPENSSL_DL)
+// Linux release builds: OpenSSL is opened at run time (libssl 3, then 1.1), so the game neither needs its headers to build
+// nor ties itself to one version. If neither is there, the game says secure servers cannot be reached and offers ws://.
+#include <dlfcn.h>
+#include <cstdlib>
+
+namespace net {
+namespace {
+struct Ssl {
+    bool ok = false, tried = false;
+    void* (*TLS_client_method)();
+    void* (*SSL_CTX_new)(void*);
+    void (*SSL_CTX_free)(void*);
+    void (*SSL_CTX_set_verify)(void*, int, void*);
+    int (*SSL_CTX_set_default_verify_paths)(void*);
+    int (*SSL_CTX_load_verify_locations)(void*, const char*, const char*);
+    void* (*SSL_new)(void*);
+    void (*SSL_free)(void*);
+    void (*SSL_set_bio)(void*, void*, void*);
+    long (*SSL_ctrl)(void*, int, long, void*);
+    int (*SSL_set1_host)(void*, const char*);
+    void (*SSL_set_connect_state)(void*);
+    int (*SSL_do_handshake)(void*);
+    int (*SSL_get_error)(const void*, int);
+    long (*SSL_get_verify_result)(const void*);
+    int (*SSL_read)(void*, void*, int);
+    int (*SSL_write)(void*, const void*, int);
+    void* (*BIO_new)(const void*);
+    const void* (*BIO_s_mem)();
+    int (*BIO_read)(void*, void*, int);
+    int (*BIO_write)(void*, const void*, int);
+};
+Ssl S;
+template <class F> bool sym(void* h, void* h2, const char* n, F& f) { void* p = dlsym(h, n); if (!p && h2) p = dlsym(h2, n); f = (F)p; return p != nullptr; }
+bool loadSsl() {
+    if (S.tried) return S.ok;
+    S.tried = true;
+    const char* sslNames[] = {"libssl.so.3", "libssl.so.1.1", "libssl.so"};
+    const char* cryNames[] = {"libcrypto.so.3", "libcrypto.so.1.1", "libcrypto.so"};
+    void *ssl = nullptr, *cry = nullptr;
+    for (int i = 0; i < 3 && !ssl; i++) { ssl = dlopen(sslNames[i], RTLD_NOW | RTLD_LOCAL); if (ssl) cry = dlopen(cryNames[i], RTLD_NOW | RTLD_LOCAL); }
+    if (!ssl) return false;
+    bool ok = true;
+#define L(n) ok = sym(ssl, cry, #n, S.n) && ok
+    L(TLS_client_method); L(SSL_CTX_new); L(SSL_CTX_free); L(SSL_CTX_set_verify); L(SSL_CTX_set_default_verify_paths);
+    L(SSL_CTX_load_verify_locations); L(SSL_new); L(SSL_free); L(SSL_set_bio); L(SSL_ctrl); L(SSL_set1_host);
+    L(SSL_set_connect_state); L(SSL_do_handshake); L(SSL_get_error); L(SSL_get_verify_result); L(SSL_read); L(SSL_write);
+    L(BIO_new); L(BIO_s_mem); L(BIO_read); L(BIO_write);
+#undef L
+    S.ok = ok;
+    return ok;
+}
+}  // namespace
+
+struct DlTls : Tls {
+    void* ctx = nullptr;
+    void* ssl = nullptr;
+    void *rb = nullptr, *wb = nullptr;
+    bool done = false;
+    ~DlTls() override { if (ssl) S.SSL_free(ssl); if (ctx) S.SSL_CTX_free(ctx); }
+    bool ready() const override { return done && !failed; }
+    void pullWire() { char b[16384]; int n; while ((n = S.BIO_read(wb, b, sizeof b)) > 0) wire.append(b, (size_t)n); }
+    void pump() {
+        if (!done) {
+            int r = S.SSL_do_handshake(ssl);
+            if (r == 1) done = true;
+            else { int e = S.SSL_get_error(ssl, r); if (e != 2 && e != 3) { failed = true; err = S.SSL_get_verify_result(ssl) != 0 ? "the server's certificate could not be trusted" : "the secure handshake failed"; } }
+        }
+        if (done) { char b[16384]; int n; while ((n = S.SSL_read(ssl, b, sizeof b)) > 0) plain.append(b, (size_t)n); }
+        pullWire();
+    }
+    void feed(const char* data, size_t n) override { if (failed) return; S.BIO_write(rb, data, (int)n); pump(); }
+    void encrypt(const std::string& data) override { if (!ready() || data.empty()) return; S.SSL_write(ssl, data.data(), (int)data.size()); pullWire(); }
+};
+std::shared_ptr<Tls> tlsClient(const std::string& host) {
+    if (!loadSsl()) return nullptr;
+    auto t = std::make_shared<DlTls>();
+    t->ctx = S.SSL_CTX_new(S.TLS_client_method());
+    if (!t->ctx) return nullptr;
+    S.SSL_CTX_set_verify(t->ctx, 1, nullptr);
+    if (const char* ca = getenv("REZ_TLS_CA")) S.SSL_CTX_load_verify_locations(t->ctx, ca, nullptr);
+    else S.SSL_CTX_set_default_verify_paths(t->ctx);
+    t->ssl = S.SSL_new(t->ctx);
+    t->rb = S.BIO_new(S.BIO_s_mem()); t->wb = S.BIO_new(S.BIO_s_mem());
+    S.SSL_set_bio(t->ssl, t->rb, t->wb);
+    S.SSL_ctrl(t->ssl, 55, 0, (void*)host.c_str());          // SSL_set_tlsext_host_name
+    S.SSL_set1_host(t->ssl, host.c_str());
+    S.SSL_set_connect_state(t->ssl);
+    t->pump();
+    return t;
+}
+}  // namespace net
+
 #else
 namespace net {
 std::shared_ptr<Tls> tlsClient(const std::string&) { return nullptr; }

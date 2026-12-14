@@ -96,7 +96,7 @@ void Sim::opOffer(int kind) {
                 file(*best, "Pointed out by Centre as a target of the first importance. You are to arrange to meet him.");
             }
             o.ref = best->id;
-            o.due = g.day + 100 + r().n(30);
+            o.due = g.day + 135 + r().n(40);       // a recruitment takes months: time to develop him, trace him and get the sanction
             o.title = "Recruit " + best->name;
             o.brief = gx(best, best->name + ", " + best->job + ", " + best->employer + ", is to be posted out of " + T().city + " on " + fmtDay(o.due)
                       + ". What he sees now, nobody we have sees. Centre wants him recruited before he goes.");
@@ -138,7 +138,7 @@ void Sim::opOffer(int kind) {
             static const char* const WHAT[N_SECTOR] = {"the Cabinet's real position at next month's NATO ministerial meeting", "the deployment schedule of the new submarine squadron",
                                                        "the test results of the new airborne radar", "the names of the officers on the Soviet desk of the security service"};
             Requirement q;
-            q.id = g.nextReqNo++; q.kind = RK_COLLECT; q.sector = a->sector; q.issued = g.day; q.due = g.day + 60; q.priority = 1; q.need = 32;
+            q.id = g.nextReqNo++; q.kind = RK_COLLECT; q.sector = a->sector; q.issued = g.day; q.due = g.day + 75; q.priority = 1; q.need = 28;
             q.title = std::string("FLASH: ") + WHAT[a->sector];
             q.text = "Required at short notice for a meeting of the leadership. Documents, not opinions.";
             g.reqs.push_back(q);
@@ -156,6 +156,7 @@ void Sim::opOffer(int kind) {
             Person* bad = nullptr;
             for (auto& p : g.persons) if (p.stage == AGENT && p.handler == 0) { own.push_back(&p); if (controlled(p)) bad = &p; }
             if (own.size() < 2) return;
+            if (!bad && g.record.empty() && !g.illegal) return;    // on a first posting this operation comes only when one of them really is theirs
             if (!bad) {                               // one of them has been caught and turned; you are not told which
                 bad = own[r().n((int)own.size())];
                 bad->doubled = true; bad->suspicion = 0; bad->stress = 15;
@@ -257,6 +258,7 @@ void Sim::opEnd(Operation& o, bool won, const std::string& why) {
     Person* keep = subj; subj = nullptr;
     if (won) {
         g.opsWon++;
+        if (!g.scenario) { g.perkPts += 2; g.perkEarned += 2; }
         g.standCentre = clampf(g.standCentre + (o.kind == OP_LEAK ? 12 : 8), 0, 100);
         g.standRez = clampf(g.standRez + 5, 0, 100);
         if (o.kind != OP_LEAK) money(P(50), "Bonus from Centre: operation " + o.name);
@@ -265,8 +267,9 @@ void Sim::opEnd(Operation& o, bool won, const std::string& why) {
               + "It has been entered on your file.\n\n" + upperStr(from));
     } else {
         g.opsLost++;
-        g.standCentre = clampf(g.standCentre - 8, 0, 100);
-        g.standRez = clampf(g.standRez - 6, 0, 100);
+        bool hardTask = o.kind == OP_RECRUIT || o.kind == OP_FLASH;    // Centre knows these were long shots
+        g.standCentre = clampf(g.standCentre - (hardTask ? 5 : 8), 0, 100);
+        g.standRez = clampf(g.standRez - (hardTask ? 4 : 6), 0, 100);
         cable(from, "Operation " + o.name + ": FAILED", why + "\n\nOperation " + o.name + " (" + o.title + ") is closed as a failure. It is entered on your file, and the opinion of Centre and of your chief has fallen.\n\n" + upperStr(from));
     }
     subj = keep;
@@ -351,9 +354,10 @@ const int N_SCENARIO = (int)(sizeof SCENARIOS / sizeof SCENARIOS[0]);
 
 void Sim::scenarioSetup(int k) {
     const ScenarioDef& sc = SCENARIOS[k];
+    const int opKind = g.scenOp > 0 ? g.scenOp : sc.opKind;      // a case of your own: its own operation
     g.scenario = k;
     g.lastOpDay = g.day;
-    if (sc.opKind == OP_LEAK) {               // in this story there is a traitor, and he is already at work
+    if (opKind == OP_LEAK) {               // in this story there is a traitor, and he is already at work
         bool any = false;
         for (auto& o : g.officers) if (o.mole && !o.gone) { any = true; o.moleDay = std::min(o.moleDay, g.day); }
         if (!any) {
@@ -362,7 +366,7 @@ void Sim::scenarioSetup(int k) {
             if (!c.empty()) { Officer* m = c[r().n((int)c.size())]; m->mole = true; m->moleDay = g.day; }
         }
     }
-    if (sc.opKind == OP_RESCUE) {             // and here an agent of yours is already being looked at
+    if (opKind == OP_RESCUE) {             // and here an agent of yours is already being looked at
         for (auto& p : g.persons) if (p.stage == AGENT && p.handler == 0) {
             p.suspicion = std::max(p.suspicion, 50.f);
             p.warn.push_back("is certain he is followed from his office every evening. He asks what will happen to his family.");
@@ -371,10 +375,16 @@ void Sim::scenarioSetup(int k) {
             break;
         }
     }
-    opOffer(sc.opKind);
+    opOffer(opKind);
     for (auto& d : g.decisions) if (d.kind == DK_OP_OFFER) { g.decisions.erase(std::find_if(g.decisions.begin(), g.decisions.end(), [&](const Decision& x) { return x.id == d.id; })); break; }
     Operation* op = nullptr;
     for (auto& o : g.ops) if (o.state == OPS_OFFERED) { o.state = OPS_ACTIVE; op = &o; }
+    if (!op && opKind != OP_RECRUIT) {                   // nothing in this city for that story: a recruitment instead
+        g.scenOp = OP_RECRUIT;
+        opOffer(OP_RECRUIT);
+        for (auto& d : g.decisions) if (d.kind == DK_OP_OFFER) { g.decisions.erase(std::find_if(g.decisions.begin(), g.decisions.end(), [&](const Decision& x) { return x.id == d.id; })); break; }
+        for (auto& o : g.ops) if (o.state == OPS_OFFERED) { o.state = OPS_ACTIVE; op = &o; }
+    }
     g.scenarioEnd = op ? op->due + 1 : g.day + 120;
     Person* keep = subj; subj = nullptr;
     cable("Centre", std::string("SCENARIO: ") + sc.name, std::string(sc.blurb) + "\n\n" + (op ? "Operation " + op->name + ": " + op->title + ".\n\n" + op->brief + "\n\n" + op->stakes : std::string(""))
@@ -392,7 +402,9 @@ void Sim::scenarioFinish(bool forced, const std::string& why) {
     float score = (won ? 60.f : 0.f) + std::min(20.f, g.totValue / 40.f) + std::min(15, agents * 5) + std::min(10, g.totRecruited * 5) - g.totArrested * 10 - (forced ? 30 : 0);
     score = clampf(score, 0, 100);
     std::string grade = score >= 85 ? "Order of the Red Banner" : score >= 65 ? "Order of the Red Star" : score >= 45 ? "A commendation from the Chairman" : score >= 25 ? "A note on your file" : "A reprimand";
-    std::string sb = std::string(SCENARIOS[g.scenario].name) + "\n\n";
+    std::string sb = scenarioName() + "\n\n";
+    if (g.week > 0) { Date cd = dateOf(g.week * 7 - 3 + dayOf(1970, 1, 1)); sb = fstr("WEEKLY CHALLENGE, the week of %d %s %d\n", cd.d, MONTH[cd.m], cd.y) + sb; }
+    if (g.challenge > 0) { Date cd = dateOf(g.challenge + dayOf(1970, 1, 1)); sb = fstr("DAILY CHALLENGE, %d %s %d\n", cd.d, MONTH[cd.m], cd.y) + sb; }
     sb += forced ? why + "\n\n" : (op ? std::string(won ? "The operation succeeded. " : "The operation failed. ") : std::string("")) + "\n";
     sb += fstr("Days: %d.   Material graded: %d (worth %d).   Recruited: %d.   Agents active at the end: %d.   Agents lost to arrest: %d.\n\n", g.day - g.postStart, g.totRolls, (int)std::lround(g.totValue), g.totRecruited, agents, g.totArrested);
     sb += fstr("SCORE: %d / 100, ", (int)std::lround(score)) + grade + ".\n\n";

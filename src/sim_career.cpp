@@ -21,14 +21,53 @@ bool Sim::load(const std::vector<uint8_t>& data) {
     a.writing = false; a.buf = data; a.pos = 4;
     GameState t;
     a & t;
-    if (!a.ok || a.ver < 22 || a.ver > 28 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
+    if (!a.ok || a.ver < 22 || a.ver > 39 || t.theatre < 0 || t.theatre >= (int)THEATRES.size()) return false;
     g = t;
     if (g.patronName.empty()) g.patronName = RU_LAST[(size_t)(g.seed % RU_LAST.size())];     // a save from before version 1.2
     if (a.ver < 9) g.planYear = dateOf(g.day).y;                                             // no plan until next January
     rep = nullptr; subj = nullptr; attention = false;
     actAs(nullptr);
-    attempted.clear(); gradeLines.clear();
+    attempted.clear(); gradeLines.clear(); closeCalls.clear(); careerGen++;
+    rescaleOldMoney();
     return true;
+}
+
+/** Before version 1.7's money in real currencies, Vienna kept its accounts in dollars and Helsinki, Rome and Paris in
+ *  small token sums. A game saved during such a posting is put into the real currency once, on loading: the balance
+ *  taken over from the predecessor (always P(120) times known factors) shows which scale the posting began in. */
+void Sim::rescaleOldMoney() {
+    static const struct { int th; float oldPrice; } OLD[] = {{TH_VIENNA, 2}, {TH_HELSINKI, 1.8f}, {TH_ROME, 1.6f}, {TH_PARIS, 2.6f}};
+    float oldPrice = 0;
+    for (auto& o : OLD) if (o.th == g.theatre) oldPrice = o.oldPrice;
+    if (oldPrice <= 0) return;
+    const Theatre& t = T();
+    int start = -1;
+    for (auto& l : g.ledger) if (l.day >= g.postStart && l.what == "Balance taken over from your predecessor") start = l.amt;
+    float ratio;
+    if (start > 0) ratio = start / (120.f * (1 + 0.5f * t.subs) * (g.nature == 4 ? 1.5f : 1.f) * t.price);
+    else {                                                     // no opening entry kept: the monthly advance, or failing that the agents' pay
+        int adv = -1;
+        for (auto& l : g.ledger) if (l.day >= g.postStart && l.what == "Monthly operational advance") adv = l.amt;
+        if (adv > 0) ratio = adv / (60.f * t.price);
+        else {
+            int sal = 0;
+            for (auto& p : g.persons) if (p.stage == AGENT && p.salary > 0) sal = std::max(sal, p.salary);
+            if (sal <= 0) return;
+            ratio = sal / (40.f * t.price);
+        }
+    }
+    if (ratio > 0.2f) return;                                  // already in the real currency
+    float f = t.price / oldPrice;
+    auto sc = [f](int& v) { v = (int)std::lround(v * (double)f); };
+    sc(g.funds);
+    for (auto& p : g.persons) { sc(p.salary); sc(p.owed); sc(p.paidTotal); sc(p.paid90); }
+    for (auto& s2 : g.sites) sc(s2.cash);
+    for (auto& d : g.plan) for (auto& o : d.second) sc(o.pay);
+    for (auto& x : g.pending) if (x.kind == P_FUNDS) sc(x.amt);
+    for (auto& l : g.ledger) { sc(l.amt); sc(l.bal); }
+    for (auto& m : g.stats) sc(m.funds);
+    sc(g.devGrant);
+    g.projBank *= f;
 }
 
 // ============================================================================ generators
@@ -189,9 +228,14 @@ const Officer* Sim::rezident() const {
 void Sim::newCareer(uint64_t seed, const std::string& officerName_, const CareerOpts& opt) {
     int difficulty = opt.difficulty;
     g = GameState();
+    closeCalls.clear(); careerGen++;             // (what happened to the last career's officer in the street is not this one's)
     g.seed = seed;
     g.difficulty = std::max(0, std::min(2, difficulty));
-    g.deputy = true;                             // the routine is his; the decisions are yours (Planner: 'Deputy')
+    g.delegate = opt.delegate & DL_ALL;
+    g.deputy = (g.delegate & (DL_ROUTINE | DL_STORES | DL_AGENDA | DL_ROUTES | DL_SITES)) != 0;   // the routine is his; the decisions are yours
+    g.sbWatch = std::max(25, std::min(200, opt.sbWatch));
+    g.sbBudget = std::max(25, std::min(300, opt.sbBudget));
+    g.sbEvents = std::max(0, std::min(300, opt.sbEvents));
     g.rng.s = seed * 0x9E3779B97F4A7C15ull + 12345;
     std::string n = officerName_;
     while (!n.empty() && n.back() == ' ') n.pop_back();
@@ -200,9 +244,14 @@ void Sim::newCareer(uint64_t seed, const std::string& officerName_, const Career
     rep = nullptr; subj = nullptr;
     actAs(nullptr);
     g.patronName = RU_LAST[r().n((int)RU_LAST.size())];
-    int start = std::max(0, std::min((int)TH_BERLIN2, opt.start));
+    int start = std::max(0, std::min((int)N_THEATRE - 1, opt.start));
     int scen = std::max(0, std::min(N_SCENARIO - 1, opt.scenario));
-    if (scen) start = SCENARIOS[scen].theatre;
+    if (opt.challenge > 0) { scen = challengeScenario(opt.challenge); g.challenge = opt.challenge; }       // the daily challenge: the same case for everybody today
+    int caseTh = -1, caseOp = 0;
+    if (opt.week > 0) { int ci; uint32_t sd; weekCase(opt.week, caseTh, ci, sd); caseOp = caseOpKind(ci); g.week = opt.week; }   // this week's challenge
+    else if (opt.caseTheatre > 0 && opt.caseTheatre < N_THEATRE && opt.caseOp > 0) { caseTh = opt.caseTheatre; caseOp = opt.caseOp; }   // a case of your own making
+    if (caseTh > 0) { scen = 1; g.scenTheatre = caseTh; g.scenOp = caseOp; }
+    if (scen) start = caseTh > 0 ? caseTh : SCENARIOS[scen].theatre;
     g.background = std::max(0, std::min(3, opt.background));
     g.ironman = opt.ironman;
     g.startTheatre = start;
@@ -228,6 +277,13 @@ void Sim::newCareer(uint64_t seed, const std::string& officerName_, const Career
         g.you.tradecraft += 7.f * slot; g.assessment += 7.f * slot;
         int l = THEATRES[start].lang;
         g.langs[l] = std::max(g.langs[l], 55.f + 6 * slot);
+    }
+    if (opt.internal > 0 && !scen && opt.worldDay <= 0) {      // the Second Chief Directorate: Moscow, not a station abroad
+        g.nature = std::max(0, std::min(4, opt.nature));
+        internalStart(opt.internal);
+        g.startTheatre = TH_MOSCOW;
+        if (g.background == 3) g.standCentre = clampf(g.standCentre + 8, 0, 100);
+        return;
     }
     g.illegal = opt.illegal && !scen;
     g.nature = std::max(0, std::min(4, opt.nature));
@@ -255,6 +311,14 @@ int Sim::pickNext(float score, std::string& why) {
     int slot = T().slot;
     bool known = g.blown > 0;
     if (slot <= 0) {
+        if (score >= 45 && g.recalls == 0 && pct(30)) {
+            why = "Centre was satisfied with London. The Fifth Department asks for you in Rome: the largest Communist party in the West, the Vatican, and NATO's southern command, all in one city.";
+            return TH_ROME;
+        }
+        if (score >= 45 && g.recalls == 0 && pct(40)) {
+            why = "Centre was satisfied with London. The Third Department keeps you in the North: Helsinki, the biggest station in Scandinavia, where the European security conference will bring every Western foreign ministry to one city.";
+            return TH_HELSINKI;
+        }
         if (score >= 45 && g.recalls == 0) {
             why = "Centre was satisfied with London. The Third Department asks for you in Vienna, where the force-reduction talks will bring every NATO capital's clerks to one city.";
             return TH_VIENNA;
@@ -266,6 +330,10 @@ int Sim::pickNext(float score, std::string& why) {
         if (known) {
             why = "The Americans do not grant visas to officers whose photographs are in their files. Washington is closed to you. The Fourth Department takes you for Berlin, where nobody needs a visa to work against the West.";
             return TH_BERLIN1;
+        }
+        if (score >= 50 && pct(35)) {
+            why = "Your tour has been noticed. The Fifth Department wants a head of the scientific and technical line in Paris, where the French will sell almost anything the Americans have not forbidden.";
+            return TH_PARIS;
         }
         if (score >= 50) {
             why = "Your tour has been noticed in the First Department. The main adversary's capital is the post every officer of your generation wants.";
@@ -288,12 +356,12 @@ int Sim::pickNext(float score, std::string& why) {
 
 int Sim::worldCity(int theatre, int day) {
     if (theatre == TH_BERLIN1 || theatre == TH_BERLIN2) return day >= dayOf(1985, 1, 1) ? TH_BERLIN2 : TH_BERLIN1;
-    return std::max((int)TH_LONDON, std::min((int)TH_BERLIN2, theatre));
+    return std::max((int)TH_LONDON, std::min((int)N_THEATRE - 1, theatre));
 }
 
 /** In the shared world any city can come next: a good tour moves you up, a known face keeps you out of some. */
 int Sim::pickNextWorld(float score, std::string& why) {
-    static const int CITY[] = {TH_LONDON, TH_VIENNA, TH_DELHI, TH_WASHINGTON, TH_BERLIN1, TH_BONN};
+    static const int CITY[] = {TH_LONDON, TH_VIENNA, TH_HELSINKI, TH_ROME, TH_DELHI, TH_WASHINGTON, TH_PARIS, TH_BERLIN1, TH_BONN};
     int slot = T().slot, best = -1, bestV = -999;
     bool known = g.blown > 0;
     for (int c : CITY) {
@@ -301,7 +369,7 @@ int Sim::pickNextWorld(float score, std::string& why) {
         if (th == g.theatre || (THEATRES[g.theatre].slot == THEATRES[th].slot && THEATRES[g.theatre].city == THEATRES[th].city)) continue;
         int sl = THEATRES[th].slot;
         int v = (score >= 50 ? sl * 10 : -std::abs(sl - slot) * 10) + r().n(12);
-        if (known && (th == TH_WASHINGTON || th == TH_BONN || th == TH_LONDON)) v -= 40;
+        if (known && (th == TH_WASHINGTON || th == TH_BONN || th == TH_LONDON || th == TH_PARIS)) v -= 40;
         if (sl > slot + 1) v -= 25;
         if (v > bestV) { bestV = v; best = th; }
     }
@@ -337,8 +405,14 @@ void Sim::startPosting(int theatre, bool first) {
     g.ops.clear(); g.lastOpDay = g.day; g.opsWon = g.opsLost = 0;
     g.rivalId = -1; g.rivalNext = -1; g.rivalPull = 0; g.rivalWins = 0; g.inspectNext = g.day + 70 + r().n(50); g.inspectDay = -1;
     g.ambition = -1; g.ambState = 0; g.ambDay = -1; g.ambBase = 0; g.askNext = -1;
+    lineNStart();
+    if (!training()) moment(MO_POSTING, std::string("Arrived in ") + T().city + (g.illegal ? " as an illegal" : std::string(" as ") + T().cover));
+    life2Posting();
+    life3Posting();
+    g.momCable = 0; g.moleNext = -1; g.moleSuspect = -1; g.moleTipDay = -1; g.moleTipSite = -1; g.gateNext = -1; g.famNext = -1; g.extraDay = -1;
     g.zenit.clear(); g.krLog.clear(); g.usedReqTemplates.clear(); g.histDone.clear(); g.usedNames.clear();
     g.mSpotted = g.mMeetings = g.mAborts = g.mRolls = 0; g.mValue = 0;
+    engagePosting();
     makePool(); g.krEst = -1;
     weather(true);
     g.busyUntil = -1; g.standDownUntil = -1; g.busyWhy.clear(); g.evLast.clear(); g.lastCarDay = -99;
@@ -502,6 +576,8 @@ std::string Sim::summary() {
 
 void Sim::endPosting(int how, const std::string& title, const std::string& text) {
     if (g.scenario) { scenarioFinish(false, title + "\n\n" + text); return; }
+    if (g.irRound > 0 && !g.irDone) return;                  // the interrogation first; the posting ends when it is over
+    if (how == END_RECALLED && !g.illegal && interroStart(2, title, text)) return;
     if (g.illegal && (how == END_PNG || how == END_EXPELLED)) {
         // an illegal is not expelled: if his legend still holds they let him go, and Centre brings him out that night; if not, he is arrested
         if (g.legend >= 50) {
@@ -540,17 +616,21 @@ void Sim::endPosting(int how, const std::string& title, const std::string& text)
     g.gloss = 0; g.lastCentreVisit = -1;
     std::string ambNote = t.training ? std::string() : ambitionEnd(how, score);
     if (how == END_RECALLED) score -= 35;
+    score += irScoreAdj;
+    std::string lnNote = t.training ? std::string() : lineNEnd(score);
+    alumniLeave();
+    if (!t.training) moment(how == END_TOUR ? MO_POSTING : MO_EXPULSION, std::string("Left ") + t.city + ": " + title);
     if (g.ryanPolicy == 0) score += 4;
     score = clampf(score, 0, 100);
     rec.score = score;
     rec.verdict = score >= 72 ? "Outstanding" : score >= 50 ? "Good" : score >= 30 ? "Satisfactory" : "Unsatisfactory";
-    std::string notes = ambNote;
+    std::string notes = ambNote + lnNote;
     if (glossed) notes += "The department compared your account of the station in Moscow with the record, and noted the difference.\n";
     int before = g.rank;
     if (score >= 50 && g.rank < (g.world ? 3 : std::min(3, t.slot + 1))) g.rank++;
     else if (score >= 30 && g.rank < (g.world ? 2 : t.slot)) g.rank++;
     if (t.slot == 3 && t.role == 3 && score >= 72 && g.rank == 3) g.rank = 4;
-    if (g.rank > before) notes += std::string("Promoted to ") + RANK[g.rank] + ".\n";
+    if (g.rank > before) { notes += std::string("Promoted to ") + RANK[g.rank] + ". Two points of tradecraft to spend on the Career screen.\n"; g.perkPts += 2; g.perkEarned += 2; }
     if (score >= 72) rec.award = "Order of the Red Banner";
     else if (score >= 58) rec.award = "Order of the Red Star";
     if (!rec.award.empty()) { g.awards.push_back(fstr("%d  ", dateOf(g.day).y) + rec.award + " (" + t.city + ")"); notes += "Awarded the " + rec.award + ".\n"; }
@@ -589,6 +669,8 @@ void Sim::endPosting(int how, const std::string& title, const std::string& text)
                 "The Main Directorate was given the spring to wind itself up, and used it to destroy what it could of its own files; the card index of its agents in the West went east, and came back, years later, with an American label.\n\n"
                 "On the 3rd of October 1990 the state you served joined the one you had worked against. Your rank, your pension and your past became questions for a West German court. "
                 + std::string(g.rank >= 3 ? "Some of the men you had run went to prison, and the prosecutors asked you to help them. You did not." : "You found work with an insurance company, and learned not to say what you had done before."));
+        } else if (coupStart(eval, fate, how)) {
+            return;
         } else
         finishCareer("MOSCOW, AUGUST 1991",
             eval + "\n------------------------------------------------------------\nMOSCOW, AUGUST 1991\n\n"            + std::string(how == END_TOUR ? "You came home in July." : "You had been home for some time, at a desk.") + " On the morning of the 19th of August there were tanks on the Garden Ring, and the Chairman of the Committee was a member of the State Committee for the State of Emergency. "
@@ -608,6 +690,7 @@ void Sim::endPosting(int how, const std::string& title, const std::string& text)
         g.interludeOpts = {"Advanced operational course at the Red Banner Institute (tradecraft)",
                            "Faculty of agent psychology (assessment of people)",
                            std::string("Language immersion: ") + (nx.lang == 0 ? "English" : "German")};
+        deskStart();
     }
 }
 
@@ -626,7 +709,8 @@ void Sim::finishCareer(const std::string& title, const std::string& text) {
             own += std::string(". ") + (g.wifeHere && g.home >= 40 ? "Your wife is content with it." : g.wifeHere ? "Your wife says it was not worth it." : "You live there alone.");
         } else own = std::string("\n\nYou came home with what you left with") + (g.wifeHere ? "." : ", and to an empty flat.");
     }
-    g.overText = text + own + "\n\n" + careerText();
+    if (g.internal) own.clear();
+    g.overText = text + own + "\n\n" + (g.internal ? internalSummary() : careerText());
     attention = true;
 }
 
@@ -640,8 +724,10 @@ void Sim::chooseInterlude(int option) {
     else g.langs[nx.lang] = std::min(95.f, g.langs[nx.lang] + 18);
     if (g.langs[nx.lang] < 35) g.langs[nx.lang] = 35;      // nobody is posted without the working minimum
     g.nextTheatre = -1;
+    std::string desk = deskFinish();
     startPosting(next, fromCourse);
     afterPosting();
+    if (!desk.empty()) cable("Centre", "Your weeks at the desk", desk + "\n\nCENTRE");
 }
 
 // ============================================================================ decisions
@@ -652,6 +738,24 @@ void Sim::decide(int decisionId, int option) {
     if (!found) return;
     actAs(nullptr);
     subj = nullptr;
+    // answered at the desk, between days: what came of it is shown at once, and kept in today's report
+    std::vector<std::string> out;
+    struct Guard {
+        Sim* s; std::vector<std::string>* out; bool on;
+        ~Guard() {
+            if (!on) return;
+            s->rep = nullptr;
+            std::string t;
+            for (auto& l : *out) {
+                s->g.reports[s->g.day].push_back(l);
+                std::string x = l;
+                while (!x.empty() && (x[0] == ' ' || x[0] == '*')) x.erase(0, 1);
+                if (!x.empty()) t += (t.empty() ? "" : "\n\n") + x;
+            }
+            s->decideText = t;
+        }
+    } guard{this, &out, rep == nullptr && d.kind != DK_STREET && d.kind != DK_SCENE};
+    if (guard.on) rep = &out;
     switch (d.kind) {
         case DK_OP_OFFER:
         case DK_OP_NAME:
@@ -659,6 +763,20 @@ void Sim::decide(int decisionId, int option) {
             break;
         case DK_AMBITION: ambitionDecide(d, option); break;
         case DK_AGENTASK: agentAskDecide(d, option); break;
+        case DK_BETRAYED: betrayedDecide(d, option); break;
+        case DK_LINEN: lineNDecide(d, option); break;
+        case DK_INTERRO: interroDecide(d, option); break;
+        case DK_COUP: coupDecide(d, option); break;
+        case DK_MOLE: moleDecide(d, option); break;
+        case DK_GATE: gateDecide(d, option); break;
+        case DK_AGFAM: agFamDecide(d, option); break;
+        case DK_ALUMNUS: alumniDecide(d, option); break;
+        case DK_HONEY: honeyDecide(d, option); break;
+        case DK_HEALTH: healthDecide(option); break;
+        case DK_DEFECT: defectorDecide(d, option); break;
+        case DK_WIFEFRIEND: wifeFriendDecide(d, option); break;
+        case DK_INTERNAL: internalDecide(d, option); break;
+        case DK_FIRSTCASE: case DK_TAIL: case DK_OPPO: case DK_ARC: engageDecide(d, option); break;
         case DK_RIVAL:
             rivalDecide(d, option);
             break;
@@ -682,9 +800,37 @@ void Sim::decide(int decisionId, int option) {
             endDay();                               // the evening is played again, from the morning, as you chose to play it
             return;
         }
+        case DK_VET: vetDecide(d, option); break;
+        case DK_LOSS: lossDecide(d, option); break;
+        case DK_WALK: {
+            g.walkForce[d.ref & 3] = option < 0 ? 0 : option;
+            endDay();                               // the day is played again, from the morning, with the walk as you walked it
+            return;
+        }
+        case DK_RECEPTION: case DK_DROP: {
+            int b = std::max(0, std::min(2, d.ref));
+            (d.kind == DK_RECEPTION ? g.recForce : g.dropForce)[b] = std::max(0, option);
+            endDay();
+            return;
+        }
+        case DK_BRUSH: case DK_ENCOUNTER: case DK_SCENE2: {
+            int b = std::max(0, std::min(2, d.ref));
+            (d.kind == DK_BRUSH ? g.brushForce : d.kind == DK_ENCOUNTER ? g.encForce : g.scene2Force)[b] = std::max(0, option);
+            endDay();                               // played again from the morning, with your answer in it
+            return;
+        }
         case DK_STREET: {
             int b = std::max(0, std::min(2, d.ref));
             int t = order(g.day, b).type;
+            int finals = t == O_MEET_CLAN ? 3 : 2;
+            if (option >= finals) {                 // a move in the street first: a side street, a shop window, a bus; then the question again
+                int n = streetMoveCount(g.streetMoves[b]);
+                int m = 1;
+                for (int i = 0; i < n; i++) m *= 4;
+                g.streetMoves[b] += (std::min(2, option - finals) + 1) * m;
+                endDay();
+                return;
+            }
             g.streetForce[b] = (t == O_MEET_CLAN) ? std::max(0, std::min(2, option)) : (option == 0 ? 0 : 2);
             endDay();                               // the day is played again, from the morning, with your decision in it
             return;
@@ -771,15 +917,36 @@ void Sim::decide(int decisionId, int option) {
                 a.exposeDay = pct(60) ? g.day + 30 + r().n(330) : -1;
                 for (auto& q : g.reqs) if (!q.closed && q.kind == RK_COLLECT && q.sector == a.sector) { a.reqId = q.id; break; }
                 for (int k = 0; k < N_ATTR; k++) { a.estC[k] = 30; a.estV[k] = clampf(a.app[k] + r().gauss() * 15, 0, 100); }
-                a.file.push_back(gx(&a, pad(fmtShort(g.day), 11) + "TAKEN OVER from the friends' foreign service. Run by them for some years; never met by us before today. His name is in their records."));
+                a.file.push_back(gx(&a, pad(fmtShort(g.day), 11) + "TAKEN OVER from the East German foreign service. Run by them for some years; never met by us before today. His name is in their records."));
                 g.persons.push_back(a);
                 schedule(g.persons.back());
                 got += (got.empty() ? "" : ", ") + a.codename + " (" + a.job + ", " + a.employer + ")";
             }
-            if (n > 0) cable("Centre", "Sources taken over from the friends", "Centre notes that you have taken over: " + got + ".\n\nThey are yours. So is the question of what the other side already knows about them.\n\nCENTRE");
+            if (n > 0) cable("Centre", "Sources taken over from the East Germans", "Centre notes that you have taken over: " + got + ".\n\nThey are yours. So is the question of what the other side already knows about them.\n\nCENTRE");
             else g.standCentre = clampf(g.standCentre - 2, 0, 100);
             break;
         }
         default: break;
     }
+}
+
+// ---------------------------------------------------------------------------- the career goal, as it stands today
+float Sim::tourForecast() const {
+    const Theatre& t = T();
+    int agents = 0;
+    for (auto& p : g.persons) if (!p.codename.empty() && p.stage == AGENT) agents++;
+    float score = 30 * std::min(1.5f, g.totValue / t.valuePar) + g.totReqDone * 2 + std::min(g.totRecruited, 8) * 1.f + std::min(agents, 6) * 2
+                  - g.totArrested * 5 / (1 + 0.5f * t.role) + std::min(g.totExfil, 3) * 2.f + std::min(g.opsWon, 4) * 3.f - std::min(g.opsLost, 3) * 1.f + (g.standCentre - 50) * 0.25f;
+    if (!t.training) score += clampf((g.patron - 30) * 0.1f, -3, 6);
+    if (g.ryanPolicy == 0) score += 4;
+    return clampf(score, 0, 100);
+}
+
+int Sim::promotionNeed() const {
+    const Theatre& t = T();
+    if (t.training) return 0;
+    if (g.rank < (g.world ? 2 : t.slot)) return 30;
+    if (g.rank < (g.world ? 3 : std::min(3, t.slot + 1))) return 50;
+    if (!g.world && t.slot == 3 && t.role == 3 && g.rank == 3) return 72;
+    return 0;
 }

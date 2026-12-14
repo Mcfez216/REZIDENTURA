@@ -540,7 +540,7 @@ void Sim::kompSanction(Person& p) {
     p.kompState = 2;
     file(p, std::string("Centre sanctioned the compromise operation (") + KOMP_LABEL[p.kompKind] + "). To be staged at the next dinner with him.");
     cable("Centre", "Your proposal concerning " + p.name, std::string("SANCTIONED: ") + KOMP_LABEL[p.kompKind] + ".\n\n"
-          + (p.kompKind == 1 ? "The friends will provide the acquaintance; the technical officer will see to the rest. " : p.kompKind == 0 ? "The receipts are to be in his own hand and for sums he cannot explain. " : "The technical officer will be in position. ")
+          + (p.kompKind == 1 ? "The East Germans will provide the acquaintance; the technical officer will see to the rest. " : p.kompKind == 0 ? "The receipts are to be in his own hand and for sums he cannot explain. " : "The technical officer will be in position. ")
           + "It will be staged at your next dinner with him (an overt social meeting in the evening). You will not be present when it matters.\n\nCENTRE");
 }
 
@@ -549,6 +549,9 @@ std::string Sim::privateText() {
     if (training()) return "PRIVATE LIFE\n\nOn the course you have none.\n";
     std::string sec;
     if (g.west == 1) sec = "THURSDAYS\n  You lunch now and then with " + g.westMan + ". You have not reported him.\n\n";
+    if (g.west == 4) sec = std::string("THURSDAYS  (this page is for you alone)\n  You have offered yourself to the other side")
+                           + (g.westLunch == 0 ? ", in an unsigned letter" : g.westLunch == 1 ? ", in a word at a reception" : ", at the gate of their Embassy")
+                           + ". You wait for their answer, and look at the faces in the corridor.\n\n";
     if (g.west == 2) {
         static const char* const MH[] = {"nothing is being said", "nothing you have heard", "people are asking questions", "the circle is narrowing", "they are very close"};
         std::string said = g.mhHint >= 2 ? MH[3] : g.mhHint >= 1 ? MH[2] : MH[1];
@@ -566,6 +569,11 @@ std::string Sim::privateText() {
         Site* s = site(g.wifeSignal);
         sb += std::string("  Her shopping takes her past: ") + (s ? shortSite(s) + (s->markSeenDay >= 0 ? " (last passed " + fmtShort(s->markSeenDay) + ")" : "") : std::string("nowhere in particular")) + ".\n";
     } else sb += std::string(g.kids.empty() ? "  Your wife is at home." : "  Your wife and children are at home.") + " You live alone in the compound.\n";
+    sb += "\nHEALTH\n";
+    sb += "  You are " + healthWords() + ", and " + drinkWords() + ".\n";
+    if (g.ailments & 1) sb += "  You have an ulcer, and the Embassy doctor has your diet in writing.\n";
+    if (g.ailments & 2) sb += "  You have had a heart attack. Centre's medical commission has your file.\n";
+    if (g.health < 40) sb += "  You are very unwell: tired whatever you do, and it shows in your work. See the doctor.\n";
     sb += "\nLEAVE\n";
     if (onLeave(g.day)) sb += "  You are on leave in the Union until " + fmtDay(g.leaveTo) + ".\n";
     else if (g.leaveFrom > g.day) sb += "  Booked: " + fmtDay(g.leaveFrom) + " to " + fmtDay(g.leaveTo) + ".\n";
@@ -585,7 +593,7 @@ std::string Sim::privateText() {
     sb += "\n";
     sb += "\nAT CENTRE\n";
     sb += "  General " + g.patronName + ", of the directorate's leadership. " + word(g.patron, W_PATRON, 5) + ".\n";
-    sb += "\nTHE NEIGHBOURS\n";
+    sb += "\nTHE GRU\n";
     sb += "  Relations with the military intelligence rezidentura: " + word(g.gru, W_GRU, 5) + ".\n";
     if (!g.attest.empty()) {
         sb += "\nATTESTATIONS\n";

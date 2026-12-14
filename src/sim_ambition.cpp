@@ -61,14 +61,14 @@ std::string Sim::sinceYesterday() const {
     std::string out;
     auto add = [&](const char* name, int d, bool upGood) {
         if (d == 0) return;
-        out += std::string(out.empty() ? "" : ";  ") + name + (d > 0 ? " up " : " down ") + std::to_string(std::abs(d)) + ((d > 0) == upGood ? "" : " (!)");
+        out += std::string(out.empty() ? "" : ";  ") + name + (d > 0 ? " up " : " down ") + std::to_string(std::abs(d)) + ((d > 0) == upGood ? "" : " (bad)");
     };
     add("Centre", b.centre - a.centre, true);
     add(T().role == 3 ? "Department" : "Rezident", b.rez - a.rez, true);
     add("cover", b.cover - a.cover, true);
     if (b.agents != a.agents) add("agents", b.agents - a.agents, true);
     if (out.empty()) return "";
-    return "SINCE YESTERDAY (opinion of you, out of 100):\n  " + out + "\n  The chart on the Career screen shows the whole posting.\n\n";
+    return "CHANGES SINCE YESTERDAY (standing, out of 100):\n  " + out + "\n\n";
 }
 
 // ============================================================================ AMBITIONS

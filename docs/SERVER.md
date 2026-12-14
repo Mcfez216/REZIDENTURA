@@ -72,6 +72,30 @@ the server.
 Players need only the game: **Play online**, then **New officer** the first time (a name, an e-mail
 address, a side and a city - the server makes the password and shows it once), and **Sign in** after.
 
+## The server on its own (no game on the server)
+
+The server downloads contain only the server: no game, fonts, music or handbook.
+
+* **Linux** - `Rezidentura-Server-<version>-linux-x64.tar.gz`: `rezserver` as one static program
+  (runs on any x86-64 Linux, Ubuntu 18.04 or later, Debian, and so on: nothing to compile, no
+  libraries), with `install.sh`, `uninstall.sh`, the systemd unit and `README-SERVER.txt`.
+
+  ```sh
+  tar -xzf Rezidentura-Server-*-linux-x64.tar.gz && cd rezidentura-server
+  sudo sh install.sh            # or: sudo sh install.sh 8000
+  ```
+
+  Run `install.sh` from a newer package to update: the world is kept (and backed up first to
+  `/opt/rezidentura/backup-before-update-<date>.tar.gz`), and so are your service settings unless
+  you give a port. `sudo sh uninstall.sh` removes the server and keeps the world;
+  `--delete-world` removes both.
+* **Windows** - `Rezidentura-Server-<version>-windows.zip`: `rezserver.exe` and `start-server.bat`.
+
+Both are made by `tools/make_server_package.sh` (after `build_win.sh`), into `dist/`. Update the
+server before handing out a new version of the game.
+
+The rest of this section installs from the game's source folder instead, compiling the server there.
+
 ## On Ubuntu (a VPS or a home server)
 
 The quickest way, from the game's source folder:

@@ -112,16 +112,23 @@ std::string Sim::applyExternal(int64_t seq, const std::vector<std::string>& ev) 
         g.persons.push_back(p);
         Person& q = g.persons.back();
         file(q, "Named by Centre as a target of the first importance. Officers of other services in the city have been told of him too: whoever gets to him first has him.");
-        cable("Centre", "A target of the first importance", q.name + ", " + q.job + ", " + q.employer + ".\n\nHe is known to the neighbours and, very probably, to the other side. Whoever recruits him first will have him. Make his acquaintance.\n\nCENTRE");
+        cable("Centre", "A target of the first importance", q.name + ", " + q.job + ", " + q.employer + ".\n\nHe is known to the GRU and, very probably, to the other side. Whoever recruits him first will have him. Make his acquaintance.\n\nCENTRE");
         return "";
     }
     if (k == "TAKEN") {
         for (auto& p : g.persons)
             if (p.worldKey == fld(ev, 1) && p.live() && p.stage != AGENT) {
                 p.stage = BROKEN;
-                file(p, "Told you, embarrassed, that he is already 'helping some other people'. Somebody got there first.");
-                cable("Centre", "Target lost: " + p.name, p.name + " has been recruited by another service. Contact is to be dropped.\n\nCENTRE");
+                std::string who = fld(ev, 2);
+                file(p, "Told you, embarrassed, that he is already 'helping some other people'. " + (who.empty() ? std::string("Somebody") : who.substr(0, 1) == "t" ? "T" + who.substr(1) : who) + " got there first.");
+                cable("Centre", "Target lost: " + p.name, p.name + " has been recruited by " + (who.empty() ? std::string("another service") : who) + ". Contact is to be dropped.\n\nCENTRE");
             }
+        return "";
+    }
+    if (k == "NEWS") {                            // an arrest in another capital, as the wire services carry it
+        g.wire.push_back(fld(ev, 1) + "\n" + fld(ev, 2));
+        g.wireDay.push_back(g.day);
+        while (g.wire.size() > 12) { g.wire.erase(g.wire.begin()); g.wireDay.erase(g.wireDay.begin()); }
         return "";
     }
     if (k == "MONEY") {
@@ -166,6 +173,19 @@ std::string Sim::applyExternal(int64_t seq, const std::vector<std::string>& ev) 
     if (k == "JOINTB") {                          // you are the second man in a colleague's joint operation
         cable("Rezident", "A joint operation", "You are working " + fld(ev, 3) + " with " + fld(ev, 2) + ". He holds the meetings; you are behind him at each of them, and your view of the man goes into the approach. If he is recruited, the credit is shared.");
         g.fatigue = clampf(g.fatigue + 3, 0, 100);
+        return "";
+    }
+    if (k == "DFHELP") {                          // a colleague in another city will receive the defector you are getting out
+        if (g.dfStage != 2 && g.dfStage != 3) return "";
+        g.dfHelper = fld(ev, 2);
+        cable("Centre", "The reception of " + g.dfName, g.dfHelper + " in " + fld(ev, 3) + " has the other end of the route ready: a car at the frontier, a flat, a doctor, and an aircraft that does not ask questions. "
+              "Whichever way you send " + g.dfName + ", he is expected. If he arrives, the credit is shared.\n\nCENTRE");
+        return "";
+    }
+    if (k == "DFHELPB") {                         // you are the other end of a colleague's route
+        cable("Centre", "A reception", "You are to receive a man " + fld(ev, 2) + " is bringing out of " + fld(ev, 3) + ": a Western officer who has asked to come over. A car, a flat, a doctor, and a seat on the next aircraft. "
+              "Say nothing about him to anybody at your station.\n\nCENTRE");
+        g.fatigue = clampf(g.fatigue + 4, 0, 100); g.paperwork += 1;
         return "";
     }
     if (k == "JOINTEND") {                        // it is over, one way or the other

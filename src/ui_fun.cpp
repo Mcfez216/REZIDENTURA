@@ -999,7 +999,15 @@ int App::walkGame(const Decision& d, float PW) {
             else if (twice > 0) t += fstr(bi("\n\n%d of them could be seen twice, in different streets: that is the sign. Below, ringed in red.", "\n\nВидно дважды, на разных улицах: %d. Это и есть признак. Ниже они обведены красным."), twice);
             else t += bi("\n\nEach was seen only once: not enough to be sure. One more look would have told you.", "\n\nКаждого видели только раз: этого мало, чтобы быть уверенным. Ещё один взгляд всё бы прояснил.");
         }
-        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + PW);
+        // the account scrolls if it is long, so that Continue stays on the screen
+        {
+            const ImGuiViewport* vp = ImGui::GetMainViewport();
+            float room = vp->WorkPos.y + vp->WorkSize.y - ImGui::GetCursorScreenPos().y - ImGui::GetFrameHeight() - 48 * S;
+            ImGui::SetNextWindowSizeConstraints(ImVec2(PW, 40 * S), ImVec2(PW, std::max(120 * S, room)));
+            ImGui::BeginChild("walktruth", ImVec2(PW, 0), ImGuiChildFlags_AutoResizeY);
+            dl = ImGui::GetWindowDrawList();
+        }
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + PW - 14 * S);
         ImGui::PushFont(F.uiBold);
         ImGui::TextColored(rgb4(W.result == 2 ? 0xE0603A : W.result == 0 || W.result == 1 ? 0x8BC08B : 0xE8D9B0), "%s", W.result == 2 ? bi("FOLLOWED", "СЛЕЖКА") : W.result == 1 ? bi("CLEAN", "ЧИСТО") : W.result == 0 ? bi("TURNED BACK", "ПОВЕРНУЛИ НАЗАД") : bi("TOO LATE", "ОПОЗДАЛИ"));
         ImGui::PopFont();
@@ -1020,9 +1028,11 @@ int App::walkGame(const Decision& d, float PW) {
                     const WalkPed& p = W.peds[(size_t)sn.who[j]];
                     walkFigure(dl, q + ImVec2(160 * S + j * 44 * S, fh), fh - 4 * S, p, p.watcher, false, S_, era());
                 }
-                ImGui::Dummy(ImVec2(PW, fh + 4 * S));
+                ImGui::Dummy(ImVec2(PW - 20 * S, fh + 4 * S));
             }
         }
+        ImGui::EndChild();
+        dl = ImGui::GetWindowDrawList();
         if (uiPrimary("Continue##walk", ImVec2(160 * S, 0)) || ImGui::IsKeyPressed(ImGuiKey_Enter, false)) out = W.result + (W.metroHot ? 4 : 0);
         uiRec("walk:continue");
     }

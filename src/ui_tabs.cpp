@@ -44,7 +44,7 @@ std::string upper(std::string s) {
 bool has(const std::string& s, const char* w) { return s.find(w) != std::string::npos; }
 const char* curSym(const char* cur) {
     std::string c = cur;
-    return c == "pounds" ? "£" : c == "dollars" ? "$" : c == "marks" ? "DM" : c == "rupees" ? "Rs" : c == "roubles" ? "руб" : "S";
+    return c == "pounds" ? "£" : c == "dollars" ? "$" : c == "marks" ? "DM" : c == "rupees" ? "Rs" : c == "roubles" ? "руб" : c == "lire" ? "L" : c == "francs" ? "F" : c == "markkaa" ? "mk" : "S";
 }
 /** A line typed all in capitals is a heading. */
 bool heading(const std::string& l) {
@@ -210,7 +210,7 @@ static Img streetOf(int theatre, uint32_t seed, int scene, int era) {
 }
 void App::setPictures(int v) {
     art::style = v ? art::STYLE_PHOTO : art::STYLE_PIXEL;
-    for (const char* k : {"pf:", "pc:", "po:", "pm:", "ps:", "pk:", "alf:", "alb:", "spot:"}) forgetTextures(k);
+    for (const char* k : {"pf:", "pc:", "po:", "pm:", "ps:", "pk:", "alf:", "alb:", "spot:", "obj:"}) forgetTextures(k);
 }
 ImTextureID App::realPhoto(const std::string& key, uint32_t seed, int theatre, int scene, int era) {
     if (art::style == art::STYLE_PIXEL) return (ImTextureID)0;        // pixel art draws every city itself
@@ -257,6 +257,67 @@ ImTextureID App::realPhoto(const std::string& key, uint32_t seed, int theatre, i
         Img im = art::fromPhoto(readAll(path), seed, era, 352, 264);
         return im.w ? im : streetOf(-1, seed, art::SC_CANDID, era);
     });
+}
+// ---- photographs of things: photos/objects/<item>-<anything>.jpg
+namespace {
+struct ItemWord { const char* item; const char* const* words; };
+const char* const W_CAMERA[] = {"minox", "camera", nullptr};
+const char* const W_FILM[] = {"film", "cassette", "negatives", nullptr};
+const char* const W_DOLLARS[] = {"dollar", nullptr};
+const char* const W_ROUBLES[] = {"rouble", "ruble", nullptr};
+const char* const W_POUNDS[] = {"pound note", " pounds", "sterling", nullptr};
+const char* const W_SCHILLINGS[] = {"schilling", nullptr};
+const char* const W_DMARKS[] = {"deutschmark", "deutsche mark", " marks", "d-mark", nullptr};
+const char* const W_MARKKAA[] = {"markkaa", "markka", nullptr};
+const char* const W_LIRE[] = {" lire", " lira", nullptr};
+const char* const W_FRANCS[] = {"franc", nullptr};
+const char* const W_RUPEES[] = {"rupee", nullptr};
+const char* const W_MONEY[] = {"money", "cash", "banknote", "payment", "paid him", "pay him", "pay her", "his pay", "envelope of", nullptr};
+const char* const W_RADIO[] = {"radio set", "transmitter", "shortwave", "short-wave", "numbers station", nullptr};
+const char* const W_PAD[] = {"one-time pad", "cipher pad", "code pad", nullptr};
+const char* const W_CONTAINER[] = {"dead drop", "the drop", "container", "hollow", "loose brick", "concealment", nullptr};
+const char* const W_PASSPORT[] = {"passport", nullptr};
+const char* const W_ENVELOPE[] = {"envelope", "letter", nullptr};
+const char* const W_BRIEFCASE[] = {"briefcase", nullptr};
+const char* const W_DOCS[] = {"documents", "papers", "secret file", "copies", "photocop", nullptr};
+// first match wins: the more particular things before the general ones
+const ItemWord ITEM_WORDS[] = {{"camera", W_CAMERA}, {"film", W_FILM}, {"dollars", W_DOLLARS}, {"roubles", W_ROUBLES}, {"markkaa", W_MARKKAA}, {"pounds", W_POUNDS},
+                               {"schillings", W_SCHILLINGS}, {"marks", W_DMARKS}, {"lire", W_LIRE}, {"francs", W_FRANCS}, {"rupees", W_RUPEES}, {"pad", W_PAD}, {"radio", W_RADIO},
+                               {"container", W_CONTAINER}, {"passport", W_PASSPORT}, {"money", W_MONEY}, {"briefcase", W_BRIEFCASE},
+                               {"documents", W_DOCS}, {"envelope", W_ENVELOPE}};
+}  // namespace
+ImTextureID App::itemPhoto(const std::string& text, uint32_t seed) {
+    if (art::style == art::STYLE_PIXEL) return (ImTextureID)0;
+    static std::map<std::string, std::vector<std::string>> lists;      // item -> files
+    static std::string scannedFor;
+    if (scannedFor != photoDir) {
+        scannedFor = photoDir;
+        lists.clear();
+        std::error_code ec;
+        std::vector<std::string> names;
+        for (auto& f : std::filesystem::directory_iterator(std::filesystem::u8path(photoDir + "/objects"), ec)) {
+            std::string fn = f.path().filename().u8string(), ext = f.path().extension().u8string();
+            for (auto& c : ext) c = (char)tolower((unsigned char)c);
+            if (ext == ".jpg" || ext == ".jpeg") names.push_back(fn);
+        }
+        std::sort(names.begin(), names.end());
+        for (auto& fn : names) lists[fn.substr(0, fn.find('-'))].push_back(photoDir + "/objects/" + fn);
+    }
+    std::string low = text;
+    for (auto& c : low) c = (char)tolower((unsigned char)c);
+    const std::vector<std::string>* pool = nullptr;
+    for (auto& iw : ITEM_WORDS) {                                         // the first thing named that there is a photograph of
+        bool named = false;
+        for (const char* const* w = iw.words; *w && !named; w++) named = low.find(*w) != std::string::npos;
+        if (!named) continue;
+        std::string item = iw.item;
+        if (item == "money") item = sim.T().currency;      // the money of the country you are in, never another's
+        auto it = lists.find(item);
+        if (it != lists.end() && !it->second.empty()) { pool = &it->second; break; }
+    }
+    if (!pool) return (ImTextureID)0;
+    std::string path = (*pool)[seed % pool->size()];
+    return tex("obj:" + path, [path, seed] { return art::fromObject(readAll(path), seed, 420, 294); });
 }
 ImTextureID App::candidPhoto(const Person& p) {
     uint32_t s = hsh((uint32_t)sim.g.seed, (uint32_t)p.id + 7777);
@@ -418,7 +479,7 @@ void App::tabPlanner() {
                     ImU32 ink = o.appointment ? rgb(C_RED) : !set ? rgb(C_INK_FADED, 0.75f) : street ? rgb(C_PENCIL_RED) : o.type == O_SDR ? rgb(C_PENCIL_BLUE) : rgb(C_INK);
                     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(ink));
                     std::string label = std::string(bare ? "! " : "") + sim.describe(o) + fstr("##p%d_%d", r, b);
-                    if (ImGui::Selectable(label.c_str(), selRow == r && selCol == b + 1, ImGuiSelectableFlags_AllowDoubleClick)) {
+                    if (uiSelectable(label.c_str(), selRow == r && selCol == b + 1, ImGuiSelectableFlags_AllowDoubleClick)) {
                         selRow = r; selCol = b + 1;
                         if (cfg.oneClickPlan || ImGui::IsMouseDoubleClicked(0)) beginEdit(day, b);
                     }
@@ -539,7 +600,9 @@ void App::tabPlanner() {
             float rowH = std::floor(F.uiBold->FontSize + F.uiSmall->FontSize + 14 * S);
             bool goal = g.goalKind >= 0 && !g.scenario;
             float goalH = goal ? std::floor(F.uiBold->FontSize + 22 * S) : 0;
-            float wh = std::floor(66 * S + goalH + rowH * adv.size() + ImGui::GetFrameHeight() + 12 * S);
+            bool career = !g.scenario && !sim.training() && !g.internal;
+            float carH = career ? std::floor(F.uiSmall->FontSize * 2 + 16 * S) : 0;
+            float wh = std::floor(66 * S + goalH + carH + rowH * adv.size() + ImGui::GetFrameHeight() + 12 * S);
             if (docPanel("whatNow", ImVec2(rw, wh), C_MANILA, 14, "What now?", "one click does it", ImGuiWindowFlags_NoScrollbar)) {
                 float iw = ImGui::GetContentRegionAvail().x, bw = 104 * S;
                 if (goal) {            // this month's goal from Centre, where it cannot be missed: how far, and how long left
@@ -564,6 +627,38 @@ void App::tabPlanner() {
                     if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s", "Centre's goal for this month. Your monthly report card is graded against it.");
                     uiRec("whatnow:goal");
                 }
+                if (career) {          // the career: five ranks, where you stand, and what this tour must score for the next
+                    ImVec2 q = ImGui::GetCursorScreenPos();
+                    ImDrawList* cdl = ImGui::GetWindowDrawList();
+                    float step = (iw - 8 * S) / 4.f, cy = q.y + 5 * S;
+                    cdl->AddLine(ImVec2(q.x + 4 * S, cy), ImVec2(q.x + 4 * S + step * g.rank, cy), rgb(C_RED), 2.5f * S);
+                    cdl->AddLine(ImVec2(q.x + 4 * S + step * g.rank, cy), ImVec2(q.x + iw - 4 * S, cy), rgb(0xB8A47A), 1.5f * S);
+                    for (int k = 0; k < 5; k++) {
+                        ImVec2 c(q.x + 4 * S + step * k, cy);
+                        if (k <= g.rank) cdl->AddCircleFilled(c, (k == g.rank ? 5.f : 3.5f) * S, rgb(C_RED), 16);
+                        else cdl->AddCircle(c, 3.5f * S, rgb(C_INK_FADED), 16, 1.2f * S);
+                    }
+                    int need = sim.promotionNeed(), fc = (int)std::lround(sim.tourForecast());
+                    std::string line = std::string(bi("CAREER: ", "КАРЬЕРА: ")) + tr(RANK[g.rank]);
+                    if (g.rank >= 4) line += bi(". The top of the service.", ". Вершина службы.");
+                    else if (need) line += fstr(bi(". Next, %s: this tour must score %d. On course for %d.", ". Дальше: %s, нужно %d баллов за командировку. Сейчас: %d."), tr(RANK[g.rank + 1]), need, fc);
+                    else line += fstr(bi(". No promotion on this posting; it is judged for the next. On course for %d.", ". В этой командировке повышения нет. Сейчас: %d."), fc);
+                    ImU32 lc = need && fc >= need ? rgb(0x2F6B3A) : rgb(C_INK);
+                    ImGui::SetCursorScreenPos(q + ImVec2(0, 12 * S));
+                    ImGui::PushStyleColor(ImGuiCol_Text, lc);
+                    ImGui::PushFont(F.uiSmall);
+                    ImGui::PushTextWrapPos(q.x + iw);
+                    ImGui::TextUnformatted(line.c_str());
+                    ImGui::PopTextWrapPos();
+                    ImGui::PopFont();
+                    ImGui::PopStyleColor();
+                    ImGui::SetCursorScreenPos(q);
+                    ImGui::Dummy(ImVec2(iw, carH));
+                    if (ImGui::IsItemHovered() && cfg.tooltips)
+                        ImGui::SetTooltip("%s", tr("The goal of a career: Major-General. Each tour is marked out of 100 when it ends: product, Centre's requirements met, agents recruited and kept, operations won, less agents lost. "
+                                                   "30 or more can bring a rank, 50 or more a faster one, and a Rezident who scores 72 or more on the last posting is made a general. Expulsion and recall cost a great deal."));
+                    uiRec("whatnow:career");
+                }
                 for (size_t i = 0; i < adv.size(); i++) {
                     const auto& a = adv[i];
                     ImGui::PushID((int)i + 7000);
@@ -583,7 +678,7 @@ void App::tabPlanner() {
                     wdl->AddText(F.uiBold, F.uiBold->FontSize, p0, rgb(C_INK), t1.c_str());
                     wdl->AddText(F.uiSmall, F.uiSmall->FontSize, p0 + ImVec2(0, F.uiBold->FontSize + 2 * S), rgb(C_INK_FADED), t2.c_str());
                     ImGui::SetCursorScreenPos(p0);
-                    ImGui::InvisibleButton("##wn", ImVec2(tw, rowH - 6 * S));
+                    uiInvisibleButton("##wn", ImVec2(tw, rowH - 6 * S));
                     if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s\n\n%s", a.text.c_str(), a.why.c_str());
                     ImGui::SetCursorScreenPos(p0 + ImVec2(iw - bw, 2 * S));
                     bool act = a.act != Sim::AV_NONE;
@@ -761,7 +856,7 @@ void App::tabContacts() {
                         ImGui::SameLine(0, 6 * S);
                     }
                     ImGui::PushStyleColor(ImGuiCol_Text, k == 2 ? rgb4(C_INK_FADED) : (k == 0 ? rgb4(C_RED) : rgb4(C_INK)));
-                    if (ImGui::Selectable(p.full().c_str(), selPerson == p.id, ImGuiSelectableFlags_SpanAllColumns, ImVec2(0, ImGui::GetTextLineHeight() * 1.5f))) selPerson = p.id;
+                    if (uiSelectable(p.full().c_str(), selPerson == p.id, ImGuiSelectableFlags_SpanAllColumns, ImVec2(0, ImGui::GetTextLineHeight() * 1.5f))) selPerson = p.id;
                     ImGui::PopStyleColor();
                     uiRec("person:" + p.name);
                     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s, %s", p.job.c_str(), p.employer.c_str());
@@ -858,7 +953,7 @@ void App::tabContacts() {
                 if (ImGui::BeginPopup("##moreacts")) {
                     for (auto& a : acts) if (!a.main) {
                         if (a.label == "Terminate contact") ImGui::Separator();
-                        if (ImGui::Selectable(a.label.c_str(), false, 0, ImVec2(300 * S, 0))) run = a.go;
+                        if (uiSelectable(a.label.c_str(), false, 0, ImVec2(300 * S, 0))) run = a.go;
                         uiRec(a.label);
                     }
                     ImGui::EndPopup();
@@ -1246,7 +1341,7 @@ void App::drawMap(ImVec2 a, ImVec2 b) {
     if (mapReplay) return;
     // clicking: the nearest site, else the nearest district
     ImGui::SetCursorScreenPos(a);
-    ImGui::InvisibleButton("map", b - a);
+    uiInvisibleButton("map", b - a);
     uiRec("map");
     if (ImGui::IsItemHovered()) {
         ImVec2 m = ImGui::GetIO().MousePos;
@@ -1347,7 +1442,7 @@ void App::tabMap() {
             for (auto& x : g.sites) {
                 if (x.retired || x.district != selDistrict) continue;
                 ImGui::PushID(x.id);
-                if (ImGui::Selectable((std::string(x.flat ? "Safe flat" : SITETYPE_LABEL[x.type]) + ": " + x.name).c_str(), false)) selSite = x.id;
+                if (uiSelectable((std::string(x.flat ? "Safe flat" : SITETYPE_LABEL[x.type]) + ": " + x.name).c_str(), false)) selSite = x.id;
                 ImGui::PopID();
             }
             ImGui::PopFont();
@@ -1388,7 +1483,7 @@ void App::tabSites() {
                     ImGui::TableNextColumn();
                     ImGui::PushID(s.id);
                     ImGui::PushStyleColor(ImGuiCol_Text, s.retired ? rgb4(C_INK_FADED) : (s.exposure > 55 ? rgb4(C_RED) : rgb4(C_INK)));
-                    if (ImGui::Selectable(s.name.c_str(), selSite == s.id, ImGuiSelectableFlags_SpanAllColumns)) selSite = s.id;
+                    if (uiSelectable(s.name.c_str(), selSite == s.id, ImGuiSelectableFlags_SpanAllColumns)) selSite = s.id;
                     ImGui::PopStyleColor();
                     uiRec("site:" + s.name);
                     ImGui::PopID();
@@ -1521,7 +1616,7 @@ void App::tabMaterial() {
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
                 ImGui::PushID(r.id);
-                if (ImGui::Selectable(fstr("%d", r.id).c_str(), selRoll == r.id, ImGuiSelectableFlags_SpanAllColumns)) selRoll = r.id;
+                if (uiSelectable(fstr("%d", r.id).c_str(), selRoll == r.id, ImGuiSelectableFlags_SpanAllColumns)) selRoll = r.id;
                 uiRec(fstr("roll:%d", r.id));
                 ImGui::PopID();
                 cell(p ? p->label() : std::string("?"));
@@ -1588,7 +1683,30 @@ void App::tabMaterial() {
         ImDrawList* dl = ImGui::GetWindowDrawList();
         skin::frame(dl, sa, sa + ImVec2(rw, safeH), S);
         float bh = skin::titleBar(dl, sa, rw, S, "Safe No. 3", "what is in it tonight");
-        drawSafe(dl, sa + ImVec2(14 * S, bh + 12 * S), sa + ImVec2(rw - 16 * S, safeH - 16 * S), S, g, sim.T(), passports);
+        ImVec2 ia = sa + ImVec2(14 * S, bh + 12 * S), ib = sa + ImVec2(rw - 16 * S, safeH - 16 * S);
+        // in period-photograph style the safe's contents are photographs of the real things, each with its count
+        struct Item { const char* word; std::string label; int n; };
+        std::vector<Item> items;
+        if (art::style == art::STYLE_PHOTO) {
+            const Theatre& t = sim.T();
+            items = {{"money", fstr("%d %s", g.funds, t.currency), g.funds}, {"film", fstr("film: %d", g.film), g.film}, {"minox", fstr("Minox: %d", g.cameras), g.cameras},
+                     {"one-time pad", fstr("pads: %d", g.pads), g.pads}, {"container", fstr("containers: %d", g.containers), g.containers}};
+            if (passports > 0) items.push_back({"passport", fstr("passports: %d", passports), passports});
+            for (auto it = items.begin(); it != items.end();) it = itemPhoto(it->word, 1) ? it + 1 : items.erase(it);
+        }
+        if (items.size() >= 3) {
+            dl->AddRectFilled(ia, ib, rgb(0x262C29), 6 * S);
+            dl->AddRect(ia, ib, rgb(0x5C6862), 6 * S, 0, 2 * S);
+            float n = (float)items.size(), gap = 10 * S, pw = std::min(150 * S, ((ib.x - ia.x) - gap * (n + 1)) / n), ph = pw * 0.72f;
+            float y = ia.y + ((ib.y - ia.y) - ph - F.small->FontSize - 8 * S) / 2;
+            for (size_t i = 0; i < items.size(); i++) {
+                ImVec2 pp(ia.x + gap + i * (pw + gap), y);
+                ImTextureID tex = itemPhoto(items[i].word, (uint32_t)(g.seed + i));
+                photo(dl, tex, pp, ImVec2(pw, ph), (i % 2 ? 1.5f : -1.5f), S, true);
+                if (items[i].n <= 0) dl->AddRectFilled(pp, pp + ImVec2(pw, ph), rgb(0x262C29, 0.6f));     // none in the safe: the print is greyed
+                dl->AddText(F.small, F.small->FontSize, ImVec2(pp.x, pp.y + ph + 6 * S), rgb(0xE6E0D0, items[i].n > 0 ? 0.9f : 0.45f), items[i].label.c_str());
+            }
+        } else drawSafe(dl, ia, ib, S, g, sim.T(), passports);
     }
     ImGui::Dummy(ImVec2(rw, safeH + 12 * S));
     float reqH = lineH() * 3.2f;
@@ -1809,7 +1927,7 @@ void App::tabCentre() {
                     ImGui::TableNextColumn();
                     ImGui::PushID(q.id);
                     ImGui::PushStyleColor(ImGuiCol_Text, q.closed ? rgb4(C_INK_FADED) : rgb4(C_INK));
-                    if (ImGui::Selectable(fstr("%d", q.id).c_str(), selReq == q.id, ImGuiSelectableFlags_SpanAllColumns)) selReq = q.id;
+                    if (uiSelectable(fstr("%d", q.id).c_str(), selReq == q.id, ImGuiSelectableFlags_SpanAllColumns)) selReq = q.id;
                     ImGui::PopID();
                     cell(q.kind == RK_ACTIVE ? "Service A" : q.kind == RK_LINEN ? "Line N" : SECTOR_SHORT[q.sector]);
                     cell(q.title);
@@ -1878,7 +1996,7 @@ void App::tabCentre() {
                     ImGui::PushStyleColor(ImGuiCol_Text, fresh ? rgb4(C_INK) : c.routine() ? rgb4(0x7A7266) : rgb4(C_INK_FADED));
                     ImGui::PushFont(fresh ? F.uiBold : F.ui);
                     ImVec2 rp = ImGui::GetCursorScreenPos();
-                    if (ImGui::Selectable(("     " + fmtShort(c.day)).c_str(), selCable == i, ImGuiSelectableFlags_SpanAllColumns)) { selCable = i; c.read = true; }
+                    if (uiSelectable(("     " + fmtShort(c.day)).c_str(), selCable == i, ImGuiSelectableFlags_SpanAllColumns)) { selCable = i; c.read = true; }
                     if (fresh) ImGui::GetWindowDrawList()->AddCircleFilled(rp + ImVec2(6 * S, ImGui::GetTextLineHeight() / 2), 3.5f * S, rgb(0xB3241B));
                     if (r == 0) uiRec("cable:0");
                     ImGui::PopID();
@@ -2269,7 +2387,7 @@ void App::tabStation() {
                     ImGui::TableNextColumn();
                     ImGui::PushID(o.id);
                     ImGui::PushStyleColor(ImGuiCol_Text, o.gone ? rgb4(C_INK_FADED) : rgb4(C_INK));
-                    if (ImGui::Selectable(o.title().c_str(), selOfficer == o.id, ImGuiSelectableFlags_SpanAllColumns)) selOfficer = o.id;
+                    if (uiSelectable(o.title().c_str(), selOfficer == o.id, ImGuiSelectableFlags_SpanAllColumns)) selOfficer = o.id;
                     uiRec("officer:" + o.name);
                     ImGui::PopID();
                     cell(sim.training() ? OROLE_T[o.role] : OROLE[o.role]);
@@ -2557,7 +2675,7 @@ void App::vehicleCards(float w, float height) {
         }
         ImGui::SetCursorScreenPos(p + ImVec2(8 * S, ch - 26 * S));
         ImGui::PushFont(F.uiSmall);
-        if (ImGui::SmallButton(v.struck ? "Restore" : "Strike off")) sim.strikeWatcher(v.id, !v.struck);
+        if (uiSmallButton(v.struck ? "Restore" : "Strike off")) sim.strikeWatcher(v.id, !v.struck);
         uiRec(fstr("car:%d", shown));
         ImGui::PopFont();
         ImGui::SetCursorScreenPos(p);
@@ -2901,7 +3019,7 @@ void App::tabCareer() {
             }
             // today, and what the pointer is over
             cl->AddLine(ImVec2(X(g.day), pa.y), ImVec2(X(g.day), pb.y), rgb(C_INK, 0.35f), 1);
-            ImGui::InvisibleButton("trendchart", csz);
+            uiInvisibleButton("trendchart", csz);
             uiRec("trendchart");
             if (ImGui::IsItemHovered() && !pts.empty()) {
                 float mx = ImGui::GetIO().MousePos.x;
@@ -3201,7 +3319,7 @@ void App::tabBoard() {
         // an invisible button over the card, for the tests and for double-clicking into the file
         ImGui::SetCursorScreenPos(ImVec2(c.c.x - c.w / 2, tl.y));
         ImGui::PushID((int)key(c.kind, c.id));
-        ImGui::InvisibleButton("card", ImVec2(c.w, c.h + labelH));
+        uiInvisibleButton("card", ImVec2(c.w, c.h + labelH));
         ImGui::PopID();
         uiRec(std::string("board:") + c.name);
         if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0)) {
@@ -3538,7 +3656,7 @@ void App::spotPanel(const Decision& d, float PW) {
             ImGui::BeginGroup();
             ImVec2 p = ImGui::GetCursorScreenPos();
             ImGui::PushID(slot + 4000);
-            bool clicked = ImGui::InvisibleButton("face", ImVec2(tw, th));
+            bool clicked = uiInvisibleButton("face", ImVec2(tw, th));
             ImGui::PopID();
             if (r == 1) uiRec(fstr("spot:%d", i));
             dl->AddImage(faceTex(slot), p, p + ImVec2(tw, th));

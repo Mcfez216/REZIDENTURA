@@ -60,7 +60,7 @@ void Sim::endDayInner() {
     say("OPERATIONS REPORT: " + upper(fmtDay(g.day)) + ", " + upper(T().city));
     say("");
     if (!earlier.empty()) { say("IN THE CITY"); for (auto& l : earlier) rep->push_back(l); say(""); }
-    if (g.deputy && !deputyLog.empty()) { say(deputyLog); say(""); }
+    if (g.deputy && !training() && !deputyLog.empty()) { say(deputyLog); say(""); }
     for (int b = 0; b < 3; b++) { sdrDone[b] = false; sdrRoute[b] = -1; }
     if (g.fatigue >= 92) {
         alert("You are ill with exhaustion and stayed in your flat all day. Today's orders were not carried out.");
@@ -344,6 +344,10 @@ void Sim::night() {
         cable("Centre", "The question of your recall", "The question of your recall was raised by the station and has been closed by the leadership of the directorate. "
               "General " + g.patronName + " has said what he had to say on your behalf. He will not say it a second time.\n\nCENTRE");
     }
+    if (g.standRez < 6 && g.record.empty() && !g.illegal && !training() && g.day - g.postStart < 365 && g.warnedLow) {
+        g.standRez = 8;                          // a first posting: in the first year the Rezident warns, and waits
+        return;
+    }
     if (g.standRez < 6)
         endPosting(END_RECALLED, "RECALLED TO MOSCOW", T().role == 3
             ? "The department has lost confidence in your direction of the rezidentura. You are recalled 'for consultations' and will not be returning."
@@ -522,10 +526,12 @@ void Sim::serviceDrop(Person& p) {
 
 void Sim::caught(Person& p) {
     float turn = 25 + (100 - p.tru[A_NERVE]) / 2.5f;
+    bool green = g.record.empty() && !g.illegal;    // the first posting of a career: the adversary has no file on you yet, and is less patient
+    if (green) turn *= 0.5f;
     Actor& ha = p.handler && officer(p.handler) ? officer(p.handler)->a : g.you;
     if (pct(turn) && !p.orphan) {           // confessed, and agreed to go on meeting. You are told nothing.
         p.doubled = true; p.suspicion = 0; p.stress = 15;
-        p.trapDay = g.day + 60 + r().n(200);
+        p.trapDay = g.day + 60 + r().n(200) + (green ? 120 : 0);   // and, on a first posting, the trap is laid slowly: time to read the signs
         for (int id : p.meetSites) if (Site* s = site(id)) s->burned = true;
         if (Site* s = site(p.dropSite)) s->burned = true;
         if (ha.heat < 45) ha.heat = 45;
@@ -1133,6 +1139,7 @@ void Sim::monthly() {
     if (tp == 1) delta *= 1.5f;                              // a careerist: loud praise, long memory
     if (tp == 3) delta *= 0.6f;                              // an old hand: little moves him
     if (tp == 2 && g.you.heat > 45) delta -= 2;              // cautious: the watchers' interest in you worries him
+    if (g.record.empty() && !g.illegal && !training()) delta = std::max(delta, -1.5f);   // a new man's first year is judged gently
     // yesterday's successes are forgotten, and so in time are yesterday's failures: both standings drift back towards the ordinary
     g.standRez = clampf(g.standRez + delta + (g.standRez > 50 ? -1.5f : (g.standRez < 35 ? 1.5f : 0.5f)), 0, 100);
     g.standCentre = clampf(g.standCentre + (g.standCentre > 45 ? -1.5f : 0.5f), 0, 100);

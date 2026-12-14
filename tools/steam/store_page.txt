@@ -48,6 +48,12 @@ Helsinki, Paris, Rome. Where you go next depends on how the last tour went.
 [*][b]Other careers:[/b] an illegal under a false name with no diplomatic immunity, an
 officer of the East German HVA, or stay in Moscow with the Second Chief Directorate and hunt
 the traitors working for the West.
+[*][b]A clear goal:[/b] rise from captain to Major-General. Every tour is marked out of
+100, the main screen shows what this one must score for your next rank, and the career
+ends with your service record declassified.
+[*][b]Easy to start:[/b] a short training course in Moscow with a guide at every step,
+a Simple mode that hides the specialist screens, and "One evening": a single case in
+one city in 20-30 minutes.
 [*][b]A life around the work:[/b] a family who came with you, health, friendships at the
 station, and the West's own approach, if you are willing to listen.
 [*][b]Shared online world, 1955-1991:[/b] other players' officers in every city on one
@@ -57,8 +63,10 @@ calendar, the KGB and the Stasi against the Western services.
 [h2]Built from the record[/h2]
 The game's procedures follow the published histories of Soviet intelligence: the
 Mitrokhin archive, the memoirs of officers on both sides, the defectors' debriefings.
-Street photographs of the period come from public archives (Fortepan, the Library of
-Congress, the Finnish Heritage Agency).
+The pictures are black-and-white photographs of the period from public archives
+(Fortepan, the Library of Congress, the Finnish Heritage Agency, Europeana's museums and
+archives): the streets you work in, and the cameras, film, money and radios you handle.
+Characters' faces are drawn, never real people.
 
 ==============================================================================
 TAGS (Steam lets you pick up to 20; the first five count most)

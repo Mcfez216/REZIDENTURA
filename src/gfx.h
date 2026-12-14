@@ -34,8 +34,8 @@ struct Fonts {
     ImFont *title = nullptr, *cal = nullptr;                                     // the title; the calendar's day number
     ImFont *hand = nullptr, *handBig = nullptr;                                  // pencil
     ImFont *serif = nullptr;                                                     // newspaper headlines
-    // the interface itself: PT Sans for reading, Oswald (condensed capitals) for titles and labels; the
-    // typewriter is kept for what is typed - cables, reports, files
+    // the interface itself: PT Serif for reading, PT Sans Narrow for titles, labels and buttons; the
+    // typewriter (Courier Prime, PT Mono for Cyrillic) is kept for what is typed - cables, reports, files
     ImFont *ui = nullptr, *uiMed = nullptr, *uiBold = nullptr, *uiSmall = nullptr, *uiCaps = nullptr, *uiTitle = nullptr, *uiBig = nullptr, *uiItalic = nullptr;
     ImFont *label = nullptr, *bar = nullptr, *btn = nullptr, *figure = nullptr;
 };

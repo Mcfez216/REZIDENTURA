@@ -1038,8 +1038,11 @@ std::vector<Sim::Advice> Sim::advice() {
     }
     for (auto& t : todo()) if (t.level == 2) add(t.tab, t.text, "It is due today.");
     if (!g.decisions.empty()) add(TD_PLAN, "Answer the decision that is waiting.", "Nothing moves until you do.");
+    if (g.standRez < 25 && !training())             // the boss is losing patience: say so first, with the cure
+        add(TD_PLAN, g.paperwork > 3 ? fstr("Your boss is losing patience: write up the %.0f hours of reports you owe.", g.paperwork) : std::string("Your boss is losing patience: rest, and bring in material."),
+            fstr("His opinion of you is %d of 100. Below 6 he asks Centre to recall you. Reports on time and a rested officer win it back.", (int)g.standRez), g.paperwork > 3 ? AV_PAPER : AV_REST);
     if (g.krEst >= 60) add(TD_PLAN, "Lie low for a week: only safe, ordinary work.", fstr("The other side's interest in you is high (%d). A quiet week brings it down.", (int)g.krEst), AV_LIELOW);
-    if (g.fatigue > 70 && !restBooked) add(TD_PLAN, "Rest for an afternoon.", fstr("Fatigue %d. A tired officer misses the people following him.", (int)g.fatigue), AV_REST);
+    if (g.fatigue > 60 && !restBooked) add(TD_PLAN, "Rest for an afternoon.", fstr("Fatigue %d. A tired officer misses the people following him.", (int)g.fatigue), AV_REST);
     for (int d = g.day; d < g.day + 7 && v.size() < 3; d++) {
         bool found = false;
         for (int b = 1; b < 3 && !found; b++) {

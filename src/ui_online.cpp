@@ -351,7 +351,7 @@ void App::tabOnline() {
                 ImGui::PushID((int)i);
                 ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(live ? rgb(C_INK) : rgb(C_INK_FADED)));
                 ImVec2 dp = ImGui::GetCursorScreenPos();
-                if (ImGui::Selectable(("    " + p[0]).c_str(), on.sel == (int)i, ImGuiSelectableFlags_SpanAllColumns)) on.sel = (int)i;
+                if (uiSelectable(("    " + p[0]).c_str(), on.sel == (int)i, ImGuiSelectableFlags_SpanAllColumns)) on.sel = (int)i;
                 {   // a dot: green for signed in, hollow for away
                     ImDrawList* wdl = ImGui::GetWindowDrawList();
                     ImVec2 c = dp + ImVec2(6 * S, ImGui::GetTextLineHeight() / 2);
@@ -693,7 +693,7 @@ void App::tabOnline() {
                 if (ImGui::BeginPopupContextItem("rep", ImGuiPopupFlags_MouseButtonRight)) {
                     ImGui::TextDisabled("Report this message to the administrator:");
                     for (const char* why : {"Abuse or harassment", "Spam or advertising", "Cheating", "Something else"})
-                        if (ImGui::MenuItem(why)) onlineSend({"REPORT", m[0], why}, [this](const std::vector<std::string>& r) { note = r.size() > 2 && r[0] == "ERR" ? r[2] : std::string("Reported. The administrator will look at it."); });
+                        if (uiMenuItem(why)) onlineSend({"REPORT", m[0], why}, [this](const std::vector<std::string>& r) { note = r.size() > 2 && r[0] == "ERR" ? r[2] : std::string("Reported. The administrator will look at it."); });
                     ImGui::EndPopup();
                 }
                 ImGui::PopID();
@@ -757,7 +757,7 @@ void App::ciScreen() {
     ImGui::SetCursorScreenPos(a + ImVec2(14 * S, H + 10 * S));
     ImGui::BeginChild("##cidesk", ImVec2(vp->WorkSize.x - 28 * S, vp->WorkSize.y - H - 22 * S), 0, ImGuiWindowFlags_NoBackground);
     if (ImGui::BeginTabBar("citabs")) {
-        if (ImGui::BeginTabItem("Desk")) {
+        if (uiTabItem("Desk")) {
             ImVec2 avail = ImGui::GetContentRegionAvail();
             float c1 = std::floor(avail.x * 0.30f), c2 = std::floor(avail.x * 0.34f);
             auto text = [](const std::string& s, ImU32 c) { ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(c)); ImGui::PushTextWrapPos(0); ImGui::TextUnformatted(s.c_str()); ImGui::PopTextWrapPos(); ImGui::PopStyleColor(); };
@@ -768,7 +768,7 @@ void App::ciScreen() {
                     int ev = atoi(o[4].c_str());
                     bool sel = on.ciSel == o[1];
                     ImGui::PushID(o[1].c_str());
-                    if (ImGui::Selectable((o[1] + ": " + o[2] + (o[9] == "1" ? "  (OURS)" : "")).c_str(), sel)) on.ciSel = o[1];
+                    if (uiSelectable((o[1] + ": " + o[2] + (o[9] == "1" ? "  (OURS)" : "")).c_str(), sel)) on.ciSel = o[1];
                     uiRec("ci:" + o[1]);
                     ImVec2 p = ImGui::GetCursorScreenPos();
                     float w = ImGui::GetContentRegionAvail().x - 60 * S;
@@ -789,11 +789,11 @@ void App::ciScreen() {
                     text(fstr("Team %d: ", atoi(t[1].c_str()) + 1) + what, rgb(day >= on.wd && !t[3].empty() ? C_INK : C_INK_FADED));
                 }
                 ImGui::Dummy(ImVec2(1, 4 * S));
-                for (int i = 0; i < 3; i++) { if (i) ImGui::SameLine(); ImGui::RadioButton(fstr("Team %d", i + 1).c_str(), &on.team, i); }
+                for (int i = 0; i < 3; i++) { if (i) ImGui::SameLine(); uiRadioButton(fstr("Team %d", i + 1).c_str(), &on.team, i); }
                 bool m = on.teamMask & 1, f = on.teamMask & 2, e = on.teamMask & 4;
-                ImGui::Checkbox("Morning", &m); ImGui::SameLine(); ImGui::Checkbox("Afternoon", &f); ImGui::SameLine(); ImGui::Checkbox("Evening", &e);
+                uiCheckbox("Morning", &m); ImGui::SameLine(); uiCheckbox("Afternoon", &f); ImGui::SameLine(); uiCheckbox("Evening", &e);
                 on.teamMask = (m ? 1 : 0) | (f ? 2 : 0) | (e ? 4 : 0);
-                ImGui::RadioButton("Today", &on.teamOff, 0); ImGui::SameLine(); ImGui::RadioButton("Tomorrow", &on.teamOff, 1);
+                uiRadioButton("Today", &on.teamOff, 0); ImGui::SameLine(); uiRadioButton("Tomorrow", &on.teamOff, 1);
                 ImGui::BeginDisabled(on.ciSel.empty());
                 if (uiBtn(("Put the team on " + (on.ciSel.empty() ? std::string("...") : on.ciSel)).c_str()))
                     onlineSend({"CI_ASSIGN", std::to_string(on.team), on.ciSel, std::to_string(on.teamMask), std::to_string(on.teamOff)}, [this](const std::vector<std::string>& r) { if (r.size() > 2 && r[0] == "ERR") note = r[2]; ciRefresh(); });
@@ -878,7 +878,7 @@ void App::ciScreen() {
             ImGui::EndGroup();
             ImGui::EndTabItem();
         }
-        if (ImGui::BeginTabItem("Channels and officers")) { tabOnline(); ImGui::EndTabItem(); }
+        if (uiTabItem("Channels and officers")) { tabOnline(); ImGui::EndTabItem(); }
         ImGui::EndTabBar();
     }
     ImGui::EndChild();

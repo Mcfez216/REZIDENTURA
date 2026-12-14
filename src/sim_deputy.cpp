@@ -19,7 +19,8 @@ void Sim::usualAgenda(Order& o, const Person& p, int day) const {
 }
 
 void Sim::deputyPlan() {
-    if (!g.deputy || g.phase != PH_PLAY || training() || g.deputyDay == g.day) return;
+    if (g.deputyDay == g.day) return;
+    if (!g.deputy || g.phase != PH_PLAY || training()) { deputyLog.clear(); return; }   // a trainee has no deputy
     g.deputyDay = g.day;
     std::vector<std::string> did;
     auto pending = [&](int kind) { for (auto& x : g.pending) if (x.kind == kind) return true; return false; };

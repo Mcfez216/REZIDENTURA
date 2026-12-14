@@ -38,7 +38,7 @@ struct Settings {
     bool ambOn = true;                        // the city, quietly, under everything at the desk
     int ambVol = 30;
     int lang = 0;                             // the interface: 0 English, 1 Russian
-    int pictures = 0;                         // faces and streets: 0 pixel art, 1 old grainy prints
+    int pictures = 1;                         // faces and streets: 0 pixel art, 1 period photographs (config key "pics")
     bool coach = true;                        // the guide on the course: each step outlined
     bool walks = true;                        // play the walk to each of your meetings and drops on a street map
     bool simple = true;                       // Simple mode: only the screens a new player needs; the rest a click away
@@ -366,6 +366,8 @@ private:
     void tabReport();
     // ---- (ui_fun.cpp) the day on the map, the brush pass, tradecraft, the daily challenge
 public:                                   // (the tests open the replay and read the day)
+    /** The thing a piece of text is about (a camera, film, money...), as a photograph from photos/objects: 0 when none. */
+    ImTextureID itemPhoto(const std::string& text, uint32_t seed);
     bool openReplay = false;
     static int todayUnix();
 private:
@@ -464,6 +466,16 @@ private:
 
 // ---------------------------------------------------------------------------- widgets shared by ui.cpp and ui_tabs.cpp
 void uiRec(const std::string& key);                       // remember where the last item was drawn (for the UI test)
+// every clickable thing makes the same click: ImGui's own widgets, wrapped, mark the frame as uiBtn does
+extern bool g_uiClicked;
+template <class... A> inline bool uiSelectable(A&&... a) { bool r = ImGui::Selectable(std::forward<A>(a)...); if (r) g_uiClicked = true; return r; }
+template <class... A> inline bool uiInvisibleButton(A&&... a) { bool r = ImGui::InvisibleButton(std::forward<A>(a)...); if (r) g_uiClicked = true; return r; }
+template <class... A> inline bool uiCheckbox(A&&... a) { bool r = ImGui::Checkbox(std::forward<A>(a)...); if (r) g_uiClicked = true; return r; }
+template <class... A> inline bool uiRadioButton(A&&... a) { bool r = ImGui::RadioButton(std::forward<A>(a)...); if (r) g_uiClicked = true; return r; }
+template <class... A> inline bool uiMenuItem(A&&... a) { bool r = ImGui::MenuItem(std::forward<A>(a)...); if (r) g_uiClicked = true; return r; }
+/** A tab: the click when it is chosen, not every frame it stays open. */
+inline bool uiTabItem(const char* label) { bool r = ImGui::BeginTabItem(label); if (ImGui::IsItemClicked()) g_uiClicked = true; return r; }
+template <class... A> inline bool uiSmallButton(A&&... a) { bool r = ImGui::SmallButton(std::forward<A>(a)...); if (r) g_uiClicked = true; return r; }
 bool uiBtn(const char* label, ImVec2 size = ImVec2(0, 0));
 /** The one button on a screen that matters most: filled, in red. */
 bool uiPrimary(const char* label, ImVec2 size = ImVec2(0, 0));

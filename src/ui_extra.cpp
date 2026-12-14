@@ -54,7 +54,7 @@ void App::loadSettings() {
         else if (k == "simple") cfg.simple = b();
         else if (k == "walks") cfg.walks = b();
         else if (k == "tourDone") cfg.tourDone = b();
-        else if (k == "pictures") { cfg.pictures = atoi(v.c_str()) == 1 ? 1 : 0; art::style = cfg.pictures ? art::STYLE_PHOTO : art::STYLE_PIXEL; }
+        else if (k == "pics") { cfg.pictures = atoi(v.c_str()) == 0 ? 0 : 1; art::style = cfg.pictures ? art::STYLE_PHOTO : art::STYLE_PIXEL; }
         else if (k == "lang") { cfg.lang = atoi(v.c_str()) == 1 ? 1 : 0; g_lang = cfg.lang; }
         else if (k == "ambVol") cfg.ambVol = std::max(0, std::min(100, atoi(v.c_str())));
         else if (k == "tooltips") cfg.tooltips = b();
@@ -83,7 +83,7 @@ void App::saveSettings() {
     for (int i = 0; i < N_TAB; i++) pop += popped[i] ? '1' : '0';
     f << "multiMonitor=" << cfg.multiMonitor << "\nrememberWindows=" << cfg.rememberWindows << "\nuiScale=" << cfg.uiScale << "\nfullscreen=" << cfg.fullscreen
       << "\nmonthlyBackups=" << cfg.monthlyBackups << "\nrunStopMeeting=" << cfg.runStopMeeting << "\nrunStopCable=" << cfg.runStopCable << "\nrunStopAlert=" << cfg.runStopAlert
-      << "\nrunMaxDays=" << cfg.runMaxDays << "\njumpAfterDay=" << cfg.jumpAfterDay << "\nmusicOn=" << cfg.musicOn << "\nmusicLevel=" << cfg.musicVol << "\nmusicInGame=" << cfg.musicInGame << "\nmoodMusic=" << cfg.moodMusic << "\nsfxOn=" << cfg.sfxOn << "\nsfxVol=" << cfg.sfxVol << "\nsfxClicks=" << cfg.sfxClicks << "\nlang=" << cfg.lang << "\npictures=" << cfg.pictures << "\ncoach=" << cfg.coach << "\nsimple=" << cfg.simple << "\nwalks=" << cfg.walks << "\ntourDone=" << cfg.tourDone << "\nambOn=" << cfg.ambOn << "\nambVol=" << cfg.ambVol << "\ntooltips=" << cfg.tooltips << "\noneClickPlan=" << cfg.oneClickPlan << "\nconfirmEndDay=" << cfg.confirmEndDay << "\nstreetChoices=" << cfg.streetChoices << "\ncloseCalls=" << cfg.closeCalls << "\nscenes=" << cfg.scenes << "\ndayReplay=" << cfg.dayReplay << "\ntoasts=" << cfg.toasts << "\npalette=" << cfg.palette << "\ncontrast=" << cfg.contrast << "\nplain=" << cfg.plain << "\ncases=" << cfg.cases << "\ntextPct=" << cfg.textPct << "\npopped=" << pop << "\n";
+      << "\nrunMaxDays=" << cfg.runMaxDays << "\njumpAfterDay=" << cfg.jumpAfterDay << "\nmusicOn=" << cfg.musicOn << "\nmusicLevel=" << cfg.musicVol << "\nmusicInGame=" << cfg.musicInGame << "\nmoodMusic=" << cfg.moodMusic << "\nsfxOn=" << cfg.sfxOn << "\nsfxVol=" << cfg.sfxVol << "\nsfxClicks=" << cfg.sfxClicks << "\nlang=" << cfg.lang << "\npics=" << cfg.pictures << "\ncoach=" << cfg.coach << "\nsimple=" << cfg.simple << "\nwalks=" << cfg.walks << "\ntourDone=" << cfg.tourDone << "\nambOn=" << cfg.ambOn << "\nambVol=" << cfg.ambVol << "\ntooltips=" << cfg.tooltips << "\noneClickPlan=" << cfg.oneClickPlan << "\nconfirmEndDay=" << cfg.confirmEndDay << "\nstreetChoices=" << cfg.streetChoices << "\ncloseCalls=" << cfg.closeCalls << "\nscenes=" << cfg.scenes << "\ndayReplay=" << cfg.dayReplay << "\ntoasts=" << cfg.toasts << "\npalette=" << cfg.palette << "\ncontrast=" << cfg.contrast << "\nplain=" << cfg.plain << "\ncases=" << cfg.cases << "\ntextPct=" << cfg.textPct << "\npopped=" << pop << "\n";
 }
 
 /** Keep the autosaves of the last three months: autosave-1 is the newest. */
@@ -280,7 +280,7 @@ void App::settingsPopup(ImVec2 centre) {
         ImGui::PushFont(F.ui);
         for (int i = 0; i < N_TAB; i++) {
             bool v = popped[i];
-            if (ImGui::Checkbox((std::string(TAB_EN[i]) + "##pw").c_str(), &v)) popOut(i, v);
+            if (uiCheckbox((std::string(TAB_EN[i]) + "##pw").c_str(), &v)) popOut(i, v);
             uiRec(std::string("setpop:") + TAB_EN[i]);
             if (i % 5 != 4 && i + 1 < N_TAB) ImGui::SameLine((float)((i % 5) + 1) * 172 * S);
         }
@@ -306,7 +306,7 @@ void App::settingsPopup(ImVec2 centre) {
     if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s", "Before each secret meeting or hiding-place errand you walk there yourself: look in shop windows, notice who keeps turning up,\nshake them in the metro, and decide whether to go through with it. Off: the walk is left to chance.");
     if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s", "Leaves the specialist screens (Case board, Material, Station, Surveillance, Accounts, Results) out of the list.\nThey open by themselves when something there needs you. Turn this off for the full game.");
     ImGui::TextUnformatted("'Skip ahead' stops:");
-    ImGui::BeginDisabled(); bool yes = true; ImGui::Checkbox("when a decision is asked of you", &yes); ImGui::EndDisabled();
+    ImGui::BeginDisabled(); bool yes = true; uiCheckbox("when a decision is asked of you", &yes); ImGui::EndDisabled();
     changed |= uiCheck("on the morning of a meeting with one of your own agents", &cfg.runStopMeeting);
     changed |= uiCheck("when something important happens (marked *** in the report)", &cfg.runStopAlert);
     changed |= uiCheck("when a new cable arrives", &cfg.runStopCable);
@@ -317,9 +317,9 @@ void App::settingsPopup(ImVec2 centre) {
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted(tr("Language"));
         ImGui::SameLine();
-        if (ImGui::RadioButton("English##lang", &cfg.lang, 0)) { g_lang = 0; changed = true; }
+        if (uiRadioButton("English##lang", &cfg.lang, 0)) { g_lang = 0; changed = true; }
         ImGui::SameLine();
-        if (ImGui::RadioButton("Русский##lang", &cfg.lang, 1)) { g_lang = 1; changed = true; }
+        if (uiRadioButton("Русский##lang", &cfg.lang, 1)) { g_lang = 1; changed = true; }
         uiRec("lang:ru");
         hint(cfg.lang == 1 ? "Меню, кнопки и заголовки: по-русски, как и прогулка, проблемные встречи и потеря агента. Телеграммы, сводки и дела в основном остаются по-английски." : "The menus, buttons and titles in Russian, and the walk, meetings with a problem and the loss of an agent. Cables, reports and files mostly stay in English.");
     }
@@ -328,12 +328,12 @@ void App::settingsPopup(ImVec2 centre) {
         ImGui::TextUnformatted(tr("Pictures"));
         ImGui::SameLine();
         int was = cfg.pictures;
-        ImGui::RadioButton(tr("Pixel art##pics"), &cfg.pictures, 0);
+        uiRadioButton(tr("Period photographs##pics"), &cfg.pictures, 1);
         ImGui::SameLine();
-        ImGui::RadioButton(tr("Old photographs##pics"), &cfg.pictures, 1);
+        uiRadioButton(tr("Pixel art##pics"), &cfg.pictures, 0);
         uiRec("pictures");
         if (cfg.pictures != was) { setPictures(cfg.pictures); changed = true; }
-        hint(tr("Pixel art: every face and street drawn by hand in pixels. Old photographs: grainy prints, with real period photographs of the city if the photos folder is there."));
+        hint(tr("Period photographs: real black-and-white photographs of the city and of the things you handle (cameras, film, money), from public archives. Pixel art: every face and street drawn by hand in pixels."));
     }
     if (uiBtn("Keyboard shortcuts  (F3)")) openKeys = true;
     changed |= uiCheck("Guide me through the course, step by step", &cfg.coach);
@@ -472,7 +472,7 @@ void App::tabNotes() {
                 ImGui::PopFont();
                 ImVec2 p0 = ImGui::GetCursorScreenPos();
                 float h = h1.y + h2.y + 8 * S;
-                if (ImGui::Selectable("##stake", false, 0, ImVec2(0, h))) {
+                if (uiSelectable("##stake", false, 0, ImVec2(0, h))) {
                     static const std::pair<const char*, int> SCR[] = {{"Planner", T_PLAN}, {"Station", T_STATION}, {"Centre", T_CENTRE}, {"Checklist", T_NOTES}, {"Surveillance", T_SURV}, {"Results", T_STATS}};
                     for (auto& m : SCR) if (x.screen == m.first) wantTab = m.second;
                 }
@@ -509,7 +509,7 @@ void App::tabNotes() {
                     ImGui::PushFont(F.uiSmall);
                     ImVec2 t2 = ImGui::CalcTextSize(a.why.c_str(), nullptr, false, aw);
                     ImGui::PopFont();
-                    if (ImGui::Selectable("##adv", false, 0, ImVec2(0, t1.y + t2.y + 4 * S))) wantTab = TO_TAB[std::max(0, std::min(7, a.tab))];
+                    if (uiSelectable("##adv", false, 0, ImVec2(0, t1.y + t2.y + 4 * S))) wantTab = TO_TAB[std::max(0, std::min(7, a.tab))];
                     uiRec(fstr("advice:%d", k));
                     if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("Go to %s", TAB_EN[TO_TAB[std::max(0, std::min(7, a.tab))]]);
                     ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -540,7 +540,7 @@ void App::tabNotes() {
             ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - 6 * S);
             ImVec2 p0 = ImGui::GetCursorScreenPos();
             ImVec2 ts = ImGui::CalcTextSize(t.text.c_str(), nullptr, false, ImGui::GetContentRegionAvail().x - 28 * S);
-            if (ImGui::Selectable("##go", false, 0, ImVec2(0, ts.y))) wantTab = TO_TAB[std::max(0, std::min(7, t.tab))];
+            if (uiSelectable("##go", false, 0, ImVec2(0, ts.y))) wantTab = TO_TAB[std::max(0, std::min(7, t.tab))];
             uiRec(fstr("todo:%d", n - 1));
             if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("Go to %s", TAB_EN[TO_TAB[std::max(0, std::min(7, t.tab))]]);
             ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -607,11 +607,11 @@ void App::tabManual() {
         float foot = ((!pdfPath.empty() && openFile) ? ImGui::GetFrameHeightWithSpacing() + 4 * S : 0) + ImGui::GetFrameHeightWithSpacing() + 4 * S;
         ImGui::BeginChild("##sections", ImVec2(0, ImGui::GetContentRegionAvail().y - foot), 0, 0);
         ImGui::PushFont(F.ui);
-        if (find.empty() && ImGui::Selectable("The whole handbook", manualSection < 0)) manualSection = -1;
+        if (find.empty() && uiSelectable("The whole handbook", manualSection < 0)) manualSection = -1;
         for (int i = 0; i < (int)sections.size(); i++) {
             const Section& sc = sections[(size_t)i];
             if (!find.empty() && lower(manual.substr(sc.a, sc.b - sc.a)).find(find) == std::string::npos && lower(sc.title).find(find) == std::string::npos) continue;
-            if (ImGui::Selectable((sc.title + "##s" + std::to_string(i)).c_str(), manualSection == i)) manualSection = i;
+            if (uiSelectable((sc.title + "##s" + std::to_string(i)).c_str(), manualSection == i)) manualSection = i;
             uiRec(fstr("manual:%d", i));
         }
         ImGui::PopFont();
@@ -762,7 +762,7 @@ void App::drawToasts() {
         ImVec2 a(o.x + 48 * S + slide, y), b(a.x + W, y + h);
         ImGui::SetCursorScreenPos(a);
         ImGui::PushID((int)i);
-        if (ImGui::InvisibleButton("toast", b - a)) go = t.tab;
+        if (uiInvisibleButton("toast", b - a)) go = t.tab;
         uiRec(fstr("toast:%d", (int)i));
         bool hov = ImGui::IsItemHovered();
         ImGui::PopID();

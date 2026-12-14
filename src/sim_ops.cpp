@@ -156,6 +156,7 @@ void Sim::opOffer(int kind) {
             Person* bad = nullptr;
             for (auto& p : g.persons) if (p.stage == AGENT && p.handler == 0) { own.push_back(&p); if (controlled(p)) bad = &p; }
             if (own.size() < 2) return;
+            if (!bad && g.record.empty() && !g.illegal) return;    // on a first posting this operation comes only when one of them really is theirs
             if (!bad) {                               // one of them has been caught and turned; you are not told which
                 bad = own[r().n((int)own.size())];
                 bad->doubled = true; bad->suspicion = 0; bad->stress = 15;

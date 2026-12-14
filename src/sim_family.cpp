@@ -78,7 +78,7 @@ void Sim::familyDawn() {
             addDecision(DK_FAMILY, 0, k->name + "'s schooling",
                 k->name + fstr(" is %d. ", kidAge(*k)) + "The Embassy school takes children to the eighth class; after that, and for many before, there is a boarding school at home, with your parents to visit at weekends.\n\n"
                 "Your wife wants " + (k->girl ? "her" : "him") + " here. The department likes officers whose children are at home: it is regarded as a guarantee of their return.",
-                {"Keep " + k->name + " here, at the Embassy school", "Send " + std::string(k->girl ? "her" : "him") + " home to school"});
+                {"Keep " + k->name + " here, at the Embassy school (home life better)", "Send " + std::string(k->girl ? "her" : "him") + " home to school (home life much worse; Centre approves)"});
             g.famKid = (int)(k - &g.kids[0]);
             return;
         }
@@ -87,7 +87,7 @@ void Sim::familyDawn() {
             g.famKid = (int)(k - &g.kids[0]);
             addDecision(DK_FAMILY, 1, k->name + " is ill",
                 k->name + " has had a fever for four days and the Embassy doctor wants a specialist. There is a good hospital here, with local doctors and local questions; or your wife can fly home with " + (k->girl ? "her" : "him") + " for three weeks.",
-                {"The hospital here", "Your wife flies home with " + std::string(k->girl ? "her" : "him")});
+                {fstr("The hospital here (about %d %s; local questions)", P(40), T().currency), "Your wife flies home with " + std::string(k->girl ? "her" : "him") + " (three weeks alone)"});
             return;
         }
         if (e == 2) { for (auto& x : g.kids) if (x.school == 0 && kidAge(x) >= 13) k = &x;
@@ -96,13 +96,13 @@ void Sim::familyDawn() {
             addDecision(DK_FAMILY, 2, "A word about " + k->name,
                 std::string(g.illegal ? "A neighbour" : "The security officer") + " mentions, as if in passing, that " + k->name + " has been seen with " + (k->girl ? "a local boy" : "local boys") + " at a record shop, and has a radio tuned to the Western stations. "
                 "Nothing has happened. Things like this go in files.",
-                {"Send " + std::string(k->girl ? "her" : "him") + " home to school at once", "Talk to " + std::string(k->girl ? "her" : "him") + ", and let it go", "Smooth it over: a word, and a bottle, in the right place"});
+                {"Send " + std::string(k->girl ? "her" : "him") + " home to school at once (home life much worse; your chief approves)", "Talk to " + std::string(k->girl ? "her" : "him") + ", and let it go (your chief frowns)", fstr("Smooth it over: a word, and a bottle, in the right place (about %d %s)", P(15), T().currency)});
             return;
         }
         if (e == 3) { if (!g.wifeHere || g.wifeWorks || g.illegal) continue;
             addDecision(DK_FAMILY, 3, "Your wife and the Embassy",
                 "Your wife is tired of the flat and the other wives' gossip. There is a post in the Embassy's typing pool (small pay, the building, people to talk to) and she would like it.",
-                {"Of course", "Better not: the building is the building"});
+                {"Of course (home life much better)", "Better not: the building is the building (home life worse)"});
             return;
         }
         if (e == 4) { if (!g.wifeHere) continue;
@@ -115,13 +115,13 @@ void Sim::familyDawn() {
             g.famFlags |= 4;
             addDecision(DK_FAMILY, 5, "Your mother",
                 "A telegram from your sister: your mother has had a stroke and is in hospital. The doctors are hopeful, and also say that it is good to have the family near. Compassionate leave would take you out of the station for two weeks.",
-                {"Ask for compassionate leave", "Stay: send money, and write"});
+                {"Ask for compassionate leave (two weeks away from the station)", fstr("Stay: send money, and write (about %d %s; home life worse)", P(20), T().currency)});
             return;
         }
         if (e == 6) { if (!g.wifeHere || g.home > 55) continue;
             addDecision(DK_FAMILY, 6, "At home, again",
                 "It is the anniversary of your wedding, and you had forgotten until this morning. The evenings you have been out have been noticed, and counted.",
-                {"Take the evening off: dinner, flowers, the whole thing", "A present, and the evening at work as planned"});
+                {"Take the evening off: dinner, flowers, the whole thing (home life much better)", "A present, and the evening at work as planned (a little better)"});
             return;
         }
     }

@@ -101,6 +101,7 @@ int main(int argc, char** argv) {
     int how[N_THEATRE][4] = {}, cnt[N_THEATRE] = {}, moleCaught = 0, moles = 0, cause[N_THEATRE][8] = {}, exfil = 0, courses = 0, coursePass = 0;
     double days[N_THEATRE] = {};
     std::map<std::string, int> endings, judged;
+    long paceBusy = 0, paceQuiet = 0, paceLong5 = 0; int paceLongest = 0;
     for (uint64_t seed = first; seed < first + (uint64_t)n; seed++) {
         Sim s;
         if (world) {                             // a career in the shared world: begun in some year after 1955, in any city
@@ -122,12 +123,20 @@ int main(int argc, char** argv) {
         s.g.deputy = false;                      // the test player does its own routine           // half the careers decide in the street, the other half leave it to the abort policy
         Bot bot(s, careful);
         int guard = 0, checked = 0;
+        int paceStart = s.g.day, paceRun = 0, firstTheatre = s.g.theatre;
         while (s.g.phase != PH_OVER && guard++ < (world ? 16000 : 12000)) {
+            // the pace of the first six months: a day with something to decide, or a quiet one
+            if (s.g.phase == PH_PLAY && s.g.theatre == firstTheatre && s.g.day - paceStart < 182) {
+                bool moment = !s.g.decisions.empty();
+                if (moment) { paceBusy++; paceRun = 0; } else { paceQuiet++; paceRun++; paceLongest = std::max(paceLongest, paceRun); if (paceRun >= 5) paceLong5++; }
+            }
             if (s.g.phase == PH_INTERLUDE) { opsW += s.g.opsWon; opsL += s.g.opsLost; opTally(s.g); if (immortal) { s.g.png = 0; s.g.recalls = 0; s.g.poorPostings = 0; } s.chooseInterlude((int)(seed % 3)); continue; }
             int dPlan = s.g.day;
             for (auto& d : s.g.decisions) if (d.kind == DK_STREET) streetAsked++; else if (d.kind == DK_SCENE) { scenes++; if (d.text.find("THE PROBLEM") != std::string::npos) problems++; } else if (d.kind == DK_LOSS) losses++; else if (d.kind == DK_BRUSH) brushes++; else if (d.kind == DK_ENCOUNTER) encounters++;
             if (seed % 2 == 0)                               // half the careers write their material up, rating every source B2
                 for (auto& x : s.g.rolls) if (s.canWriteUp(x)) { s.writeUp(x.id, 1, 1, 1, x.sector, x.id % 2 == 0); writeUps++; }
+            if (careful)                                     // a careful player takes WHAT NOW?'s advice on rest, reports and lying low
+                for (auto& av : s.advice()) if (av.act == Sim::AV_REST || av.act == Sim::AV_PAPER || av.act == Sim::AV_LIELOW) { s.doAdvice(av); break; }
             bot.plan();
             // save / load round trip: a loaded game must play on exactly as the original does
             if (guard % 700 == 350 && checked < 6) {
@@ -196,6 +205,8 @@ int main(int argc, char** argv) {
       printf("\n"); }
     printf("  material written up: %ld\n", writeUps);
     for (auto& j : judged) printf("    Centre on the write-up: %-60s %d\n", j.first.c_str(), j.second);
+    printf("  first six months: %.0f%% of days bring a decision; longest quiet run %d days; days deep in a quiet run of 5+: %.0f%%\n",
+           100.0 * paceBusy / std::max(1L, paceBusy + paceQuiet), paceLongest, 100.0 * paceLong5 / std::max(1L, paceBusy + paceQuiet));
     printf("  save/load failures: %d\n", saveFail);
     return saveFail ? 1 : 0;
 }

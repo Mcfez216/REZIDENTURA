@@ -76,8 +76,10 @@ void loadFonts(const std::string& dir, float scale, const std::string& fallback)
     static const ImWchar DIGITS[] = {0x0020, 0x0039, 0};
     static const ImWchar CAPS[] = {0x0020, 0x005F, 0x00AB, 0x00AB, 0x00BB, 0x00BB, 0x0410, 0x042F, 0x0401, 0x0401, 0x2116, 0x2116, 0};
     auto path = [&](const char* f) { return dir + "/" + f; };
-    // mono: the typewriter face, snapped to whole pixels so that small text stays sharp
-    auto add = [&](const char* file, float px, const ImWchar* ranges, bool mono) -> ImFont* {
+    // mono: the typewriter face, snapped to whole pixels so that small text stays sharp. `merge` names a second face whose
+    // letters fill in what the first lacks (Courier Prime has no Cyrillic: PT Mono, of the same width, supplies it)
+    static const ImWchar CYR[] = {0x0400, 0x045F, 0x2116, 0x2116, 0};
+    auto add = [&](const char* file, float px, const ImWchar* ranges, bool mono, const char* merge = nullptr) -> ImFont* {
         std::string p = path(file);
         ImFont* font = nullptr;
         ImFontConfig cfg;
@@ -85,13 +87,18 @@ void loadFonts(const std::string& dir, float scale, const std::string& fallback)
         if (exists(p)) font = io.Fonts->AddFontFromFileTTF(p.c_str(), std::floor(px * scale), &cfg, ranges);
         else if (!fallback.empty() && exists(fallback)) font = io.Fonts->AddFontFromFileTTF(fallback.c_str(), std::floor(px * scale), &cfg, TEXT);
         if (!font) { ImFontConfig d; d.SizePixels = std::floor(13 * scale); return io.Fonts->AddFontDefault(&d); }
+        if (merge && exists(path(merge))) {
+            ImFontConfig m = cfg;
+            m.MergeMode = true;
+            io.Fonts->AddFontFromFileTTF(path(merge).c_str(), std::floor(px * scale), &m, CYR);
+        }
         return font;
     };
-    // IBM Plex Mono: one family for Latin and Cyrillic alike, in matching weights
-    F.body = add("IBMPlexMono-Regular.ttf", 16, TEXT, true);
-    F.bold = add("IBMPlexMono-SemiBold.ttf", 16, TEXT, true);
-    F.small = add("IBMPlexMono-Regular.ttf", 15, TEXT, true);
-    F.tiny = add("IBMPlexMono-Medium.ttf", 13, TEXT, true);
+    // the typewriter: Courier Prime, a real office typewriter's letters, with PT Mono for the Russian
+    F.body = add("CourierPrime-Regular.ttf", 16.5f, TEXT, true, "PTMono-Regular.ttf");
+    F.bold = add("CourierPrime-Bold.ttf", 16.5f, TEXT, true, "PTMono-Regular.ttf");
+    F.small = add("CourierPrime-Regular.ttf", 15.5f, TEXT, true, "PTMono-Regular.ttf");
+    F.tiny = add("CourierPrime-Regular.ttf", 13.5f, TEXT, true, "PTMono-Regular.ttf");
     F.head = add("PT_Sans-Narrow-Web-Bold.ttf", 21, TEXT, false);
     F.stamp = add("PT_Sans-Narrow-Web-Bold.ttf", 19, TEXT, false);
     F.stampBig = add("PT_Sans-Narrow-Web-Bold.ttf", 34, CAPS, false);
@@ -100,18 +107,19 @@ void loadFonts(const std::string& dir, float scale, const std::string& fallback)
     F.hand = add("BadScript-Regular.ttf", 28, TEXT, false);
     F.handBig = add("BadScript-Regular.ttf", 38, TEXT, false);
     F.serif = add("PT_Serif-Web-Bold.ttf", 24, TEXT, false);
-    F.ui = add("PT_Sans-Web-Regular.ttf", 16, TEXT, false);
-    F.uiMed = add("PT_Sans-Web-Bold.ttf", 15, TEXT, false);
-    F.uiBold = add("PT_Sans-Web-Bold.ttf", 16, TEXT, false);
-    F.uiSmall = add("PT_Sans-Caption-Web-Regular.ttf", 13.5f, TEXT, false);
-    F.uiItalic = add("PT_Sans-Web-Italic.ttf", 15, TEXT, false);
-    F.btn = add("PT_Sans-Web-Bold.ttf", 15.5f, TEXT, false);
-    F.uiCaps = add("Oswald-Medium.ttf", 13.5f, TEXT, false);
-    F.label = add("Oswald-Regular.ttf", 17.5f, TEXT, false);
-    F.bar = add("Oswald-Medium.ttf", 16.5f, TEXT, false);
-    F.uiTitle = add("Oswald-Medium.ttf", 20, TEXT, false);
-    F.figure = add("Oswald-Medium.ttf", 19, TEXT, false);
-    F.uiBig = add("Oswald-Medium.ttf", 30, TEXT, false);
+    // the desk: a printed form's serif for text, ParaType's narrow sans (Soviet signage) for labels and figures
+    F.ui = add("PT_Serif-Web-Regular.ttf", 16, TEXT, false);
+    F.uiMed = add("PT_Serif-Web-Bold.ttf", 15, TEXT, false);
+    F.uiBold = add("PT_Serif-Web-Bold.ttf", 16, TEXT, false);
+    F.uiSmall = add("PT_Serif-Caption-Web-Regular.ttf", 13.5f, TEXT, false);
+    F.uiItalic = add("PT_Serif-Web-Italic.ttf", 15.5f, TEXT, false);
+    F.btn = add("PT_Sans-Narrow-Web-Bold.ttf", 17, TEXT, false);
+    F.uiCaps = add("PT_Sans-Narrow-Web-Bold.ttf", 14.5f, TEXT, false);
+    F.label = add("PT_Sans-Narrow-Web-Regular.ttf", 18.5f, TEXT, false);
+    F.bar = add("PT_Sans-Narrow-Web-Bold.ttf", 17.5f, TEXT, false);
+    F.uiTitle = add("PT_Sans-Narrow-Web-Bold.ttf", 21, TEXT, false);
+    F.figure = add("PT_Sans-Narrow-Web-Bold.ttf", 20, TEXT, false);
+    F.uiBig = add("PT_Sans-Narrow-Web-Bold.ttf", 31, TEXT, false);
     io.FontDefault = F.ui;
 }
 

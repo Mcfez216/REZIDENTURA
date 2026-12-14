@@ -1528,7 +1528,7 @@ void Sim::pitch(const Order& o, Person& p, Site& s) {
     float report = (100 - p.tru[A_DISC]) * 0.5f + p.empSec * 0.2f + (o.pitch == 3 ? 20 : 0);
     if (p.service != SVC_NONE) report = std::max(report, 75.f);
     if (pct(report)) {
-        heat(p.service != SVC_NONE ? 15.f : 10.f); g.standRez -= 8 / (1 + 0.5f * T().role);
+        heat(p.service != SVC_NONE ? 15.f : 10.f); g.standRez -= (g.record.empty() && !g.illegal ? 4 : 8) / (1 + 0.5f * T().role);   // a first posting is allowed to learn
         p.knownAdv = true;
         if (pct(30)) {     // the adversary sends him back
             makeDangle(p);

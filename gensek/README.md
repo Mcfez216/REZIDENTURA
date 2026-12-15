@@ -13,18 +13,33 @@ what you built.
 
 ## Playing
 
-- **Union**: the state of the country, charts and the last quarter's report.
-- **Map**: 60 countries by bloc. Click one for diplomacy (overtures, trade agreements, funding communists, invasion),
-  intelligence operations (networks, stealing technology, disinformation, arming insurgents, coups), and for your own
-  republics, concessions or a crackdown.
-- **Economy**: the budget across nine sectors, exports for hard currency, and purchases abroad.
-- **Laws**: nine areas of law (economy, farms, security, labour camps, the arts, religion, nationalities, foreign and
-  military doctrine). Each law has effects, and each faction has its feelings about it.
+- **World**: a real world map (Natural Earth borders, Robinson projection). Over 100 countries in play, from the
+  Baltic states to Argentina. Drag to pan, scroll to zoom. Overlays show blocs, relations, communist strength, your spy
+  networks, stability and nationalism. Click a country for diplomacy (overtures, trade agreements, funding communists,
+  invasion), intelligence operations (networks, stealing technology, disinformation, arming insurgents, coups), and for
+  your own republics, concessions or a crackdown. Borders change with history:
+  - Germany and Korea are partitioned, and Vietnam splits and is reunited.
+  - India gives birth to Pakistan.
+  - The empires in Africa and Asia break up, colony by colony, into revolution or independence.
+- **State**: the condition of the country, charts and the last quarter's report.
+- **Economy**: the Five-Year Plan, the budget across nine sectors (each slider shows where its sector is heading),
+  exports for hard currency, and purchases abroad.
+  - Under a planned economy, Gosplan asks for a plan: a priority (heavy industry, agriculture, the people's welfare,
+    defence or science) and an ambition (Cautious, Balanced, or "The Plan in Four Years").
+  - Fulfil 90% of its targets and you are rewarded. Fall under 60% and the plan has failed.
+- **Policy**:
+  - **Laws**: 62 real Soviet policies in 15 areas, from War Communism and the NEP through Article 58, the propiska,
+    Lysenkoism and the Zhdanov Doctrine to Glasnost, New Thinking and a New Union Treaty. Each policy becomes available
+    from its historical year, has real effects, and each faction has its feelings about it. Its tooltip gives its
+    history.
+  - **Campaigns**: 18 great drives of Soviet history, each run once in its era. Among them: Likbez, the Shakhty trial,
+    Torgsin, the Stakhanovite movement, the deportations, the corn campaign, the Food Programme, Andropov's discipline
+    raids and uskoreniye.
 - **Projects**: GOELRO, Magnitogorsk, the bomb, the space race, pipelines, reactors, the Virgin Lands...
 - **Politburo**: four factions with power and support. Your authority is their power-weighted support.
 - **Intelligence**, **War**, **Chronicle**.
 
-Space or Enter ends the quarter. The number keys pick a choice in a dossier. F1 to F9 change tabs. F11 toggles full screen.
+Space or Enter ends the quarter; **+1 YEAR** plays four quarters, stopping for any dossier. The number keys pick a choice in a dossier. F1 to F9 change tabs. F11 toggles full screen.
 The game saves itself after every quarter: on Windows in `Saved Games\Gensek`, on Linux in `~/.local/share/Gensek`. A
 `portable.txt` beside the program keeps saves in a `saves` folder next to it.
 
@@ -32,7 +47,20 @@ The game saves itself after every quarter: on Windows in `Saved Games\Gensek`, o
 
 GENSEK uses Rezidentura's drawing code (`../src/gfx.cpp`, `art.cpp`, `pixel.cpp`), its fonts (`../fonts`) and Dear ImGui
 (`../third_party/imgui`). Its own code is in `src/`: `data.cpp` (traits, laws, projects, countries), `engine.cpp` (the
-simulation), `events.cpp` (over 100 events), `save.cpp`, `ui.cpp` (the interface), and one `main` for each platform.
+simulation), `events.cpp` (over 100 events), `save.cpp`, `ui.cpp` (the interface), `mapdata.cpp` (the world map,
+generated), and one `main` for each platform.
+
+The map is made by `tools/make_map.py` from Natural Earth 1:50m borders, taken from the `world-atlas` npm package:
+
+```
+npm pack world-atlas@2 && tar xzf world-atlas-*.tgz
+pip install shapely mapbox_earcut
+python3 tools/make_map.py package/countries-50m.json
+```
+
+The script merges Natural Earth countries into the game's pieces (French West Africa, the Inner German border, the
+17th parallel and so on). It simplifies shared borders once so they still meet, projects the map, triangulates it, and
+writes `src/mapdata.cpp`.
 
 - Windows, cross-compiled from Linux with Zig (`pip install ziglang`): `./build_win.sh` builds `dist/Gensek.exe`
   and copies the fonts beside it.

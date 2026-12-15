@@ -1,5 +1,6 @@
 // engine.cpp - the quarter: budget, economy, food, people, factions, the world, wars, spies, the leader's health.
 #include "game.h"
+#include "mapdata.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdarg>
@@ -47,16 +48,24 @@ std::vector<Country*> ssrs() { return list([](const Country& c) { return c.b == 
 std::vector<Country*> sats() { return list([](const Country& c) { return c.b == "sat"; }); }
 std::vector<Country*> allies() { return list([](const Country& c) { return c.b == "ally"; }); }
 double ussrPop() { double p = 0; for (auto c : ssrs()) p += c->pop; return p; }
+std::vector<Str> splitWords(const Str& s) {
+    std::vector<Str> o; Str w;
+    for (char ch : s) { if (ch == ' ') { if (!w.empty()) o.push_back(w); w.clear(); } else w += ch; }
+    if (!w.empty()) o.push_back(w);
+    return o;
+}
 std::vector<Str> neighbours(const Str& id) {
-    std::map<std::pair<int,int>, Str> at;
-    for (auto& c : G.C) if (!c.hidden) for (auto& x : c.cells) at[x] = c.id;
+    // pieces next to one another on the real map (land borders and a few narrow seas)
+    static std::map<Str, std::vector<Str>> adj;
+    if (adj.empty()) for (int i = 0; geo::ADJ[i]; i += 2) { adj[geo::ADJ[i]].push_back(geo::ADJ[i + 1]); adj[geo::ADJ[i + 1]].push_back(geo::ADJ[i]); }
+    std::map<Str, Str> owner;
+    for (auto& c : G.C) if (!c.hidden) for (auto& p : c.pieces) owner[p] = c.id;
     std::set<Str> out;
     Country* me = C(id); if (!me) return {};
-    for (auto& x : me->cells)
-        for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) {
-            auto i = at.find({x.first + dx, x.second + dy});
-            if (i != at.end() && i->second != id) out.insert(i->second);
-        }
+    for (auto& p : me->pieces) {
+        auto a = adj.find(p); if (a == adj.end()) continue;
+        for (auto& q : a->second) { auto o = owner.find(q); if (o != owner.end() && o->second != id) out.insert(o->second); }
+    }
     return std::vector<Str>(out.begin(), out.end());
 }
 bool bordersBloc(const Str& id) { for (auto& n : neighbours(id)) { auto b = C(n)->b; if (b == "ussr" || b == "sat") return true; } return false; }
@@ -68,17 +77,21 @@ void setBloc(const Str& id, const Str& b) {
     if (b == "sat" && !c->hasNat) { c->nat = 35; c->hasNat = true; }
     if (was == "ussr" && b != "ussr") c->occ = 0;
 }
-static std::vector<std::pair<int,int>> cellsOf(const Str& s) {
-    std::vector<std::pair<int,int>> o; int x, y; const char* p = s.c_str(); int n;
-    while (sscanf(p, "%d,%d%n", &x, &y, &n) == 2) { o.push_back({x, y}); p += n; while (*p == ' ') p++; }
-    return o;
+void transfer(const Str& from, const Str& pieces, const Str& to, double popShare) {
+    Country* a = C(from); Country* b = C(to); if (!a || !b) return;
+    for (auto& p : splitWords(pieces)) {
+        a->pieces.erase(std::remove(a->pieces.begin(), a->pieces.end(), p), a->pieces.end());
+        if (std::find(b->pieces.begin(), b->pieces.end(), p) == b->pieces.end()) b->pieces.push_back(p);
+    }
+    double moved = a->pop * popShare; a->pop -= moved; b->pop += moved;
+    b->e += a->e * popShare * 0.8; a->e -= a->e * popShare * 0.8;
+    b->hidden = 0;
+    if (a->pieces.empty()) a->hidden = 1;
 }
-void partition(const Str& oldId, const Str& keepCells, const Str& newId, const Str& newCells, const Str& rename) {
-    Country* a = C(oldId); Country* b = C(newId); if (!a || !b) return;
-    double share = (double)cellsOf(newCells).size() / std::max<size_t>(1, a->cells.size());
-    a->cells = cellsOf(keepCells); b->cells = cellsOf(newCells); b->hidden = 0;
-    b->pop = a->pop * share; a->pop -= b->pop;
-    if (!rename.empty()) { a->n = rename; a->a = ""; }
+void partition(const Str& oldId, const Str& give, const Str& newId, double popShare, const Str& rename) {
+    transfer(oldId, give, newId, popShare);
+    Country* a = C(oldId);
+    if (a && !rename.empty()) { a->n = rename; a->a = ""; }
 }
 void revolution(const Str& id, bool coup) {
     Country* c = C(id);
@@ -189,7 +202,7 @@ void applyFx(const Fx& fx, const Str& ctx) {
 }
 std::vector<Chip> describe(const Fx& fx) {
     std::vector<Chip> out;
-    auto num = [](double v) { char b[32]; double a = std::fabs(v); if (a < 10 && std::fabs(a - std::round(a)) > 0.05) snprintf(b, 32, "%.1f", a); else snprintf(b, 32, "%.0f", a); return Str(b); };
+    auto num = [](double v) { char b[32]; double a = std::fabs(v); if (a > 0 && a < 0.1) snprintf(b, 32, "%.2f", a); else if (a < 10 && std::fabs(a - std::round(a)) > 0.05) snprintf(b, 32, "%.1f", a); else snprintf(b, 32, "%.0f", a); return Str(b); };
     for (auto& it : fx) {
         Str k = it.k; double v = it.v; size_t dot = k.find('.');
         Str head = dot == Str::npos ? k : k.substr(0, dot), sub = dot == Str::npos ? "" : k.substr(dot + 1);
@@ -276,7 +289,7 @@ bool enactLaw(const Str& cat, const Str& id) {
     for (auto& f : G.fac) {
         double a = 0, b = 0;
         auto i = o->f.find(f.first); if (i != o->f.end()) a = i->second;
-        auto j = old->f.find(f.first); if (j != old->f.end()) b = j->second;
+        if (old) { auto j = old->f.find(f.first); if (j != old->f.end()) b = j->second; }
         f.second.sup = clamp(f.second.sup + (a - b) * 0.5);
     }
     G.laws[cat] = id; G.lawT[cat] = G.t;
@@ -316,6 +329,139 @@ bool startProject(const Str& id) {
     pay(1); G.proj[id] = 0; log("Work begins: " + p->n + "."); return true;
 }
 void cancelProject(const Str& id) { G.proj.erase(id); if (auto p = proj(id)) log(p->n + " is abandoned."); }
+
+// ---------------------------------------------------------------------------- campaigns
+const Campaign* campaign(const Str& id) { for (auto& c : CAMPAIGNS) if (c.id == id) return &c; return nullptr; }
+Str campaignAvail(const Campaign& c) {
+    if (G.camp.count(c.id)) return "Under way";
+    if (G.built.count("camp_" + c.id)) return fmt("Carried out in %d", G.built["camp_" + c.id] / 4);
+    if (year() < c.y) return "From " + std::to_string(c.y);
+    if (year() > c.until) return "Its time has passed";
+    if (c.req && !c.req()) return "Needs " + c.rq;
+    if (G.camp.size() >= 2) return "Two campaigns are already under way";
+    if (!canPay(c.pc, 0, c.rub)) return fmt("Needs %.0f political capital%s", c.pc, c.rub > 0 ? fmt(" and %.0f bn rubles", c.rub).c_str() : "");
+    return "";
+}
+bool startCampaign(const Str& id) {
+    auto c = campaign(id); if (!c || !campaignAvail(*c).empty()) return false;
+    pay(c->pc, 0, c->rub);
+    for (auto& f : c->f) { G.fac[f.first].sup = clamp(G.fac[f.first].sup + f.second * 0.6); G.fac[f.first].mem += f.second * 0.5; }
+    G.camp[id] = 0;
+    log("The campaign begins: " + c->n + ".");
+    return true;
+}
+static void stepCampaigns() {
+    std::vector<Str> ids; for (auto& x : G.camp) ids.push_back(x.first);
+    for (auto& id : ids) {
+        auto c = campaign(id); if (!c) { G.camp.erase(id); continue; }
+        applyFx(c->per);
+        if (++G.camp[id] >= c->t) {
+            applyFx(c->done); G.camp.erase(id); G.built["camp_" + id] = G.t;
+            log(c->n + ": the campaign is over.", "");
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------- the Five-Year Plan
+std::vector<PlanPrio> PLAN_PRIOS = {
+    {"heavy", "Heavy industry", "Steel, coal, machine tools, power stations. Group A before group B.", {{"industry",10},{"infra",4}}, {{"ind",1.12},{"inf",1.1}}},
+    {"farm", "Agriculture", "Tractors, fertiliser, irrigation, and bread for the towns.", {{"agri",9},{"consumer",3}}, {{"agr",1.18}}},
+    {"people", "The people's welfare", "Flats, shops, clinics: the plan for group B, at last.", {{"consumer",10},{"welfare",4}}, {{"con",1.2},{"soc",1.12}}},
+    {"defence", "Defence", "Tanks, aircraft and the factories to make them.", {{"army",9},{"industry",4}}, {{"mil",1.15},{"ind",1.05}}},
+    {"science", "Science and technology", "Institutes, computers, the scientific and technical revolution.", {{"tech",9},{"industry",3}}, {{"sci",1.15},{"ind",1.04}}},
+};
+const char* PLAN_AMB[3] = {"Cautious", "Balanced", "The Plan in Four Years"};
+bool planEconomy() { auto e = G.laws["econ"]; return e == "plan" || e == "sovnarkhoz" || e == "kosygin"; }
+Str planAvail() {
+    if (!planEconomy()) return "Needs a planned economy (Five-Year Plans, the Sovnarkhoz or the Kosygin reform)";
+    if (G.plan.on) return "A plan is in force";
+    return "";
+}
+static const PlanPrio* planPrio(const Str& id) { for (auto& p : PLAN_PRIOS) if (p.id == id) return &p; return nullptr; }
+Str planName(int num) {
+    static const char* ORD[] = {"First","Second","Third","Fourth","Fifth","Sixth","Seventh","Eighth","Ninth","Tenth","Eleventh","Twelfth",
+                                "Thirteenth","Fourteenth","Fifteenth","Sixteenth","Seventeenth","Eighteenth","Nineteenth","Twentieth"};
+    return Str(num >= 1 && num <= 20 ? ORD[num - 1] : "Next") + " Five-Year Plan";
+}
+void adoptPlan(const Str& prio, int amb) {
+    auto pp = planPrio(prio); if (!pp || !planAvail().empty()) return;
+    Plan& P = G.plan; int num = P.num + 1; P = Plan{}; P.on = 1; P.num = num; P.start = G.t; P.prio = prio; P.amb = std::max(0, std::min(2, amb));
+    double k = P.amb == 0 ? 0.5 : P.amb == 1 ? 0.8 : 1.15;
+    for (auto& g : pp->goals) { P.base[g.first] = G.st[g.first]; double room = std::max(0.3, std::min(1.0, (100 - G.st[g.first]) / 55)); P.goal[g.first] = std::min(98.0, G.st[g.first] + g.second * k * room); }   // nearer the ceiling, smaller targets
+    log(fmt("The %s is adopted: %s%s.", planName(num).c_str(), pp->n.c_str(), P.amb == 2 ? ", to be fulfilled in four years" : ""), "big");
+}
+double planScore() {
+    const Plan& P = G.plan; if (!P.on || P.goal.empty()) return 0;
+    // the first target of the priority counts double
+    auto pp = planPrio(P.prio); double s = 0, w = 0;
+    for (auto& g : P.goal) {
+        double b = P.base.at(g.first), d = std::max(0.5, g.second - b), k = pp && !pp->goals.empty() && pp->goals[0].first == g.first ? 2 : 1;
+        s += k * clamp((G.st[g.first] - b) / d, -0.5, 1.2); w += k;
+    }
+    return w > 0 ? s / w : 0;
+}
+static double planMul(const Str& k) {
+    const Plan& P = G.plan; if (!P.on || !planEconomy()) return 1;
+    auto pp = planPrio(P.prio); if (!pp) return 1;
+    auto i = pp->boost.find(k); if (i == pp->boost.end()) return 1;
+    double extra = (i->second - 1) * (P.amb == 0 ? 0.7 : P.amb == 1 ? 1.0 : 1.5);
+    return 1 + extra;
+}
+static void stepPlan() {
+    Plan& P = G.plan;
+    if (!P.on) return;
+    if (!planEconomy()) { P.on = 0; log("The Five-Year Plan is abandoned with the planned economy.", "bad"); return; }
+    auto& st = G.st;
+    if (P.amb == 2) { st["morale"] = clamp(st["morale"] - 0.5); st["corrupt"] = clamp(st["corrupt"] + 0.12); }   // storming, and pripiski
+    if (P.amb == 0) st["morale"] = clamp(st["morale"] + 0.15);
+    int len = P.amb == 2 ? 16 : 20;
+    if (G.t - P.start < len) return;
+    double sc = planScore(); Str nm = planName(P.num);
+    double big = P.amb == 2 ? 1.6 : P.amb == 1 ? 1.0 : 0.6;
+    if (sc >= 0.9) {
+        applyFx({{"prestige", 4 * big}, {"pc", 3}, {"morale", 2}, {"fac.hard", 6 * big}, {"fac.reform", 2}, {"fac.mil", 2}, {"fac.sec", 2}});
+        P.lastResult = fmt("The %s was fulfilled (%.0f%%).", nm.c_str(), std::min(1.2, sc) * 100);
+        log(nm + (P.amb == 2 ? " fulfilled in four years! Banners over every factory gate." : " is fulfilled. Banners over every factory gate."), "good");
+    } else if (sc >= 0.6) {
+        applyFx({{"fac.hard", -3}, {"prestige", 1}});
+        P.lastResult = fmt("The %s was partly fulfilled (%.0f%%).", nm.c_str(), sc * 100);
+        log(fmt("The %s is declared fulfilled; Gosplan knows it reached %.0f%%.", nm.c_str(), sc * 100), "");
+    } else {
+        applyFx({{"fac.hard", -8 * big}, {"fac.reform", -3}, {"prestige", -3 * big}, {"fear", P.amb == 2 ? 4.0 : 0.0}});
+        P.lastResult = fmt("The %s failed (%.0f%%).", nm.c_str(), std::max(0.0, sc) * 100);
+        log(fmt("The %s has failed, reaching only %.0f%% of its targets. The Politburo wants to know who is to blame.", nm.c_str(), std::max(0.0, sc) * 100), "bad");
+    }
+    P.on = 0;
+}
+
+// ---------------------------------------------------------------------------- where the budget leads
+static double tgtF(double x, double scale) { return 100 * (1 - std::exp(-x / scale)); }
+static double settleEq(double kk, double share, double m, double dep) { double A = kk * share / 100 * m; return clamp(A / (A / 100 + dep)); }
+static double mulInd() { auto& st = G.st; return lawMul("ind") * planMul("ind") * (0.75 + st["infra"] / 200) * (0.8 + st["tech"] / 250) * (G.mob == 3 ? 0.8 : 1); }
+static double mulAgr() { auto& st = G.st; return lawMul("agr") * planMul("agr") * (0.8 + st["tech"] / 300) * (0.85 + st["infra"] / 300); }
+static double mulTech() { return lawMul("tech") * planMul("sci") * (0.8 + G.st["welfare"] / 250); }
+static double armyTarget() { auto& b = G.budget; double mobMil = G.mob == 3 ? 1.6 : G.mob == 2 ? 1.2 : 1;
+    return tgtF(b["mil"] * mobMil * planMul("mil") * (0.2 + G.st["industry"] / 80), 12) + bonus("army") * 100; }
+static double conTarget() { auto& b = G.budget; double conHit = G.mob == 3 ? 20 : G.mob == 2 ? 6 : 0;
+    return tgtF(b["con"] * lawMul("con") * planMul("con") * 0.6 + G.st["industry"] * 0.3 + G.st["infra"] * 0.1, 40) - conHit; }
+static double welTarget() { return tgtF(G.budget["soc"] * planMul("soc") * (0.3 + G.st["industry"] / 150), 10); }
+static double counterTarget() { return tgtF(G.budget["sec"] * (0.5 + G.st["tech"] / 200), 8) + lawAdd("counterT"); }
+Str outlookStat(const Str& b) {
+    static const std::map<Str,Str> M = {{"mil","army"},{"ind","industry"},{"agr","agri"},{"con","consumer"},{"inf","infra"},{"sci","tech"},{"sec","counter"},{"soc","welfare"}};
+    auto i = M.find(b); return i == M.end() ? "" : i->second;
+}
+double outlook(const Str& b) {
+    auto& bu = G.budget;
+    if (b == "ind") return clamp(settleEq(5, bu["ind"], mulInd(), 0.012) - G.exp["timber"] * 2.5);
+    if (b == "agr") return settleEq(5, bu["agr"], mulAgr(), 0.01);
+    if (b == "inf") return settleEq(4.5, bu["inf"], planMul("inf"), 0.008);
+    if (b == "sci") return settleEq(8, bu["sci"], mulTech(), 0.01);
+    if (b == "mil") return clamp(armyTarget());
+    if (b == "con") return clamp(conTarget());
+    if (b == "soc") return clamp(welTarget());
+    if (b == "sec") return clamp(counterTarget());
+    return -1;
+}
 
 // ---------------------------------------------------------------------------- the Politburo
 std::vector<Act> POLIT = {
@@ -719,6 +865,19 @@ static void stepWorld() {
             continue;
         }
         if (c.b == "axis" && c.hasNat) continue;
+        // the end of the empires: colonies go free about when they did, or rise under the red flag if their communists are strong
+        static const std::map<Str, std::pair<int, const char*>> INDEP = {
+            {"PHL",{1946,""}},{"PAL",{1948,"Israel"}},{"IDN",{1949,""}},{"LBY",{1951,""}},{"SDN",{1956,""}},{"MAR",{1956,""}},
+            {"TUN",{1956,""}},{"MYS",{1957,"Malaysia"}},{"BWA",{1960,"Nigeria and Ghana"}},{"FWA",{1960,"West Africa"}},
+            {"FEA",{1960,"Equatorial Africa"}},{"COD",{1960,""}},{"MDG",{1960,""}},{"ALG",{1962,""}},{"KEN",{1963,"East Africa"}},{"RHO",{1964,"Zambia and Rhodesia"}}};
+        auto ind = INDEP.find(c.id);
+        if (c.g == "colony" && ind != INDEP.end() && y >= ind->second.first && chance(0.35)) {
+            c.a = ""; if (*ind->second.second) c.n = ind->second.second;
+            c.b = "neutral"; c.stab = 40; c.r = clamp(c.r + 15, -100, 100);
+            if (c.red >= 50) { revolution(c.id, false); log(c.n + " wins its freedom, and the communists take power.", "good"); }
+            else { c.g = chance(0.5) ? "democracy" : "military"; log(c.n + " is independent.", ""); }
+            continue;
+        }
         bool atWar = false; for (auto& w : G.wars) if (w.foe == c.id && w.kind != "proxy") atWar = true;
         if (!atWar) c.p = clamp(c.p + (powerTarget(c, y) - c.p) * 0.08);
         double base = c.b == "west" ? 15 - st["tension"] * 0.7 : c.b == "sat" ? 55 : c.b == "ally" ? 45 : 0;
@@ -827,6 +986,7 @@ std::vector<Str> warnings() {
     else if (st["food"] < 35) w.push_back("Food shortages: queues for bread.");
     if (stability() < 25) w.push_back("Unrest: strikes and riots. The state is close to breaking.");
     if (authority() < 30) w.push_back("Your authority is weak: the Politburo may move against you.");
+    if (planEconomy() && !G.plan.on) w.push_back("Gosplan awaits your next Five-Year Plan (Economy).");
     if (st["morale"] < 15) w.push_back("The people are in despair: morale has collapsed.");
     if (G.rub < 0) w.push_back("The treasury is in debt.");
     if (G.L.health < 35) w.push_back("Your health is failing.");
@@ -842,22 +1002,20 @@ bool endQuarter() {
     auto& st = G.st; auto& b = G.budget; double R = revenue();
     G.report = Report{}; G.report.on = true; G.report.rev = R; G.report.before = st; G.report.pop0 = ussrPop(); G.report.rub0 = G.rub; G.report.hard0 = G.hard;
     std::map<Str,double> e; for (auto& x : b) e[x.first] = R * x.second / 100;
-    double mobMil = G.mob == 3 ? 1.6 : G.mob == 2 ? 1.2 : 1, conHit = G.mob == 3 ? 20 : G.mob == 2 ? 6 : 0;
 
     // the economy: each sector settles where its share of the budget can hold it against wear and tear
     auto settle = [&](const char* k, double share, double kk, double m, double dep) {
         double x = st[k]; return clamp(x + kk * share / 100 * m * (1 - x / 100) - x * dep);
     };
-    st["industry"] = settle("industry", b["ind"], 5, lawMul("ind") * (0.75 + st["infra"] / 200) * (0.8 + st["tech"] / 250) * (G.mob == 3 ? 0.8 : 1), 0.012) - G.exp["timber"] * 0.03;
-    st["agri"] = settle("agri", b["agr"], 5, lawMul("agr") * (0.8 + st["tech"] / 300) * (0.85 + st["infra"] / 300), 0.01);
-    st["infra"] = clamp(settle("infra", b["inf"], 4.5, 1, 0.008) + lawAdd("infraD"));
-    st["tech"] = clamp(settle("tech", b["sci"], 8, lawMul("tech") * (0.8 + st["welfare"] / 250), 0.01) - (G.mole ? 0.15 : 0));
+    st["industry"] = settle("industry", b["ind"], 5, mulInd(), 0.012) - G.exp["timber"] * 0.03;
+    st["agri"] = settle("agri", b["agr"], 5, mulAgr(), 0.01);
+    st["infra"] = clamp(settle("infra", b["inf"], 4.5, planMul("inf"), 0.008) + lawAdd("infraD"));
+    st["tech"] = clamp(settle("tech", b["sci"], 8, mulTech(), 0.01) - (G.mole ? 0.15 : 0));
     auto tgt = [](double x, double scale) { return 100 * (1 - std::exp(-x / scale)); };
-    double armyT = tgt(b["mil"] * mobMil * (0.2 + st["industry"] / 80), 12) + bonus("army") * 100;
-    st["army"] = clamp(st["army"] + (armyT - st["army"]) * 0.15 - G.exp["arms"] * 0.4);
-    st["consumer"] = clamp(st["consumer"] + (tgt(b["con"] * lawMul("con") * 0.6 + st["industry"] * 0.3 + st["infra"] * 0.1, 40) - conHit - st["consumer"]) * 0.25);
-    st["welfare"] = clamp(st["welfare"] + (tgt(b["soc"] * (0.3 + st["industry"] / 150), 10) - st["welfare"]) * 0.2);
-    st["counter"] = clamp(st["counter"] + (tgt(b["sec"] * (0.5 + st["tech"] / 200), 8) + lawAdd("counterT") - st["counter"]) * 0.2);
+    st["army"] = clamp(st["army"] + (armyTarget() - st["army"]) * 0.15 - G.exp["arms"] * 0.4);
+    st["consumer"] = clamp(st["consumer"] + (conTarget() - st["consumer"]) * 0.25);
+    st["welfare"] = clamp(st["welfare"] + (welTarget() - st["welfare"]) * 0.2);
+    st["counter"] = clamp(st["counter"] + (counterTarget() - st["counter"]) * 0.2);
     st["intel"] = clamp(st["intel"] + (tgt(b["sec"] * (0.5 + st["tech"] / 200), 10) - st["intel"]) * 0.15);
     G.rub += e["res"];
     if (G.rub < 0) { st["morale"] = clamp(st["morale"] - 1); G.report.notes.push_back("The treasury is in debt: the printing presses run, and prices rise."); }
@@ -895,6 +1053,9 @@ bool endQuarter() {
         }
     }
 
+    stepCampaigns();
+    stepPlan();
+
     // food and people
     if (qtr() == 1) G.harvest = clamp(rr(0.82, 1.12) + (chance(0.08) ? -0.15 : 0), 0.65, 1.15);
     double supply = st["agri"] * 1.55 * lawMul("foodX") * G.harvest * (G.mob == 3 ? 0.85 : 1) + G.foodImp - grainOut + st["infra"] * 0.08;
@@ -905,7 +1066,7 @@ bool endQuarter() {
     bool atWar = !G.wars.empty();
     for (auto c : ssrs()) {
         double urban = clamp(st["industry"] / 110 + st["welfare"] / 400, 0, 0.85);
-        double g = 0.0052 * clamp(st["food"] / 50, 0.3, 1.1) * (1 - urban) * (atWar ? 0.6 : 1) * (c->ca ? 1.6 : 1);
+        double g = 0.0052 * clamp(st["food"] / 50, 0.3, 1.1) * (1 - urban) * (atWar ? 0.6 : 1) * (c->ca ? 1.6 : 1) * lawMul("popG");
         if (c->occ) g = -0.005;
         c->pop *= 1 + g;
     }
@@ -1025,7 +1186,7 @@ void newGame(const NewLeader& nl, uint32_t seed) {
     G.st = {{"industry",12},{"agri",28},{"infra",10},{"tech",10},{"consumer",18},{"army",38},{"welfare",15},{"culture",40},{"morale",34},
             {"fear",25},{"prestige",22},{"intel",25},{"counter",30},{"corrupt",25},{"food",50},{"tension",45},{"nuclear",0},{"space",0}};
     for (auto& d : COUNTRIES) {
-        Country c; c.id = d.id; c.n = d.n; c.a = d.a; c.cells = cellsOf(d.cells); c.b = d.b; c.g = d.g; c.pop = d.pop; c.e = d.e; c.p = d.p;
+        Country c; c.id = d.id; c.n = d.n; c.a = d.a; c.pieces = splitWords(d.pieces); c.b = d.b; c.g = d.g; c.pop = d.pop; c.e = d.e; c.p = d.p;
         c.r = d.r; c.red = d.red; c.hasNat = d.nat >= 0; c.nat = d.nat >= 0 ? d.nat : 0; c.stab = d.b == "ussr" ? 60 : 55;
         c.hidden = d.hidden; c.core = d.core; c.ca = d.ca;
         G.C.push_back(c);

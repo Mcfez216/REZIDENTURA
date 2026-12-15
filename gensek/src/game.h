@@ -19,7 +19,7 @@ using Fx = std::vector<FxItem>;
 // ---------------------------------------------------------------------------- the state
 struct Country {
     Str id, n, a;                       // id, name, a note under the name ("British Raj")
-    std::vector<std::pair<int,int>> cells;
+    std::vector<Str> pieces;            // pieces of the real map (mapdata.h)
     Str b, g;                           // bloc: ussr sat ally neutral west axis; government
     double pop = 0, e = 0, p = 0, r = 0, red = 0, net = 0, stab = 55, nat = 0;
     bool hasNat = false;
@@ -48,13 +48,16 @@ struct PastLeader {
 /** Set when a leader's time is up (kind "leader") or the whole game is (kind "end"). */
 struct Over { bool on = false; Str kind, fate, text; Legacy lg; };
 /** What happened in the last quarter, for the report. */
+/** The Five-Year Plan in force: targets set by Gosplan at its start, judged at its end. */
+struct Plan { int on = 0, start = 0, num = 0, amb = 1; Str prio; std::map<Str,double> base, goal; Str lastResult; };
 struct Report { bool on = false; double rev = 0, earned = 0, pop0 = 0, pop1 = 0, rub0 = 0, hard0 = 0; std::map<Str,double> before; std::vector<Str> notes; };
 
 struct State {
     int v = 1, t = 0; uint32_t seed = 1;
     Leader L; std::vector<PastLeader> past;
     std::map<Str,double> st, budget, flags, bonus, exp, cd;
-    std::map<Str,int> acted, lawT, proj, built;
+    std::map<Str,int> acted, lawT, proj, built, camp;    // camp: campaigns under way, quarters run
+    Plan plan;
     std::map<Str,Str> laws;
     std::map<Str,Fac> fac;
     std::vector<Country> C;
@@ -71,10 +74,15 @@ extern State G;
 // ---------------------------------------------------------------------------- the data
 struct Trait { Str id, n; int v; Str d; std::map<Str,double> m; };
 struct LawOpt { Str id, n, d; int y = 0; bool reform = false; std::map<Str,double> m, f; std::function<bool()> req; Str rq; };
-struct LawCat { Str id, n; std::vector<LawOpt> o; };
+struct LawCat { Str id, n; std::vector<LawOpt> o; Str grp; };
 struct Proj { Str id, n; int y; double c; int t; Str d; Fx done; std::map<Str,double> per; std::function<bool()> req; Str rq, ev, ev2; };
-struct CountryDef { Str id, n, a, cells, b, g; double pop, e, p, r, red, nat; int hidden, core, ca; };
+struct CountryDef { Str id, n, a, pieces, b, g; double pop, e, p, r, red, nat; int hidden, core, ca; };
 struct Budget { Str id, n, d; };
+/** A real Soviet campaign: started for pc and rub, it runs t quarters, applying per each quarter and done at the end. */
+struct Campaign {
+    Str id, n; int y, until; Str d; double pc, rub; int t; Fx per, done; std::map<Str,double> f;
+    std::function<bool()> req; Str rq;
+};
 struct Background { Str fac, n, d; };
 
 extern std::vector<Trait> TRAITS;
@@ -82,6 +90,7 @@ extern std::vector<std::pair<Str,Str>> TRAIT_CLASH;
 extern std::vector<LawCat> LAWS;
 extern std::map<Str,Str> START_LAWS;
 extern std::vector<Proj> PROJECTS;
+extern std::vector<Campaign> CAMPAIGNS;
 extern std::vector<CountryDef> COUNTRIES;
 extern std::vector<Budget> BUDGET;
 extern std::vector<Background> BACKGROUNDS;
@@ -136,7 +145,10 @@ std::vector<Str> neighbours(const Str& id);
 bool bordersBloc(const Str& id); bool bordersUnion(const Str& id);
 void setBloc(const Str& id, const Str& b);
 void revolution(const Str& id, bool coup);
-void partition(const Str& oldId, const Str& keepCells, const Str& newId, const Str& newCells, const Str& rename);
+/** Moves pieces of the map ("GDR", "NVN LAO") from one country to another, with that share of its people. */
+void transfer(const Str& from, const Str& pieces, const Str& to, double popShare);
+void partition(const Str& oldId, const Str& give, const Str& newId, double popShare, const Str& rename);
+std::vector<Str> splitWords(const Str& s);
 Str tname(const Str& id);
 
 // ---------------------------------------------------------------------------- modifiers and figures
@@ -187,6 +199,22 @@ struct Import { Str id, n, d; double hard; Fx fx; bool west; };
 extern std::vector<Export> EXPORTS; extern std::vector<Import> IMPORTS;
 double exportEarn(const Export& e);
 Str importAvail(const Import& i); bool doImport(const Str& id);
+
+// ---------------------------------------------------------------------------- campaigns and the Plan
+Str campaignAvail(const Campaign& c);
+bool startCampaign(const Str& id);
+const Campaign* campaign(const Str& id);
+struct PlanPrio { Str id, n, d; std::vector<std::pair<Str,double>> goals; std::map<Str,double> boost; };
+extern std::vector<PlanPrio> PLAN_PRIOS;
+extern const char* PLAN_AMB[3];
+bool planEconomy();                       // the economic system works by Five-Year Plans
+Str planAvail();                          // "" when a new plan can be adopted
+void adoptPlan(const Str& prio, int amb);
+double planScore();                       // 0..1.2: how much of the plan is fulfilled so far
+Str planName(int num);
+/** Where a budget sector settles if its share stays as it is (the stat it feeds, 0-100); -1 for the reserve. */
+double outlook(const Str& budgetId);
+Str outlookStat(const Str& budgetId);
 
 // ---------------------------------------------------------------------------- wars
 void startWar(const Str& kind);

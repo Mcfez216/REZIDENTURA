@@ -4,5 +4,5 @@ set -e
 cd "$(dirname "$0")"
 mkdir -p build
 g++ -std=c++17 -O2 -g -Wall -Wno-unused-parameter -Wno-unused-variable -Wno-misleading-indentation \
-    src/data.cpp src/engine.cpp src/events.cpp src/save.cpp src/test.cpp -o build/test
+    src/data.cpp src/mapdata.cpp src/engine.cpp src/events.cpp src/save.cpp src/test.cpp -o build/test
 ./build/test "${1:-40}"

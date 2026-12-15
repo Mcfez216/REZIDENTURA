@@ -8,12 +8,12 @@ ZIG="python3 -m ziglang"
 R=..
 FLAGS="-target x86_64-windows-gnu -O2 -std=c++17 -DNDEBUG -DUNICODE -D_UNICODE -Wno-misleading-indentation -Isrc -I$R/src -I$R/third_party/imgui -I$R/third_party/imgui/backends"
 OBJS=""
-for f in src/data.cpp src/engine.cpp src/events.cpp src/save.cpp src/ui.cpp src/main_win32.cpp \
+for f in src/data.cpp src/mapdata.cpp src/engine.cpp src/events.cpp src/save.cpp src/ui.cpp src/main_win32.cpp \
          $R/src/gfx.cpp $R/src/art.cpp $R/src/pixel.cpp \
          $R/third_party/imgui/imgui.cpp $R/third_party/imgui/imgui_draw.cpp $R/third_party/imgui/imgui_tables.cpp $R/third_party/imgui/imgui_widgets.cpp \
          $R/third_party/imgui/backends/imgui_impl_win32.cpp $R/third_party/imgui/backends/imgui_impl_dx11.cpp; do
   o="build/win/$(basename "$f" .cpp).obj"
-  if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ src/game.h -nt "$o" ] || [ src/ui.h -nt "$o" ]; then
+  if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ src/game.h -nt "$o" ] || [ src/mapdata.h -nt "$o" ] || [ src/ui.h -nt "$o" ]; then
     echo "  compiling $f"; $ZIG c++ $FLAGS -c "$f" -o "$o"
   fi
   OBJS="$OBJS $o"

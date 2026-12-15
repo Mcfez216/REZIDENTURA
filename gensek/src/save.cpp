@@ -10,7 +10,7 @@ static Str num(double v) { char b[40]; snprintf(b, sizeof b, "%.17g", v); return
 static Str clean(Str s) { for (auto& ch : s) if (ch == '\t' || ch == '\n' || ch == '\r') ch = ' '; return s; }
 static Str join(const std::vector<Str>& v, char sep) { Str o; for (size_t i = 0; i < v.size(); i++) { if (i) o += sep; o += v[i]; } return o; }
 static std::vector<Str> split(const Str& s, char sep) { std::vector<Str> o; Str cur; for (char ch : s) { if (ch == sep) { o.push_back(cur); cur.clear(); } else cur += ch; } o.push_back(cur); return o; }
-static Str cellsStr(const std::vector<std::pair<int,int>>& c) { Str o; for (auto& x : c) { if (!o.empty()) o += ' '; o += std::to_string(x.first) + "," + std::to_string(x.second); } return o; }
+static Str joinWords(const std::vector<Str>& v) { Str o; for (auto& x : v) { if (!o.empty()) o += ' '; o += x; } return o; }
 
 Str saveText() {
     std::ostringstream o; const State& s = G;
@@ -26,10 +26,13 @@ Str saveText() {
     auto D = [&](const char* name, const std::map<Str,double>& m) { for (auto& x : m) L({"D", name, x.first, num(x.second)}); };
     D("st", s.st); D("budget", s.budget); D("flags", s.flags); D("bonus", s.bonus); D("exp", s.exp); D("cd", s.cd);
     auto I = [&](const char* name, const std::map<Str,int>& m) { for (auto& x : m) L({"I", name, x.first, std::to_string(x.second)}); };
-    I("acted", s.acted); I("lawT", s.lawT); I("proj", s.proj); I("built", s.built);
+    I("acted", s.acted); I("lawT", s.lawT); I("proj", s.proj); I("built", s.built); I("camp", s.camp);
     for (auto& x : s.laws) L({"LAW", x.first, x.second});
+    { std::vector<Str> f = {"PLAN", std::to_string(s.plan.on), std::to_string(s.plan.start), std::to_string(s.plan.num), std::to_string(s.plan.amb), s.plan.prio, clean(s.plan.lastResult)};
+      for (auto& g : s.plan.goal) { f.push_back(g.first); f.push_back(num(s.plan.base.count(g.first) ? s.plan.base.at(g.first) : 0)); f.push_back(num(g.second)); }
+      L(f); }
     for (auto& x : s.fac) L({"FAC", x.first, num(x.second.pow), num(x.second.sup), num(x.second.mem)});
-    for (auto& c : s.C) L({"C", c.id, clean(c.n), clean(c.a), cellsStr(c.cells), c.b, c.g, num(c.pop), num(c.e), num(c.p), num(c.r), num(c.red), num(c.net),
+    for (auto& c : s.C) L({"C", c.id, clean(c.n), clean(c.a), joinWords(c.pieces), c.b, c.g, num(c.pop), num(c.e), num(c.p), num(c.r), num(c.red), num(c.net),
                            num(c.stab), num(c.nat), std::to_string(c.hasNat), std::to_string(c.trade), std::to_string(c.hidden), std::to_string(c.occ),
                            std::to_string(c.core), std::to_string(c.ca)});
     for (auto& w : s.wars) L({"W", w.id, clean(w.n), w.foe, w.kind, num(w.front), num(w.wear), num(w.foeX), num(w.cas), num(w.help), num(w.cap),
@@ -70,14 +73,19 @@ bool loadText(const Str& text) {
             if (m) (*m)[f[2]] = d(f[3]);
         }
         else if (k == "I" && n >= 4) {
-            std::map<Str,int>* m = f[1] == "acted" ? &s.acted : f[1] == "lawT" ? &s.lawT : f[1] == "proj" ? &s.proj : f[1] == "built" ? &s.built : nullptr;
+            std::map<Str,int>* m = f[1] == "acted" ? &s.acted : f[1] == "lawT" ? &s.lawT : f[1] == "proj" ? &s.proj : f[1] == "built" ? &s.built : f[1] == "camp" ? &s.camp : nullptr;
             if (m) (*m)[f[2]] = i(f[3]);
         }
         else if (k == "LAW" && n >= 3) s.laws[f[1]] = f[2];
+        else if (k == "PLAN" && n >= 7) {
+            s.plan.on = i(f[1]); s.plan.start = i(f[2]); s.plan.num = i(f[3]); s.plan.amb = i(f[4]); s.plan.prio = f[5]; s.plan.lastResult = f[6];
+            for (size_t j = 7; j + 2 < f.size(); j += 3) { s.plan.base[f[j]] = d(f[j + 1]); s.plan.goal[f[j]] = d(f[j + 2]); }
+        }
         else if (k == "FAC" && n >= 5) s.fac[f[1]] = Fac{d(f[2]), d(f[3]), d(f[4])};
         else if (k == "C" && n >= 21) {
             Country c; c.id = f[1]; c.n = f[2]; c.a = f[3];
-            for (auto& p : split(f[4], ' ')) { auto xy = split(p, ','); if (xy.size() == 2) c.cells.push_back({i(xy[0]), i(xy[1])}); }
+            if (f[4].find(',') != Str::npos) return false;          // a save from before the real map
+            c.pieces = splitWords(f[4]);
             c.b = f[5]; c.g = f[6]; c.pop = d(f[7]); c.e = d(f[8]); c.p = d(f[9]); c.r = d(f[10]); c.red = d(f[11]); c.net = d(f[12]); c.stab = d(f[13]); c.nat = d(f[14]);
             c.hasNat = i(f[15]); c.trade = i(f[16]); c.hidden = i(f[17]); c.occ = i(f[18]); c.core = i(f[19]); c.ca = i(f[20]);
             s.C.push_back(c);

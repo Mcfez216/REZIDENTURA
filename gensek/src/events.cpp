@@ -21,6 +21,12 @@ static Event& ev(const Str& id, const Str& title, const Str& pic, int y = 0, int
     Event e; e.id = id; e.title = title; e.pic = pic; e.y = y; e.q = q;
     EV.push_back(e); return EV.back();
 }
+static void indiaFree() {
+    Country* c = C("IND"); c->b = "neutral"; c->g = "democracy"; c->a = ""; c->n = "India";
+    transfer("IND", "PAK BGD", "PAK", 0.25); transfer("IND", "MMR", "BUR", 0.05);
+    for (const char* id : {"PAK", "BUR"}) { Country* x = C(id); x->b = "neutral"; x->a = ""; }
+    C("PAK")->g = "military"; C("PAK")->r = -5; C("BUR")->g = "democracy";
+}
 static bool isComm(const char* id) { Country* c = C(id); return c && !c->hidden && c->g == "communist"; }
 static bool bloc(const char* id, const char* b) { Country* c = C(id); return c && !c->hidden && c->b == b; }
 static double st(const char* k) { return G.st[k]; }
@@ -239,13 +245,13 @@ void initEvents() {
       e.text = TEXT("The Red Banner flies over the Reichstag. Germany has surrendered unconditionally. Our armies stand from the Baltic to the Danube. "
                     "Twenty-seven million of our people are dead. What will become of the lands we liberated?");
       e.ch = CH({{"People's democracies: governments loyal to Moscow", {{"tension",20},{"prestige",5}}, RUN {
-                     F("gerDefeated") = 1; partition("GER", "6,2", "GDR", "7,2", "West Germany"); C("GER")->b = "west"; C("GER")->g = "democracy"; C("GER")->r = -20;
+                     F("gerDefeated") = 1; partition("GER", "GDR", "GDR", 0.28, "West Germany"); C("GER")->b = "west"; C("GER")->g = "democracy"; C("GER")->r = -20;
                      Country* p = C("POL"); if (p->b == "axis") { p->b = "neutral"; p->g = "democracy"; }
                      for (const char* id : {"POL","CZE","HUN","ROM","BUL","GDR"}) { Country* c = C(id); c->hidden = 0; revolution(id, true); setBloc(id, "sat"); c->stab = 40; c->nat = 35; }
                      for (const char* id : {"YUG","ALB"}) { revolution(id, false); C(id)->r = 70; }
                      schedule("japan45", 1); }},
                  {"Friendly governments chosen in free elections", {{"tension",5},{"prestige",3},{"rel.west",10}}, RUN {
-                     F("gerDefeated") = 1; partition("GER", "6,2", "GDR", "7,2", "West Germany"); C("GER")->b = "west"; C("GER")->g = "democracy";
+                     F("gerDefeated") = 1; partition("GER", "GDR", "GDR", 0.28, "West Germany"); C("GER")->b = "west"; C("GER")->g = "democracy";
                      Country* p = C("POL"); if (p->b == "axis") { p->b = "neutral"; p->g = "democracy"; }
                      revolution("GDR", true); setBloc("GDR", "sat"); C("GDR")->stab = 40;
                      for (const char* id : {"POL","CZE","HUN","ROM","BUL"}) { Country* c = C(id); c->red += 30; c->r += 30; }
@@ -258,10 +264,10 @@ void initEvents() {
     { auto& e = ev("japanWin", "Japan Surrenders", "victory"); e.manual = true;
       e.text = TEXT("The Kwantung Army has laid down its arms. Our troops hold Manchuria, the northern half of Korea, southern Sakhalin and the Kuril Islands.");
       e.ch = CH({{"Keep the Kurils; a people's republic in North Korea", {{"prestige",4},{"red.CHN",20}}, RUN {
-                     F("japDefeated") = 1; partition("KOR", "21,6", "PRK", "21,5", "South Korea"); C("KOR")->b = "west"; C("KOR")->g = "military"; C("PRK")->b = "ally"; C("PRK")->g = "communist"; C("RUS")->pop += 0.4; }}}); }
+                     F("japDefeated") = 1; partition("KOR", "PRK", "PRK", 0.36, "South Korea"); C("KOR")->b = "west"; C("KOR")->g = "military"; C("PRK")->b = "ally"; C("PRK")->g = "communist"; C("RUS")->pop += 0.4; }}}); }
     { auto& e = ev("koreasplit", "Korea Divided", "map"); e.manual = true;
       e.text = TEXT("With Japan defeated, Korea is divided along the 38th parallel. Kim Il Sung, a former Red Army captain, leads the North.");
-      e.ch = CH({{"Recognise Kim's government", {}, RUN { F("japDefeated") = 1; partition("KOR", "21,6", "PRK", "21,5", "South Korea"); C("KOR")->b = "west"; C("KOR")->g = "military"; }}}); }
+      e.ch = CH({{"Recognise Kim's government", {}, RUN { F("japDefeated") = 1; partition("KOR", "PRK", "PRK", 0.36, "South Korea"); C("KOR")->b = "west"; C("KOR")->g = "military"; }}}); }
     { auto& e = ev("hiroshima", "Hiroshima", "atom", 1945, 3); e.big = true;
       e.cond = [] { return has("nazi") || has("gerDefeated"); };
       e.text = TEXT("An American bomber has destroyed the Japanese city of Hiroshima with a single bomb. The balance of power in the world has changed in an instant.");
@@ -283,8 +289,8 @@ void initEvents() {
       e.ch = CH({{"Every colony freed is a defeat for imperialism", {{"inf",2}}, RUN { for (const char* id : {"SYR","IRQ"}) { C(id)->b = "neutral"; C(id)->g = "monarchy"; C(id)->a = ""; } }}}); }
     { auto& e = ev("india", "Indian Independence", "crowd", 1947, 3);
       e.text = TEXT("India is free, and partitioned in blood. Nehru wants to keep out of both blocs.");
-      e.ch = CH({{"Friendship with India", {{"inf",-2},{"rel.IND",20}}, RUN { Country* c = C("IND"); c->b = "neutral"; c->g = "democracy"; c->a = ""; }},
-                 {"A bourgeois state: wait", {}, RUN { Country* c = C("IND"); c->b = "neutral"; c->g = "democracy"; c->a = ""; }}}); }
+      e.ch = CH({{"Friendship with India", {{"inf",-2},{"rel.IND",20}}, RUN { indiaFree(); C("IND")->r += 10; }},
+                 {"A bourgeois state: wait", {}, RUN { indiaFree(); }}}); }
     { auto& e = ev("marshall", "The Marshall Plan", "factory", 1947, 3);
       e.cond = [] { return sats().size() >= 1; };
       e.text = TEXT("America offers billions of dollars to rebuild Europe, the East included. Prague and Warsaw want to accept.");
@@ -329,7 +335,7 @@ void initEvents() {
     { auto& e = ev("dienbienphu", "Dien Bien Phu", "war", 1954, 2);
       e.cond = [] { return C("VNM")->b == "west" && !C("VNM")->hidden; };
       e.text = TEXT("The French garrison at Dien Bien Phu has surrendered to Ho Chi Minh's Viet Minh. At Geneva, Vietnam is to be divided at the 17th parallel.");
-      e.ch = CH({{"Accept the division", {{"inf",2}}, RUN { partition("VNM", "19,8", "NVN", "19,7", "South Vietnam"); C("VNM")->g = "military"; }}}); }
+      e.ch = CH({{"Accept the division", {{"inf",2}}, RUN { partition("VNM", "NVN", "NVN", 0.45, "South Vietnam"); transfer("VNM", "LAO", "LAO", 0.08); transfer("VNM", "KHM", "KHM", 0.12); C("VNM")->g = "military"; C("VNM")->b = "west"; }}}); }
     { auto& e = ev("secretspeech", "The Crimes of the Past", "kremlin", 1956, 1); e.big = true;
       e.cond = [] { return has("terror") && !G.past.empty() && G.laws["sec"] != "terror"; };
       e.text = TEXT("Millions were shot or died in the camps under the Terror. The rehabilitation commissions have the files. Should the Party Congress be told the truth?");
@@ -432,7 +438,7 @@ void initEvents() {
     { auto& e = ev("saigon", "The Fall of Saigon", "war", 1975, 2);
       e.cond = [] { return has("vietAid") && !C("NVN")->hidden && !C("VNM")->hidden; };
       e.text = TEXT("North Vietnamese tanks have crashed through the gates of the presidential palace in Saigon. The last Americans left by helicopter from the embassy roof.");
-      e.ch = CH({{"Victory for the people of Vietnam", {{"prestige",6}}, RUN { Country* n = C("NVN"); Country* s = C("VNM"); n->cells.push_back({19, 8}); n->pop += s->pop; s->hidden = 1; s->cells.clear(); n->n = "Vietnam"; }}}); }
+      e.ch = CH({{"Victory for the people of Vietnam", {{"prestige",6}}, RUN { transfer("VNM", "VNM", "NVN", 1.0); C("NVN")->n = "Vietnam"; }}}); }
     { auto& e = ev("angola", "The Portuguese Empire Falls", "crowd", 1975, 4);
       e.text = TEXT("After the revolution in Lisbon, Angola and Mozambique are free. In Luanda, the Marxist MPLA fights rivals armed by America and South Africa. Castro offers troops if we send the weapons.");
       e.ch = CH({{"Weapons, with Cuban soldiers", {{"rub",-8},{"tension",5},{"prestige",3}}, RUN { for (const char* id : {"ANG","MOZ"}) { C(id)->a = ""; C(id)->b = "neutral"; } revolution("ANG", false); revolution("MOZ", false); }},
@@ -574,7 +580,7 @@ void initEvents() {
       e.ch = CH({{"Do nothing, and call Washington", {{"tension",-25},{"prestige",-8}}},
                  {"Launch on warning", {}, RUN { if (chance(0.5)) gameOver("nuclear"); else { G.st["tension"] = 80; log("It was a fault. The missiles were stopped with seconds to spare.", "bad"); } }}}); }
     { auto& e = ev("shortages", "Nothing in the Shops", "famine"); e.rep = true; e.cdq = 16;
-      e.cond = [] { return G.st["consumer"] < 25 && year() > 1950; }; e.p = 0.08;
+      e.cond = [] { return G.st["consumer"] < 32 && year() > 1950; }; e.p = 0.08;
       e.text = TEXT("No soap, no toilet paper, no shoes in children's sizes. The jokes about the government are getting bitter.");
       e.ch = CH({{"Import consumer goods", {{"hard",-0.8},{"consumer",6},{"morale",2}}, nullptr, REQ { return G.hard >= 0.8; }, "0.8 bn $"},
                  {"Ration cards", {{"morale",-3},{"fear",2}}},

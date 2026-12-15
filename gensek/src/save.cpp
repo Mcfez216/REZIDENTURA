@@ -35,6 +35,12 @@ Str saveText() {
     for (auto& c : s.C) L({"C", c.id, clean(c.n), clean(c.a), joinWords(c.pieces), c.b, c.g, num(c.pop), num(c.e), num(c.p), num(c.r), num(c.red), num(c.net),
                            num(c.stab), num(c.nat), std::to_string(c.hasNat), std::to_string(c.trade), std::to_string(c.hidden), std::to_string(c.occ),
                            std::to_string(c.core), std::to_string(c.ca)});
+    for (auto& c : s.C) if (!c.need.empty() || c.griev > 0) {   // a republic's own life
+        std::vector<Str> f = {"RP", c.id, num(c.griev), num(c.dev), std::to_string(c.unrest), std::to_string(c.cadre), std::to_string(c.sovQ)};
+        for (auto& x : c.need) { f.push_back("n" + x.first); f.push_back(num(x.second)); }
+        for (auto& x : c.lift) { f.push_back("l" + x.first); f.push_back(num(x.second)); }
+        L(f);
+    }
     for (auto& w : s.wars) L({"W", w.id, clean(w.n), w.foe, w.kind, num(w.front), num(w.wear), num(w.foeX), num(w.cas), num(w.help), num(w.cap),
                               std::to_string(w.t), std::to_string(w.surprise), std::to_string(w.pat), std::to_string(w.big)});
     for (auto& f : s.fired) L({"F", f});
@@ -89,6 +95,12 @@ bool loadText(const Str& text) {
             c.b = f[5]; c.g = f[6]; c.pop = d(f[7]); c.e = d(f[8]); c.p = d(f[9]); c.r = d(f[10]); c.red = d(f[11]); c.net = d(f[12]); c.stab = d(f[13]); c.nat = d(f[14]);
             c.hasNat = i(f[15]); c.trade = i(f[16]); c.hidden = i(f[17]); c.occ = i(f[18]); c.core = i(f[19]); c.ca = i(f[20]);
             s.C.push_back(c);
+        }
+        else if (k == "RP" && n >= 7) {
+            for (auto& c : s.C) if (c.id == f[1]) {
+                c.griev = d(f[2]); c.dev = d(f[3]); c.unrest = i(f[4]); c.cadre = i(f[5]); c.sovQ = i(f[6]);
+                for (size_t j = 7; j + 1 < f.size(); j += 2) { if (f[j].size() < 2) continue; (f[j][0] == 'n' ? c.need : c.lift)[f[j].substr(1)] = d(f[j + 1]); }
+            }
         }
         else if (k == "W" && n >= 15) { War w; w.id = f[1]; w.n = f[2]; w.foe = f[3]; w.kind = f[4]; w.front = d(f[5]); w.wear = d(f[6]); w.foeX = d(f[7]); w.cas = d(f[8]);
             w.help = d(f[9]); w.cap = d(f[10]); w.t = i(f[11]); w.surprise = i(f[12]); w.pat = i(f[13]); w.big = i(f[14]); s.wars.push_back(w); }

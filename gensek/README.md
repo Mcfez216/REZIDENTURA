@@ -22,6 +22,18 @@ what you built.
   - India gives birth to Pakistan.
   - The empires in Africa and Asia break up, colony by colony, into revolution or independence.
 - **State**: the condition of the country, charts and the last quarter's report.
+- **Republics**: every Soviet republic in its own right, with a card for each and its file beside them.
+  - Each republic has three needs of its own, drawn from its history. Ukraine wants bread and its language, the Baltic
+    states self-rule, Uzbekistan and Turkmenistan their land and water back, Armenia security, Central Asia its faith.
+    Union-wide policy moves them (food, consumer goods, the nationalities and religion laws, the Aral Sea, Chernobyl),
+    and so does what you do in the republic itself.
+  - Unmet needs and old wrongs (the famine, the deportations, crackdowns, a governor sent from Moscow) feed
+    nationalism. Nationalism climbs through Restless, Protests, a Popular Front (Rukh, Sajudis, Birlik...) and
+    Sovereignty, with less of the republic's wealth reaching Moscow at each step, until it declares independence.
+  - In each republic you can meet its needs, choose a native First Secretary or send a man from Moscow, crack down,
+    rehabilitate the victims of the past, or let it go. Republics also petition you directly for what they lack.
+  - On the map, republics shade from red to orange as unrest grows and carry a mark when there is trouble. The
+    Contentment view shows how well each one's needs are met.
 - **Economy**: the Five-Year Plan, the budget across nine sectors (each slider shows where its sector is heading),
   exports for hard currency, and purchases abroad.
   - Under a planned economy, Gosplan asks for a plan: a priority (heavy industry, agriculture, the people's welfare,
@@ -39,14 +51,14 @@ what you built.
 - **Politburo**: four factions with power and support. Your authority is their power-weighted support.
 - **Intelligence**, **War**, **Chronicle**.
 
-Space or Enter ends the quarter; **+1 YEAR** plays four quarters, stopping for any dossier. The number keys pick a choice in a dossier. F1 to F9 change tabs. F11 toggles full screen.
+Space or Enter ends the quarter; **+1 YEAR** plays four quarters, stopping for any dossier. The number keys pick a choice in a dossier. F1 to F10 change tabs. F11 toggles full screen.
 The game saves itself after every quarter: on Windows in `Saved Games\Gensek`, on Linux in `~/.local/share/Gensek`. A
 `portable.txt` beside the program keeps saves in a `saves` folder next to it.
 
 ## Building
 
 GENSEK is self-contained: everything it needs is in this folder. `src/` holds its own code: `data.cpp` (traits, laws,
-projects, countries), `engine.cpp` (the simulation), `events.cpp` (over 100 events), `save.cpp`, `ui.cpp` (the interface),
+projects, countries), `engine.cpp` (the simulation), `republics.cpp` (the republics and their needs), `events.cpp` (over 100 events), `save.cpp`, `ui.cpp` (the interface),
 `mapdata.cpp` (the world map, generated), and one `main` for each platform. `gfx.cpp`, `art.cpp` and `pixel.cpp` (drawing, pixel portraits
 and icons) began as copies of Rezidentura's and are now GENSEK's own. `third_party/` holds Dear ImGui (docking branch)
 and stb_image, and `fonts/` the fonts with their licences.

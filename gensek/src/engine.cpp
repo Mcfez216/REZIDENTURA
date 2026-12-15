@@ -73,9 +73,9 @@ bool bordersUnion(const Str& id) { for (auto& n : neighbours(id)) if (C(n)->b ==
 void setBloc(const Str& id, const Str& b) {
     Country* c = C(id); if (!c) return;
     Str was = c->b; c->b = b;
-    if (b == "ussr") { if (!c->hasNat) { c->nat = 50; c->hasNat = true; } c->g = "communist"; }
+    if (b == "ussr") { if (!c->hasNat) { c->nat = 50; c->hasNat = true; } c->g = "communist"; if (was != "ussr") { c->cadre = 0; c->dev = 35; c->lift.clear(); c->griev = 15; initRepublic(*c); } }
     if (b == "sat" && !c->hasNat) { c->nat = 35; c->hasNat = true; }
-    if (was == "ussr" && b != "ussr") c->occ = 0;
+    if (was == "ussr" && b != "ussr") { c->occ = 0; c->need.clear(); c->lift.clear(); c->unrest = 0; c->sovQ = 0; c->griev = 0; c->cadre = 0; }
 }
 void transfer(const Str& from, const Str& pieces, const Str& to, double popShare) {
     Country* a = C(from); Country* b = C(to); if (!a || !b) return;
@@ -114,7 +114,7 @@ double mod(const Str& k) { double a = 0; for (auto& id : G.L.traits) { auto t = 
 double bonus(const Str& k) { auto i = G.bonus.find(k); return i == G.bonus.end() ? 0 : i->second; }
 
 double revenue() {
-    double core = 0; for (auto c : ssrs()) core += c->occ ? c->e * 0.15 : c->e;
+    double core = 0; for (auto c : ssrs()) core += (c->occ ? c->e * 0.15 : c->e) * unrestRevenue(*c);
     auto& st = G.st;
     double base = (st["industry"] * 0.7 + st["agri"] * 0.45 + st["infra"] * 0.25 + st["tech"] * 0.12) * (core / 93.5);
     double satB = 0; for (auto c : sats()) satB += c->e * 0.22 * (c->stab / 60);
@@ -189,7 +189,7 @@ void applyFx(const Fx& fx, const Str& ctx) {
         else if (head == "fac") { G.fac[sub].mem += v; G.fac[sub].sup = clamp(G.fac[sub].sup + v * 0.6); }
         else if (head == "pow") shiftPow(sub, v);
         else if (head == "flag") F(sub) = v;
-        else if (head == "rel" || head == "stab" || head == "red" || head == "nat" || head == "net" || head == "p")
+        else if (head == "rel" || head == "stab" || head == "red" || head == "nat" || head == "net" || head == "p" || head == "griev")
             eachTarget(sub, [&](Country& c) {
                 if (head == "rel") c.r = clamp(c.r + v, -100, 100);
                 else if (head == "stab") c.stab = clamp(c.stab + v);
@@ -197,6 +197,7 @@ void applyFx(const Fx& fx, const Str& ctx) {
                 else if (head == "nat") { if (c.hasNat) c.nat = clamp(c.nat + v); }
                 else if (head == "net") c.net = clamp(c.net + v);
                 else if (head == "p") c.p = clamp(c.p + v);
+                else if (head == "griev") { if (c.b == "ussr") c.griev = std::max(0.0, c.griev + v); }
             });
     }
 }
@@ -216,6 +217,7 @@ std::vector<Chip> describe(const Fx& fx) {
         else if (head == "rel") out.push_back({"Relations with " + tname(sub) + " " + sign + num(v), v > 0});
         else if (head == "stab") out.push_back({"Stability of " + tname(sub) + " " + sign + num(v), v > 0});
         else if (head == "nat") out.push_back({"Nationalism in " + tname(sub) + " " + sign + num(v), v < 0});
+        else if (head == "griev") out.push_back({"Grievance in " + tname(sub) + " " + sign + num(v), v < 0});
         else if (head == "red") out.push_back({"Communists in " + tname(sub) + " " + sign + num(v), v > 0});
         else if (head == "pop") out.push_back({"Population " + sign + num(v) + " million", v > 0});
     }
@@ -529,13 +531,7 @@ std::vector<Act> countryActions(const Str& id) {
         if (why.empty() && !canPay(pc, inf, rub, hard)) why = "Not enough resources";
         Act a; a.id = aid; a.n = n; a.d = d; a.pc = pc; a.inf = inf; a.rub = rub; a.hard = hard; a.why = why; out.push_back(a);
     };
-    if (c->b == "ussr") {
-        if (c->core) return out;
-        A("invest", "Invest in the republic", 0, 0, 6, 0, "Schools, roads, a new factory. Stability +12, nationalism -4.", "");
-        A("crack", "Crack down", 1, 0, 0, 0, "Arrest nationalists, replace the local Party leadership. Nationalism -15, stability -5.", c->occ ? "Occupied by the enemy" : "");
-        A("release", "Grant independence", 3, 0, 0, 0, "Let it leave the Union in peace, as a friendly state.", c->occ ? "Occupied by the enemy" : "");
-        return out;
-    }
+    if (c->b == "ussr") return republicActions(*c);
     if (atWar || (c->b == "axis" && c->hasNat)) return out;
     A("overture", "Diplomatic overture", 0, 2, 0, 0, fmt("Visits, banquets, a friendship society. Relations +%.0f.", 10 * (1 + mod("relGain"))), "");
     if (c->b != "sat") {
@@ -566,6 +562,7 @@ std::vector<Act> countryActions(const Str& id) {
 bool doCountry(const Str& aid, const Str& id) {
     Country* c = C(id); if (!c) return false;
     Act a; bool found = false; for (auto& x : countryActions(id)) if (x.id == aid) { a = x; found = true; }
+    if (c->b == "ussr") return doRepublic(aid, *c);
     if (!found || !a.why.empty()) return false;
     pay(a.pc, a.inf, a.rub, a.hard);
     auto& st = G.st; bool west = c->b == "west";
@@ -856,12 +853,7 @@ static void stepWorld() {
     for (auto& c : G.C) {
         if (c.hidden) continue;
         if (c.b == "ussr") {
-            if (c.core || !c.hasNat) continue;
-            double nd = 0.12 + lawAdd("natD") + (c.ca ? bonus("natCA") : 0) - st["fear"] * 0.006 - (st["morale"] - 35) * 0.012 + (c.occ ? 0.5 : 0);
-            c.nat = clamp(c.nat + nd);
-            c.stab = clamp(c.stab + ((70 - c.nat * 0.4 + (st["morale"] - 40) * 0.3) - c.stab) * 0.1 + rr(-2, 2));
-            Str key = "sec_" + c.id;
-            if (c.nat >= 78 && c.stab < 45 && stability() < 40 && !c.occ && (!G.cd.count(key) || G.cd[key] < G.t)) { G.cd[key] = G.t + 10; queueEvent("secession", c.id); }
+            stepRepublic(c);
             continue;
         }
         if (c.b == "axis" && c.hasNat) continue;
@@ -992,7 +984,10 @@ std::vector<Str> warnings() {
     if (G.L.health < 35) w.push_back("Your health is failing.");
     if (st["corrupt"] > 60) w.push_back("Corruption is rotting the state.");
     if (st["tension"] > 85) w.push_back("World tension is near breaking point.");
-    for (auto c : ssrs()) if (c->hasNat && c->nat > 70 && !c->core) w.push_back(c->n + ": nationalists are demanding independence.");
+    for (auto c : ssrs()) if (c->hasNat && !c->core) {
+        if (c->unrest >= 4) w.push_back(c->n + " has declared sovereignty. Independence is next (Republics).");
+        else if (c->unrest == 3) w.push_back(c->n + ": " + frontName(c->id) + " rules the streets (Republics).");
+    }
     for (auto c : sats()) if (c->stab < 25) w.push_back(c->n + " is close to revolt.");
     return w;
 }
@@ -1189,6 +1184,10 @@ void newGame(const NewLeader& nl, uint32_t seed) {
         Country c; c.id = d.id; c.n = d.n; c.a = d.a; c.pieces = splitWords(d.pieces); c.b = d.b; c.g = d.g; c.pop = d.pop; c.e = d.e; c.p = d.p;
         c.r = d.r; c.red = d.red; c.hasNat = d.nat >= 0; c.nat = d.nat >= 0 ? d.nat : 0; c.stab = d.b == "ussr" ? 60 : 55;
         c.hidden = d.hidden; c.core = d.core; c.ca = d.ca;
+        // old wounds: the Red Army's invasion of Georgia in 1921, the Basmachi war in Central Asia, the civil war in Ukraine
+        static const std::map<Str,double> GRIEF = {{"GEO",20},{"UKR",8},{"UZB",10},{"TJK",12},{"KAZ",6},{"AZE",8},{"ARM",4},{"TKM",6},{"KGZ",6}};
+        if (GRIEF.count(c.id)) c.griev = GRIEF.at(c.id);
+        if (c.b == "ussr" && !c.core && c.hasNat) initRepublic(c);
         G.C.push_back(c);
     }
     beginLeader(nl, true);

@@ -104,9 +104,9 @@ void initEvents() {
       e.cond = [] { return G.laws["agri"] == "collect" && st("food") < 40; };
       e.text = TEXT("Collectivisation has wrecked the harvest. In Ukraine and Kazakhstan the villages are starving; peasants eat bark and "
                     "worse, and try to flee to the cities. Grain is still being exported to pay for factories.");
-      e.ch = CH({{"Keep the quotas and the exports", {{"hard",0.5},{"pop",-3},{"nat.UKR",15},{"nat.KAZ",10},{"morale",-4},{"fear",5},{"fac.hard",3}}},
+      e.ch = CH({{"Keep the quotas and the exports", {{"hard",0.5},{"pop",-3},{"nat.UKR",15},{"nat.KAZ",10},{"griev.UKR",30},{"griev.KAZ",25},{"morale",-4},{"fear",5},{"fac.hard",3}}},
                  {"Stop exports and send relief", {{"rub",-8},{"food",12},{"fac.hard",-4},{"fac.reform",4}}, RUN { (void)ctx; G.exp["grain"] = 0; }},
-                 {"Seal the villages; it is sabotage", {{"pop",-4},{"fear",8},{"prestige",-3},{"nat.UKR",20},{"nat.KAZ",12}}}}); }
+                 {"Seal the villages; it is sabotage", {{"pop",-4},{"fear",8},{"prestige",-3},{"nat.UKR",20},{"nat.KAZ",12},{"griev.UKR",45},{"griev.KAZ",30}}}}); }
     { auto& e = ev("germany32", "Germany Votes", "crowd", 1932, 3);
       e.text = TEXT("Germany is in chaos: six million unemployed, street battles every night. Hitler's National Socialists are the biggest party; "
                     "the German Communists are the third. The Comintern's line is that the Social Democrats are 'social fascists' as bad as Hitler. "
@@ -542,13 +542,48 @@ void initEvents() {
                  {"There is too much to do", {{"health",-2},{"pc",1}}},
                  {"Groom a successor", {{"fac.hard",3},{"fac.reform",3},{"fac.mil",3},{"fac.sec",3}}}}); }
     { auto& e = ev("secession", "A Republic Demands Independence", "crowd"); e.manual = true;
-      e.titleF = [](const Str& c) { return C(c)->n + " Demands Independence"; };
-      e.text = [](const Str& c) { return "Crowds fill the squares of " + C(c)->n + ". The republic's Supreme Soviet has voted for sovereignty; the local Party has gone over to the nationalists. "
-                                          "Under the constitution, a republic may leave the Union."; };
+      e.titleF = [](const Str& c) { return C(c)->n + " Declares Independence"; };
+      e.text = [](const Str& c) { Country* r = C(c);
+          return "Half a million people link hands across " + r->n + ". " + frontName(c) + " has won the republic's elections, and its Supreme Soviet "
+                 "has voted to restore independence. The local Party has split; the police take no orders from Moscow. Under the constitution, a "
+                 "republic may leave the Union." + Str(r->griev > 25 ? " Nobody here has forgotten what was done to them." : ""); };
       e.ch = [](const Str& c) { (void)c; return std::vector<Choice>{
-          {"Send troops", {{"nat.ctx",-30},{"stab.ctx",10},{"fear",5},{"morale",-3},{"prestige",-4}}, nullptr, REQ { (void)ctx; return G.st["army"] >= 30; }, "Army 30"},
-          {"Negotiate a new union treaty", {{"nat.ctx",-15},{"rub",-6},{"fac.hard",-5}}},
-          {"Let it go", {}, RUN { setBloc(ctx, "ally"); C(ctx)->r = 40; G.fac["hard"].mem -= 8; log(C(ctx)->n + " leaves the Union.", "big"); }}}; }; }
+          {"Send in the troops", {{"nat.ctx",-30},{"stab.ctx",10},{"griev.ctx",25},{"nat.ssr",4},{"fear",5},{"morale",-3},{"prestige",-5},{"rel.west",-6}}, nullptr,
+           REQ { (void)ctx; return G.st["army"] >= 30; }, "Army 30", "Tanks at the television tower. It will hold, for now, and nobody there will forgive it."},
+          {"Offer a new Union treaty", {{"nat.ctx",-18},{"rub",-6},{"fac.hard",-5}}, RUN { Country* r = C(ctx); r->lift["self"] = std::min(45.0, r->lift["self"] + 35); },
+           nullptr, "", "Far more powers for the republic, inside a looser Union."},
+          {"Let it go", {}, RUN { setBloc(ctx, "ally"); C(ctx)->r = 40; G.fac["hard"].mem -= 8; for (auto s : ssrs()) if (s->hasNat) s->nat = clamp(s->nat + 3);
+                                   log(C(ctx)->n + " leaves the Union.", "big"); }}}; }; }
+    // a republic asks for what it most lacks (ctx "UKR:lang")
+    { auto& e = ev("demand", "A Petition from the Republic", "crowd"); e.manual = true;
+      auto split = [](const Str& ctx) { size_t k = ctx.find(':'); return std::make_pair(ctx.substr(0, k), k == Str::npos ? Str("") : ctx.substr(k + 1)); };
+      e.titleF = [split](const Str& ctx) { auto p = split(ctx); const NeedDef* n = needDef(p.second);
+          return (C(p.first) ? C(p.first)->n : p.first) + ": " + Str(n ? n->n : "Demands"); };
+      e.text = [split](const Str& ctx) {
+          auto p = split(ctx); Str R = C(p.first) ? C(p.first)->n : p.first, A = adjOf(p.first), K = capitalOf(p.first), w = p.second;
+          if (w == "bread") return "Queues for bread in " + K + " from four in the morning. Women bang empty pots outside the Party committee: the grain of " + R + " goes north while its children go hungry.";
+          if (w == "goods") return A + " workers have written to Pravda: twelve years on the waiting list for a flat, a family of five in one room, no shoes in the shops. The letter is signed by three hundred names.";
+          if (w == "work") return "The young people of " + R + " are leaving the villages and finding nothing in the towns. The republic's Gosplan asks for a share of the new factories.";
+          if (w == "lang") return A + " writers and students have petitioned the Central Committee: their children are taught in Russian, the papers are in Russian, the theatre plays in Russian. They want their language back.";
+          if (w == "faith") return "Believers in " + R + " have gathered outside a closed " + Str(p.first == "LIT" || p.first == "UKR" || p.first == "GEO" || p.first == "ARM" ? "church" : "mosque")
+                                   + ", asking for it to be reopened for the holy days. The local KGB asks what to do.";
+          if (w == "land") return "Scientists and mothers in " + R + " have gone public: poisoned water, salt in the fields, children born sick. They want the damage stopped and the truth told.";
+          if (w == "self") return "The leaders of " + R + " ask, politely, to be trusted: to decide their own budget, appoint their own ministers and stop waiting for Moscow's signature on every bridge.";
+          if (w == "safety") return A + " delegates beg Moscow to protect them from their neighbours. Old massacres are remembered here, and they want soldiers on the border.";
+          return R + " has a demand."; };
+      e.ch = [split](const Str& ctx) {
+          auto p = split(ctx); Str rid = p.first, w = p.second;
+          const NeedDef* nd = needDef(w);
+          double pcC = (w == "lang" || w == "faith") ? 1 : w == "self" ? 2 : 0, rubC = pcC > 0 ? 0 : (w == "safety" ? 3 : 5);
+          Fx grant = {{"nat." + rid, -6}}; if (pcC > 0) grant.push_back({"pc", -pcC}); else grant.push_back({"rub", -rubC});
+          if (w == "lang" || w == "self") grant.push_back({"fac.hard", -2});
+          return std::vector<Choice>{
+              {nd ? "Yes: " + Str(nd->act) : "Grant it", grant, [](const Str& c) { size_t k = c.find(':'); Country* r = C(c.substr(0, k)); Str w = c.substr(k + 1);
+                   if (!r) return; if (w == "work") r->dev = clamp(r->dev + 25); else r->lift[w] = std::min(45.0, r->lift[w] + 35); r->need[w] = clamp(r->need[w] + 12); },
+               [pcC, rubC](const Str&) { return G.pc >= pcC && G.rub >= rubC; }, pcC > 0 ? fmt("%.0f political capital", pcC) : fmt("%.0f bn rubles", rubC)},
+              {"Promise to look into it", {{"nat." + rid, 2}}, [](const Str& c) { size_t k = c.find(':'); Country* r = C(c.substr(0, k)); if (r) r->lift[c.substr(k + 1)] += 8; },
+               nullptr, "", "Something small now. They will remember whether the promise was kept."},
+              {"Arrest the organisers", {{"nat." + rid, -5}, {"griev." + rid, 8}, {"fear", 1}}}}; }; }
     { auto& e = ev("satRevolt", "Revolt in the Bloc", "crowd"); e.manual = true;
       e.titleF = [](const Str& c) { return "Revolt in " + C(c)->n; };
       e.text = [](const Str& c) { return "The government of " + C(c)->n + " is losing control. Strikes, crowds tearing down red stars, ministers resigning."; };
@@ -601,7 +636,7 @@ void initEvents() {
       e.cond = [] { return bonus("rbmk") > 0 && bonus("rbmkSafe") <= 0 && year() >= 1975 && bloc("UKR", "ussr"); };
       e.text = TEXT("A night-time safety test at a nuclear power station north of Kiev has gone wrong. The reactor has exploded and is burning. "
                     "Radiation is drifting over Byelorussia and towards Scandinavia, where it will be detected within days.");
-      e.ch = CH({{"Say nothing until we must", {{"industry",-3},{"morale",-3},{"prestige",-8},{"nat.UKR",12},{"nat.BLR",10},{"rel.west",-8}}},
+      e.ch = CH({{"Say nothing until we must", {{"industry",-3},{"morale",-3},{"prestige",-8},{"nat.UKR",12},{"nat.BLR",10},{"griev.UKR",15},{"griev.BLR",15},{"rel.west",-8}}},
                  {"Evacuate, and tell the truth", {{"industry",-3},{"rub",-15},{"morale",-2},{"prestige",-2},{"culture",3},{"nat.UKR",5},{"fac.reform",5}}}}); }
     { auto& e = ev("assassin", "Shots on Red Square", "kremlin"); e.rep = true; e.cdq = 40; e.p = 0.008;
       e.text = TEXT("A lieutenant with two pistols opened fire on your motorcade at the Borovitsky Gate. Your driver was hit. You were not.");

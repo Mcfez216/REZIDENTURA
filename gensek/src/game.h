@@ -24,6 +24,10 @@ struct Country {
     double pop = 0, e = 0, p = 0, r = 0, red = 0, net = 0, stab = 55, nat = 0;
     bool hasNat = false;
     int trade = 0, hidden = 0, occ = 0, core = 0, ca = 0;
+    // a Soviet republic's own life (republics.cpp)
+    std::map<Str,double> need, lift;    // how well each of its needs is met (0-100); what Moscow has done for it locally
+    double griev = 0, dev = 45;         // its memory of wrongs; investment in the republic
+    int unrest = 0, cadre = 0, sovQ = 0; // stage 0-4; 1 when its First Secretary is a man from Moscow; quarters of sovereignty
 };
 struct Fac { double pow = 25, sup = 50, mem = 0; };
 struct War {
@@ -215,6 +219,22 @@ Str planName(int num);
 /** Where a budget sector settles if its share stays as it is (the stat it feeds, 0-100); -1 for the reserve. */
 double outlook(const Str& budgetId);
 Str outlookStat(const Str& budgetId);
+
+// ---------------------------------------------------------------------------- the republics (republics.cpp)
+struct NeedDef { Str id, n, d, act, actD; };
+extern const std::vector<NeedDef> NEEDS;
+const NeedDef* needDef(const Str& id);
+std::vector<std::pair<Str,double>> needsOf(const Str& id);   // a republic's three needs, with their weights
+double needTarget(const Country& c, const Str& need);         // where a need is heading
+double contentment(const Country& c);
+Str worstNeed(const Country& c);
+Str unrestName(int stage); Str unrestText(const Country& c);
+Str frontName(const Str& id); Str adjOf(const Str& id); Str capitalOf(const Str& id);
+double unrestRevenue(const Country& c);                       // the share of its wealth that still reaches Moscow
+void initRepublic(Country& c);
+void stepRepublic(Country& c);
+std::vector<Act> republicActions(const Country& c);
+bool doRepublic(const Str& aid, Country& c);
 
 // ---------------------------------------------------------------------------- wars
 void startWar(const Str& kind);

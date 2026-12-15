@@ -6,7 +6,7 @@ mkdir -p build/linux
 R=.
 FLAGS="-O2 -std=c++17 -DNDEBUG -Wno-misleading-indentation -Isrc -I$R/third_party/imgui -I$R/third_party/imgui/backends $(sdl2-config --cflags)"
 OBJS=""
-for f in src/data.cpp src/mapdata.cpp src/engine.cpp src/events.cpp src/save.cpp src/ui.cpp src/main_sdl.cpp \
+for f in src/data.cpp src/mapdata.cpp src/engine.cpp src/republics.cpp src/events.cpp src/save.cpp src/ui.cpp src/main_sdl.cpp \
          src/gfx.cpp src/art.cpp src/pixel.cpp \
          $R/third_party/imgui/imgui.cpp $R/third_party/imgui/imgui_draw.cpp $R/third_party/imgui/imgui_tables.cpp $R/third_party/imgui/imgui_widgets.cpp \
          $R/third_party/imgui/backends/imgui_impl_sdl2.cpp $R/third_party/imgui/backends/imgui_impl_opengl3.cpp; do

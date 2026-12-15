@@ -25,6 +25,11 @@ static void play(int style) {
         if (!G.wars.empty() && chance(0.2)) G.mob = 3;
         if (chance(0.15)) startCampaign(pick(CAMPAIGNS).id);
     }
+    if (style == 1 && chance(0.35)) {
+        // look after the most restless republic: meet its worst need, or now and then crack down
+        Country* worst = nullptr; for (auto c : ssrs()) if (!c->core && c->hasNat && (!worst || c->nat > worst->nat)) worst = c;
+        if (worst && worst->nat > 40) { Str w = chance(0.15) ? Str("crack") : worstNeed(*worst); doCountry(w, worst->id); }
+    }
     if (style == 1 && planAvail().empty()) {
         // like a player: pick a priority, then move ten points of the budget towards it
         auto& pp = pick(PLAN_PRIOS); adoptPlan(pp.id, (int)rr(0, 2.99));
@@ -36,7 +41,7 @@ static void play(int style) {
 int main(int argc, char** argv) {
     int games = argc > 1 ? atoi(argv[1]) : 40;
     initData(); initEvents();
-    std::map<Str,int> ends; std::map<int, std::vector<double>> rev, mor, pop, stab, ind, tech, army, food, auth, corr, sat, nat, cons; int leadersTot = 0; std::map<Str,int> evCount, plans; double years = 0;
+    std::map<Str,int> ends; std::map<int, std::vector<double>> rev, mor, pop, stab, ind, tech, army, food, auth, corr, sat, nat, cons, nssr, unr; int leadersTot = 0; std::map<Str,int> evCount, plans; double years = 0;
     for (int g = 0; g < games; g++) {
         NewLeader nl; nl.name = "Test"; nl.born = 1878 + g % 15; nl.traits = {}; G.seed = 1000 + g; nl.traits = randomTraits();
         check(traitsValid(nl.traits), "random traits invalid");
@@ -45,7 +50,7 @@ int main(int argc, char** argv) {
         for (int guard = 0; guard < 2000; guard++) {
             while (!G.queue.empty() && !G.over.on) {
                 auto q = G.queue.front(); const Event* e = event(q.id); check(e, "unknown event");
-                evCount[q.id]++;
+                evCount[q.id]++; if (q.id == "secession") evCount["sec:" + q.ctx + (style ? "+" : "-") + std::to_string(year() / 10 * 10)]++;
                 auto chs = e->ch(q.ctx); std::vector<int> ok;
                 Str tx = e->text(q.ctx); check(!tx.empty(), "empty text");
                 for (int i = 0; i < (int)chs.size(); i++) if (choiceOK(chs[i], q.ctx)) ok.push_back(i);
@@ -66,7 +71,7 @@ int main(int argc, char** argv) {
             check(std::isfinite(G.rub) && std::isfinite(G.hard), "money");
             if (G.t % 40 == 0) { int d = year() / 10 * 10; rev[d].push_back(revenue()); mor[d].push_back(G.st["morale"]); pop[d].push_back(ussrPop()); stab[d].push_back(stability()); ind[d].push_back(G.st["industry"]);
                 tech[d].push_back(G.st["tech"]); army[d].push_back(G.st["army"]); food[d].push_back(G.st["food"]); auth[d].push_back(authority()); corr[d].push_back(G.st["corrupt"]);
-                sat[d].push_back((double)sats().size()); cons[d].push_back(G.st["consumer"]); double n = 0, k = 0; for (auto c : ssrs()) if (c->hasNat) { n += c->nat; k++; } nat[d].push_back(k ? n / k : 0); }
+                sat[d].push_back((double)sats().size()); cons[d].push_back(G.st["consumer"]); nssr[d].push_back((double)ssrs().size()); { double u = 0, m = 0; for (auto c : ssrs()) if (!c->core && c->hasNat) { u += c->unrest; m++; } unr[d].push_back(m ? u / m : 0); } double n = 0, k = 0; for (auto c : ssrs()) if (c->hasNat) { n += c->nat; k++; } nat[d].push_back(k ? n / k : 0); }
             int planOn = G.plan.on; Str before = G.plan.lastResult;
             endQuarter();
             if (planOn && !G.plan.on && G.plan.lastResult != before) {
@@ -78,11 +83,13 @@ int main(int argc, char** argv) {
         G = keep;
     }
     auto avg = [](std::vector<double>& v) { double a = 0; for (double x : v) a += x; return v.empty() ? 0 : a / v.size(); };
-    printf("decade   n    rev   ind  tech  army  food  cons  mor  stab   pop  auth  corr  sats  nat\n");
-    for (auto& r : rev) { int d = r.first; printf("%d  %3zu  %5.1f %5.1f %5.1f %5.1f %5.1f %5.1f %5.1f %5.1f %5.0f %5.1f %5.1f %5.1f %5.1f\n", d, r.second.size(), avg(r.second), avg(ind[d]), avg(tech[d]), avg(army[d]), avg(food[d]), avg(cons[d]), avg(mor[d]), avg(stab[d]), avg(pop[d]), avg(auth[d]), avg(corr[d]), avg(sat[d]), avg(nat[d])); }
+    printf("decade   n    rev   ind  tech  army  food  cons  mor  stab   pop  auth  corr  sats  nat  ssrs  unrest\n");
+    for (auto& r : rev) { int d = r.first; printf("%d  %3zu  %5.1f %5.1f %5.1f %5.1f %5.1f %5.1f %5.1f %5.1f %5.0f %5.1f %5.1f %5.1f %5.1f %5.1f %5.2f\n", d, r.second.size(), avg(r.second), avg(ind[d]), avg(tech[d]), avg(army[d]), avg(food[d]), avg(cons[d]), avg(mor[d]), avg(stab[d]), avg(pop[d]), avg(auth[d]), avg(corr[d]), avg(sat[d]), avg(nat[d]), avg(nssr[d]), avg(unr[d])); }
     printf("\nendings:\n"); for (auto& e : ends) printf("  %-22s %d\n", e.first.c_str(), e.second);
     printf("five-year plans:"); for (auto& p : plans) printf("  %s %d", p.first.c_str(), p.second); printf("\n");
     printf("average years played %.1f, successions %d\n", years / games, leadersTot);
+    for (auto& x : evCount) if (x.first.rfind("sec:", 0) == 0) printf("  %s %d\n", x.first.c_str(), x.second);
+    for (const char* id : {"secession", "demand"}) printf("  %s: %d\n", id, evCount.count(id) ? evCount[id] : 0);
     int never = 0; for (auto& e : EV) if (!evCount.count(e.id)) { never++; printf("  never fired: %s\n", e.id.c_str()); }
     printf("%s (%d failures)\n", fails ? "FAILED" : "ok", fails);
     return fails ? 1 : 0;

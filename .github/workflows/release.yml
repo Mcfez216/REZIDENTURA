@@ -1,0 +1,88 @@
+# Builds the game for Windows (the .exe, the installer, the server) and Linux, and publishes them as a GitHub release.
+#
+# Two ways to start it:
+#   - Actions tab -> "Build and release" -> Run workflow, and type the tag (for example v1.7).
+#   - Push a tag that starts with "v":  git tag v1.8 && git push origin v1.8
+# Running it again for a tag that already has a release replaces that release's files.
+name: Build and release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (for example v1.7)"
+        required: true
+        default: "v1.7"
+      prerelease:
+        description: "Mark as a pre-release"
+        type: boolean
+        default: false
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools (Zig toolchain, NSIS, SDL2, handbook libraries)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nsis libsdl2-dev zip
+          python3 -m pip install --upgrade pip
+          python3 -m pip install "ziglang==0.17.1" reportlab pillow
+
+      - name: Build for Windows (game, server, installer)
+        run: sh ./build_win.sh
+
+      - name: Build for Linux
+        run: sh ./build_linux.sh
+
+      - name: Package
+        run: |
+          set -e
+          VER=$(sed -n 's/^#define REZ_VERSION "\(.*\)"/\1/p' src/ui.h)
+          mkdir -p out
+          # the portable Windows game: the program with its folders, ready to unzip and play
+          cp dist/Rezidentura.exe Rezidentura.exe
+          zip -qr "out/Rezidentura-$VER-windows.zip" Rezidentura.exe portable.txt manual.txt README.txt "Officer's Handbook.pdf" fonts music sounds photos
+          cp dist/Rezidentura-Setup.exe "out/Rezidentura-$VER-Setup.exe"
+          cp "dist/Rezidentura-$VER-linux-x64.tar.gz" out/
+          [ -f dist/rezserver.exe ] && cp dist/rezserver.exe "out/rezserver-$VER.exe" || true
+          ls -la out
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          VER=$(sed -n 's/^#define REZ_VERSION "\(.*\)"/\1/p' src/ui.h)
+          cat > notes.md <<EOF
+          Rezidentura $VER, built from ${GITHUB_SHA::7}.
+
+          - **Rezidentura-$VER-Setup.exe**: the Windows installer (Start menu, desktop shortcut, uninstaller).
+          - **Rezidentura-$VER-windows.zip**: the portable Windows game. Unzip anywhere and run Rezidentura.exe.
+          - **Rezidentura-$VER-linux-x64.tar.gz**: Linux (needs SDL2, which almost every desktop has). See README-LINUX.txt inside.
+          - **rezserver-$VER.exe**: the world server for online play, for Windows.
+
+          What's new is listed at the top of README.txt.
+          EOF
+          PRE=""
+          [ "${{ github.event.inputs.prerelease }}" = "true" ] && PRE="--prerelease"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/* --clobber
+          else
+            gh release create "$TAG" out/* --title "Rezidentura $VER" --notes-file notes.md --target "$GITHUB_SHA" $PRE
+          fi

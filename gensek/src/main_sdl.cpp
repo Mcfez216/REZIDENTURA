@@ -88,7 +88,7 @@ int main(int, char**) {
     std::string fallback;
     for (const char* f : {"/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/TTF/DejaVuSans.ttf"}) if (fallback.empty() && fileThere(f)) fallback = f;
     std::string fonts = dir + "/fonts";
-    for (const char* up : {"/../fonts", "/../../fonts", "/../../../fonts"}) if (!fileThere(fonts) && fileThere(dir + up)) fonts = dir + up;
+    for (const char* up : {"/../fonts", "/../../fonts"}) if (!fileThere(fonts) && fileThere(dir + up)) fonts = dir + up;
     gfx::loadFonts(fonts, scale, fallback);
     gfx::texApi.create = [](const Img& im) -> ImTextureID {
         if (im.w <= 0 || im.h <= 0) return (ImTextureID)0;

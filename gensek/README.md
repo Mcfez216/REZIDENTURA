@@ -45,10 +45,11 @@ The game saves itself after every quarter: on Windows in `Saved Games\Gensek`, o
 
 ## Building
 
-GENSEK uses Rezidentura's drawing code (`../src/gfx.cpp`, `art.cpp`, `pixel.cpp`), its fonts (`../fonts`) and Dear ImGui
-(`../third_party/imgui`). Its own code is in `src/`: `data.cpp` (traits, laws, projects, countries), `engine.cpp` (the
-simulation), `events.cpp` (over 100 events), `save.cpp`, `ui.cpp` (the interface), `mapdata.cpp` (the world map,
-generated), and one `main` for each platform.
+GENSEK is self-contained: everything it needs is in this folder. `src/` holds its own code: `data.cpp` (traits, laws,
+projects, countries), `engine.cpp` (the simulation), `events.cpp` (over 100 events), `save.cpp`, `ui.cpp` (the interface),
+`mapdata.cpp` (the world map, generated), and one `main` for each platform. `gfx.cpp`, `art.cpp` and `pixel.cpp` (drawing, pixel portraits
+and icons) began as copies of Rezidentura's and are now GENSEK's own. `third_party/` holds Dear ImGui (docking branch)
+and stb_image, and `fonts/` the fonts with their licences.
 
 The map is made by `tools/make_map.py` from Natural Earth 1:50m borders, taken from the `world-atlas` npm package:
 

@@ -134,7 +134,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
 
     wchar_t winDir[MAX_PATH];
     GetWindowsDirectoryW(winDir, MAX_PATH);
-    // the fonts folder beside the program, or Rezidentura's one folder up when run from the source tree
+    // the fonts folder beside the program, or gensek/fonts one folder up when run from dist
     std::string fonts = dir + "\\fonts";
     if (GetFileAttributesW((dirW + L"\\fonts").c_str()) == INVALID_FILE_ATTRIBUTES && GetFileAttributesW((dirW + L"\\..\\fonts").c_str()) != INVALID_FILE_ATTRIBUTES) fonts = dir + "\\..\\fonts";
     gfx::loadFonts(fonts, scale, utf8(std::wstring(winDir) + L"\\Fonts\\georgia.ttf"));

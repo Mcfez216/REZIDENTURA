@@ -1,0 +1,12 @@
+Sound recordings supplied by the author (first made for Rezidentura), cut, levelled and looped for the game.
+
+  morse.wav          from "morsecode-ligthouse" (u_fbdxgfdezt, Pixabay, 255394)
+  desk_typing.mp3    from "keyboard typing sfx" (soundreality, Pixabay, 525007)
+  amb_moscow.mp3     from "Street Ambience" 6
+  amb_moscow_rain    from "rain on city deck" (freesound_community, Pixabay, 53170)
+  typewriter, teleprinter, phone, static, stamp, page, click (.wav)
+                     the author's own collection
+
+Pixabay recordings are used under the Pixabay Content License.
+Any file here may be replaced by your own of the same name (16-bit PCM .wav, or .mp3 for the loops).
+Sounds with no file (the bell, the chime, the tense and climax music) are made in code.

@@ -5,6 +5,7 @@
 #include "imgui_impl_sdl2.h"
 #include "gfx.h"
 #include "ui.h"
+#include "audio.h"
 #include <SDL.h>
 #include <cstdio>
 #include <cstdlib>
@@ -100,6 +101,12 @@ int main(int, char**) {
         return (ImTextureID)(intptr_t)t;
     };
     gfx::texApi.destroy = [](ImTextureID id) { if (id) { GLuint t = (GLuint)(intptr_t)id; glDeleteTextures_(1, &t); } };
+    // sounds and music beside the program, or one folder up when run from the build folder
+    for (const char* up : {"", "/..", "/../.."}) {
+        if (app.soundDir.empty() && fileThere(dir + up + "/sounds/click.wav")) app.soundDir = dir + up + "/sounds";
+        if (app.musicPath.empty() && fileThere(dir + up + "/music/title.mp3")) app.musicPath = dir + up + "/music/title.mp3";
+    }
+    if (script) app.cfg.sfxOn = app.cfg.musicOn = app.cfg.ambOn = false;
     app.init();
     ImGui_ImplSDL2_InitForOpenGL(win, glc);
     ImGui_ImplOpenGL3_Init(glsl);
@@ -138,6 +145,7 @@ int main(int, char**) {
         if (app.wantQuit) done = true;
     }
     if (!script) app.autosave();
+    audio::shutdown();
     gfx::forgetTextures("");
     ImGui_ImplOpenGL3_Shutdown(); ImGui_ImplSDL2_Shutdown(); ImGui::DestroyContext();
     SDL_GL_DeleteContext(glc); SDL_DestroyWindow(win); SDL_Quit();

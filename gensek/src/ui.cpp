@@ -1,6 +1,7 @@
 // ui.cpp - GENSEK's screens: the title, the personal file of a new General Secretary, the desk with its tabs,
 // the dossiers of events, and the succession. Pure Dear ImGui and draw lists; the rules live in game.h.
 #include "ui.h"
+#include "audio.h"
 #include "game.h"
 #include "gfx.h"
 #include "art.h"
@@ -9,6 +10,7 @@
 #include "mapdata.h"
 #include <algorithm>
 #include <cfloat>
+#include <cstring>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -47,7 +49,8 @@ struct UiState {
     struct MapView { float zoom = 0, cx = 0, cy = 0; int overlay = 0; bool dragged = false; } map;
     int polTab = 0;
     Str toast; double toastT = 0;
-    bool confirmNew = false, confirmQuit = false;
+    bool confirmNew = false, confirmQuit = false, settings = false;
+    Str lastFront;                       // the dossier on top last frame, so a new one is heard once
     std::vector<NewLeader> cands; int candsFor = -1;
     // the personal file
     char name[64] = "";
@@ -71,27 +74,60 @@ bool writeFile(const Str& p, const Str& s) {
     return !ec;
 }
 void toast(const Str& s) { U.toast = s; U.toastT = ImGui::GetTime(); }
+/** A sound effect by name: click, page, stamp, teleprinter, typewriter, phone, morse, static, chime, bell. */
+void sfx(const char* n) { if (A && A->cfg.sfxOn) audio::sfx(A->soundDir, n, A->cfg.sfxVol); }
+/** Dossiers that need the General Secretary at once: the telephone rings, and the music rises. */
+bool urgentEvent(const Str& id) { return id == "plot" || id == "secession" || id == "satRevolt" || id == "collapse" || id == "rivalSpeech" || id == "revolution"; }
 
 // ---------------------------------------------------------------------------- drawing helpers
 ImVec2 V(float x, float y) { return ImVec2(x, y); }
 float s(float v) { return v * S; }
-ImVec2 tsize(ImFont* f, const Str& t, float wrap = 0) { return f->CalcTextSizeA(f->FontSize, FLT_MAX, wrap, t.c_str()); }
-float text(ImFont* f, ImVec2 p, ImU32 c, const Str& t, float wrap = 0) {
+/** The label in the chosen language. Russian covers the interface (exact labels, or the head of
+    "Label  (cost)" and "Label: more"); a string with no translation is drawn as it is. */
+Str tr(const Str& t) {
+    if (!A || A->cfg.lang != 1 || t.empty()) return t;
+    if (const Str* r = russianOf(t)) return *r;
+    auto units = [](Str u) {
+        static const std::pair<const char*, const char*> U[] = {{" bn rub", " млрд руб."}, {" bn $", " млрд $"}, {" PC", " ПК"},
+            {" influence", " влияния"}, {" last quarter", " за квартал"}};
+        for (auto& w : U) for (size_t at; (at = u.find(w.first)) != Str::npos; ) u.replace(at, strlen(w.first), w.second);
+        return u;
+    };
+    // "Label  (cost)": the label, then the cost
+    size_t k = t.find("  (");
+    if (k != Str::npos && k > 0) { Str head = t.substr(0, k); size_t sp = t.find('(', k);
+        return tr(head) + "  " + units(t.substr(sp)); }
+    // a season or a heading that starts the line, and whatever follows it
+    static const std::pair<const char*, const char*> W[] = {
+        {"Spring ", "Весна "}, {"Summer ", "Лето "}, {"Autumn ", "Осень "}, {"Winter ", "Зима "}, {"judged ", "итоги в "},
+        {"New policy possible: ", "Можно принять: "}, {"A campaign can begin: ", "Можно начать: "}, {"Promise at risk: ", "Обещание под угрозой: "},
+        {"Priority: ", "Приоритет: "}};
+    for (auto& w : W) if (t.compare(0, strlen(w.first), w.first) == 0) return w.second + tr(t.substr(strlen(w.first)));
+    k = t.find(": ");
+    if (k != Str::npos) if (const Str* r = russianOf(t.substr(0, k))) return *r + ": " + tr(t.substr(k + 2));
+    k = t.rfind(" (");
+    if (k != Str::npos && k > 0) if (const Str* r = russianOf(t.substr(0, k))) return *r + units(t.substr(k));
+    return units(t);
+}
+ImVec2 tsize(ImFont* f, const Str& t0, float wrap = 0) { Str t = tr(t0); return f->CalcTextSizeA(f->FontSize, FLT_MAX, wrap, t.c_str()); }
+float text(ImFont* f, ImVec2 p, ImU32 c, const Str& t0, float wrap = 0) {
+    Str t = tr(t0);
     DL->AddText(f, f->FontSize, p, c, t.c_str(), nullptr, wrap);
     return tsize(f, t, wrap).y;
 }
-void textC(ImFont* f, ImVec2 c, ImU32 col, const Str& t) { ImVec2 z = tsize(f, t); DL->AddText(f, f->FontSize, V(c.x - z.x / 2, c.y - z.y / 2), col, t.c_str()); }
-void textR(ImFont* f, ImVec2 p, ImU32 col, const Str& t) { ImVec2 z = tsize(f, t); DL->AddText(f, f->FontSize, V(p.x - z.x, p.y), col, t.c_str()); }
+void textC(ImFont* f, ImVec2 c, ImU32 col, const Str& t0) { Str t = tr(t0); ImVec2 z = tsize(f, t); DL->AddText(f, f->FontSize, V(c.x - z.x / 2, c.y - z.y / 2), col, t.c_str()); }
+void textR(ImFont* f, ImVec2 p, ImU32 col, const Str& t0) { Str t = tr(t0); ImVec2 z = tsize(f, t); DL->AddText(f, f->FontSize, V(p.x - z.x, p.y), col, t.c_str()); }
 void rect(ImVec2 a, ImVec2 b, ImU32 c, float r = 0) { DL->AddRectFilled(a, b, c, r); }
 void frame_(ImVec2 a, ImVec2 b, ImU32 c, float t = 1, float r = 0) { DL->AddRect(a, b, c, r, 0, t); }
 void line(ImVec2 a, ImVec2 b, ImU32 c, float t = 1) { DL->AddLine(a, b, c, t); }
 void paper(ImVec2 a, ImVec2 b, unsigned col = K_PAPER) { gfx::sheet(DL, a, b, rgb(col), S, true); }
 void tip(const Str& t) {
     if (t.empty() || !ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort)) return;
-    ImGui::BeginTooltip(); ImGui::PushTextWrapPos(s(380)); ImGui::TextUnformatted(t.c_str()); ImGui::PopTextWrapPos(); ImGui::EndTooltip();
+    ImGui::BeginTooltip(); ImGui::PushTextWrapPos(s(380)); ImGui::TextUnformatted(tr(t).c_str()); ImGui::PopTextWrapPos(); ImGui::EndTooltip();
 }
 /** kind 0: red, 1: paper with ink border, 2: gold on black, 3: quiet (text only, underlined on hover) */
-bool button(const char* id, ImVec2 p, ImVec2 z, const Str& label, int kind = 0, bool on = true, const Str& why = "", ImFont* f = nullptr) {
+bool button(const char* id, ImVec2 p, ImVec2 z, const Str& label0, int kind = 0, bool on = true, const Str& why = "", ImFont* f = nullptr) {
+    Str label = tr(label0);
     ImGui::SetCursorScreenPos(p);
     bool hit = ImGui::InvisibleButton(id, z);
     bool hov = ImGui::IsItemHovered(), down = ImGui::IsItemActive();
@@ -107,6 +143,8 @@ bool button(const char* id, ImVec2 p, ImVec2 z, const Str& label, int kind = 0, 
     DL->AddText(f, f->FontSize, V(p.x + (z.x - ts.x) / 2, p.y + (z.y - ts.y) / 2), fg, label.c_str(), nullptr, z.x - s(12));
     if (kind >= 3 && hov && on) line(V(p.x + (z.x - ts.x) / 2, p.y + (z.y + ts.y) / 2), V(p.x + (z.x + ts.x) / 2, p.y + (z.y + ts.y) / 2), fg);
     if (!why.empty()) tip(why);
+    if (hit && on) sfx("click");
+    if (hov && on) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
     return hit && on;
 }
 void bar(ImVec2 p, float w, float h, double v, double lo, double hi, ImU32 col, bool centre = false) {
@@ -248,11 +286,13 @@ void save() { if (A && U.screen == SC_GAME) writeFile(savePath(), saveText()); }
 void doEndQuarter() {
     if (!G.queue.empty() || G.over.on) return;
     endQuarter(); save();
+    sfx(qtr() == 1 ? "chime" : "page");
 }
 // make a choice and tell the player, briefly, what it did
 void chooseToast(int i) {
     auto st0 = G.st; double r0 = G.rub, h0 = G.hard, p0 = G.pc, f0 = G.inf;
     choose(i);
+    sfx("stamp");
     Str out; int n = 0;
     auto add = [&](const Str& name, double d, int dec) { if (std::fabs(d) < (dec ? 0.05 : 0.5) || n >= 6) return; out += (out.empty() ? "" : ",  ") + name + " " + (dec ? fmt("%+.1f", d) : fmt("%+.0f", d)); n++; };
     add("Political capital", G.pc - p0, 0); add("Influence", G.inf - f0, 0); add("Treasury", G.rub - r0, 0); add("Hard currency", G.hard - h0, 1);
@@ -262,7 +302,7 @@ void chooseToast(int i) {
 // play a year, stopping for anything that needs the General Secretary
 void playYear() {
     for (int k = 0; k < 4; k++) { if (!G.queue.empty() || G.over.on) break; endQuarter(); }
-    save();
+    save(); sfx("chime");
 }
 Str lawEffectText(const LawOpt& o) {
     static const std::map<Str,std::pair<Str,int>> L = {   // name, 1 = multiplier, 2 = target, 3 = drift
@@ -293,51 +333,60 @@ void topBar(ImVec2 o, float W) {
     gfx::hammerSickle(DL, V(o.x + s(34), o.y + s(30)), s(40), rgb(K_GOLD));
     text(FN.uiBig, V(o.x + s(62), o.y + s(10)), rgb(K_PAPER), "GENSEK");
     float x = o.x + s(200);
-    text(FN.uiCaps, V(x, o.y + s(8)), rgb(0xF4C9C0), "DATE");
+    text(FN.uiCaps, V(x, o.y + s(8)), rgb(0xF4C9C0), "Date");
     text(FN.uiTitle, V(x, o.y + s(26)), rgb(K_PAPER), dateStr());
     x += s(150);
     struct R { Str l, v, t; };
     std::vector<R> rs = {
-        {"TREASURY", fmt("%.0f bn rub", G.rub), "Rubles saved in the treasury, for great projects, aid and emergencies. Fed by the reserve share of the budget."},
-        {"HARD CURRENCY", fmt("%.1f bn $", G.hard), "Foreign money from exports and trade agreements. Buys machinery, technology, grain and goods abroad."},
-        {"POLITICAL CAPITAL", fmt("%.0f  (+%.1f)", G.pc, pcIncome()), "Your power to act at home: laws, purges, projects, campaigns. Grows faster when your authority is high. At most 15."},
-        {"INFLUENCE", fmt("%.0f  (+%.1f)", G.inf, infIncome()), "Your weight abroad: overtures, treaties, trade deals, funding communists. Grows with prestige, culture and allies."},
-        {"REVENUE", fmt("%.0f bn rub", revenue()), "What the state takes in each quarter, shared out by the budget."},
+        {"Treasury", fmt("%.0f bn rub", G.rub), "Rubles saved in the treasury, for great projects, aid and emergencies. Fed by the reserve share of the budget."},
+        {"Hard currency", fmt("%.1f bn $", G.hard), "Foreign money from exports and trade agreements. Buys machinery, technology, grain and goods abroad."},
+        {"Political capital", fmt("%.0f  (+%.1f)", G.pc, pcIncome()), "Your power to act at home: laws, purges, projects, campaigns. Grows faster when your authority is high. At most 15."},
+        {"Influence", fmt("%.0f  (+%.1f)", G.inf, infIncome()), "Your weight abroad: overtures, treaties, trade deals, funding communists. Grows with prestige, culture and allies."},
+        {"Revenue", fmt("%.0f bn rub", revenue()), "What the state takes in each quarter, shared out by the budget."},
     };
     for (auto& r : rs) {
-        float w = s(r.l == "POLITICAL CAPITAL" || r.l == "INFLUENCE" ? 150 : 125);
+        float w = s(r.l == "Political capital" || r.l == "Influence" ? 150 : 125);
         ImGui::SetCursorScreenPos(V(x, o.y + s(4))); ImGui::InvisibleButton(("##r" + r.l).c_str(), V(w, s(52))); tip(r.t);
         text(FN.uiCaps, V(x, o.y + s(8)), rgb(0xF4C9C0), r.l);
         text(FN.figure, V(x, o.y + s(27)), rgb(K_PAPER), r.v);
         x += w;
     }
     bool can = G.queue.empty() && !G.over.on;
-    if (button("##end", V(o.x + W - s(200), o.y + s(9)), V(s(184), s(42)), "END QUARTER", 2, can, can ? "Space bar" : "Answer the dossier first")) doEndQuarter();
-    if (button("##year", V(o.x + W - s(268), o.y + s(9)), V(s(62), s(42)), "+1 YEAR", 1, can, "Play four quarters, stopping at the first dossier", FN.uiCaps)) playYear();
-    if (button("##menu", V(o.x + W - s(326), o.y + s(9)), V(s(50), s(42)), "MENU", 4, true, "Save, new game, quit", FN.uiCaps)) ImGui::OpenPopup("menu");
+    if (button("##end", V(o.x + W - s(200), o.y + s(9)), V(s(184), s(42)), "End quarter", 2, can, can ? "Space bar" : "Answer the dossier first")) doEndQuarter();
+    if (button("##year", V(o.x + W - s(268), o.y + s(9)), V(s(62), s(42)), "+1 year", 1, can, "Play four quarters, stopping at the first dossier", FN.uiCaps)) playYear();
+    if (button("##menu", V(o.x + W - s(326), o.y + s(9)), V(s(50), s(42)), "Menu", 4, true, "Save, new game, quit", FN.uiCaps)) ImGui::OpenPopup("menu");
     if (ImGui::BeginPopup("menu")) {
         ImGui::PushFont(FN.ui);
-        if (ImGui::MenuItem("Save now")) { save(); toast("Saved."); }
-        if (ImGui::MenuItem(A->fullscreen ? "Leave full screen  (F11)" : "Full screen  (F11)")) A->fullscreen = !A->fullscreen;
-        if (ImGui::MenuItem("New game...")) U.confirmNew = true;
-        if (ImGui::MenuItem("Save and quit")) { save(); A->wantQuit = true; }
+        if (ImGui::MenuItem(tr("Save now").c_str())) { save(); toast("Saved."); }
+        if (ImGui::MenuItem(tr(A->fullscreen ? "Leave full screen  (F11)" : "Full screen  (F11)").c_str())) A->fullscreen = !A->fullscreen;
+        if (ImGui::MenuItem(tr("Settings...").c_str())) U.settings = true;
+        if (ImGui::MenuItem(tr("New game...").c_str())) U.confirmNew = true;
+        if (ImGui::MenuItem(tr("Save and quit").c_str())) { save(); A->wantQuit = true; }
         ImGui::PopFont();
         ImGui::EndPopup();
     }
 }
 
 // ---------------------------------------------------------------------------- the left column: you, and the state of the Union
+static const char* TABS[] = {"World", "State", "Republics", "Economy", "Policy", "Projects", "Politburo", "Intelligence", "War", "Chronicle"};
+void goTo(const Str& go) {
+    size_t k = go.find(':'); if (k == Str::npos) return;
+    Str kind = go.substr(0, k), what = go.substr(k + 1);
+    if (kind == "tab") { for (int i = 0; i < 10; i++) if (what == TABS[i]) U.tab = i; }
+    else if (kind == "rep") { U.sel = what; U.tab = 2; }
+    else if (kind == "map") { U.sel = what; U.tab = 0; }
+}
 void leftColumn(ImVec2 o, float w, float h) {
     paper(o, V(o.x + w, o.y + h), K_PAPER);
     float x = o.x + s(16), y = o.y + s(14), iw = w - s(32);
     drawPortrait(V(x + s(4), y + s(4)), V(s(96), s(128)), G.L.seed, G.L.fem, age(), year());
     float tx = x + s(116);
-    text(FN.uiCaps, V(tx, y), rgb(K_FADED), "GENERAL SECRETARY");
+    text(FN.uiCaps, V(tx, y), rgb(K_FADED), "General Secretary");
     float nh = text(FN.uiTitle, V(tx, y + s(18)), rgb(K_INK), G.L.name, x + iw - tx);
     text(FN.uiSmall, V(tx, y + s(22) + nh), rgb(K_FADED), fmt("Aged %d. In office since %d.", age(), G.L.start / 4));
     Str bgN; for (auto& b : BACKGROUNDS) if (b.fac == G.L.bg) bgN = b.n;
     text(FN.uiSmall, V(tx, y + s(40) + nh), rgb(K_FADED), bgN);
-    text(FN.uiCaps, V(tx, y + s(70) + nh), rgb(K_FADED), "HEALTH");
+    text(FN.uiCaps, V(tx, y + s(70) + nh), rgb(K_FADED), "Health");
     bar(V(tx, y + s(88) + nh), x + iw - tx, s(8), G.L.health, 0, 100, goodCol(G.L.health));
     ImGui::SetCursorScreenPos(V(tx, y + s(66) + nh)); ImGui::InvisibleButton("##hl", V(x + iw - tx, s(32)));
     tip(fmt("Health %.0f of 100. It falls faster with age; at nothing, you die. Rest at the Black Sea (Politburo tab) restores some.", G.L.health));
@@ -374,12 +423,53 @@ void leftColumn(ImVec2 o, float w, float h) {
         y += s(40);
     }
     line(V(x, y), V(x + iw, y), rgb(K_RULE)); y += s(10);
-    auto ws = warnings();
-    if (ws.empty()) text(FN.uiItalic, V(x, y), rgb(K_FADED), "Nothing urgent on your desk.", iw);
-    for (auto& wn : ws) {
-        if (y > o.y + h - s(40)) break;
-        gfx::star(DL, V(x + s(6), y + s(9)), s(6), rgb(K_RED));
-        y += text(FN.uiSmall, V(x + s(18), y), rgb(K_BAD), wn, iw - s(18)) + s(6);
+    // the promises made to the last Congress
+    const Congress& K = G.cong;
+    if (!K.pr.empty()) {
+        text(FN.label, V(x, y), rgb(K_INK), "Promises to the Party");
+        textR(FN.uiSmall, V(x + iw, y + s(2)), rgb(K_FADED), fmt("judged %d", K.next / 4));
+        ImGui::SetCursorScreenPos(V(x, y)); ImGui::InvisibleButton("##prom", V(iw, s(20)));
+        tip("Made at the " + congressName(K.held) + fmt(" in %d. The ", K.at / 4) + congressName(K.num) + fmt(" will judge them in %d.", K.next / 4)
+            + " Each kept brings political capital, prestige and goodwill; each broken costs you the support of those who wanted it.");
+        y += s(24);
+        for (auto& p : K.pr) {
+            bool ok = promiseKept(p);
+            double now = promiseNow(p);
+            ImU32 col = ok ? rgb(K_GOOD) : rgb(K_BAD);
+            DL->AddCircleFilled(V(x + s(6), y + s(9)), s(5), col);
+            if (ok) textC(FN.uiSmall, V(x + s(6), y + s(8)), rgb(K_PAPER), "v");
+            Str pt = promiseText(p);
+            Str val = (p.id == "loyal") ? "" : (p.id == "union" || p.id == "bloc" || p.id == "peace") ? fmt("%.0f", now) : fmt("%.0f", now);
+            text(FN.uiSmall, V(x + s(18), y), rgb(K_INK), pt, iw - s(48));
+            if (!val.empty()) textR(FN.uiBold, V(x + iw, y), col, val);
+            ImGui::SetCursorScreenPos(V(x, y)); ImGui::InvisibleButton(("##pr" + p.id).c_str(), V(iw, s(20)));
+            if (ImGui::IsItemHovered()) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+            if (ImGui::IsItemClicked()) { sfx("page"); goTo("tab:" + promiseWhere(p)); }
+            tip(ok ? "On course. Click to go where it is decided." : "Not yet met. Click to go where it is decided.");
+            y += s(22);
+        }
+        y += s(6); line(V(x, y), V(x + iw, y), rgb(K_RULE)); y += s(10);
+    }
+    // what now
+    text(FN.label, V(x, y), rgb(K_INK), "What now"); y += s(24);
+    auto ag = agenda();
+    if (ag.empty()) text(FN.uiItalic, V(x, y), rgb(K_FADED), "Nothing urgent on your desk. End the quarter.", iw);
+    for (size_t i = 0; i < ag.size(); i++) {
+        auto& a = ag[i];
+        float th = tsize(FN.uiSmall, a.text, iw - s(30)).y;
+        if (y + th > o.y + h - s(12)) break;
+        ImVec2 p0 = V(x - s(4), y - s(3)), p1 = V(x + iw + s(4), y + th + s(3));
+        ImGui::SetCursorScreenPos(p0); bool hit = ImGui::InvisibleButton(fmt("##ag%d", (int)i).c_str(), p1 - p0);
+        bool hov = ImGui::IsItemHovered();
+        if (hov) { rect(p0, p1, rgb(0xF8EFD6), s(3)); ImGui::SetMouseCursor(ImGuiMouseCursor_Hand); }
+        ImU32 col = a.level == 2 ? rgb(K_BAD) : a.level == 1 ? rgb(0xA0661A) : rgb(K_GOOD);
+        if (a.level == 2) gfx::star(DL, V(x + s(6), y + s(8)), s(6), col);
+        else DL->AddCircleFilled(V(x + s(6), y + s(8)), s(a.level == 1 ? 4.5f : 3.5f), col);
+        text(FN.uiSmall, V(x + s(18), y), a.level == 0 ? rgb(K_INK) : col, a.text, iw - s(30));
+        textR(FN.uiSmall, V(x + iw, y), rgb(hov ? K_RED : 0xB3A685), ">");
+        tip(a.why + "\n\nClick to go there.");
+        if (hit) { sfx("page"); goTo(a.go); }
+        y += th + s(9);
     }
 }
 
@@ -399,23 +489,29 @@ void countryFile(ImVec2 o, float w, float h) {
         ImGui::SetCursorScreenPos(V(x, y)); ImGui::InvisibleButton(("##cr" + n).c_str(), V(iw, s(30))); tip(t);
         y += s(34);
     };
-    if (c->b == "ussr" && !c->core && c->hasNat) {
+    bool isRep = c->b == "ussr" && !c->core && c->hasNat, isSat = c->b == "sat";
+    if (isSat) {
+        row("Relations", c->r, -100, 100, c->r >= 0 ? rgb(0x3E7C47) : rgb(K_BAD), true, "What their government thinks of us, from -100 to 100.");
+        row("Stability", c->stab, 0, 100, goodCol(c->stab), false, "How firmly their government holds power. Below 18, or in open revolt, it may fall.");
+    }
+    if (isRep || isSat) {
         // the road to the door, as a track of five steps
-        text(FN.uiCaps, V(x, y), rgb(K_FADED), "MOOD"); textR(FN.uiBold, V(x + iw, y - s(2)), unrestCol(c->unrest), unrestName(c->unrest)); y += s(20);
+        text(FN.uiCaps, V(x, y), rgb(K_FADED), "Mood"); textR(FN.uiBold, V(x + iw, y - s(2)), unrestCol(c->unrest), moodName(*c)); y += s(20);
         float sw = (iw - s(8)) / 5;
         for (int k = 0; k < 5; k++) {
             ImVec2 a = V(x + k * (sw + s(2)), y), b = V(a.x + sw, y + s(8));
             rect(a, b, k <= c->unrest ? unrestCol(k) : rgb(0xDDD2B6), s(2));
-            ImGui::SetCursorScreenPos(V(a.x, a.y - s(4))); ImGui::InvisibleButton(fmt("##ut%d", k).c_str(), V(sw, s(16))); tip(unrestName(k) + (k == 4 ? ": independence is next." : ""));
+            ImGui::SetCursorScreenPos(V(a.x, a.y - s(4))); ImGui::InvisibleButton(fmt("##ut%d", k).c_str(), V(sw, s(16)));
+            { Country tmp; tmp.b = c->b; tmp.unrest = k; tip(moodName(tmp) + (k == 4 ? (isSat ? ": it will leave the bloc." : ": independence is next.") : "")); }
         }
         y += s(14);
         y += text(FN.uiSmall, V(x, y), rgb(K_INK), unrestText(*c), iw) + s(10);
-        row("Nationalism", c->nat, 0, 100, goodCol(c->nat, false), false, "The wish to be free of Moscow. It climbs when the republic's needs go unmet and old wrongs are remembered; fear and good times hold it down.\n\nRestless from 45, protests from 58, a popular front from 70, sovereignty from 82.");
+        row(isSat ? "National feeling" : "Nationalism", c->nat, 0, 100, goodCol(c->nat, false), false, "The wish to be free of Moscow. It climbs when the republic's needs go unmet and old wrongs are remembered; fear and good times hold it down.\n\nRestless from 45, protests from 58, a popular front from 70, sovereignty from 82.");
         double ct = contentment(*c);
         row("Contentment", ct, 0, 100, goodCol(ct), false, "How well its needs are met, less its grievances. Under 50, nationalism grows.");
         if (c->griev >= 1) row("Grievance", c->griev, 0, 100, rgb(0x6E3B32), false, "The memory of what was done to it: famine, deportations, crackdowns, a governor sent from Moscow. Fades slowly; rehabilitation helps.");
         y += s(4);
-        { Str t = "WHAT THE " + adjOf(c->id) + " PEOPLE NEED"; for (auto& ch : t) ch = (char)toupper((unsigned char)ch); text(FN.uiCaps, V(x, y), rgb(K_FADED), t); } y += s(20);
+        text(FN.uiCaps, V(x, y), rgb(K_FADED), "What the " + adjOf(c->id) + " people need"); y += s(20);
         for (auto& nw : needsOf(c->id)) {
             const NeedDef* nd = needDef(nw.first); if (!nd) continue;
             double v = c->need.count(nw.first) ? c->need.at(nw.first) : 50, to = needTarget(*c, nw.first);
@@ -429,24 +525,30 @@ void countryFile(ImVec2 o, float w, float h) {
             tip(Str(nd->n) + (nw.second >= 1.2 ? " (what matters most here)" : "") + "\n\n" + nd->d + fmt("\n\nNow %.0f, heading for %.0f.", v, to));
             y += s(34);
         }
-        Str sec = c->cadre ? "First Secretary: a man sent from Moscow." : "First Secretary: one of their own.";
-        y += text(FN.uiSmall, V(x, y), rgb(K_FADED), sec + fmt(" %.0f%% of its wealth reaches Moscow.", unrestRevenue(*c) * 100), iw) + s(6);
+        if (isRep) {
+            Str sec = c->cadre ? "First Secretary: a man sent from Moscow." : "First Secretary: one of their own.";
+            y += text(FN.uiSmall, V(x, y), rgb(K_FADED), sec + fmt(" %.0f%% of its wealth reaches Moscow.", unrestRevenue(*c) * 100), iw) + s(6);
+        } else y += text(FN.uiSmall, V(x, y), rgb(K_FADED), fmt("Its tribute to the bloc: %.1f bn rubles a quarter.", c->e * 0.22 * (c->stab / 60) * unrestRevenue(*c)), iw) + s(6);
         if (c->occ) { y += text(FN.uiBold, V(x, y), rgb(K_BAD), "Occupied by the enemy.", iw) + s(8); }
+    }
+    if (isRep) {
     } else if (c->b == "ussr") {
         row("Stability", c->stab, 0, 100, goodCol(c->stab), false, "How calm the republic is.");
         y += text(FN.uiSmall, V(x, y), rgb(K_FADED), "The heart of the Union. Russia will not leave it.", iw) + s(8);
     } else {
-        row("Relations", c->r, -100, 100, c->r >= 0 ? rgb(0x3E7C47) : rgb(K_BAD), true, "What their government thinks of us, from -100 to 100.");
-        row("Stability", c->stab, 0, 100, goodCol(c->stab), false, "How firmly their government holds power. Unstable countries are open to revolutions and coups.");
+        if (!isSat) {
+            row("Relations", c->r, -100, 100, c->r >= 0 ? rgb(0x3E7C47) : rgb(K_BAD), true, "What their government thinks of us, from -100 to 100.");
+            row("Stability", c->stab, 0, 100, goodCol(c->stab), false, "How firmly their government holds power. Unstable countries are open to revolutions and coups.");
+        }
         row("Communists", c->red, 0, 100, rgb(K_RED), false, "The strength of the communist movement there. Over about 62, in an unstable country, revolution can break out.");
         row("Our network", c->net, 0, 100, rgb(0x4A3E8E), false, "Our agents there. Needed for intelligence operations. Decays slowly.");
         row("Military power", c->p, 0, 100, rgb(0x6A6358), false, "Their armed strength, as a war would test it.");
-        if (c->hasNat && c->b == "sat") row("National feeling", c->nat, 0, 100, goodCol(c->nat, false), false, "Resentment of Moscow. It erodes the satellite's stability.");
+        if (false) row("National feeling", c->nat, 0, 100, goodCol(c->nat, false), false, "Resentment of Moscow. It erodes the satellite's stability.");
         if (c->trade) { y += text(FN.uiSmall, V(x, y), rgb(K_GOOD), fmt("Trade agreement: about %.2f bn $ a quarter.", c->e * 0.02 * lawMul("trade")), iw) + s(6); }
     }
     y += s(4);
     auto acts = countryActions(c->id);
-    if (!acts.empty()) { text(FN.uiCaps, V(x, y), rgb(K_FADED), c->b == "ussr" ? "THE REPUBLIC" : "DIPLOMACY"); y += s(20); }
+    if (!acts.empty()) { text(FN.uiCaps, V(x, y), rgb(K_FADED), c->b == "ussr" ? "The republic" : "Diplomacy"); y += s(20); }
     for (auto& a : acts) {
         bool on = a.why.empty();
         Str lab = a.n + "   (" + costStr(a) + ")";
@@ -456,12 +558,12 @@ void countryFile(ImVec2 o, float w, float h) {
         y += s(34);
     }
     if (c->b != "ussr" && c->b != "sat") {
-        y += s(6); text(FN.uiCaps, V(x, y), rgb(K_FADED), "INTELLIGENCE OPERATIONS"); y += s(20);
+        y += s(6); text(FN.uiCaps, V(x, y), rgb(K_FADED), "Intelligence operations"); y += s(20);
         for (auto& op : SPY) {
             Str why = spyAvail(op.id, c->id); bool on = why.empty();
             Str lab = op.n + "   (" + costStr(op) + ")";
             Str t = op.d + (op.id == "coup" ? fmt("\n\nChance of success: %.0f%%.", coupChance(*c) * 100) : fmt("\n\nChance of exposure: %.0f%%.", spyExposure(*c, op.id) * 100));
-            if (button(("##sp" + op.id).c_str(), V(x, y), V(iw, s(30)), lab, 1, on, t + (on ? "" : "\n\n" + why))) { Str r = spyOp(op.id, c->id); if (!r.empty()) { toast(r); save(); } }
+            if (button(("##sp" + op.id).c_str(), V(x, y), V(iw, s(30)), lab, 1, on, t + (on ? "" : "\n\n" + why))) { Str r = spyOp(op.id, c->id); if (!r.empty()) { sfx("morse"); toast(r); save(); } }
             y += s(34);
         }
     }
@@ -576,7 +678,7 @@ void drawWorld(ImVec2 o, float w, float h) {
         }
     }
     Country* hoverC = hoverP >= 0 ? owner[hoverP] : nullptr;
-    if (hov && ImGui::IsMouseReleased(0) && !M.dragged && hoverC) U.sel = hoverC->id;
+    if (hov && ImGui::IsMouseReleased(0) && !M.dragged && hoverC) { if (U.sel != hoverC->id) sfx("click"); U.sel = hoverC->id; }
     if (!ImGui::IsMouseDown(0) && !ImGui::IsMouseDown(1)) M.dragged = false;
 
     DL->PushClipRect(o, o + V(w, h), true);
@@ -730,16 +832,17 @@ void tabMap(ImVec2 o, float w, float h) {
 void republicCard(ImVec2 p, float w, float h, Country& c) {
     bool sel = U.sel == c.id;
     ImGui::SetCursorScreenPos(p);
-    if (ImGui::InvisibleButton(("##rc" + c.id).c_str(), V(w, h))) U.sel = c.id;
+    if (ImGui::InvisibleButton(("##rc" + c.id).c_str(), V(w, h))) { U.sel = c.id; sfx("click"); }
+    if (ImGui::IsItemHovered()) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
     bool hov = ImGui::IsItemHovered();
     rect(p, p + V(w, h), rgb(sel ? 0xFFF8E6 : hov ? 0xFBF4E2 : K_CARD), s(3));
     frame_(p, p + V(w, h), rgb(sel ? K_RED : hov ? 0xC9A26A : K_RULE), sel ? s(2) : 1, s(3));
     rect(p, V(p.x + s(6), p.y + h), unrestCol(c.unrest), s(2));
     float x = p.x + s(16), y = p.y + s(8), iw = w - s(28);
     text(FN.uiBold, V(x, y), rgb(K_INK), c.n);
-    textR(FN.uiCaps, V(x + iw, y + s(2)), unrestCol(c.unrest), c.occ ? Str("OCCUPIED") : unrestName(c.unrest));
+    textR(FN.uiCaps, V(x + iw, y + s(2)), unrestCol(c.unrest), c.occ ? Str("Occupied") : moodName(c));
     y += s(22);
-    text(FN.uiSmall, V(x, y), rgb(K_FADED), fmt("%s.  %.1f million.  %s", capitalOf(c.id).c_str(), c.pop, c.cadre ? "Ruled from Moscow" : "Ruled by its own"));
+    text(FN.uiSmall, V(x, y), rgb(K_FADED), fmt("%s.  %.1f million.  %s", capitalOf(c.id).c_str(), c.pop, c.b == "sat" ? fmt("Relations %+.0f", c.r).c_str() : c.cadre ? "Ruled from Moscow" : "Ruled by its own"));
     y += s(22);
     double ct = contentment(c);
     float hw = (iw - s(12)) / 2;
@@ -762,7 +865,7 @@ void tabRepublics(ImVec2 o, float w, float h) {
     float fw = s(350), lw = w - fw - s(16);
     std::vector<Country*> rs; for (auto c : ssrs()) if (!c->core && c->hasNat) rs.push_back(c);
     std::stable_sort(rs.begin(), rs.end(), [](Country* a, Country* b) { return a->unrest != b->unrest ? a->unrest > b->unrest : a->nat > b->nat; });
-    if (!rs.empty() && (!C(U.sel) || C(U.sel)->b != "ussr")) U.sel = rs[0]->id;
+    if (!rs.empty() && (!C(U.sel) || (C(U.sel)->b != "ussr" && C(U.sel)->b != "sat") || C(U.sel)->core)) U.sel = rs[0]->id;
     int cnt[5] = {0, 0, 0, 0, 0}; for (auto c : rs) cnt[std::max(0, std::min(4, c->unrest))]++;
     float x = o.x, y = o.y;
     text(FN.uiTitle, V(x, y), rgb(K_INK), fmt("The %d republics of the Union", (int)rs.size() + 1)); y += s(28);
@@ -778,7 +881,16 @@ void tabRepublics(ImVec2 o, float w, float h) {
     float cw = (lw - s(30)) / 2, ch = s(130);
     for (size_t i = 0; i < rs.size(); i++) republicCard(V(co.x + (i % 2) * (cw + s(10)), co.y + (i / 2) * (ch + s(10))), cw, ch, *rs[i]);
     if (rs.empty()) text(FN.uiItalic, co, rgb(K_FADED), "Only Russia is left.");
-    ImGui::SetCursorScreenPos(co); ImGui::Dummy(V(lw - s(20), ((rs.size() + 1) / 2) * (ch + s(10))));
+    float yy = co.y + ((rs.size() + 1) / 2) * (ch + s(10)) + s(10);
+    auto ss = sats();
+    std::stable_sort(ss.begin(), ss.end(), [](Country* a, Country* b) { return a->unrest != b->unrest ? a->unrest > b->unrest : a->nat > b->nat; });
+    if (!ss.empty()) {
+        text(FN.uiTitle, V(co.x, yy), rgb(K_INK), "The socialist bloc"); yy += s(28);
+        yy += text(FN.uiSmall, V(co.x, yy), rgb(K_FADED), "Our satellites have needs of their own. Meet them with influence and money, or hold them with tanks.", lw - s(30)) + s(10);
+        for (size_t i = 0; i < ss.size(); i++) republicCard(V(co.x + (i % 2) * (cw + s(10)), yy + (i / 2) * (ch + s(10))), cw, ch, *ss[i]);
+        yy += ((ss.size() + 1) / 2) * (ch + s(10));
+    }
+    ImGui::SetCursorScreenPos(co); ImGui::Dummy(V(lw - s(20), yy - co.y));
     DL = keep;
     ImGui::EndChild();
     ImGui::SetCursorScreenPos(V(o.x + w - fw, o.y));
@@ -848,20 +960,20 @@ void tabUnion(ImVec2 o, float w) {
                    G.st["space"] >= 3 ? "on the Moon" : G.st["space"] >= 2 ? "cosmonauts" : G.st["space"] >= 1 ? "satellites" : "not yet");
     y += text(FN.ui, V(x, y), rgb(K_INK), figs, w) + s(12);
     float cw2 = (w - s(30)) / 4;
-    chart(V(x, y), cw2, s(130), "REVENUE (BN RUB)", [](const Hist& h) { return h.rev; }, rgb(K_RED), 0, -1);
-    chart(V(x + cw2 + s(10), y), cw2, s(130), "POPULATION (MILLIONS)", [](const Hist& h) { return h.pop; }, rgb(0x46658C), 0, -1);
-    chart(V(x + 2 * (cw2 + s(10)), y), cw2, s(130), "MORALE", [](const Hist& h) { return h.mor; }, rgb(0x3E7C47), 0, 100);
-    chart(V(x + 3 * (cw2 + s(10)), y), cw2, s(130), "STABILITY", [](const Hist& h) { return h.stab; }, rgb(0xC08B2C), 0, 100);
+    chart(V(x, y), cw2, s(130), "Revenue (bn rub)", [](const Hist& h) { return h.rev; }, rgb(K_RED), 0, -1);
+    chart(V(x + cw2 + s(10), y), cw2, s(130), "Population (millions)", [](const Hist& h) { return h.pop; }, rgb(0x46658C), 0, -1);
+    chart(V(x + 2 * (cw2 + s(10)), y), cw2, s(130), "Morale", [](const Hist& h) { return h.mor; }, rgb(0x3E7C47), 0, 100);
+    chart(V(x + 3 * (cw2 + s(10)), y), cw2, s(130), "Stability", [](const Hist& h) { return h.stab; }, rgb(0xC08B2C), 0, 100);
     y += s(146);
     // the last quarter
-    text(FN.uiCaps, V(x, y), rgb(K_FADED), "LAST QUARTER"); y += s(20);
+    text(FN.uiCaps, V(x, y), rgb(K_FADED), "Last quarter"); y += s(20);
     if (G.report.on) {
         Str r = fmt("Revenue %.0f bn rubles. Hard currency earned %.2f bn $. Treasury %+.0f bn. Population %+.2f million.", G.report.rev, G.report.earned, G.rub - G.report.rub0, G.report.pop1 - G.report.pop0);
         y += text(FN.ui, V(x, y), rgb(K_INK), r, w) + s(4);
         for (auto& n : G.report.notes) y += text(FN.ui, V(x, y), rgb(K_BAD), n, w) + s(4);
     } else y += text(FN.uiItalic, V(x, y), rgb(K_FADED), "Your first quarter in office. Set the budget, look at the laws, then end the quarter.", w) + s(4);
     y += s(10);
-    text(FN.uiCaps, V(x, y), rgb(K_FADED), "RECENT EVENTS"); y += s(20);
+    text(FN.uiCaps, V(x, y), rgb(K_FADED), "Recent events"); y += s(20);
     int n = 0;
     for (auto& l : G.log) {
         if (n++ >= 8) break;
@@ -923,7 +1035,7 @@ float planPanel(ImVec2 o, float w) {
             if (button(fmt("##pa%d", i).c_str(), V(bx, y), V(bw, s(30)), PLAN_AMB[i], amb == i ? 0 : 1, true, AMBT[i], FN.uiCaps)) amb = i;
             bx += bw + s(6);
         }
-        if (button("##adopt", V(x + iw - s(200), y), V(s(200), s(30)), "ADOPT THE PLAN", 2, true, "", FN.uiCaps)) { adoptPlan(PLAN_PRIOS[prio].id, amb); save(); }
+        if (button("##adopt", V(x + iw - s(200), y), V(s(200), s(30)), "Adopt the plan", 2, true, "", FN.uiCaps)) { adoptPlan(PLAN_PRIOS[prio].id, amb); sfx("stamp"); save(); }
         y += s(40);
     }
     float h = y - h0 + s(14);
@@ -974,14 +1086,14 @@ void tabEconomy(ImVec2 o, float w) {
         ry += s(34);
     }
     ry += s(10);
-    text(FN.uiCaps, V(rx, ry), rgb(K_FADED), fmt("BUY ABROAD   (you have %.1f bn $)", G.hard)); ry += s(22);
+    text(FN.uiCaps, V(rx, ry), rgb(K_FADED), fmt("Buy abroad   (you have %.1f bn $)", G.hard)); ry += s(22);
     for (auto& i : IMPORTS) {
         Str why = importAvail(i);
         if (button(("##im" + i.id).c_str(), V(rx, ry), V(rw, s(30)), fmt("%s   (%.1f bn $)", i.n.c_str(), i.hard), 1, why.empty(), i.d + (why.empty() ? "" : "\n\n" + why))) { if (doImport(i.id)) save(); }
         ry += s(34);
     }
     ry += s(10);
-    text(FN.uiCaps, V(rx, ry), rgb(K_FADED), "TRADE AGREEMENTS"); ry += s(22);
+    text(FN.uiCaps, V(rx, ry), rgb(K_FADED), "Trade agreements"); ry += s(22);
     auto tr = list([](const Country& c) { return c.trade; });
     if (tr.empty()) ry += text(FN.uiItalic, V(rx, ry), rgb(K_FADED), "None. Sign them on the map, with countries whose relations with us are 15 or better.", rw) + s(4);
     for (auto c : tr) { text(FN.ui, V(rx, ry), rgb(K_INK), c->n); textR(FN.ui, V(rx + rw, ry), rgb(K_GOOD), fmt("%.2f bn $", c->e * 0.02 * lawMul("trade"))); ry += s(22); }
@@ -1014,7 +1126,7 @@ void lawsView(float x, float& y, float w) {
                 tip(op.n + " (in force" + since + ")\n\n" + lawEffectText(op));
             } else {
                 Str t = op.n + "\n\n" + lawEffectText(op) + "\n" + (can ? fmt("Enact for %d political capital.", lawCost(L.id, op.id)) : why);
-                if (button(("##l" + L.id + op.id).c_str(), p, z, op.n, 1, can, t, FN.uiCaps)) { if (enactLaw(L.id, op.id)) save(); }
+                if (button(("##l" + L.id + op.id).c_str(), p, z, op.n, 1, can, t, FN.uiCaps)) { if (enactLaw(L.id, op.id)) { sfx("stamp"); save(); } }
                 if (!can && why.rfind("From ", 0) == 0) text(FN.tiny ? FN.uiSmall : FN.uiSmall, V(p.x + s(2), p.y + z.y), rgb(0x9A8F7C), why);
             }
             bx += bw + s(6);
@@ -1052,7 +1164,7 @@ void campaignsView(float x, float& y, float w) {
             text(FN.uiSmall, V(cx + s(10), by - s(8)), rgb(K_FADED), fmt("Under way: %d of %d quarters", G.camp.at(c->id), c->t));
         } else {
             Str why = campaignAvail(*c);
-            if (button(("##cp" + c->id).c_str(), V(cx + s(10), by), V(tw, s(28)), why.empty() ? "Launch the campaign" : why, why.empty() ? 0 : 1, why.empty(), "", FN.uiCaps)) { if (startCampaign(c->id)) save(); }
+            if (button(("##cp" + c->id).c_str(), V(cx + s(10), by), V(tw, s(28)), why.empty() ? "Launch the campaign" : why, why.empty() ? 0 : 1, why.empty(), "", FN.uiCaps)) { if (startCampaign(c->id)) { sfx("stamp"); save(); } }
         }
     }
     y += ((i + 2) / 3) * (ch + s(10));
@@ -1100,10 +1212,10 @@ void tabProjects(ImVec2 o, float w) {
             bar(V(cx + s(10), by + s(10)), cw - s(110), s(8), G.proj.at(p->id), 0, p->t, rgb(K_RED));
             text(FN.uiSmall, V(cx + s(10), by - s(8)), rgb(K_FADED), fmt("%d of %d quarters", G.proj.at(p->id), p->t));
             if (button(("##pc" + p->id).c_str(), V(cx + cw - s(90), by), V(s(80), s(28)), "Abandon", 1, true, "Stop work. What has been spent is lost.", FN.uiCaps)) cancelProject(p->id);
-        } else if (done) text(FN.uiCaps, V(cx + s(10), by + s(6)), rgb(K_GOOD), fmt("COMPLETED %d", G.built.at(p->id) / 4));
+        } else if (done) text(FN.uiCaps, V(cx + s(10), by + s(6)), rgb(K_GOOD), fmt("Completed %d", G.built.at(p->id) / 4));
         else {
             Str why = projAvail(*p);
-            if (button(("##ps" + p->id).c_str(), V(cx + s(10), by), V(cw - s(20), s(28)), why.empty() ? "Begin work" : why, why.empty() ? 0 : 1, why.empty(), "", FN.uiCaps)) { if (startProject(p->id)) save(); }
+            if (button(("##ps" + p->id).c_str(), V(cx + s(10), by), V(cw - s(20), s(28)), why.empty() ? "Begin work" : why, why.empty() ? 0 : 1, why.empty(), "", FN.uiCaps)) { if (startProject(p->id)) { sfx("stamp"); save(); } }
         }
     }
     y += ((i + 2) / 3) * (ch + s(10));
@@ -1138,7 +1250,38 @@ void tabPolitburo(ImVec2 o, float w) {
         }
     }
     y += ch + s(16);
-    text(FN.uiCaps, V(x, y), rgb(K_FADED), "THE STATE"); y += s(22);
+    // the rival
+    {
+        Rival& R = G.riv;
+        float rh = s(176);
+        rect(V(x, y), V(x + w, y + rh), rgb(R.on && R.stand >= 70 ? 0xF6E4DC : 0xF8F2E2), s(3));
+        frame_(V(x, y), V(x + w, y + rh), rgb(R.on && R.stand >= 70 ? K_RED : 0xD8CBAA), R.on && R.stand >= 70 ? s(2) : 1, s(3));
+        if (!R.on) {
+            text(FN.uiTitle, V(x + s(14), y + s(12)), rgb(K_INK), "No rival, for now");
+            text(FN.uiSmall, V(x + s(14), y + s(42)), rgb(K_FADED), "Somebody in the Politburo is always counting the votes. Before long, someone will want your chair.", w - s(28));
+        } else {
+            drawPortrait(V(x + s(14), y + s(14)), V(s(110), s(146)), R.seed, R.fem, year() - R.born, year());
+            float rx = x + s(140), rw = w * 0.45f - s(150);
+            text(FN.uiCaps, V(rx, y + s(12)), rgb(K_RED), R.deputy ? "Your deputy, and your rival" : "Your rival");
+            text(FN.uiTitle, V(rx, y + s(30)), rgb(K_INK), R.name);
+            text(FN.uiSmall, V(rx, y + s(60)), rgb(K_FADED), fmt("Of the %s. Aged %d. ", FACTIONS[R.fac].first.c_str(), year() - R.born)
+                 + (R.amb > 75 ? "Burning ambition." : R.amb > 50 ? "Ambitious." : "Patient.") + (R.dossier ? " The Organs have a dossier." : ""), rw);
+            text(FN.label, V(rx, y + s(88)), rgb(K_INK), "Standing in the Party"); textR(FN.bar, V(rx + rw, y + s(88)), goodCol(R.stand, false), fnum(R.stand));
+            bar(V(rx, y + s(112)), rw, s(6), R.stand, 0, 100, goodCol(R.stand, false));
+            ImGui::SetCursorScreenPos(V(rx, y + s(86))); ImGui::InvisibleButton("##rivst", V(rw, s(34)));
+            tip("It rises when your authority is low, when their faction is strong or unhappy and when your health fails. At 55 they speak against you; at 75, with your authority under 50, they may move to remove you. "
+                "When you go, they stand first in line to succeed you.");
+            text(FN.uiSmall, V(rx, y + s(128)), rgb(K_FADED), R.stand >= 75 ? "Ready to move against you." : R.stand >= 55 ? "Openly critical." : R.stand >= 35 ? "Gathering friends." : "Biding their time.", rw);
+            float bx = x + w * 0.45f, bw = w * 0.55f - s(14), by = y + s(12);
+            for (auto& a : rivalActions()) {
+                bool on = a.why.empty();
+                if (button(("##rv" + a.id).c_str(), V(bx, by), V(bw, s(28)), a.n + "  (" + costStr(a) + ")", 1, on, a.d + (on ? "" : "\n\n" + a.why), FN.uiCaps)) { if (rivalAct(a.id)) save(); }
+                by += s(32);
+            }
+        }
+        y += rh + s(16);
+    }
+    text(FN.uiCaps, V(x, y), rgb(K_FADED), "The state"); y += s(22);
     float bw = (w - s(20)) / 3; i = 0;
     for (auto& a : STATE_ACTS) {
         Str why = stateAvail(a.id);
@@ -1148,7 +1291,7 @@ void tabPolitburo(ImVec2 o, float w) {
     }
     y += ((i + 2) / 3) * s(38) + s(14);
     if (!G.past.empty()) {
-        text(FN.uiCaps, V(x, y), rgb(K_FADED), "YOUR PREDECESSORS"); y += s(24);
+        text(FN.uiCaps, V(x, y), rgb(K_FADED), "Your predecessors"); y += s(24);
         float px = x;
         for (auto& p : G.past) {
             if (px + s(200) > x + w) { px = x; y += s(120); }
@@ -1175,7 +1318,7 @@ void tabIntel(ImVec2 o, float w, float h) {
     if (button("##mole", V(x, y), V(s(260), s(32)), "Hunt for a mole  (2 PC)", 1, G.pc >= 2 && !(G.acted.count("mole") && G.acted["mole"] == G.t),
                "Turn the ministries upside down looking for a traitor. If there is one, the better our counter-intelligence the likelier we find him. If there is not, innocent people suffer.")) { Str r = moleHunt(); if (!r.empty()) toast(r); }
     y += s(46);
-    text(FN.uiCaps, V(x, y), rgb(K_FADED), "COUNTRY"); text(FN.uiCaps, V(x + iw * 0.38f, y), rgb(K_FADED), "OUR NETWORK"); text(FN.uiCaps, V(x + iw * 0.72f, y), rgb(K_FADED), "COMMUNISTS");
+    text(FN.uiCaps, V(x, y), rgb(K_FADED), "Country"); text(FN.uiCaps, V(x + iw * 0.38f, y), rgb(K_FADED), "Our network"); text(FN.uiCaps, V(x + iw * 0.72f, y), rgb(K_FADED), "Communists");
     y += s(22);
     auto cs = list([](const Country& c) { return c.b != "ussr" && c.b != "sat"; });
     std::sort(cs.begin(), cs.end(), [](Country* a, Country* b) { return a->net != b->net ? a->net > b->net : a->e > b->e; });
@@ -1208,7 +1351,7 @@ void tabWar(ImVec2 o, float w) {
     text(FN.uiTitle, V(x, y), rgb(K_INK), G.wars.empty() ? "The Union is at peace" : "The Union is at war"); y += s(32);
     Str q = fmt("Army %.0f. Fighting strength %.0f (the army, times doctrine, technology and leadership).", G.st["army"], ourStrength(nullptr));
     y += text(FN.ui, V(x, y), rgb(K_INK), q, w) + s(10);
-    text(FN.uiCaps, V(x, y), rgb(K_FADED), "MOBILISATION"); y += s(22);
+    text(FN.uiCaps, V(x, y), rgb(K_FADED), "Mobilisation"); y += s(22);
     static const char* M[] = {"", "Peacetime", "Partial", "Total war"};
     static const char* MD[] = {"", "Normal life. The military budget buys what it buys.",
                                "Reservists called up: the military budget goes 20% further; fewer consumer goods.",
@@ -1296,7 +1439,7 @@ void eventDossier(ImVec2 D0, ImVec2 DZ) {
     ty += text(FN.serif, V(tx, ty), rgb(K_INK), title, w - s(220)) + s(10);
     ty += text(FN.ui, V(tx, ty), rgb(K_INK), body, w - s(220)) + s(20);
     ty = std::max(ty, a.y + s(200));
-    gfx::stamp(DL, V(a.x + w - s(110), a.y + s(40)), e->big ? "TOP SECRET" : "SECRET", rgb(K_RED, 0.75f), -8, FN.stamp, FN.stamp->FontSize, 1);
+    gfx::stamp(DL, V(a.x + w - s(110), a.y + s(40)), e->big ? "Top secret" : "Secret", rgb(K_RED, 0.75f), -8, FN.stamp, FN.stamp->FontSize, 1);
     float cy = ty;
     for (size_t i = 0; i < chs.size(); i++) {
         auto& c = chs[i];
@@ -1313,6 +1456,7 @@ void eventDossier(ImVec2 D0, ImVec2 DZ) {
         float yy = p.y + s(8);
         yy += text(FN.uiBold, V(p.x + s(40), yy), rgb(ok ? K_INK : 0x9A9282), c.t, z.x - s(60));
         if (!cs.empty()) chips(V(p.x + s(40), yy + s(4)), z.x - s(60), cs);
+        if (!c.tip.empty() && hov) { ImGui::SetCursorScreenPos(p); ImGui::Dummy(z); tip(c.tip); }
         if (!ok) { ImVec2 rq = tsize(FN.uiSmall, "Needs " + c.rq); text(FN.uiSmall, V(p.x + z.x - rq.x - s(10), p.y + s(8)), rgb(K_BAD), "Needs " + c.rq); }
         if ((hit || (ImGui::IsKeyPressed((ImGuiKey)(ImGuiKey_1 + (int)i)) && i < 9)) && ok) { chooseToast((int)i); save(); break; }
         cy += bh + s(10);
@@ -1328,7 +1472,6 @@ void desk(ImVec2 o, ImVec2 z) {
     float top = o.y + s(70), lw = s(300);
     leftColumn(V(o.x + s(8), top), lw, z.y - (top - o.y) - s(8));
     // tabs
-    static const char* TABS[] = {"World", "State", "Republics", "Economy", "Policy", "Projects", "Politburo", "Intelligence", "War", "Chronicle"};
     float tx = o.x + lw + s(20), tyy = top;
     for (int i = 0; i < 10; i++) {
         Str lab = TABS[i];
@@ -1336,12 +1479,13 @@ void desk(ImVec2 o, ImVec2 z) {
         float tw = tsize(FN.btn, lab).x + s(30);
         ImVec2 p = V(tx, tyy), zz = V(tw, s(36));
         ImGui::SetCursorScreenPos(p);
-        if (ImGui::InvisibleButton(fmt("##tab%d", i).c_str(), zz)) U.tab = i;
+        if (ImGui::InvisibleButton(fmt("##tab%d", i).c_str(), zz)) { if (U.tab != i) sfx("page"); U.tab = i; }
+        if (ImGui::IsItemHovered()) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
         bool hov = ImGui::IsItemHovered();
         rect(p, p + zz + V(0, U.tab == i ? s(6) : 0), rgb(U.tab == i ? K_PAPER : hov ? 0x5A4B40 : 0x43372F), s(4));
         textC(FN.btn, p + zz * 0.5f, rgb(U.tab == i ? K_RED : i == 8 && !G.wars.empty() ? 0xF08A7E : 0xE9DFC9), lab);
         tx += tw + s(4);
-        if (ImGui::IsKeyPressed((ImGuiKey)(ImGuiKey_F1 + i))) U.tab = i;
+        if (ImGui::IsKeyPressed((ImGuiKey)(ImGuiKey_F1 + i))) { if (U.tab != i) sfx("page"); U.tab = i; }
     }
     ImVec2 ca = V(o.x + lw + s(20), top + s(40)), cb = V(o.x + z.x - s(8), o.y + z.y - s(8));
     paper(ca, cb, K_PAPER);
@@ -1399,21 +1543,75 @@ void titleScreen(ImVec2 o, ImVec2 z) {
               "play on as your successor.", z.x * 0.38f) + s(30);
     float bw = s(300);
     if (U.hasSave) {
-        if (button("##cont", V(x, y), V(bw, s(48)), "CONTINUE", 2)) {
+        if (button("##cont", V(x, y), V(bw, s(48)), "Continue", 2)) {
             Str t; if (readFile(savePath(), t) && loadText(t)) { U.screen = SC_GAME; U.tab = 0; } else { toast("The saved game could not be read."); U.hasSave = false; }
         }
         y += s(60);
     }
-    if (button("##new", V(x, y), V(bw, s(48)), "NEW GAME", U.hasSave ? 1 : 2)) {
+    if (button("##new", V(x, y), V(bw, s(48)), "New game", U.hasSave ? 1 : 2)) {
         U.nl = NewLeader{}; G.seed = (uint32_t)(ImGui::GetTime() * 1e6) ^ 0x9E3779B9u;
         U.nl.name = randomName(false); snprintf(U.name, sizeof U.name, "%s", U.nl.name.c_str());
         U.nl.born = 1878; U.nl.traits = randomTraits(); U.nl.pseed = (uint32_t)(rnd() * 4e9); U.nl.bg = "hard"; U.nl.origin = "RUS";
         U.screen = SC_CREATE;
     }
     y += s(60);
+    if (button("##set", V(x, y), V(bw, s(40)), "Settings", 4, true, "Sound, music and language", FN.btn)) U.settings = true;
+    y += s(44);
     if (button("##quit", V(x, y), V(bw, s(40)), "Quit", 4, true, "", FN.btn)) A->wantQuit = true;
     text(FN.uiSmall, V(o.x + s(16), o.y + z.y - s(26)), rgb(0xE9B5A8), "Version " GENSEK_VERSION ". A game of alternative history: real events may come, or not, depending on you.");
     if (!U.toast.empty() && ImGui::GetTime() - U.toastT < 5) text(FN.uiBold, V(x, y + s(50)), rgb(K_GOLD), U.toast);
+}
+
+// ---------------------------------------------------------------------------- settings
+void settingsWindow(ImVec2 o, ImVec2 z) {
+    ImGui::SetNextWindowPos(o); ImGui::SetNextWindowSize(z); ImGui::SetNextWindowFocus();
+    ImGui::Begin("##settings", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground);
+    DL = ImGui::GetWindowDrawList();
+    rect(o, o + z, IM_COL32(16, 10, 8, 180));
+    float w = s(600), h = s(480);
+    ImVec2 a = V(o.x + (z.x - w) / 2, o.y + (z.y - h) / 2);
+    paper(a, a + V(w, h));
+    float x = a.x + s(34), y = a.y + s(28), iw = w - s(68), cx = x + s(250);
+    text(FN.serif, V(x, y), rgb(K_INK), "Settings"); y += s(56);
+    Settings& c = A->cfg; bool changed = false;
+    // a row: its name on the left, On and Off on the right
+    auto toggle = [&](const char* id, const Str& label, bool& v, const Str& t) {
+        text(FN.ui, V(x, y + s(5)), rgb(K_INK), label);
+        ImGui::SetCursorScreenPos(V(x, y)); ImGui::InvisibleButton((Str("##tl") + id).c_str(), V(s(240), s(30))); tip(t);
+        if (button((Str("##on") + id).c_str(), V(cx, y), V(s(80), s(30)), "On", v ? 0 : 1)) { v = true; changed = true; }
+        if (button((Str("##of") + id).c_str(), V(cx + s(86), y), V(s(80), s(30)), "Off", v ? 1 : 0)) { v = false; changed = true; }
+    };
+    // a volume: a bar to click or drag along, beside the switch
+    auto volume = [&](const char* id, int& v, bool on) {
+        float bx = cx + s(186), bw = x + iw - bx, by = y + s(11);
+        ImGui::SetCursorScreenPos(V(bx - s(4), y)); ImGui::InvisibleButton((Str("##vol") + id).c_str(), V(bw + s(8), s(30)));
+        bool act = ImGui::IsItemActive() && on;
+        if (act) { int nv = (int)std::round(std::clamp((ImGui::GetIO().MousePos.x - bx) / bw, 0.0f, 1.0f) * 100); if (nv != v) { v = nv; changed = true; } }
+        if (ImGui::IsItemDeactivated() && on) sfx("click");
+        if (ImGui::IsItemHovered() && on) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        ImU32 col = on ? rgb(K_RED) : rgb(0xB9A99A);
+        rect(V(bx, by), V(bx + bw, by + s(8)), rgb(0xD8CCB4), s(3));
+        rect(V(bx, by), V(bx + bw * v / 100.0f, by + s(8)), col, s(3));
+        DL->AddCircleFilled(V(bx + bw * v / 100.0f, by + s(4)), s(act ? 9 : 7), col);
+        textR(FN.uiSmall, V(bx + bw, by + s(12)), rgb(K_FADED), fmt("%d%%", v));
+    };
+    toggle("sfx", "Sound effects", c.sfxOn, "Clicks, the stamp on a decision, the teleprinter when a dossier arrives, the telephone when it is urgent.");
+    volume("sfx", c.sfxVol, c.sfxOn); y += s(50);
+    toggle("mus", "Music", c.musicOn, "The Soviet March on the title screen.");
+    volume("mus", c.musicVol, c.musicOn); y += s(50);
+    toggle("musg", "Music during play", c.musicInGame, "The march while you govern, tense music in a crisis, and rising music when a dossier cannot wait.");
+    y += s(50);
+    toggle("amb", "The sounds of Moscow", c.ambOn, "The street outside the Kremlin, rain in its season, and the typists of the Secretariat while you draft laws.");
+    volume("amb", c.ambVol, c.ambOn); y += s(50);
+    line(V(x, y), V(x + iw, y), rgb(K_RULE)); y += s(18);
+    text(FN.ui, V(x, y + s(5)), rgb(K_INK), "Language");
+    if (button("##len", V(cx, y), V(s(120), s(30)), "English", c.lang == 0 ? 0 : 1)) { c.lang = 0; changed = true; }
+    if (button("##lru", V(cx + s(126), y), V(s(120), s(30)), "Русский", c.lang == 1 ? 0 : 1)) { c.lang = 1; changed = true; }
+    y += s(42);
+    text(FN.uiSmall, V(x, y), rgb(K_FADED), c.lang == 1 ? "Интерфейс на русском языке; донесения и летопись остаются на английском." : "The buttons, tabs and headings in English or Russian. The dossiers stay in English.", iw);
+    if (changed) A->saveSettings();
+    if (button("##setok", V(a.x + w - s(194), a.y + h - s(64)), V(s(160), s(40)), "Done", 2) || ImGui::IsKeyPressed(ImGuiKey_Escape)) U.settings = false;
+    ImGui::End();
 }
 
 // ---------------------------------------------------------------------------- the personal file
@@ -1425,30 +1623,30 @@ void createScreen(ImVec2 o, ImVec2 z) {
     paper(a, a + V(w, h), K_PAPER);
     rect(a, V(a.x + w, a.y + s(10)), rgb(K_RED));
     float x = a.x + s(36), y = a.y + s(30);
-    text(FN.uiCaps, V(x, y), rgb(K_RED), "CENTRAL COMMITTEE OF THE RUSSIAN COMMUNIST PARTY (BOLSHEVIKS)   ·   PERSONAL FILE"); y += s(24);
+    text(FN.uiCaps, V(x, y), rgb(K_RED), "Central Committee of the Russian Communist Party (Bolsheviks)   ·   Personal file"); y += s(24);
     text(FN.serif, V(x, y), rgb(K_INK), "The new General Secretary, April 1922"); y += s(46);
-    gfx::stamp(DL, V(a.x + w - s(140), a.y + s(60)), "APPROVED", rgb(K_RED, 0.7f), -10, FN.stamp, FN.stamp->FontSize, 1, "POLITBURO");
+    gfx::stamp(DL, V(a.x + w - s(140), a.y + s(60)), "Approved", rgb(K_RED, 0.7f), -10, FN.stamp, FN.stamp->FontSize, 1, "Politburo");
     // the portrait
     int ageNow = 1922 - U.nl.born;
     drawPortrait(V(x + s(4), y + s(4)), V(s(180), s(240)), U.nl.pseed, U.nl.fem, ageNow, 1922);
     if (button("##face", V(x, y + s(256)), V(s(188), s(30)), "Another face", 1, true, "", FN.uiCaps)) U.nl.pseed = (uint32_t)(rnd() * 4e9);
     float fx = x + s(220), fw = w * 0.42f;
     // name
-    text(FN.uiCaps, V(fx, y), rgb(K_FADED), "NAME");
+    text(FN.uiCaps, V(fx, y), rgb(K_FADED), "Name");
     ImGui::SetCursorScreenPos(V(fx, y + s(18))); ImGui::SetNextItemWidth(fw - s(110)); ImGui::PushFont(FN.ui);
     if (ImGui::InputText("##name", U.name, sizeof U.name)) U.nl.name = U.name;
     ImGui::PopFont();
     if (button("##rname", V(fx + fw - s(100), y + s(18)), V(s(100), s(30)), "Random", 1, true, "", FN.uiCaps)) { U.nl.name = randomName(U.nl.fem); snprintf(U.name, sizeof U.name, "%s", U.nl.name.c_str()); }
     y += s(62);
-    text(FN.uiCaps, V(fx, y), rgb(K_FADED), "SEX");
+    text(FN.uiCaps, V(fx, y), rgb(K_FADED), "Sex");
     if (button("##man", V(fx, y + s(18)), V(s(90), s(30)), "Man", U.nl.fem ? 1 : 0, true, "", FN.uiCaps)) U.nl.fem = 0;
     if (button("##woman", V(fx + s(96), y + s(18)), V(s(90), s(30)), "Woman", U.nl.fem ? 0 : 1, true, "", FN.uiCaps)) U.nl.fem = 1;
-    text(FN.uiCaps, V(fx + s(220), y), rgb(K_FADED), fmt("BORN %d  (AGED %d IN 1922)", U.nl.born, ageNow));
+    text(FN.uiCaps, V(fx + s(220), y), rgb(K_FADED), fmt("Born %d  (aged %d in 1922)", U.nl.born, ageNow));
     ImGui::SetCursorScreenPos(V(fx + s(220), y + s(18))); ImGui::SetNextItemWidth(fw - s(220)); ImGui::PushFont(FN.bar);
     ImGui::SliderInt("##born", &U.nl.born, 1862, 1892, "%d"); ImGui::PopFont();
     tip("Older leaders have less time; younger ones, more. Health declines faster after 60, and much faster after 70.");
     y += s(62);
-    text(FN.uiCaps, V(fx, y), rgb(K_FADED), "NATIONALITY"); y += s(18);
+    text(FN.uiCaps, V(fx, y), rgb(K_FADED), "Nationality"); y += s(18);
     float ox = fx;
     for (auto& og : ORIGINS) {
         float bw = tsize(FN.uiCaps, og.second).x + s(20);
@@ -1457,7 +1655,7 @@ void createScreen(ImVec2 o, ImVec2 z) {
         ox += bw + s(6);
     }
     y += s(46);
-    text(FN.uiCaps, V(fx, y), rgb(K_FADED), "BACKGROUND"); y += s(18);
+    text(FN.uiCaps, V(fx, y), rgb(K_FADED), "Background"); y += s(18);
     float bwid = (fw - s(10)) / 2;
     for (size_t i = 0; i < BACKGROUNDS.size(); i++) {
         auto& b = BACKGROUNDS[i];
@@ -1472,7 +1670,7 @@ void createScreen(ImVec2 o, ImVec2 z) {
     text(FN.ui, V(tx + s(120), ty + s(4)), rgb(K_FADED), "Every strength must be paid for with weaknesses of the same weight. At most three strengths.");
     ty += s(36);
     for (int side = 0; side < 2; side++) {
-        text(FN.uiCaps, V(tx, ty), rgb(side == 0 ? K_GOOD : K_BAD), side == 0 ? "STRENGTHS" : "WEAKNESSES"); ty += s(20);
+        text(FN.uiCaps, V(tx, ty), rgb(side == 0 ? K_GOOD : K_BAD), side == 0 ? "Strengths" : "Weaknesses"); ty += s(20);
         float cx = tx; float colw = (w - s(72) - s(30)) / 4;
         int k = 0;
         for (auto& t : TRAITS) {
@@ -1495,7 +1693,7 @@ void createScreen(ImVec2 o, ImVec2 z) {
     if (button("##rall", V(a.x + w - s(560), by), V(s(150), s(44)), "Random character", 1, true, "", FN.uiCaps)) U.nl.traits = randomTraits();
     if (button("##back", V(a.x + w - s(400), by), V(s(120), s(44)), "Back", 3)) U.screen = SC_TITLE;
     bool ok = valid && !U.nl.name.empty();
-    if (button("##go", V(a.x + w - s(270), by), V(s(234), s(44)), "TAKE OFFICE", 2, ok, ok ? "" : "Give a name and balance the character")) {
+    if (button("##go", V(a.x + w - s(270), by), V(s(234), s(44)), "Take office", 2, ok, ok ? "" : "Give a name and balance the character")) {
         uint32_t seed = (uint32_t)(ImGui::GetTime() * 1e6) ^ U.nl.pseed;
         newGame(U.nl, seed);
         U.screen = SC_GAME; U.tab = 0; U.cands.clear(); U.candsFor = -1; U.sel = "POL";
@@ -1524,7 +1722,7 @@ void overScreen(ImVec2 o, ImVec2 z) {
     y += text(FN.uiTitle, V(tx, y + s(2)), rgb(K_RED), p.title, lw - s(180)) + s(10);
     y += text(FN.ui, V(tx, y), rgb(K_INK), G.over.text, lw - s(180));
     y = std::max(y, a.y + s(260));
-    text(FN.uiCaps, V(x, y), rgb(K_FADED), "THE VERDICT OF HISTORY"); y += s(24);
+    text(FN.uiCaps, V(x, y), rgb(K_FADED), "The verdict of history"); y += s(24);
     for (auto& pt : G.over.lg.parts) {
         text(FN.ui, V(x, y), rgb(K_INK), pt.first);
         textR(FN.bar, V(x + lw, y), rgb(pt.second >= 0 ? K_GOOD : K_BAD), signed_(pt.second));
@@ -1557,7 +1755,7 @@ void overScreen(ImVec2 o, ImVec2 z) {
                 ImGui::SetCursorScreenPos(V(qx, qy)); ImGui::InvisibleButton(fmt("##ct%d%s", (int)i, id.c_str()).c_str(), V(tz.x + s(12), s(20))); tip(t->n + ": " + t->d);
                 qx += tz.x + s(18);
             }
-            if (button(fmt("##pick%d", (int)i).c_str(), V(rx + rw - s(130), ry + ch - s(46)), V(s(118), s(34)), "CHOOSE", 0)) {
+            if (button(fmt("##pick%d", (int)i).c_str(), V(rx + rw - s(130), ry + ch - s(46)), V(s(118), s(34)), "Choose", 0)) {
                 NewLeader n = c; takeOver(n); U.cands.clear(); U.candsFor = -1; save();
             }
             ry += ch + s(10);
@@ -1601,8 +1799,42 @@ void confirmNewGame(ImVec2 o, ImVec2 z) {
 }  // namespace
 
 // ---------------------------------------------------------------------------- the app
+void GenApp::loadSettings() {
+    Str t; if (!readFile(saveDir + "/gensek.cfg", t)) return;
+    std::istringstream in(t); Str line;
+    while (std::getline(in, line)) {
+        size_t k = line.find('='); if (k == Str::npos) continue;
+        Str key = line.substr(0, k); int v = atoi(line.c_str() + k + 1);
+        if (key == "sfx") cfg.sfxOn = v; else if (key == "sfxVol") cfg.sfxVol = v; else if (key == "music") cfg.musicOn = v; else if (key == "musicVol") cfg.musicVol = v;
+        else if (key == "musicInGame") cfg.musicInGame = v; else if (key == "amb") cfg.ambOn = v; else if (key == "ambVol") cfg.ambVol = v; else if (key == "lang") cfg.lang = v;
+    }
+}
+void GenApp::saveSettings() {
+    writeFile(saveDir + "/gensek.cfg", fmt("sfx=%d\nsfxVol=%d\nmusic=%d\nmusicVol=%d\nmusicInGame=%d\namb=%d\nambVol=%d\nlang=%d\n",
+              cfg.sfxOn, cfg.sfxVol, cfg.musicOn, cfg.musicVol, cfg.musicInGame, cfg.ambOn, cfg.ambVol, cfg.lang));
+}
+// what should be heard now: the music, the mood, the street and the desk
+static void sounds() {
+    Settings& c = A->cfg; bool inGame = U.screen == SC_GAME && !G.over.on;
+    Str front = inGame && !G.queue.empty() ? G.queue.front().id : "";
+    Str key = front.empty() ? "" : front + "|" + G.queue.front().ctx + "|" + std::to_string(G.t);
+    if (key != U.lastFront) { if (!key.empty()) sfx(urgentEvent(front) ? "phone" : "teleprinter"); U.lastFront = key; }
+    Str mood;
+    if (inGame) {
+        bool crisis = !G.wars.empty() || stability() < 25 || (G.riv.on && G.riv.stand >= 75);
+        for (auto x : ssrs()) if (x->unrest >= 4) crisis = true;
+        for (auto x : sats()) if (x->unrest >= 4) crisis = true;
+        if (!front.empty() && urgentEvent(front)) mood = "mood_climax"; else if (crisis) mood = "mood_tense";
+    }
+    audio::mood(A->soundDir, mood, c.musicOn && c.musicInGame && !mood.empty(), c.musicVol * 3 / 4);
+    audio::music(A->musicPath, c.musicOn && !A->musicPath.empty() && (!inGame || (c.musicInGame && mood.empty())), c.musicVol);
+    bool rain = inGame && ((G.t * 7) % 5 < 2) && qtr() != 3;
+    audio::ambience(A->soundDir, inGame ? (rain ? "amb_moscow_rain" : "amb_moscow") : "", c.ambOn && inGame, c.ambVol);
+    audio::desk(A->soundDir, "desk_typing", c.ambOn && inGame && (U.tab == 3 || U.tab == 4) && G.queue.empty(), c.ambVol / 2);
+}
 void GenApp::init() {
     A = this; S = this->S;
+    loadSettings();
     initData(); initEvents();
     theme();
     Str t; U.hasSave = readFile(savePath(), t) && !t.empty();
@@ -1624,6 +1856,8 @@ void GenApp::frame() {
         else if (!G.queue.empty()) eventDossier(o, z);
         if (U.confirmNew) confirmNewGame(o, z);
     }
+    if (U.settings) settingsWindow(o, z);
+    sounds();
 }
 
 void GenApp::debug(const std::string& cmd) {
@@ -1638,6 +1872,8 @@ void GenApp::debug(const std::string& cmd) {
         newGame(nl, n ? (uint32_t)n : 1234); U.screen = SC_GAME; U.tab = 0;
     } else if (w == "tab") U.tab = n;
     else if (w == "poltab") U.polTab = n;
+    else if (w == "settings") U.settings = n != 0;
+    else if (w == "lang") A->cfg.lang = n;
     else if (w == "overlay") U.map.overlay = n;
     else if (w == "plan") { G.laws["econ"] = "plan"; setBudget("ind", 30); adoptPlan(PLAN_PRIOS[n].id, 1); }
     else if (w == "sel") U.sel = cmd.substr(4);

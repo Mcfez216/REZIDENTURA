@@ -75,6 +75,7 @@ void setBloc(const Str& id, const Str& b) {
     Str was = c->b; c->b = b;
     if (b == "ussr") { if (!c->hasNat) { c->nat = 50; c->hasNat = true; } c->g = "communist"; if (was != "ussr") { c->cadre = 0; c->dev = 35; c->lift.clear(); c->griev = 15; initRepublic(*c); } }
     if (b == "sat" && !c->hasNat) { c->nat = 35; c->hasNat = true; }
+    if (was == "sat" && b != "sat" && b != "ussr") { c->need.clear(); c->lift.clear(); c->unrest = 0; c->griev = 0; }
     if (was == "ussr" && b != "ussr") { c->occ = 0; c->need.clear(); c->lift.clear(); c->unrest = 0; c->sovQ = 0; c->griev = 0; c->cadre = 0; }
 }
 void transfer(const Str& from, const Str& pieces, const Str& to, double popShare) {
@@ -117,7 +118,7 @@ double revenue() {
     double core = 0; for (auto c : ssrs()) core += (c->occ ? c->e * 0.15 : c->e) * unrestRevenue(*c);
     auto& st = G.st;
     double base = (st["industry"] * 0.7 + st["agri"] * 0.45 + st["infra"] * 0.25 + st["tech"] * 0.12) * (core / 93.5);
-    double satB = 0; for (auto c : sats()) satB += c->e * 0.22 * (c->stab / 60);
+    double satB = 0; for (auto c : sats()) satB += c->e * 0.22 * (c->stab / 60) * unrestRevenue(*c);
     double mult = lawMul("rev") * (1 + mod("rev")) * (1 - st["corrupt"] / 250) * (1 + bonus("rev"));
     return std::max(3.0, base * mult + satB);
 }
@@ -547,6 +548,7 @@ std::vector<Act> countryActions(const Str& id) {
     if (c->b == "neutral" && c->r >= 55) A("alliance", "Treaty of friendship", 0, 5, 0, 0, "A formal alliance: they become our ally.", c->g == "fascist" ? "Not with fascists" : "");
     if (c->b == "ally") A("pact", "Bring into the bloc", 0, 6, 0, 0, "Our military alliance and economic council. They become a satellite.",
                           c->g != "communist" ? "Only a communist government will join" : c->r < 65 ? "Relations must be 65 or more" : "");
+    if (c->b == "sat") for (auto& x : needActions(*c)) out.push_back(x);
     if (c->b == "sat") {
         A("crack", "Crush the opposition", 1, 0, 0, 0, "Tanks in the capital, arrests. Stability +20, relations -10, prestige -4, tension +3.", G.st["army"] < 30 ? "The army is too weak" : "");
         A("loosen", "Loosen the reins", 0, 2, 0, 0, "Let them choose their own road, within limits. Relations +10, stability +6, nationalism -8.", "");
@@ -563,6 +565,7 @@ bool doCountry(const Str& aid, const Str& id) {
     Country* c = C(id); if (!c) return false;
     Act a; bool found = false; for (auto& x : countryActions(id)) if (x.id == aid) { a = x; found = true; }
     if (c->b == "ussr") return doRepublic(aid, *c);
+    if (c->b == "sat" && needDef(aid)) return doNeed(aid, *c);
     if (!found || !a.why.empty()) return false;
     pay(a.pc, a.inf, a.rub, a.hard);
     auto& st = G.st; bool west = c->b == "west";
@@ -576,10 +579,10 @@ bool doCountry(const Str& aid, const Str& id) {
     else if (aid == "pact") { setBloc(id, "sat"); c->stab = std::max(c->stab, 50.0); log(c->n + " joins the socialist bloc.", "big"); }
     else if (aid == "crack") {
         if (c->b == "ussr") { c->nat = clamp(c->nat - 15); c->stab = clamp(c->stab - 5); st["morale"] = clamp(st["morale"] - 1); st["fear"] = clamp(st["fear"] + 2); }
-        else { c->stab = clamp(c->stab + 20); c->r = clamp(c->r - 10, -100, 100); c->nat = clamp(c->nat - 10); st["prestige"] = clamp(st["prestige"] - 4); st["tension"] = clamp(st["tension"] + 3); }
+        else { c->stab = clamp(c->stab + 20); c->r = clamp(c->r - 10, -100, 100); c->nat = clamp(c->nat - 10); c->griev += 10; st["prestige"] = clamp(st["prestige"] - 4); st["tension"] = clamp(st["tension"] + 3); }
         log("Crackdown in " + c->n + ".");
     }
-    else if (aid == "loosen") { c->r = clamp(c->r + 10, -100, 100); c->stab = clamp(c->stab + 6); c->nat = clamp(c->nat - 8); log("Moscow loosens its grip on " + c->n + "."); }
+    else if (aid == "loosen") { c->r = clamp(c->r + 10, -100, 100); c->stab = clamp(c->stab + 6); c->nat = clamp(c->nat - 8); c->lift["self"] = std::min(45.0, c->lift["self"] + 15); log("Moscow loosens its grip on " + c->n + "."); }
     else if (aid == "invest") { c->stab = clamp(c->stab + 12); c->nat = clamp(c->nat - 4); log("An investment programme for " + c->n + "."); }
     else if (aid == "annex") {
         setBloc(id, "ussr"); c->nat = clamp(c->nat + 25); c->stab = 50; st["tension"] = clamp(st["tension"] + 8);
@@ -884,6 +887,7 @@ static void stepWorld() {
             if (!c.hasNat) { c.nat = 30; c.hasNat = true; }
             double ss = lawAdd("satStab") + bonus("satStab");
             c.nat = clamp(c.nat + 0.18 - ss * 0.3 + (G.laws["culture"] == "glasnost" ? 0.3 : 0));
+            stepSatellite(c);
             stT = 42 + st["morale"] * 0.15 + ss * 10 + (c.r - 50) * 0.25 - c.nat * 0.3 + st["prestige"] * 0.08;
         } else if (c.g == "communist") stT = 55 - (100 - c.r) * 0.05;
         else stT = 62 - c.red * 0.25;
@@ -891,7 +895,7 @@ static void stepWorld() {
         Str rk = "rev_" + c.id;
         if (c.g != "communist" && ((c.red >= 62 && c.stab < 40 && c.b != "west" && chance(0.1)) || (c.red >= 75 && c.stab < 30 && chance(0.12)))) {
             revolution(c.id, false); queueEvent("revolution", c.id);
-        } else if (c.b == "sat" && c.stab < 18 && (!G.cd.count(rk) || G.cd[rk] < G.t)) {
+        } else if (c.b == "sat" && (c.stab < 18 || c.unrest >= 4) && (!G.cd.count(rk) || G.cd[rk] < G.t)) {
             G.cd[rk] = G.t + 8; queueEvent("satRevolt", c.id);
         } else if (c.b == "ally" && c.g == "communist" && c.stab < 20 && chance(0.12)) {
             c.g = "military"; setBloc(c.id, "neutral"); c.r = -20; c.red = clamp(c.red - 30);
@@ -1083,6 +1087,7 @@ bool endQuarter() {
 
     // the Politburo
     for (auto& f : G.fac) { f.second.sup = clamp(f.second.sup + (facTarget(f.first) - f.second.sup) * 0.15 + rr(-1.5, 1.5)); f.second.mem *= 0.97; }
+    stepPolitics();
 
     stepWorld();
     stepWars();
@@ -1148,7 +1153,14 @@ Str randomName(bool fem) {
 std::vector<NewLeader> candidates() {
     std::vector<NewLeader> out; std::vector<Str> bgs = {"hard", "reform", "mil", "sec"};
     std::vector<Str> orig; for (auto& o : ORIGINS) if (C(o.first) && C(o.first)->b == "ussr") orig.push_back(o.first);
-    for (int i = 0; i < 3; i++) {
+    Rival& R = G.riv;
+    if (R.on && R.stand >= 35 && year() - R.born < 80) {   // the rival stands first in line
+        NewLeader n; n.fem = R.fem; n.bg = R.fac; n.name = R.name; n.born = R.born; n.traits = randomTraits(); n.pseed = R.seed;
+        n.origin = orig.empty() ? "RUS" : pick(orig);
+        bgs.erase(std::remove(bgs.begin(), bgs.end(), R.fac), bgs.end());
+        out.push_back(n);
+    }
+    while (out.size() < 3 && !bgs.empty()) {
         NewLeader n; n.fem = chance(year() > 1960 ? 0.15 : 0.05);
         size_t k = (size_t)(rnd() * bgs.size()) % bgs.size(); n.bg = bgs[k]; bgs.erase(bgs.begin() + k);
         n.name = randomName(n.fem); n.born = year() - (int)rr(48, 68); n.traits = randomTraits();
@@ -1169,6 +1181,8 @@ static void beginLeader(const NewLeader& nl, bool first) {
     for (const char* k : {"hard", "reform", "mil"}) { double v = mod(Str("fac_") + k); if (v) { G.fac[k].mem += v; G.fac[k].sup = clamp(G.fac[k].sup + v / 2); } }
     double all = mod("fac_all"); if (all) for (auto& f : G.fac) f.second.mem += all;
     if (Country* home = C(L.origin)) if (home->b == "ussr" && home->hasNat) home->nat = clamp(home->nat - 10);
+    if (!G.riv.on || G.riv.name == L.name) { G.riv.on = 0; G.riv.since = G.t + (first ? 4 : 2); }
+    else G.riv.stand = clamp(G.riv.stand - 10);      // a new leader's honeymoon
 }
 void newGame(const NewLeader& nl, uint32_t seed) {
     initData(); initEvents();

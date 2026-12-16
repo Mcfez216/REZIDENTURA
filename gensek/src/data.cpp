@@ -184,7 +184,7 @@ void initData() {
          1, 0, 8, {{"hard",0.35},{"morale",-0.3}}, {}, {{"reform",2}}},
         {"stakh", "The Stakhanovite Movement", 1935, 1956, "Aleksei Stakhanov cuts 102 tonnes of coal in a shift, fourteen times the norm. Every factory must find its own heroes, and raise everyone else's norms. (1935)",
          1, 3, 8, {{"industry",0.5},{"morale",-0.2},{"prestige",0.2}}, {{"industry",2}}, {{"hard",4}}},
-        {"deport", "Deportation of the Peoples", 1937, 1953, "Whole nations accused of treason - Chechens, Crimean Tatars, Volga Germans, Kalmyks - loaded into cattle wagons for Kazakhstan. (1941-44)",
+        {"deport", "Deportation of the Peoples", 1937, 1953, "Whole nations accused of treason (Chechens, Crimean Tatars, Volga Germans, Kalmyks) loaded into cattle wagons for Kazakhstan. (1941-44)",
          2, 0, 4, {{"pop",-0.15},{"fear",2}}, {{"nat.ssr",-10},{"griev.ssr",12},{"griev.KAZ",8},{"griev.LIT",15},{"griev.LAT",15},{"griev.EST",15},{"prestige",-3}}, {{"sec",8},{"reform",-10}}},
         {"cosmo", "Against Rootless Cosmopolitans", 1946, 1954, "Jewish writers, doctors and scientists purged as agents of the West; the Jewish Anti-Fascist Committee shot. (1948-53)",
          1, 0, 6, {{"culture",-0.6},{"tech",-0.25},{"fear",1}}, {}, {{"hard",5},{"sec",5},{"reform",-6}}},

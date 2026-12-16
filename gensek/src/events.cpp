@@ -517,17 +517,32 @@ void initEvents() {
       e.ch = CH({{"Publish it to the world", {{"tech",3},{"prestige",4}}},
                  {"Keep it for the military", {{"tech",3},{"army",3}}}}); }
     { auto& e = ev("plot", "Whispers in the Kremlin", "kremlin"); e.manual = true;
-      e.titleF = [](const Str& f) { return "A Plot of the " + FACTIONS[f].first; };
-      e.text = [](const Str& f) { return "Your secretary has seen the " + FACTIONS[f].first + " meeting at night at a dacha outside Moscow. A Central Committee plenum has been called "
+      e.titleF = [](const Str& f) { return G.riv.on && G.riv.fac == f ? G.riv.name + " Moves Against You" : "A Plot of the " + FACTIONS[f].first; };
+      e.text = [](const Str& f) { Str who = G.riv.on && G.riv.fac == f ? G.riv.name + " and the " + FACTIONS[f].first : "the " + FACTIONS[f].first;
+                                  return "Your secretary has seen " + who + " meeting at night at a dacha outside Moscow. A Central Committee plenum has been called "
                                          "without you. They mean to remove you, and the vote may already be counted."; };
       e.ch = [](const Str& f) {
           double p = clamp(0.35 + G.fac["sec"].sup * 0.004 + mod("coupDef") / 100 + G.st["fear"] * 0.002 - G.fac[f].pow * 0.005, 0.1, 0.9);
           return std::vector<Choice>{
               {fmt("Strike first: arrest them (%d%% chance)", (int)(p * 100)), {}, [p](const Str& f) {
-                  if (chance(p)) { shiftPow(f, -12); G.fac[f].mem += 10; G.st["fear"] += 8; for (auto& x : G.fac) x.second.mem += 3; log("The plotters are arrested before dawn.", "good"); }
+                  if (chance(p)) { shiftPow(f, -12); G.fac[f].mem += 10; G.st["fear"] += 8; for (auto& x : G.fac) x.second.mem += 3; log("The plotters are arrested before dawn.", "good");
+                                   if (G.riv.on && G.riv.fac == f) { G.riv.on = 0; G.riv.since = G.t + 8; } }
                   else endLeader("deposed", G.L.name + " is arrested by the plotters and shot as an enemy of the people."); }},
               {"Give them what they want", {{"pc",-15}}, [](const Str& f) { G.fac[f].mem += 22; G.fac[f].sup += 15; log("You survive, on their terms.", "bad"); }},
               {"Retire with dignity", {}, [](const Str&) { endLeader("retired", G.L.name + " retires 'for reasons of health' to a dacha and a pension."); }}}; }; }
+    { auto& e = ev("congress", "The Party Congress", "kremlin"); e.manual = true; e.big = true;
+      e.titleF = [](const Str&) { return "The " + congressName(G.cong.held); };
+      e.text = [](const Str&) { return congressText(); };
+      e.ch = [](const Str&) { return congressChoices(); }; }
+    { auto& e = ev("rivalSpeech", "A Speech at the Plenum", "kremlin"); e.manual = true;
+      e.titleF = [](const Str&) { return G.riv.name + " Speaks Out"; };
+      e.text = [](const Str&) { Rival& R = G.riv; return "At the plenum, " + R.name + " of the " + FACTIONS[R.fac].first + " rises to speak about 'mistakes in the leadership'. "
+                               "Nobody names you; everybody understands. Some of the hall applauds, and makes sure it is seen applauding."; };
+      e.ch = [](const Str&) { return std::vector<Choice>{
+          {"Answer from the platform, point by point", {{"pc",-2}}, [](const Str&) { G.riv.stand = clamp(G.riv.stand - 12); },
+           [](const Str&) { return G.pc >= 2; }, "2 political capital", "Your rival's standing -12."},
+          {"Let it pass; smile", {{"fac.hard",-2},{"fac.reform",-2},{"fac.mil",-2},{"fac.sec",-2}}, [](const Str&) { G.riv.stand = clamp(G.riv.stand + 5); }, nullptr, "", "Your rival's standing +5."},
+          {"Have the Organs watch who applauded", {{"fear",3},{"fac.sec",3},{"fac.reform",-4}}, [](const Str&) { G.riv.stand = clamp(G.riv.stand - 6); G.riv.dossier = 1; }, nullptr, "", "Your rival's standing -6, and a dossier on them."}}; }; }
     { auto& e = ev("paranoia", "Enemies Everywhere", "spy"); e.manual = true;
       e.text = TEXT("You cannot sleep. The doctors are poisoning you, the guards are watching you, your oldest comrades smile too much.");
       e.ch = CH({{"Order arrests among your own staff", {{"fear",6},{"fac.sec",4},{"fac.hard",-4},{"fac.mil",-3},{"pc",1}}},

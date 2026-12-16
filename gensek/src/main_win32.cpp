@@ -5,6 +5,7 @@
 #include "imgui_impl_win32.h"
 #include "gfx.h"
 #include "ui.h"
+#include "audio.h"
 #include <d3d11.h>
 #include <filesystem>
 #include <windows.h>
@@ -155,6 +156,11 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
         return (ImTextureID)v;
     };
     gfx::texApi.destroy = [](ImTextureID id) { if (id) ((ID3D11ShaderResourceView*)id)->Release(); };
+    for (const wchar_t* up : {L"", L"\\.."}) {
+        std::wstring d = dirW + up; std::string du = utf8(d);
+        if (app.soundDir.empty() && GetFileAttributesW((d + L"\\sounds\\click.wav").c_str()) != INVALID_FILE_ATTRIBUTES) app.soundDir = du + "\\sounds";
+        if (app.musicPath.empty() && GetFileAttributesW((d + L"\\music\\title.mp3").c_str()) != INVALID_FILE_ATTRIBUTES) app.musicPath = du + "\\music\\title.mp3";
+    }
     app.init();
 
     ImGui_ImplWin32_Init(hwnd);
@@ -195,6 +201,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
         if (io.WantTextInput) g_wake = 2;
         if (app.wantQuit) { app.autosave(); done = true; }
     }
+    audio::shutdown();
     gfx::forgetTextures("");
     ImGui_ImplDX11_Shutdown();
     ImGui_ImplWin32_Shutdown();

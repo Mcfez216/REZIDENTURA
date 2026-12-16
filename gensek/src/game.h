@@ -54,6 +54,11 @@ struct Over { bool on = false; Str kind, fate, text; Legacy lg; };
 /** What happened in the last quarter, for the report. */
 /** The Five-Year Plan in force: targets set by Gosplan at its start, judged at its end. */
 struct Plan { int on = 0, start = 0, num = 0, amb = 1; Str prio; std::map<Str,double> base, goal; Str lastResult; };
+/** A promise made at a Party Congress, judged at the next: id is a stat, or loyal, union, bloc, peace. */
+struct Promise { Str id; double target = 0, base = 0; };
+struct Congress { int num = 0, next = 0, held = 0, at = 0; Str prog, fac, lastResult; std::vector<Promise> pr; };
+/** The ambitious comrade in the Politburo who wants your chair. stand: standing, 0-100; amb: ambition. */
+struct Rival { int on = 0, fem = 0, born = 1880, since = 0, dossier = 0, deputy = 0; Str name, fac; uint32_t seed = 1; double stand = 30, amb = 60; };
 struct Report { bool on = false; double rev = 0, earned = 0, pop0 = 0, pop1 = 0, rub0 = 0, hard0 = 0; std::map<Str,double> before; std::vector<Str> notes; };
 
 struct State {
@@ -61,7 +66,7 @@ struct State {
     Leader L; std::vector<PastLeader> past;
     std::map<Str,double> st, budget, flags, bonus, exp, cd;
     std::map<Str,int> acted, lawT, proj, built, camp;    // camp: campaigns under way, quarters run
-    Plan plan;
+    Plan plan; Congress cong; Rival riv;
     std::map<Str,Str> laws;
     std::map<Str,Fac> fac;
     std::vector<Country> C;
@@ -169,6 +174,8 @@ std::vector<Chip> describe(const Fx& fx);
 void killPop(double m, const Str& where = "");
 void shiftPow(const Str& f, double v);
 Str statName(const Str& k);
+/** The Russian for an interface label (lang.cpp), or null. */
+const Str* russianOf(const Str& en);
 
 // ---------------------------------------------------------------------------- events
 void schedule(const Str& id, int delay, const Str& ctx = "");
@@ -234,7 +241,21 @@ double unrestRevenue(const Country& c);                       // the share of it
 void initRepublic(Country& c);
 void stepRepublic(Country& c);
 std::vector<Act> republicActions(const Country& c);
+std::vector<Act> needActions(const Country& c);        // meeting a republic's or a satellite's needs
+bool doNeed(const Str& aid, Country& c);
+void stepSatellite(Country& c);
+Str moodName(const Country& c);                         // the stage of unrest, in words fit for a republic or a satellite
 bool doRepublic(const Str& aid, Country& c);
+
+// ---------------------------------------------------------------------------- politics (politics.cpp)
+int nextCongress(int after, int* num); Str roman(int n); Str congressName(int num);
+double promiseNow(const Promise& p); bool promiseKept(const Promise& p); Str promiseText(const Promise& p); Str promiseWhere(const Promise& p);
+Str congressText(); std::vector<Choice> congressChoices();
+void newRival(); std::vector<Act> rivalActions(); bool rivalAct(const Str& aid);
+void stepPolitics();
+/** One line of the agenda: what most needs the General Secretary. go: "tab:Economy", "rep:UKR" (a republic or satellite), "map:POL". level 2 urgent, 1 warning, 0 an opportunity. */
+struct AgendaItem { Str text, go, why; int level = 0; };
+std::vector<AgendaItem> agenda();
 
 // ---------------------------------------------------------------------------- wars
 void startWar(const Str& kind);

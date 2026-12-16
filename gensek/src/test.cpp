@@ -25,6 +25,7 @@ static void play(int style) {
         if (!G.wars.empty() && chance(0.2)) G.mob = 3;
         if (chance(0.15)) startCampaign(pick(CAMPAIGNS).id);
     }
+    if (style == 1 && G.riv.on && G.riv.stand > 50 && chance(0.2)) { auto ra = rivalActions(); if (!ra.empty()) rivalAct(pick(ra).id); }
     if (style == 1 && chance(0.35)) {
         // look after the most restless republic: meet its worst need, or now and then crack down
         Country* worst = nullptr; for (auto c : ssrs()) if (!c->core && c->hasNat && (!worst || c->nat > worst->nat)) worst = c;
@@ -72,8 +73,9 @@ int main(int argc, char** argv) {
             if (G.t % 40 == 0) { int d = year() / 10 * 10; rev[d].push_back(revenue()); mor[d].push_back(G.st["morale"]); pop[d].push_back(ussrPop()); stab[d].push_back(stability()); ind[d].push_back(G.st["industry"]);
                 tech[d].push_back(G.st["tech"]); army[d].push_back(G.st["army"]); food[d].push_back(G.st["food"]); auth[d].push_back(authority()); corr[d].push_back(G.st["corrupt"]);
                 sat[d].push_back((double)sats().size()); cons[d].push_back(G.st["consumer"]); nssr[d].push_back((double)ssrs().size()); { double u = 0, m = 0; for (auto c : ssrs()) if (!c->core && c->hasNat) { u += c->unrest; m++; } unr[d].push_back(m ? u / m : 0); } double n = 0, k = 0; for (auto c : ssrs()) if (c->hasNat) { n += c->nat; k++; } nat[d].push_back(k ? n / k : 0); }
-            int planOn = G.plan.on; Str before = G.plan.lastResult;
+            int planOn = G.plan.on; Str before = G.plan.lastResult; Str congBefore = G.cong.lastResult;
             endQuarter();
+            if (G.cong.lastResult != congBefore && !G.cong.lastResult.empty()) { Str r = G.cong.lastResult; plans[r.find("Every promise") == 0 ? "congress:all kept" : r.find("Not one") == 0 ? "congress:none kept" : "congress:mixed"]++; }
             if (planOn && !G.plan.on && G.plan.lastResult != before) {
                 Str r = G.plan.lastResult; plans[r.find("failed") != Str::npos ? "failed" : r.find("partly") != Str::npos ? "partly" : "fulfilled"]++;
             }
@@ -88,8 +90,7 @@ int main(int argc, char** argv) {
     printf("\nendings:\n"); for (auto& e : ends) printf("  %-22s %d\n", e.first.c_str(), e.second);
     printf("five-year plans:"); for (auto& p : plans) printf("  %s %d", p.first.c_str(), p.second); printf("\n");
     printf("average years played %.1f, successions %d\n", years / games, leadersTot);
-    for (auto& x : evCount) if (x.first.rfind("sec:", 0) == 0) printf("  %s %d\n", x.first.c_str(), x.second);
-    for (const char* id : {"secession", "demand"}) printf("  %s: %d\n", id, evCount.count(id) ? evCount[id] : 0);
+    for (const char* id : {"secession", "demand", "congress", "plot", "rivalSpeech", "satRevolt"}) printf("  %s: %d\n", id, evCount.count(id) ? evCount[id] : 0);
     int never = 0; for (auto& e : EV) if (!evCount.count(e.id)) { never++; printf("  never fired: %s\n", e.id.c_str()); }
     printf("%s (%d failures)\n", fails ? "FAILED" : "ok", fails);
     return fails ? 1 : 0;

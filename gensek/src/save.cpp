@@ -10,6 +10,8 @@ static Str num(double v) { char b[40]; snprintf(b, sizeof b, "%.17g", v); return
 static Str clean(Str s) { for (auto& ch : s) if (ch == '\t' || ch == '\n' || ch == '\r') ch = ' '; return s; }
 static Str join(const std::vector<Str>& v, char sep) { Str o; for (size_t i = 0; i < v.size(); i++) { if (i) o += sep; o += v[i]; } return o; }
 static std::vector<Str> split(const Str& s, char sep) { std::vector<Str> o; Str cur; for (char ch : s) { if (ch == sep) { o.push_back(cur); cur.clear(); } else cur += ch; } o.push_back(cur); return o; }
+static Str nl2esc(const Str& t) { Str o; for (char ch : t) { if (ch == '\n') o += "\\n"; else if (ch == '\\') o += "\\\\"; else o += ch; } return o; }
+static Str esc2nl(const Str& t) { Str o; for (size_t i = 0; i < t.size(); i++) { if (t[i] == '\\' && i + 1 < t.size()) { o += t[i + 1] == 'n' ? '\n' : t[i + 1]; i++; } else o += t[i]; } return o; }
 static Str joinWords(const std::vector<Str>& v) { Str o; for (auto& x : v) { if (!o.empty()) o += ' '; o += x; } return o; }
 
 Str saveText() {
@@ -31,6 +33,13 @@ Str saveText() {
     { std::vector<Str> f = {"PLAN", std::to_string(s.plan.on), std::to_string(s.plan.start), std::to_string(s.plan.num), std::to_string(s.plan.amb), s.plan.prio, clean(s.plan.lastResult)};
       for (auto& g : s.plan.goal) { f.push_back(g.first); f.push_back(num(s.plan.base.count(g.first) ? s.plan.base.at(g.first) : 0)); f.push_back(num(g.second)); }
       L(f); }
+    { std::vector<Str> f = {"CONG", std::to_string(s.cong.num), std::to_string(s.cong.next), std::to_string(s.cong.held), std::to_string(s.cong.at),
+                            s.cong.prog, s.cong.fac, clean(nl2esc(s.cong.lastResult))};
+      for (auto& p : s.cong.pr) { f.push_back(p.id); f.push_back(num(p.target)); f.push_back(num(p.base)); }
+      L(f); }
+    { const Rival& r = s.riv;
+      L({"RIV", std::to_string(r.on), std::to_string(r.fem), std::to_string(r.born), std::to_string(r.since), std::to_string(r.dossier), std::to_string(r.deputy),
+         clean(r.name), r.fac, std::to_string(r.seed), num(r.stand), num(r.amb)}); }
     for (auto& x : s.fac) L({"FAC", x.first, num(x.second.pow), num(x.second.sup), num(x.second.mem)});
     for (auto& c : s.C) L({"C", c.id, clean(c.n), clean(c.a), joinWords(c.pieces), c.b, c.g, num(c.pop), num(c.e), num(c.p), num(c.r), num(c.red), num(c.net),
                            num(c.stab), num(c.nat), std::to_string(c.hasNat), std::to_string(c.trade), std::to_string(c.hidden), std::to_string(c.occ),
@@ -86,6 +95,14 @@ bool loadText(const Str& text) {
         else if (k == "PLAN" && n >= 7) {
             s.plan.on = i(f[1]); s.plan.start = i(f[2]); s.plan.num = i(f[3]); s.plan.amb = i(f[4]); s.plan.prio = f[5]; s.plan.lastResult = f[6];
             for (size_t j = 7; j + 2 < f.size(); j += 3) { s.plan.base[f[j]] = d(f[j + 1]); s.plan.goal[f[j]] = d(f[j + 2]); }
+        }
+        else if (k == "CONG" && n >= 8) {
+            s.cong.num = i(f[1]); s.cong.next = i(f[2]); s.cong.held = i(f[3]); s.cong.at = i(f[4]); s.cong.prog = f[5]; s.cong.fac = f[6]; s.cong.lastResult = esc2nl(f[7]);
+            for (size_t j = 8; j + 2 < f.size(); j += 3) { Promise p; p.id = f[j]; p.target = d(f[j + 1]); p.base = d(f[j + 2]); s.cong.pr.push_back(p); }
+        }
+        else if (k == "RIV" && n >= 12) {
+            Rival& r = s.riv; r.on = i(f[1]); r.fem = i(f[2]); r.born = i(f[3]); r.since = i(f[4]); r.dossier = i(f[5]); r.deputy = i(f[6]);
+            r.name = f[7]; r.fac = f[8]; r.seed = (uint32_t)strtoul(f[9].c_str(), nullptr, 10); r.stand = d(f[10]); r.amb = d(f[11]);
         }
         else if (k == "FAC" && n >= 5) s.fac[f[1]] = Fac{d(f[2]), d(f[3]), d(f[4])};
         else if (k == "C" && n >= 21) {

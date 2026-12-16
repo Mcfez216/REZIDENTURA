@@ -33,6 +33,18 @@ std::vector<std::pair<Str,double>> needsOf(const Str& id) {
         {"EST", {{"self",1.3},{"lang",1.2},{"goods",0.9}}},
         {"LAT", {{"lang",1.3},{"self",1.1},{"goods",0.9}}},
         {"LIT", {{"faith",1.2},{"self",1.2},{"lang",1.0}}},
+        // the satellites
+        {"POL", {{"faith",1.3},{"self",1.2},{"bread",0.9}}},
+        {"HUN", {{"self",1.3},{"goods",1.0},{"faith",0.8}}},
+        {"CZE", {{"self",1.3},{"goods",1.0},{"lang",0.8}}},
+        {"GDR", {{"goods",1.3},{"self",1.0},{"safety",0.8}}},
+        {"ROM", {{"bread",1.1},{"self",1.1},{"lang",0.9}}},
+        {"BUL", {{"goods",1.0},{"work",1.0},{"faith",0.8}}},
+        {"MNG", {{"land",1.0},{"work",1.0},{"faith",0.9}}},
+        {"YUG", {{"self",1.4},{"goods",1.0},{"lang",0.9}}},
+        {"ALB", {{"self",1.2},{"bread",1.0},{"safety",0.9}}},
+        {"FIN", {{"self",1.4},{"lang",1.1},{"goods",0.9}}},
+        {"AFG", {{"faith",1.4},{"safety",1.0},{"self",1.0}}},
     };
     auto i = P.find(id);
     if (i != P.end()) return i->second;
@@ -56,6 +68,9 @@ Str capitalOf(const Str& id) {
     return k;
 }
 Str frontName(const Str& id) {
+    static const std::map<Str,Str> SAT = {{"POL","Solidarity"},{"CZE","the Prague Spring"},{"HUN","the Petofi Circle"},{"GDR","New Forum"},
+        {"ROM","the National Salvation Front"},{"BUL","Ecoglasnost"},{"MNG","the Mongolian Democratic Union"},{"YUG","the Croatian Spring"},{"AFG","the mujahideen"}};
+    if (C(id) && C(id)->b == "sat") { auto i = SAT.find(id); return i != SAT.end() ? i->second : "a reform movement"; }
     static const std::map<Str,Str> N = {{"UKR","Rukh"},{"BLR","the Byelorussian Popular Front"},{"GEO","the Round Table"},{"ARM","the Karabakh Committee"},
         {"AZE","the Popular Front of Azerbaijan"},{"KAZ","the Nevada-Semipalatinsk movement"},{"UZB","Birlik"},{"TKM","Agzybirlik"},
         {"KGZ","the Democratic Movement of Kirghizia"},{"TJK","Rastokhez"},{"MDA","the Popular Front of Moldavia"},{"EST","the Popular Front of Estonia"},
@@ -66,7 +81,18 @@ Str unrestName(int s) {
     static const char* N[] = {"Loyal", "Restless", "Protests", "Popular front", "Sovereignty"};
     return N[std::max(0, std::min(4, s))];
 }
+Str moodName(const Country& c) {
+    if (c.b == "sat") { static const char* N[] = {"Loyal", "Restless", "Protests", "Reform movement", "Revolt"}; return N[std::max(0, std::min(4, c.unrest))]; }
+    return unrestName(c.unrest);
+}
 Str unrestText(const Country& c) {
+    if (c.b == "sat") switch (c.unrest) {
+        case 0: return "Its government follows Moscow's line, and its people keep their heads down.";
+        case 1: return "Jokes about the Russians, and long faces at the May Day parade.";
+        case 2: return "Strikes in the shipyards and students in the streets of " + capitalOf(c.id) + ".";
+        case 3: return frontName(c.id) + " speaks for the country now. Its own Party leaders are wavering.";
+        default: return "The government is losing control. Without tanks or concessions, it will leave the bloc.";
+    }
     switch (c.unrest) {
         case 0: return "The republic is quiet. Its leaders look to Moscow.";
         case 1: return "Grumbling in the queues and the kitchens. Nothing yet in the streets.";
@@ -82,6 +108,7 @@ double needTarget(const Country& c, const Str& n) {
     if (n == "bread") t = st["food"] * 1.15 - 5;
     else if (n == "goods") t = st["consumer"] * 1.05 + (c.dev - 45) * 0.3;
     else if (n == "work") t = c.dev;
+    else if (n == "lang" && c.b == "sat") t = 62 + (G.laws["culture"] == "glasnost" ? 8 : 0) + (G.laws["nation"] == "russify" ? -12 : 0);
     else if (n == "lang") {
         Str l = G.laws["nation"], cu = G.laws["culture"];
         t = l == "koren" ? 72 : l == "russify" ? 28 : l == "sovereign" ? 88 : 50;
@@ -98,6 +125,9 @@ double needTarget(const Country& c, const Str& n) {
         if (id == "KAZ" && st["nuclear"] > 0) t -= 15;
         if (G.fired.count("chernobyl") && (id == "UKR" || id == "BLR")) t -= id == "BLR" ? 38 : 30;
         if (G.laws["agri"] == "agro") t -= 5;
+    } else if (n == "self" && c.b == "sat") {
+        Str f = G.laws["foreign"];
+        t = 52 + (f == "doctrine" ? -15 : f == "newthink" ? 25 : f == "detente" || f == "coexist" ? 6 : 0) + (c.r - 50) * 0.2;
     } else if (n == "self") {
         t = 62 - st["fear"] * 0.35 + (c.cadre ? -22 : 10);
         Str l = G.laws["nation"]; if (l == "sovereign") t += 22; if (l == "russify") t -= 10;
@@ -163,6 +193,31 @@ void stepRepublic(Country& c) {
     }
 }
 
+// a satellite: its own needs, and its own road out of the bloc (the rest of its life is in engine.cpp)
+void stepSatellite(Country& c) {
+    if (c.need.empty()) { c.dev = 40; for (auto& nw : needsOf(c.id)) c.need[nw.first] = needTarget(c, nw.first); }
+    for (auto& nw : needsOf(c.id)) { double& v = c.need[nw.first]; v += (needTarget(c, nw.first) - v) * 0.15; }
+    for (auto& l : c.lift) l.second *= 0.95;
+    c.dev += ((20 + G.st["industry"] * 0.3) - c.dev) * 0.02;
+    c.griev = std::max(0.0, c.griev - 0.2);
+    c.nat = clamp(c.nat - (contentment(c) - 50) * 0.01 + c.griev * 0.003);
+    static const double UP[] = {0, 45, 58, 70, 82};
+    int s = c.unrest;
+    while (s < 4 && c.nat >= UP[s + 1]) s++;
+    while (s > 0 && c.nat < UP[s] - 6) s--;
+    if (s > c.unrest && s >= 2) {
+        if (s == 2) log("Strikes and demonstrations in " + c.n + ".", "bad");
+        else if (s == 3) log(frontName(c.id) + " leads the people of " + c.n + ".", "bad");
+        else log(c.n + " is in revolt against its government.", "big");
+    } else if (s < c.unrest && s <= 1) log(c.n + " is calmer.", "good");
+    c.unrest = s;
+    Str dk = "dem_" + c.id;
+    if (c.unrest >= 1 && (!G.cd.count(dk) || G.cd[dk] < G.t) && chance(0.03)) {
+        Str w = worstNeed(c);
+        if (!w.empty() && c.need[w] < 45) { G.cd[dk] = G.t + 14; queueEvent("demand", c.id + ":" + w); }
+    }
+}
+
 // what Moscow can do for, or to, one republic
 static double needCost(const Str& n, double* pc, double* rub, double* hard) {
     *pc = 0; *rub = 0; *hard = 0;
@@ -171,6 +226,39 @@ static double needCost(const Str& n, double* pc, double* rub, double* hard) {
     return 0;
 }
 static bool waiting(const Country& c, const Str& aid, int q) { auto i = G.acted.find("r_" + c.id + "_" + aid); return i != G.acted.end() && G.t - i->second < q; }
+std::vector<Act> needActions(const Country& c) {
+    std::vector<Act> out; bool sat = c.b == "sat";
+    for (auto& nw : needsOf(c.id)) {
+        const NeedDef* nd = needDef(nw.first); if (!nd) continue;
+        double pc, rub, hard; needCost(nw.first, &pc, &rub, &hard);
+        Act a; a.id = nw.first; a.n = nd->act; a.rub = rub; a.hard = hard;
+        if (sat) a.inf = pc > 0 ? pc + 1 : 0; else a.pc = pc;   // abroad, political capital becomes influence
+        a.d = nd->actD + " " + nd->n + " +30 there, fading over the years.";
+        if (c.occ) a.why = "Occupied by the enemy";
+        else if (waiting(c, nw.first, 2)) a.why = "Not again so soon";
+        else if (!canPay(a.pc, a.inf, a.rub, a.hard)) a.why = "Not enough resources";
+        out.push_back(a);
+    }
+    return out;
+}
+bool doNeed(const Str& aid, Country& c) {
+    const NeedDef* nd = needDef(aid); if (!nd) return false;
+    Act a; bool found = false; for (auto& x : needActions(c)) if (x.id == aid) { a = x; found = true; }
+    if (!found || !a.why.empty()) return false;
+    pay(a.pc, a.inf, a.rub, a.hard);
+    G.acted["r_" + c.id + "_" + aid] = G.t;
+    if (aid == "work") c.dev = clamp(c.dev + 25); else c.lift[aid] = std::min(45.0, c.lift[aid] + 30);
+    c.need[aid] = clamp(c.need[aid] + 10);
+    c.stab = clamp(c.stab + 4);
+    if (c.b == "ussr") {
+        if (aid == "lang") G.fac["hard"].mem -= 1.5;
+        if (aid == "self") { G.fac["hard"].mem -= 3; G.fac["reform"].mem += 1.5; }
+        if (aid == "faith") G.fac["hard"].mem -= 1;
+    } else c.r = clamp(c.r + 3, -100, 100);
+    if (aid == "safety") G.st["tension"] = clamp(G.st["tension"] + 1);
+    log(nd->act + " in " + c.n + ".");
+    return true;
+}
 std::vector<Act> republicActions(const Country& c) {
     std::vector<Act> out;
     if (c.core) return out;
@@ -179,12 +267,10 @@ std::vector<Act> republicActions(const Country& c) {
         Act a; a.id = aid; a.n = n; a.d = d; a.pc = pc; a.rub = rub; a.hard = hard; a.why = why; out.push_back(a);
     };
     Str occ = c.occ ? "Occupied by the enemy" : "";
-    for (auto& nw : needsOf(c.id)) {
-        const NeedDef* nd = needDef(nw.first); if (!nd) continue;
-        double pc, rub, hard; needCost(nw.first, &pc, &rub, &hard);
-        Str why = occ.empty() && waiting(c, nw.first, 2) ? "Not again so soon" : occ;
-        A(nw.first, nd->act, pc, rub, hard, nd->actD + " " + nd->n + " +30 here, fading over the years."
-          + (nw.first == "lang" ? " Russian chauvinists in the Party grumble." : nw.first == "self" ? " The old guard dislikes it." : ""), why);
+    for (auto& x : needActions(c)) {
+        if (x.id == "lang") x.d += " Russian chauvinists in the Party grumble.";
+        if (x.id == "self") x.d += " The Old Guard dislikes it.";
+        out.push_back(x);
     }
     A("cadre", c.cadre ? "Appoint a native First Secretary" : "Send a man from Moscow", 1, 0, 0,
       c.cadre ? "A son of the republic to run it. Language and self-rule improve, nationalism eases; but local clans grow fat on it (corruption)."
@@ -198,21 +284,13 @@ std::vector<Act> republicActions(const Country& c) {
     return out;
 }
 bool doRepublic(const Str& aid, Country& c) {
+    if (needDef(aid)) return doNeed(aid, c);
     Act a; bool found = false; for (auto& x : republicActions(c)) if (x.id == aid) { a = x; found = true; }
     if (!found || !a.why.empty()) return false;
     pay(a.pc, 0, a.rub, a.hard);
     G.acted["r_" + c.id + "_" + aid] = G.t;
     auto& st = G.st;
-    if (const NeedDef* nd = needDef(aid)) {
-        if (aid == "work") c.dev = clamp(c.dev + 25); else c.lift[aid] = std::min(45.0, c.lift[aid] + 30);
-        c.need[aid] = clamp(c.need[aid] + 10);
-        c.stab = clamp(c.stab + 4);
-        if (aid == "lang") G.fac["hard"].mem -= 1.5;
-        if (aid == "self") { G.fac["hard"].mem -= 3; G.fac["reform"].mem += 1.5; }
-        if (aid == "faith") G.fac["hard"].mem -= 1;
-        if (aid == "safety") st["tension"] = clamp(st["tension"] + 1);
-        log(nd->act + " in " + c.n + ".");
-    } else if (aid == "cadre") {
+    if (aid == "cadre") {
         if (c.cadre) { c.cadre = 0; c.nat = clamp(c.nat - 4); log("A native First Secretary for " + c.n + "."); }
         else {
             c.cadre = 1; c.griev += 4;

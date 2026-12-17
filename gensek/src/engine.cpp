@@ -1148,6 +1148,7 @@ std::vector<Str> randomTraits() {
 Str randomName(bool fem) {
     Str first = pick(fem ? FIRST_F : FIRST_M), last = pick(LAST);
     if (fem && !last.empty() && (last.back() == 'v' || last.back() == 'n')) last += "a";
+    else if (fem && last.size() > 3 && last.compare(last.size() - 3, 3, "sky") == 0) last = last.substr(0, last.size() - 1) + "aya";
     return first + " " + last;
 }
 std::vector<NewLeader> candidates() {

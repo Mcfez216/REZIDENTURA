@@ -119,7 +119,16 @@ void loadFonts(const std::string& dir, float scale, const std::string& fallback)
     F.bar = add("PT_Sans-Narrow-Web-Bold.ttf", 17.5f, TEXT, false);
     F.uiTitle = add("PT_Sans-Narrow-Web-Bold.ttf", 21, TEXT, false);
     F.figure = add("PT_Sans-Narrow-Web-Bold.ttf", 20, TEXT, false);
-    F.uiBig = add("PT_Sans-Narrow-Web-Bold.ttf", 31, TEXT, false);
+    F.uiBig = add("Oswald-Medium.ttf", 30, TEXT, false);
+    F.uiTitle = add("Oswald-Medium.ttf", 22, TEXT, false);
+    F.figure = add("Oswald-Medium.ttf", 21, TEXT, false);
+    F.disp = add("Oswald-Medium.ttf", 17, TEXT, false);
+    F.dispSm = add("Oswald-Regular.ttf", 14.5f, TEXT, false);
+    F.dispBig = add("Oswald-Medium.ttf", 26, TEXT, false);
+    F.dispHuge = add("Oswald-Medium.ttf", 40, TEXT, false);
+    F.logo = add("StalinistOne-Regular.ttf", 21, TEXT, false);
+    F.calSm = add("RussoOne-Regular.ttf", 26, TEXT, false);
+    F.titleBig = add("StalinistOne-Regular.ttf", 92, CAPS, false);
     io.FontDefault = F.ui;
 }
 

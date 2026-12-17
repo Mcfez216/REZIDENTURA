@@ -38,6 +38,8 @@ struct Fonts {
     // typewriter (Courier Prime, PT Mono for Cyrillic) is kept for what is typed - cables, reports, files
     ImFont *ui = nullptr, *uiMed = nullptr, *uiBold = nullptr, *uiSmall = nullptr, *uiCaps = nullptr, *uiTitle = nullptr, *uiBig = nullptr, *uiItalic = nullptr;
     ImFont *label = nullptr, *bar = nullptr, *btn = nullptr, *figure = nullptr;
+    // display: Oswald for headings and big figures, Stalinist One for the name plate, Russo One for the calendar
+    ImFont *disp = nullptr, *dispSm = nullptr, *dispBig = nullptr, *dispHuge = nullptr, *logo = nullptr, *calSm = nullptr, *titleBig = nullptr;
 };
 extern Fonts F;
 /** Load the game's fonts from a folder. If a file is missing, `fallback` (a .ttf path) or ImGui's own font is used. */

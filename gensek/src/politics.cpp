@@ -121,7 +121,7 @@ static void judgeCongress() {
     if (broken == (int)K.pr.size()) G.riv.stand = clamp(G.riv.stand + 12);
     Str verdict = broken == 0 ? "Every promise of the last Congress was kept. The ovation lasts eleven minutes."
                 : kept == 0 ? "Not one promise of the last Congress was kept. The applause is thin, and your rivals take notes."
-                : fmt("Of the last Congress's promises, %d were kept and %d broken.", kept, broken);
+                : fmt("Of the last Congress's promises, %d %s kept and %d broken.", kept, kept == 1 ? "was" : "were", broken);
     K.lastResult = verdict + "\n" + list;
     log(verdict, broken == 0 ? "good" : kept == 0 ? "bad" : "");
 }

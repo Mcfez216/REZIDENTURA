@@ -215,7 +215,7 @@ void initData() {
         {"dnepro","Dnieper Hydroelectric Dam",1927,35,14,"The largest dam in Europe. Power for the factories of Ukraine.",{{"industry",5},{"infra",4},{"prestige",4}}},
         {"magnit","Magnitogorsk Steel City",1929,45,14,"A steel city at the foot of a mountain of iron ore.",{{"industry",9}}},
         {"tractor","Tractor Factories",1928,25,10,"Stalingrad, Kharkov, Chelyabinsk. Tractors for the farms; tanks, if needed.",{{"agri",6},{"industry",2}},{{"army",0.03}}},
-        {"canal","White Sea Canal",1930,15,8,"Dug by prisoners with picks and wheelbarrows.",{{"infra",4},{"fear",3},{"prestige",1}},{},[]{ return G.laws["labour"]=="gulag"; },"Needs the Gulag"},
+        {"canal","White Sea Canal",1930,15,8,"Dug by prisoners with picks and wheelbarrows.",{{"infra",4},{"fear",3},{"prestige",1}},{},[]{ return G.laws["labour"]=="gulag"; },"the Gulag"},
         {"metro","Moscow Metro",1931,30,12,"Palaces for the people, underground.",{{"morale",5},{"infra",3},{"prestige",6},{"culture",3}}},
         {"stalinline","Fortified Border Line",1929,30,12,"Bunkers and anti-tank ditches along the western border.",{{"army",3}},{{"defence",0.15}}},
         {"evac","Industry in the Urals",1933,40,14,"Duplicate factories beyond the reach of any invader.",{{"industry",4}},{{"evac",1}}},

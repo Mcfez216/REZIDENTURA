@@ -1,0 +1,209 @@
+GENSEK - pictures
+
+map_base.jpg, map_shade.png
+  Relief baked by tools/make_relief.py from NASA Visible Earth (Blue Marble) topography and water mask, public domain,
+  as packaged in the three-globe examples.
+
+photos/
+  Photographs from the Library of Congress, each marked by the Library as public domain or with no known
+  restrictions on publication. Cropped and toned for the game by tools/fetch_photos.py.
+
+war_0.jpg
+  Salute to the ataman. Parade of Cossack artillery, passing the ataman or governor of the new Kuban, in south Russia
+  http://www.loc.gov/item/93513344/
+  Library of Congress, Prints & Photographs Division
+
+factory_0.jpg
+  Women handling lathe in a factory in the USSR (Union of Soviet Socialist Republics)
+  http://www.loc.gov/item/2017872070/
+  Library of Congress, Prints &amp; Photographs Division, Farm Security Administration/Office of War Information Black-and-White Negatives. For information about reproducing, publishing, and citing material from this collection, as well as access to the original items, see: U
+
+factory_1.jpg
+  "Yak" fighter planes, for the Red air force, on the assembly lines at a Soviet factory somewhere in the USSR, March 1942
+  http://www.loc.gov/item/2010646001/
+  Library of Congress, Prints & Photographs Division
+
+factory_2.jpg
+  Nursery school children in a creche of the caliber factory at a summer place in the USSR (Union of Soviet Socialist Republics)
+  http://www.loc.gov/item/2017872078/
+  Library of Congress, Prints &amp; Photographs Division, Farm Security Administration/Office of War Information Black-and-White Negatives. For information about reproducing, publishing, and citing material from this collection, as well as access to the original items, see: U
+
+famine_0.jpg
+  The Bitter truth--actual conditions in the Russian starvation area
+  http://www.loc.gov/item/89710084/
+  Library of Congress, Prints & Photographs Division
+
+farm_0.jpg
+  Tashkent (vicinity), Uzbekistan, USSR (Union of Soviet Socialist Republics). Planting cotton. Navai collective farm
+  http://www.loc.gov/item/2017872039/
+  Library of Congress, Prints &amp; Photographs Division, Farm Security Administration/Office of War Information Black-and-White Negatives. For information about reproducing, publishing, and citing material from this collection, as well as access to the original items, see: U
+
+farm_1.jpg
+  Harvesting time at a collective farm in the USSR (Union of Soviet Socialist Republics). A sixty-year-old collective farmer and her granddaughter
+  http://www.loc.gov/item/2017824530/
+  Library of Congress, Prints &amp; Photographs Division, Farm Security Administration/Office of War Information Black-and-White Negatives. For information about reproducing, publishing, and citing material from this collection, as well as access to the original items, see: U
+
+farm_2.jpg
+  Altai territory, Central Asia, USSR (Union of Soviet Socialist Republics). Children on a collective farm tasting honey
+  http://www.loc.gov/item/2017872047/
+  Library of Congress, Prints &amp; Photographs Division, Farm Security Administration/Office of War Information Black-and-White Negatives. For information about reproducing, publishing, and citing material from this collection, as well as access to the original items, see: U
+
+farm_3.jpg
+  Klishevo collective farm, near Moscow, USSR (Union of Soviet Socialist Republics). A group of women collective farmers replace the men who have left for the front
+  http://www.loc.gov/item/2017824532/
+  Library of Congress, Prints &amp; Photographs Division, Farm Security Administration/Office of War Information Black-and-White Negatives. For information about reproducing, publishing, and citing material from this collection, as well as access to the original items, see: U
+
+farm_4.jpg
+  Moscow (vicinity), USSR (Union of Soviet Socialist Republics). Meeting of the elected management committeeof the "New Life" collective farm
+  http://www.loc.gov/item/2017872023/
+  Library of Congress, Prints &amp; Photographs Division, Farm Security Administration/Office of War Information Black-and-White Negatives. For information about reproducing, publishing, and citing material from this collection, as well as access to the original items, see: U
+
+farm_5.jpg
+  Krasnodar (vicinity), USSR (Union of Soviet Socialist Republics). Woman collective farmer with newly harvested wheat
+  http://www.loc.gov/item/2017872042/
+  Library of Congress, Prints &amp; Photographs Division, Farm Security Administration/Office of War Information Black-and-White Negatives. For information about reproducing, publishing, and citing material from this collection, as well as access to the original items, see: U
+
+kremlin_0.jpg
+  Pavilion of the U.S.S.R., New York World's Fair, 1939. Red Square in Moscow
+  http://www.loc.gov/item/2025715151/
+  Library of Congress, Prints & Photographs Division
+
+kremlin_1.jpg
+  [Soviet soldier taking a photograph of another soldier in Red Square, Moscow, during Nixon's visit to the Soviet Union] / TOH.
+  http://www.loc.gov/item/2021644071/
+  Library of Congress, Prints & Photographs Division
+
+atom_0.jpg
+  [Bikini attol (in the Pacific ocean). Aerial view of clouds raised by test explosion of an atomic bomb]
+  http://www.loc.gov/item/2017876417/
+  Library of Congress, Prints &amp; Photographs Division, Farm Security Administration/Office of War Information Black-and-White Negatives. For information about reproducing, publishing, and citing material from this collection, as well as access to the original items, see: U
+
+atom_1.jpg
+  [Mushroom cloud with ships below during Operation Crossroads nuclear weapons test on Bikini Atoll]
+  http://www.loc.gov/item/2012648160/
+  Library of Congress, Prints & Photographs Division
+
+atom_2.jpg
+  [Mushroom cloud with ships below during Operation Crossroads nuclear weapons test on Bikini Atoll]
+  http://www.loc.gov/item/2012648164/
+  Library of Congress, Prints & Photographs Division
+
+atom_3.jpg
+  [Mushroom cloud rising above Bikini Atoll after 1946 atom bomb test]
+  http://www.loc.gov/item/2005697092/
+  Library of Congress, Prints & Photographs Division
+
+space_0.jpg
+  [Jupiter-C rocket in launch tower at Cape Canaveral Air Force Station, Florida] / TOH.
+  http://www.loc.gov/item/2023630115/
+  Library of Congress, Prints & Photographs Division
+
+space_1.jpg
+  [Apollo 1 mission Saturn rocket after capsule fire which killed three astronauts in January 1967, still on the launch pad at Cape Kennedy Air Force Station, Florida] / TOH.
+  http://www.loc.gov/item/2024640690/
+  Library of Congress, Prints & Photographs Division
+
+spy_0.jpg
+  [Telephone/radio operators?]
+  http://www.loc.gov/item/2016824137/
+  Library of Congress, Prints & Photographs Division
+
+spy_1.jpg
+  [Ham operator with his amateur radio equipment]
+  http://www.loc.gov/item/2007683013/
+  Library of Congress, Prints & Photographs Division
+
+spy_2.jpg
+  Ted Gempp, operator of the radio station at Alpine, N.J., shown at microphone in the control room of the station / World Telegram photo by Al. Aumuller.
+  http://www.loc.gov/item/00650710/
+  Library of Congress, Prints & Photographs Division
+
+spy_3.jpg
+  Alexander Friedberg, radio operator. He puts the dispatcher on the air for calls and is responsible for keeping the equipment in order, 10/38
+  http://www.loc.gov/item/2016874252/
+  Library of Congress, Prints & Photographs Division
+
+rail_0.jpg
+  [Trans-Siberian Railway metal truss bridge on stone piers, over the Kama River near Perm, Ural Mountains Region]
+  http://www.loc.gov/item/2018681190/
+  Library of Congress, Prints & Photographs Division
+
+rail_1.jpg
+  [A train on the Ussuri line of the Trans-Siberian railway, between Vladivostok and Khabarovsk, Russia]
+  http://www.loc.gov/item/2003652649/
+  Library of Congress, Meeting of Frontiers. More about Copyright and other Restrictions For guidance about compiling full citations consult Citing Primary Sources
+
+rail_2.jpg
+  [Railway near the Maselgskaia Station]
+  http://www.loc.gov/item/2018679231/
+  Library of Congress, Prints & Photographs Division
+
+crowd_0.jpg
+  Crowds of people and a guard of honor of tanks, meeting M. Maisky, Soviet ambassador, and members of the Rusian military mission when they arrived at a tank factory somewhere in Great Britain(?), where the week's tank production is for Russia, showing the "Stalin" tank, which had just been christened by Madame Maisky
+  http://www.loc.gov/item/2017872650/
+  Library of Congress, Prints &amp; Photographs Division, Farm Security Administration/Office of War Information Black-and-White Negatives. For information about reproducing, publishing, and citing material from this collection, as well as access to the original items, see: U
+
+crowd_1.jpg
+  Kiev (vicinity), Ukraine, USSR (Union of Soviet Socialist Republics). General meeting to discuss harvesting on a collective farm
+  http://www.loc.gov/item/2017872024/
+  Library of Congress, Prints &amp; Photographs Division, Farm Security Administration/Office of War Information Black-and-White Negatives. For information about reproducing, publishing, and citing material from this collection, as well as access to the original items, see: U
+
+crowd_2.jpg
+  Moscow (vicinity), USSR (Union of Soviet Socialist Republics). Meeting of the elected management committeeof the "New Life" collective farm
+  http://www.loc.gov/item/2017872023/
+  Library of Congress, Prints &amp; Photographs Division, Farm Security Administration/Office of War Information Black-and-White Negatives. For information about reproducing, publishing, and citing material from this collection, as well as access to the original items, see: U
+
+crowd_3.jpg
+  Moscow. USSR (Union of Soviet Socialist Republics). Deputies to the Supreme Soviet in the Kremlin
+  http://www.loc.gov/item/2017872087/
+  Library of Congress, Prints &amp; Photographs Division, Farm Security Administration/Office of War Information Black-and-White Negatives. For information about reproducing, publishing, and citing material from this collection, as well as access to the original items, see: U
+
+war_1.jpg
+  Red Army soldiers in the USSR (Union of Soviet Socialist Republics)
+  http://www.loc.gov/item/2017824539/
+  Library of Congress, Prints &amp; Photographs Division, Farm Security Administration/Office of War Information Black-and-White Negatives. For information about reproducing, publishing, and citing material from this collection, as well as access to the original items, see: U
+
+war_2.jpg
+  Russian officers in black leather coats surrounded by a group of American soldiers, truck drivers at a dumping spot for supplies which the Americans brought through the Persian corridor. This was one of the first all-American convoys to make the trip bringing aid to Russia. Somewhere in Iran
+  http://www.loc.gov/item/2017854346/
+  Library of Congress, Prints &amp; Photographs Division, Farm Security Administration/Office of War Information Black-and-White Negatives. For information about reproducing, publishing, and citing material from this collection, as well as access to the original items, see: U
+
+war_3.jpg
+  An American soldier engineer climbing into the cab of his train. An engineer in private life, he is happy at the chance to push supplies in the aid to Russia drive. Somewhere in Iran
+  http://www.loc.gov/item/2017853982/
+  Library of Congress, Prints &amp; Photographs Division, Farm Security Administration/Office of War Information Black-and-White Negatives. For information about reproducing, publishing, and citing material from this collection, as well as access to the original items, see: U
+
+war_4.jpg
+  Machine gunners of the far eastern Red Army in the USSR (Union of Soviet Socialist Republics)
+  http://www.loc.gov/item/2017824540/
+  Library of Congress, Prints &amp; Photographs Division, Farm Security Administration/Office of War Information Black-and-White Negatives. For information about reproducing, publishing, and citing material from this collection, as well as access to the original items, see: U
+
+war_5.jpg
+  Practical exercises of the Red Army in the far eastern territory of the USSR (Union of Soviet Socialist Republics)
+  http://www.loc.gov/item/2017824537/
+  Library of Congress, Prints &amp; Photographs Division, Farm Security Administration/Office of War Information Black-and-White Negatives. For information about reproducing, publishing, and citing material from this collection, as well as access to the original items, see: U
+
+war_6.jpg
+  Women guerrilla fighters in the USSR (Union of Soviet Socialist Republics)
+  http://www.loc.gov/item/2017872053/
+  Library of Congress, Prints &amp; Photographs Division, Farm Security Administration/Office of War Information Black-and-White Negatives. For information about reproducing, publishing, and citing material from this collection, as well as access to the original items, see: U
+
+war_7.jpg
+  Somewhere in the Persian corridor. A United States Army truck convoy carrying supplies for Russia. Colored American soldier truck drivers washing their mess kits, having just finished a hard day's driving in the rain over mud roads
+  http://www.loc.gov/item/2017854193/
+  Library of Congress, Prints &amp; Photographs Division, Farm Security Administration/Office of War Information Black-and-White Negatives. For information about reproducing, publishing, and citing material from this collection, as well as access to the original items, see: U
+
+victory_0.jpg
+  Crowds of people and a guard of honor of tanks, meeting M. Maisky, Soviet ambassador, and members of the Rusian military mission when they arrived at a tank factory somewhere in Great Britain(?), where the week's tank production is for Russia, showing the "Stalin" tank, which had just been christened by Madame Maisky
+  http://www.loc.gov/item/2017872650/
+  Library of Congress, Prints &amp; Photographs Division, Farm Security Administration/Office of War Information Black-and-White Negatives. For information about reproducing, publishing, and citing material from this collection, as well as access to the original items, see: U
+
+farm_6.jpg
+  Klishevo collective farm, near Moscow, USSR (Union of Soviet Socialist Republics). A group of women collective farmers replace the men who have left for the front
+  http://www.loc.gov/item/2017824532/
+  Library of Congress, Prints &amp; Photographs Division, Farm Security Administration/Office of War Information Black-and-White Negatives. For information about reproducing, publishing, and citing material from this collection, as well as access to the original items, see: U
+
+kremlin_2.jpg
+  Moscow, USSR (Union of Soviet Socialist Republics). A grade school
+  http://www.loc.gov/item/2017872082/
+  Library of Congress, Prints &amp; Photographs Division, Farm Security Administration/Office of War Information Black-and-White Negatives. For information about reproducing, publishing, and citing material from this collection, as well as access to the original items, see: U

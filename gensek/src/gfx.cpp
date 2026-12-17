@@ -122,6 +122,9 @@ void loadFonts(const std::string& dir, float scale, const std::string& fallback)
     F.uiBig = add("Oswald-Medium.ttf", 30, TEXT, false);
     F.uiTitle = add("Oswald-Medium.ttf", 22, TEXT, false);
     F.figure = add("Oswald-Medium.ttf", 21, TEXT, false);
+    F.mapSm = add("PT_Serif-Web-Bold.ttf", 12.5f, TEXT, false);
+    F.mapMd = add("PT_Serif-Web-Bold.ttf", 16, TEXT, false);
+    F.mapBig = add("PT_Serif-Web-Bold.ttf", 25, TEXT, false);
     F.disp = add("Oswald-Medium.ttf", 17, TEXT, false);
     F.dispSm = add("Oswald-Regular.ttf", 14.5f, TEXT, false);
     F.dispBig = add("Oswald-Medium.ttf", 26, TEXT, false);

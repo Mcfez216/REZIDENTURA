@@ -8,6 +8,7 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 #include "mapdata.h"
+#include "../third_party/stb_image.h"
 #include <algorithm>
 #include <cfloat>
 #include <cstring>
@@ -58,6 +59,7 @@ struct UiState {
     char name[64] = "";
     NewLeader nl;
     bool hasSave = false;
+    bool file = false;                   // the chosen country's file open over the map
 } U;
 GenApp* A = nullptr;
 float S = 1;
@@ -89,6 +91,7 @@ float s(float v) { return v * S; }
 Str tr(const Str& t) {
     if (!A || A->cfg.lang != 1 || t.empty()) return t;
     if (const Str* r = russianOf(t)) return *r;
+    if (t.size() > 3 && t.compare(t.size() - 3, 3, "  *") == 0) return tr(t.substr(0, t.size() - 3)) + "  *";
     auto units = [](Str u) {
         static const std::pair<const char*, const char*> U[] = {{" bn rubles", " млрд руб."}, {" bn rub", " млрд руб."}, {" bn $", " млрд $"}, {" PC", " ПК"},
             {" influence", " влияния"}, {" last quarter", " за квартал"}};
@@ -97,7 +100,7 @@ Str tr(const Str& t) {
     };
     // "Label  (cost)": the label, then the cost
     size_t k = t.find("  (");
-    if (k != Str::npos && k > 0) { Str head = t.substr(0, k); size_t sp = t.find('(', k);
+    if (k != Str::npos && k > 0) { Str head = t.substr(0, k); while (!head.empty() && head.back() == ' ') head.pop_back(); size_t sp = t.find('(', k);
         return tr(head) + "  " + units(t.substr(sp)); }
     // a season or a heading that starts the line, and whatever follows it
     static const std::pair<const char*, const char*> W[] = {
@@ -404,6 +407,26 @@ void medallion(ImVec2 c, float r, const Str& pic, bool faded = false) {
     DL->AddCircleFilled(c - V(r * 0.25f, r * 0.35f), r * 0.55f, IM_COL32(255, 255, 255, 14), 24);
     icon(pic, c, r * 0.5f, rgb(faded ? 0xD8D0BE : K_GOLD));
 }
+Str imageDir();
+/** A photograph for a great project, from the same prints as the dossiers. */
+Str projPhoto(const Str& id) {
+    static const std::map<Str,Str> P = {{"goelro","factory"},{"turksib","rail"},{"dnepro","factory"},{"magnit","factory"},{"tractor","farm"},{"canal","rail"},
+        {"metro","kremlin"},{"stalinline","war"},{"evac","factory"},{"tank","war"},{"abomb","atom"},{"hbomb","atom"},{"icbm","atom"},{"sputnik","space"},
+        {"vostok","space"},{"moon","space"},{"station","space"},{"virgin","farm"},{"housing","kremlin"},{"oil","factory"},{"pipeline","rail"},{"gas","rail"},
+        {"rbmk","atom"},{"safety","atom"},{"ogas","science"},{"bam","rail"},{"aral","farm"},{"univ","science"},{"olymp","crowd"},{"consumer","factory"}};
+    auto i = P.find(id); if (i == P.end()) return "";
+    static std::map<Str, int> have; static bool scanned = false;
+    if (!scanned) {
+        scanned = true; std::error_code ec;
+        for (auto& f : std::filesystem::directory_iterator(std::filesystem::u8path(imageDir() + "/photos"), ec)) {
+            Str n = f.path().filename().u8string(); size_t u = n.rfind('_');
+            if (u != Str::npos && n.size() > 4 && n.substr(n.size() - 4) == ".jpg") have[n.substr(0, u)]++;
+        }
+    }
+    if (!have.count(i->second)) return "";
+    uint32_t h = 2166136261u; for (unsigned char c : id) { h ^= c; h *= 16777619u; }
+    return fmt("photos/%s_%d.jpg", i->second.c_str(), (int)((h >> 3) % (uint32_t)have[i->second]));
+}
 Str projPic(const Str& id) {
     static const std::map<Str,Str> P = {{"goelro","science"},{"turksib","rail"},{"dnepro","wave"},{"magnit","factory"},{"tractor","famine"},{"canal","wave"},
         {"metro","kremlin"},{"stalinline","war"},{"evac","factory"},{"tank","war"},{"abomb","atom"},{"hbomb","atom"},{"icbm","rocket"},{"sputnik","space"},
@@ -413,6 +436,155 @@ Str projPic(const Str& id) {
 }
 
 // ---------------------------------------------------------------------------- the theme
+void tabGlyph(int i, ImVec2 c, float r, ImU32 col);
+// ---------------------------------------------------------------------------- pictures from the images folder
+Str imageDir() { return A && !A->soundDir.empty() ? A->soundDir + "/../images" : Str("images"); }
+ImTextureID imageTex(const Str& file) {
+    return gfx::tex("img:" + file, [file] {
+        Img im; Str bytes;
+        if (!readFile(imageDir() + "/" + file, bytes)) return im;
+        int w = 0, h = 0, n = 0;
+        unsigned char* px = stbi_load_from_memory((const unsigned char*)bytes.data(), (int)bytes.size(), &w, &h, &n, 4);
+        if (!px) return im;
+        im.w = w; im.h = h; im.px.resize((size_t)w * h);
+        std::memcpy(im.px.data(), px, (size_t)w * h * 4);
+        stbi_image_free(px);
+        return im;
+    });
+}
+
+// ---------------------------------------------------------------------------- the war room's metalwork
+/** A rivet: a dome of steel catching the light from the top left. */
+void rivet(ImVec2 c, float r) {
+    DL->AddCircleFilled(c + V(s(0.6f), s(0.9f)), r, IM_COL32(0, 0, 0, 120), 12);
+    DL->AddCircleFilled(c, r, rgb(0x5B5D52), 12);
+    DL->AddCircleFilled(c - V(r * 0.3f, r * 0.3f), r * 0.5f, rgb(0x9A9C8A), 10);
+}
+/** Gunmetal: a frame of dark painted steel `t` thick around a..b, bevelled, with rivets and a brass line inside. */
+void chrome(ImVec2 a, ImVec2 b, float t) {
+    DL->AddRectFilled(a + V(s(3), s(5)), b + V(s(5), s(8)), IM_COL32(0, 0, 0, 90), s(4));
+    DL->AddRectFilled(a + V(s(1), s(2)), b + V(s(2), s(3)), IM_COL32(0, 0, 0, 110), s(4));
+    vgrad(a, b, rgb(0x3A3D34), rgb(0x23251F));
+    gfx::tile(DL, gfx::tex("tx:grain", [] { return art::paperGrain(256, 5); }), a, b, 256 * S, IM_COL32(255, 255, 255, 14));
+    // the bevel: lit on top and left, dark below and right
+    line(V(a.x, a.y + s(0.5f)), V(b.x, a.y + s(0.5f)), rgb(0x6E7262)); line(V(a.x + s(0.5f), a.y), V(a.x + s(0.5f), b.y), rgb(0x5A5E50));
+    line(V(a.x, b.y - s(0.5f)), V(b.x, b.y - s(0.5f)), rgb(0x0E0F0C)); line(V(b.x - s(0.5f), a.y), V(b.x - s(0.5f), b.y), rgb(0x0E0F0C));
+    ImVec2 ia = a + V(t, t), ib = b - V(t, t);
+    line(V(ia.x - s(1), ia.y - s(1)), V(ib.x + s(1), ia.y - s(1)), rgb(0x0E0F0C)); line(V(ia.x - s(1), ia.y - s(1)), V(ia.x - s(1), ib.y + s(1)), rgb(0x0E0F0C));
+    line(V(ia.x - s(1), ib.y + s(1)), V(ib.x + s(1), ib.y + s(1)), rgb(0x5A5E50)); line(V(ib.x + s(1), ia.y - s(1)), V(ib.x + s(1), ib.y + s(1)), rgb(0x5A5E50));
+    DL->AddRect(ia - V(s(3), s(3)), ib + V(s(3), s(3)), rgb(0xB08A3E, 0.55f), 0, 0, s(1));
+    float rr = std::max(s(2.2f), t * 0.22f);
+    for (ImVec2 c : {V(a.x + t / 2, a.y + t / 2), V(b.x - t / 2, a.y + t / 2), V(a.x + t / 2, b.y - t / 2), V(b.x - t / 2, b.y - t / 2)}) rivet(c, rr);
+    for (float x = a.x + s(150); x < b.x - s(80); x += s(170)) { rivet(V(x, a.y + t / 2), rr * 0.8f); rivet(V(x, b.y - t / 2), rr * 0.8f); }
+    for (float y = a.y + s(150); y < b.y - s(80); y += s(170)) { rivet(V(a.x + t / 2, y), rr * 0.8f); rivet(V(b.x - t / 2, y), rr * 0.8f); }
+}
+/** A name plate of red enamel in brass, with a glyph: the title of a window. Returns its width. */
+float plaque(ImVec2 p, float h, const Str& title, int glyphTab) {
+    float tw = tsize(FN.disp, title).x, w = tw + s(glyphTab >= 0 ? 58 : 34);
+    ImVec2 a = p, b = p + V(w, h);
+    DL->AddRectFilled(a + V(s(2), s(3)), b + V(s(2), s(3)), IM_COL32(0, 0, 0, 110), s(2));
+    vgrad(a, b, rgb(0xC9982E), rgb(0x8A6420));
+    ImVec2 ia = a + V(s(2), s(2)), ib = b - V(s(2), s(2));
+    vgrad(ia, ib, rgb(0xA3161B), rgb(0x6E0B0E));
+    DL->AddRectFilledMultiColor(ia, V(ib.x, ia.y + (ib.y - ia.y) * 0.45f), IM_COL32(255, 255, 255, 40), IM_COL32(255, 255, 255, 40), IM_COL32(255, 255, 255, 0), IM_COL32(255, 255, 255, 0));
+    DL->AddRect(ia + V(s(2), s(2)), ib - V(s(2), s(2)), rgb(0xE2B23C, 0.5f), 0, 0, s(1));
+    float x = a.x + s(16);
+    if (glyphTab >= 0) { tabGlyph(glyphTab, V(x + s(6), a.y + h / 2), s(7), rgb(0xF2CF6A)); x += s(24); }
+    text(FN.disp, V(x, a.y + (h - FN.disp->FontSize) / 2 + s(1)), IM_COL32(0, 0, 0, 120), title);
+    text(FN.disp, V(x, a.y + (h - FN.disp->FontSize) / 2 - s(0.5f)), rgb(0xFBE7B5), title);
+    return w;
+}
+/** A round brass button with a cross, for closing a window. */
+bool closeKnob(const char* id, ImVec2 c) {
+    float r = s(12);
+    ImGui::SetCursorScreenPos(c - V(r, r));
+    bool hit = ImGui::InvisibleButton(id, V(2 * r, 2 * r));
+    bool hov = ImGui::IsItemHovered();
+    if (hov) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+    DL->AddCircleFilled(c + V(s(1), s(2)), r, IM_COL32(0, 0, 0, 110), 20);
+    DL->AddCircleFilled(c, r, rgb(hov ? 0xE2B23C : 0xB08A3E), 20);
+    DL->AddCircleFilled(c, r - s(2.5f), rgb(hov ? 0xA3161B : 0x2B2D26), 20);
+    float k = r * 0.38f;
+    line(c - V(k, k), c + V(k, k), rgb(0xF2CF6A), s(2)); line(c + V(-k, k), c + V(k, -k), rgb(0xF2CF6A), s(2));
+    if (hit) sfx("click");
+    return hit;
+}
+/** A window of the war room over the map: steel frame, red plate, paper inside. Returns the paper's corners. */
+void warWindow(ImVec2 a, ImVec2 b, const Str& title, int glyphTab, ImVec2& ia, ImVec2& ib, bool* closed = nullptr) {
+    float t = s(12);
+    chrome(a, b, t);
+    ia = a + V(t, t); ib = b - V(t, t);
+    rect(ia, ib, rgb(K_PAPER));
+    gfx::tile(DL, gfx::tex("tx:grain", [] { return art::paperGrain(256, 5); }), ia, ib, 256 * S, IM_COL32(255, 255, 255, 60));
+    vgrad(ia, V(ib.x, ia.y + s(10)), IM_COL32(0, 0, 0, 50), IM_COL32(0, 0, 0, 0));
+    if (!title.empty()) plaque(V(a.x + s(22), a.y - s(14)), s(34), title, glyphTab);
+    if (closed && closeKnob(("##x" + title).c_str(), V(b.x - s(22), a.y + s(2)))) *closed = true;
+}
+
+/** The red flag, waving: a mesh of strips that ripple away from the staff, lit by their slope. */
+void flag(ImVec2 p, float w, float h, float t) {
+    const int N = 28;
+    auto Y = [&](float u) { return std::sin(u * 6.0f - t * 3.1f) * h * 0.07f * u + std::sin(u * 11.0f - t * 4.3f) * h * 0.025f * u; };
+    auto slope = [&](float u) { return std::cos(u * 6.0f - t * 3.1f) * 0.6f * u + std::cos(u * 11.0f - t * 4.3f) * 0.3f * u; };
+    // the staff
+    rect(V(p.x - s(4), p.y - s(4)), V(p.x - s(1), p.y + h + s(14)), rgb(0x8A6420));
+    DL->AddCircleFilled(V(p.x - s(2.5f), p.y - s(5)), s(3), rgb(0xE2B23C));
+    for (int i = 0; i < N; i++) {
+        float u0 = (float)i / N, u1 = (float)(i + 1) / N;
+        float x0 = p.x + u0 * w, x1 = p.x + u1 * w;
+        float y0 = Y(u0), y1 = Y(u1);
+        float l = 1.0f + slope((u0 + u1) / 2) * 0.35f;
+        int r = std::min(255, (int)(196 * l)), g = std::min(255, (int)(22 * l)), bb = std::min(255, (int)(26 * l));
+        ImVec2 q[4] = {V(x0, p.y + y0), V(x1, p.y + y1), V(x1, p.y + h + y1 * 0.8f), V(x0, p.y + h + y0 * 0.8f)};
+        DL->AddConvexPolyFilled(q, 4, IM_COL32(r, g, bb, 255));
+    }
+    // the hammer, sickle and star near the staff, where the cloth barely moves
+    float cy = p.y + h * 0.3f + Y(0.18f);
+    gfx::hammerSickle(DL, V(p.x + w * 0.2f, cy + h * 0.05f), h * 0.42f, rgb(0xF2CF6A));
+    gfx::star(DL, V(p.x + w * 0.2f, p.y + h * 0.1f + Y(0.2f)), h * 0.08f, IM_COL32(0, 0, 0, 0), 0, rgb(0xF2CF6A), s(1));
+    // a shadow along the lower edge
+    for (int i = 0; i < N; i++) {
+        float u0 = (float)i / N, u1 = (float)(i + 1) / N;
+        line(V(p.x + u0 * w, p.y + h + Y(u0) * 0.8f), V(p.x + u1 * w, p.y + h + Y(u1) * 0.8f), IM_COL32(60, 0, 0, 160), s(1));
+    }
+}
+
+/** A layer over the map: a child window, so the map below takes no clicks meant for it. */
+void beginLayer(const char* id, ImVec2 a, ImVec2 b) {
+    ImGui::SetCursorScreenPos(a);
+    ImGui::BeginChild(id, b - a, 0, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoBackground);
+    DL = ImGui::GetWindowDrawList();
+}
+void endLayer() { ImGui::EndChild(); DL = ImGui::GetWindowDrawList(); }
+
+/** Text in spaced capitals with a halo, as an atlas letters its countries. */
+void mapText(ImFont* f, ImVec2 c, ImU32 col, ImU32 halo, const Str& t0, float spacing) {
+    Str t = tr(t0);
+    // capitals: Latin by toupper, Cyrillic by its fixed offsets
+    std::vector<unsigned> cps;
+    for (const char* q = t.c_str(); *q;) { unsigned cp = 0; int n = ImTextCharFromUtf8(&cp, q, nullptr); if (n <= 0) break; q += n;
+        if (cp < 128) cp = (unsigned)toupper((int)cp); else if (cp >= 0x430 && cp <= 0x44F) cp -= 0x20; else if (cp == 0x451) cp = 0x401;
+        cps.push_back(cp); }
+    float sz = f->FontSize, total = 0;
+    for (unsigned cp : cps) total += f->GetCharAdvance((ImWchar)cp) + spacing;
+    total -= spacing;
+    float x = c.x - total / 2, y = c.y - sz / 2;
+    char buf[8];
+    for (unsigned cp : cps) {
+        ImTextCharToUtf8(buf, cp);
+        if (halo & IM_COL32_A_MASK)
+            for (int k = 0; k < 8; k++) { float a = k * 0.785398f; DL->AddText(f, sz, V(x + std::cos(a) * s(1.4f), y + std::sin(a) * s(1.4f)), halo, buf); }
+        DL->AddText(f, sz, V(x, y), col, buf);
+        x += f->GetCharAdvance((ImWchar)cp) + spacing;
+    }
+}
+float mapTextW(ImFont* f, const Str& t0, float spacing) {
+    Str t = tr(t0); float total = 0; int k = 0;
+    for (const char* q = t.c_str(); *q; k++) { unsigned cp = 0; int n = ImTextCharFromUtf8(&cp, q, nullptr); if (n <= 0) break; q += n;
+        if (cp < 128) cp = (unsigned)toupper((int)cp); else if (cp >= 0x430 && cp <= 0x44F) cp -= 0x20; total += f->GetCharAdvance((ImWchar)cp) + spacing; }
+    return total - (k ? spacing : 0);
+}
+
 void theme() {
     ImGuiStyle& st = ImGui::GetStyle();
     st.WindowRounding = 0; st.FrameRounding = s(3); st.GrabRounding = s(3); st.ScrollbarRounding = s(4); st.PopupRounding = s(3);
@@ -547,25 +719,21 @@ void glyph(int k, ImVec2 c, float r, ImU32 col) {
 }
 void topBar(ImVec2 o, float W) {
     float H = s(74);
-    // lacquered crimson, a fine hatching, a gold rule and its shadow on the desk
-    vgrad(o, V(o.x + W, o.y + H), rgb(0xA8161B), rgb(0x760C0F));
-    for (float x = o.x - H; x < o.x + W; x += s(6)) line(V(x, o.y + H), V(x + H, o.y), IM_COL32(0, 0, 0, 14), s(1));
-    line(V(o.x, o.y + s(0.5f)), V(o.x + W, o.y + s(0.5f)), IM_COL32(255, 200, 180, 60));
-    vgrad(V(o.x, o.y + H), V(o.x + W, o.y + H + s(8)), IM_COL32(0, 0, 0, 120), IM_COL32(0, 0, 0, 0));
-    rect(V(o.x, o.y + H - s(4)), V(o.x + W, o.y + H - s(1)), rgb(0xC9982E));
-    line(V(o.x, o.y + H - s(4)), V(o.x + W, o.y + H - s(4)), rgb(0xF2CF6A));
-    line(V(o.x, o.y + H - s(6.5f)), V(o.x + W, o.y + H - s(6.5f)), rgb(0xC9982E, 0.6f));
-    // the emblem in its roundel, and the name plate
-    ImVec2 ec = V(o.x + s(40), o.y + H * 0.5f - s(2));
-    DL->AddCircleFilled(ec + V(0, s(2)), s(27), IM_COL32(0, 0, 0, 70), 40);
-    DL->AddCircleFilled(ec, s(26), rgb(0xC9982E), 40);
-    DL->AddCircleFilled(ec, s(23), rgb(0x8E1014), 40);
-    DL->AddCircle(ec, s(20), rgb(0xE2B23C, 0.5f), 40, s(1));
-    gfx::hammerSickle(DL, ec, s(26), rgb(K_GOLD));
-    text(FN.logo, V(o.x + s(76), o.y + s(13)), IM_COL32(0, 0, 0, 90), "GENSEK");
-    text(FN.logo, V(o.x + s(76), o.y + s(11)), rgb(0xF6E3B4), "GENSEK");
-    text(FN.dispSm, V(o.x + s(77), o.y + s(40)), rgb(0xE9A99D), partyAbbr());
-    ImGui::SetCursorScreenPos(V(o.x + s(10), o.y + s(6))); ImGui::InvisibleButton("##party", V(s(180), s(60))); tip("The General Secretary of the Central Committee of the " + partyName() + ".");
+    // dark steel, a red enamel band at the foot, a brass rule, and its shadow on the map
+    vgrad(o, V(o.x + W, o.y + H), rgb(0x34372F), rgb(0x1B1C18));
+    gfx::tile(DL, gfx::tex("tx:grain", [] { return art::paperGrain(256, 5); }), o, V(o.x + W, o.y + H), 256 * S, IM_COL32(255, 255, 255, 16));
+    line(V(o.x, o.y + s(0.5f)), V(o.x + W, o.y + s(0.5f)), rgb(0x6E7262));
+    vgrad(V(o.x, o.y + H), V(o.x + W, o.y + H + s(10)), IM_COL32(0, 0, 0, 150), IM_COL32(0, 0, 0, 0));
+    vgrad(V(o.x, o.y + H - s(7)), V(o.x + W, o.y + H - s(1)), rgb(0x9E1418), rgb(0x6E0B0E));
+    line(V(o.x, o.y + H - s(7)), V(o.x + W, o.y + H - s(7)), rgb(0xE2B23C));
+    line(V(o.x, o.y + H - s(0.5f)), V(o.x + W, o.y + H - s(0.5f)), rgb(0xB08A3E));
+    for (float rx = o.x + s(12); rx < o.x + W; rx += s(240)) rivet(V(rx, o.y + s(8)), s(2.2f));
+    // the flag over the Kremlin, and under it the Party's name
+    flag(V(o.x + s(20), o.y + s(11)), s(70), s(44), (float)ImGui::GetTime());
+    text(FN.dispBig, V(o.x + s(104), o.y + s(9)), IM_COL32(0, 0, 0, 120), partyAbbr());
+    text(FN.dispBig, V(o.x + s(104), o.y + s(7)), rgb(0xF2CF6A), partyAbbr());
+    text(FN.dispSm, V(o.x + s(105), o.y + s(40)), rgb(0xA8A08A), "Central Committee");
+    ImGui::SetCursorScreenPos(V(o.x + s(10), o.y + s(6))); ImGui::InvisibleButton("##party", V(s(190), s(60))); tip("The General Secretary of the Central Committee of the " + partyName() + ".");
     // the desk calendar: a page torn off each quarter
     float x = o.x + s(214);
     {
@@ -595,12 +763,12 @@ void topBar(ImVec2 o, float W) {
         ImGui::SetCursorScreenPos(V(x, o.y + s(6))); ImGui::InvisibleButton(("##r" + r.l).c_str(), V(w - s(8), s(60))); tip(r.t);
         bool hov = ImGui::IsItemHovered();
         glyph((int)i, V(x + s(9), o.y + s(20)), s(6.5f), rgb(hov ? 0xFFE08A : K_GOLD));
-        text(FN.dispSm, V(x + s(22), o.y + s(10)), rgb(0xEDB3A8), r.l);
+        text(FN.dispSm, V(x + s(22), o.y + s(10)), rgb(0xA8A08A), r.l);
         float vw = tsize(FN.dispBig, r.v).x;
         text(FN.dispBig, V(x, o.y + s(28)), IM_COL32(0, 0, 0, 80), r.v);
         text(FN.dispBig, V(x, o.y + s(26)), rgb(0xFFF3DC), r.v);
-        text(FN.uiCaps, V(x + vw + s(5), o.y + s(38)), rgb(r.d[0] == '+' ? 0xF2CF6A : 0xE9B8AD), r.d);
-        if (i + 1 < rs.size()) { float sx = x + w - s(12); line(V(sx, o.y + s(14)), V(sx, o.y + H - s(18)), IM_COL32(255, 200, 160, 45)); line(V(sx + s(1), o.y + s(14)), V(sx + s(1), o.y + H - s(18)), IM_COL32(0, 0, 0, 50)); }
+        text(FN.uiCaps, V(x + vw + s(5), o.y + s(38)), rgb(r.d[0] == '+' ? 0x9FCB7A : 0xA8A08A), r.d);
+        if (i + 1 < rs.size()) { float sx = x + w - s(12); line(V(sx, o.y + s(14)), V(sx, o.y + H - s(18)), IM_COL32(0, 0, 0, 120)); line(V(sx + s(1), o.y + s(14)), V(sx + s(1), o.y + H - s(18)), IM_COL32(255, 255, 255, 22)); }
         x += w;
     }
     bool can = G.queue.empty() && !G.over.on;
@@ -633,13 +801,13 @@ void leftColumn(ImVec2 o, float w, float h) {
     // a manila folder, and the personal file clipped inside it
     {
         ImVec2 fa = o, fb = V(o.x + w, o.y + h);
-        softShadow(fa, fb, s(4), 1.4f);
-        DL->AddRectFilled(fa, fb, rgb(0xCDB27A), s(4));
-        gfx::tile(DL, gfx::tex("tx:grain", [] { return art::paperGrain(256, 5); }), fa, fb, 256 * S, IM_COL32(255, 255, 255, 60));
-        DL->AddRect(fa, fb, rgb(0x8A7146), s(4));
-        paper(fa + V(s(7), s(7)), fb - V(s(7), s(7)), K_PAPER);
+        chrome(fa, fb, s(8));
+        ImVec2 ma = fa + V(s(8), s(8)), mb = fb - V(s(8), s(8));
+        DL->AddRectFilled(ma, mb, rgb(0xCDB27A));
+        gfx::tile(DL, gfx::tex("tx:grain", [] { return art::paperGrain(256, 5); }), ma, mb, 256 * S, IM_COL32(255, 255, 255, 60));
+        paper(ma + V(s(6), s(6)), mb - V(s(6), s(6)), K_PAPER);
     }
-    float x = o.x + s(22), y = o.y + s(18), iw = w - s(44);
+    float x = o.x + s(30), y = o.y + s(26), iw = w - s(60);
     text(FN.tiny, V(x, y), rgb(K_FADED), tr("CC") + " " + partyAbbr() + "  ·  " + tr("Personal file"));
     textR(FN.tiny, V(x + iw, y), rgb(K_RED), fmt("No. %d", (int)G.past.size() + 1));
     y += s(26);
@@ -649,7 +817,7 @@ void leftColumn(ImVec2 o, float w, float h) {
     text(FN.uiCaps, V(tx, y + s(2)), rgb(K_RED), "General Secretary");
     float nh = text(FN.uiTitle, V(tx, y + s(18)), rgb(K_INK), who(G.L.name), x + iw - tx);
     text(FN.small, V(tx, y + s(24) + nh), rgb(K_FADED), tr("Aged") + fmt(" %d", age()));
-    text(FN.small, V(tx, y + s(42) + nh), rgb(K_FADED), tr("In office since") + fmt(" %d", G.L.start / 4));
+    text(FN.tiny, V(tx, y + s(43) + nh), rgb(K_FADED), tr("In office since") + fmt(" %d", G.L.start / 4));
     Str bgN; for (auto& b : BACKGROUNDS) if (b.fac == G.L.bg) bgN = b.n;
     text(FN.uiItalic, V(tx, y + s(62) + nh), rgb(K_INK), bgN);
     float hy = y + pz.y + s(34);
@@ -766,7 +934,7 @@ void countryFile(ImVec2 o, float w, float h) {
         if (c->b == "ussr" || c->b == "sat") gfx::star(DL, V(b.x - s(26), a.y + s(29)), s(11), rgb(K_GOLD));
         y = b.y + s(10);
     }
-    Str sub = blocName(c->b) + ", " + govName(c->g) + (c->a.empty() ? "" : " (" + c->a + ")") + fmt(". %.1f million people.", c->pop);
+    Str sub = tr(blocName(c->b)) + ", " + tr(govName(c->g)) + (c->a.empty() ? "" : " (" + c->a + ")") + fmt(tr(". %.1f million people.").c_str(), c->pop);
     y += text(FN.uiSmall, V(x, y + s(2)), rgb(K_FADED), sub, iw) + s(12);
     auto row = [&](const Str& n, double v, double lo, double hi, ImU32 col, bool ctr, const Str& t) {
         text(FN.label, V(x, y), rgb(K_INK), n);
@@ -797,7 +965,7 @@ void countryFile(ImVec2 o, float w, float h) {
         row("Contentment", ct, 0, 100, goodCol(ct), false, "How well its needs are met, less its grievances. Under 50, nationalism grows.");
         if (c->griev >= 1) row("Grievance", c->griev, 0, 100, rgb(0x6E3B32), false, "The memory of what was done to it: famine, deportations, crackdowns, a governor sent from Moscow. Fades slowly; rehabilitation helps.");
         y += s(4);
-        heading(V(x, y), "What the " + adjOf(c->id) + " people need"); y += s(30);
+        heading(V(x, y), A && A->cfg.lang == 1 ? Str("Нужды народа") : "What the " + adjOf(c->id) + " people need"); y += s(30);
         for (auto& nw : needsOf(c->id)) {
             const NeedDef* nd = needDef(nw.first); if (!nd) continue;
             double v = c->need.count(nw.first) ? c->need.at(nw.first) : 50, to = needTarget(*c, nw.first);
@@ -813,7 +981,7 @@ void countryFile(ImVec2 o, float w, float h) {
         }
         if (isRep) {
             Str sec = c->cadre ? "First Secretary: a man sent from Moscow." : "First Secretary: one of their own.";
-            y += text(FN.uiSmall, V(x, y), rgb(K_FADED), sec + fmt(" %.0f%% of its wealth reaches Moscow.", unrestRevenue(*c) * 100), iw) + s(6);
+            y += text(FN.uiSmall, V(x, y), rgb(K_FADED), tr(sec) + fmt(tr(" %.0f%% of its wealth reaches Moscow.").c_str(), unrestRevenue(*c) * 100), iw) + s(6);
         } else y += text(FN.uiSmall, V(x, y), rgb(K_FADED), fmt("Its tribute to the bloc: %.1f bn rubles a quarter.", c->e * 0.22 * (c->stab / 60) * unrestRevenue(*c)), iw) + s(6);
         if (c->occ) { y += text(FN.uiBold, V(x, y), rgb(K_BAD), "Occupied by the enemy.", iw) + s(8); }
     }
@@ -909,13 +1077,29 @@ bool lightOn(ImU32 col) {   // whether text on this colour should be light
     return r * 0.3 + g * 0.59 + b * 0.11 < 140;
 }
 
-void drawWorld(ImVec2 o, float w, float h) {
+// the map's projection (Robinson, centred on 10 E, 56 S to 84 N), as tools/make_map.py builds it
+static float robX(float lat) {
+    static const float RX[] = {1.0000f, 0.9986f, 0.9954f, 0.9900f, 0.9822f, 0.9730f, 0.9600f, 0.9427f, 0.9216f, 0.8962f, 0.8679f, 0.8350f, 0.7986f, 0.7597f, 0.7186f, 0.6732f, 0.6213f, 0.5722f, 0.5322f};
+    float a = std::min(std::fabs(lat), 90.f) / 5; int i = std::min((int)a, 17); return RX[i] + (RX[i + 1] - RX[i]) * (a - i);
+}
+static float robY(float lat) {
+    static const float RY[] = {0.0000f, 0.0620f, 0.1240f, 0.1860f, 0.2480f, 0.3100f, 0.3720f, 0.4340f, 0.4958f, 0.5571f, 0.6176f, 0.6769f, 0.7346f, 0.7903f, 0.8435f, 0.8936f, 0.9394f, 0.9761f, 1.0000f};
+    float a = std::min(std::fabs(lat), 90.f) / 5; int i = std::min((int)a, 17); return -1.3523f * (RY[i] + (RY[i + 1] - RY[i]) * (a - i)) * (lat < 0 ? -1.f : 1.f);
+}
+static const float RAD = 3.14159265f / 180;
+static float geoSpan() { return 0.8487f * (181.5f + 180) * RAD; }
+float geoX(float lon, float lat) { return (0.8487f * robX(lat) * (lon - 10) * RAD + 0.8487f * 180 * RAD) / geoSpan(); }
+float geoY(float lat) { return (robY(lat) - robY(84)) / geoSpan(); }
+
+void drawWorld(ImVec2 o, float w, float h, bool live = true, float ctlL = -1, float ctlR = -1) {
+    if (ctlL < 0) ctlL = o.x; if (ctlR < 0) ctlR = o.x + w;
     auto& M = U.map;
     float base = w / geo::MAP_W;
     if (M.zoom <= 0) {   // first view: the map fills the height, centred between Germany and China
         M.zoom = std::max(1.0f, h / (geo::MAP_H * base));
         int a = pieceIndex("GER"), b = pieceIndex("CHN");
         M.cx = (geo::PIECES[a].lx + geo::PIECES[b].lx) / 2; M.cy = (geo::PIECES[a].ly + geo::PIECES[b].ly) / 2 - 0.02f;
+        M.cx -= ((ctlL + ctlR) / 2 - (o.x + w / 2)) / (base * M.zoom);   // centred in the open sea between the side panels
     }
     float Z = base * M.zoom;
     auto clampView = [&] {
@@ -930,10 +1114,10 @@ void drawWorld(ImVec2 o, float w, float h) {
 
     // input: drag to move, wheel to zoom about the cursor, click to choose a country
     ImGui::SetCursorScreenPos(o);
-    ImGui::InvisibleButton("##world", V(w, h), ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
-    bool hov = ImGui::IsItemHovered();
+    bool hov = false;
+    if (live) { ImGui::InvisibleButton("##world", V(w, h), ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight); hov = ImGui::IsItemHovered(); }
     ImGuiIO& io = ImGui::GetIO();
-    if (ImGui::IsItemActive() && (ImGui::IsMouseDragging(0, 4) || ImGui::IsMouseDragging(1, 2))) { M.cx -= io.MouseDelta.x / Z; M.cy -= io.MouseDelta.y / Z; M.dragged = true; }
+    if (live && ImGui::IsItemActive() && (ImGui::IsMouseDragging(0, 4) || ImGui::IsMouseDragging(1, 2))) { M.cx -= io.MouseDelta.x / Z; M.cy -= io.MouseDelta.y / Z; M.dragged = true; }
     if (hov && io.MouseWheel != 0) {
         float mx = M.cx + (io.MousePos.x - mid.x) / Z, my = M.cy + (io.MousePos.y - mid.y) / Z;
         M.zoom = std::max(1.0f, std::min(12.0f, M.zoom * (io.MouseWheel > 0 ? 1.18f : 1 / 1.18f)));
@@ -964,14 +1148,15 @@ void drawWorld(ImVec2 o, float w, float h) {
         }
     }
     Country* hoverC = hoverP >= 0 ? owner[hoverP] : nullptr;
-    if (hov && ImGui::IsMouseReleased(0) && !M.dragged && hoverC) { if (U.sel != hoverC->id) sfx("click"); U.sel = hoverC->id; }
+    if (hov && ImGui::IsMouseReleased(0) && !M.dragged && hoverC) { if (U.sel != hoverC->id) sfx("click"); U.sel = hoverC->id; U.file = true; }
     if (!ImGui::IsMouseDown(0) && !ImGui::IsMouseDown(1)) M.dragged = false;
 
     DL->PushClipRect(o, o + V(w, h), true);
-    // the sea, with a faint graticule
-    DL->AddRectFilledMultiColor(o, o + V(w, h), rgb(0xA9BEC0), rgb(0xA9BEC0), rgb(0x9DB3B6), rgb(0x9DB3B6));
-    for (int i = 1; i < 36; i++) { ImVec2 a = toS(geo::MAP_W * i / 36, 0), b = toS(geo::MAP_W * i / 36, geo::MAP_H); line(a, b, IM_COL32(255, 255, 255, 18)); }
-    for (int i = 1; i < 14; i++) { ImVec2 a = toS(0, geo::MAP_H * i / 14), b = toS(geo::MAP_W, geo::MAP_H * i / 14); line(a, b, IM_COL32(255, 255, 255, 18)); }
+    // the old atlas sheet: relief, shallows and the sea, baked by tools/make_relief.py
+    ImTextureID baseT = imageTex("map_base.jpg"), shadeT = imageTex("map_shade.png");
+    rect(o, o + V(w, h), rgb(0x1E2422));
+    if (baseT) DL->AddImage(baseT, toS(0, 0), toS(geo::MAP_W, geo::MAP_H));
+    else DL->AddRectFilledMultiColor(toS(0, 0), toS(geo::MAP_W, geo::MAP_H), rgb(0xA9BEC0), rgb(0xA9BEC0), rgb(0x9DB3B6), rgb(0x9DB3B6));
 
     auto fill = [&](int i, ImU32 col) {
         auto& p = geo::PIECES[i];
@@ -990,92 +1175,200 @@ void drawWorld(ImVec2 o, float w, float h) {
         }
     };
     auto colOf = [&](int i) -> ImU32 {
-        if (!owner[i]) return rgb(0xCFC7B1);
+        if (!owner[i]) return IM_COL32(0, 0, 0, 0);
         ImU32 c = overlayCol(*owner[i], M.overlay);
+        c = (c & 0x00FFFFFF) | ((ImU32)(baseT ? 212 : 255) << 24);   // the relief shows through the colour
         if (i == hoverP) { ImVec4 f = ImGui::ColorConvertU32ToFloat4(c); f.x = std::min(1.f, f.x * 1.12f + 0.05f); f.y = std::min(1.f, f.y * 1.12f + 0.05f); f.z = std::min(1.f, f.z * 1.12f + 0.05f); c = ImGui::ColorConvertFloat4ToU32(f); }
         return c;
     };
     float thin = std::max(0.6f, std::min(1.4f, 0.45f * M.zoom)) * S;
-    for (int i = 0; i < geo::NPIECES; i++) fill(i, colOf(i));
+    for (int i = 0; i < geo::NPIECES; i++) if (owner[i]) fill(i, colOf(i));
+    if (shadeT) DL->AddImage(shadeT, toS(0, 0), toS(geo::MAP_W, geo::MAP_H));
+    for (int i = 1; i < 36; i++) { ImVec2 a = toS(geo::MAP_W * i / 36, 0), b = toS(geo::MAP_W * i / 36, geo::MAP_H); line(a, b, IM_COL32(40, 50, 52, 22)); }
+    for (int i = 1; i < 14; i++) { ImVec2 a = toS(0, geo::MAP_H * i / 14), b = toS(geo::MAP_W, geo::MAP_H * i / 14); line(a, b, IM_COL32(40, 50, 52, 22)); }
     for (int i = 0; i < geo::NPIECES; i++) outline(i, owner[i] ? IM_COL32(52, 44, 38, 150) : IM_COL32(120, 110, 95, 110), thin);
     // the frontier of the Union in gold, and the chosen country: a thick line, then the land filled again over its inner half
-    for (int i = 0; i < geo::NPIECES; i++) if (owner[i] && owner[i]->b == "ussr") outline(i, rgb(K_GOLD), s(3.2f));
-    for (int i = 0; i < geo::NPIECES; i++) if (owner[i] && owner[i]->b == "ussr") { fill(i, colOf(i)); outline(i, IM_COL32(250, 226, 170, 170), thin * 1.25f); }
-    for (int i = 0; i < geo::NPIECES; i++) if (owner[i] && owner[i]->id == U.sel) outline(i, rgb(0xFFF3C4), s(4.5f));
-    for (int i = 0; i < geo::NPIECES; i++) if (owner[i] && owner[i]->id == U.sel) { fill(i, colOf(i)); outline(i, IM_COL32(52, 44, 38, 160), thin); }
+    // the frontier of the Union: a dark line with gold beside it; the chosen country lit in pale gold, pulsing
+    for (int i = 0; i < geo::NPIECES; i++) if (owner[i] && owner[i]->b == "ussr") outline(i, IM_COL32(60, 8, 8, 200), s(2.6f));
+    for (int i = 0; i < geo::NPIECES; i++) if (owner[i] && owner[i]->b == "ussr") outline(i, rgb(K_GOLD, 0.9f), s(1.1f));
+    {   float pulse = 0.55f + 0.45f * std::sin((float)ImGui::GetTime() * 3.0f);
+        for (int i = 0; i < geo::NPIECES; i++) if (owner[i] && owner[i]->id == U.sel && (U.tab != 0 || U.file)) { outline(i, IM_COL32(255, 243, 196, (int)(90 * pulse)), s(6)); outline(i, rgb(0xFFF3C4), s(2)); } }
 
-    // names
+    // where each country's name goes
+    struct Lab { Country* c; int best; ImVec2 at; float room; };
+    std::vector<Lab> labs;
     for (auto& c : G.C) {
         if (c.hidden || c.pieces.empty()) continue;
         int best = -1; for (auto& p : c.pieces) { int i = pieceIndex(p); if (i >= 0 && (best < 0 || geo::PIECES[i].mainArea > geo::PIECES[best].mainArea)) best = i; }
         if (best < 0) continue;
         auto& P = geo::PIECES[best];
-        ImVec2 at = toS(P.lx, P.ly);
-        float room = std::sqrt(P.mainArea) * Z * 1.5f;
-        ImU32 bg = colOf(best); ImU32 fg = lightOn(bg) ? rgb(0xF7EEDB) : rgb(K_INK);
-        if (c.id == "RUS") {
-            Str t = "U N I O N   O F   S O V I E T   S O C I A L I S T   R E P U B L I C S";
-            ImFont* f = tsize(FN.uiCaps, t).x < room * 1.1f ? FN.uiCaps : FN.uiSmall;
-            if (tsize(f, t).x > room * 1.3f) t = "U  S  S  R";
-            textC(f, at, rgb(0xF6D9A0), t);
-            if (M.zoom > 1.6f) textC(FN.uiSmall, V(at.x, at.y + s(17)), rgb(0xF6D9A0), "Russia (RSFSR)");
-        } else {
-            ImFont* f = room > s(150) ? FN.label : FN.uiSmall;
-            Str t = c.n;
-            if (tsize(f, t).x > room) { f = FN.uiSmall; if (tsize(f, t).x > room) { if (tsize(FN.uiCaps, c.id).x < room * 1.6f && M.zoom > 1.3f) { f = FN.uiCaps; t = c.id; } else t.clear(); } }
-            if (!t.empty()) textC(f, at, fg, t);
+        labs.push_back({&c, best, toS(P.lx, P.ly), std::sqrt(P.mainArea) * Z * 1.5f});
+    }
+    std::sort(labs.begin(), labs.end(), [](const Lab& x, const Lab& y) { return (x.c->id == "RUS") != (y.c->id == "RUS") ? x.c->id == "RUS" : x.room > y.room; });
+    ImVec2 moscow = toS(geoX(37.6f, 55.75f), geoY(55.75f));
+    float tm = (float)ImGui::GetTime();
+
+    // trade routes: gold dashes running out from Moscow to every partner
+    if (M.overlay == 0) for (auto& L : labs) if (L.c->trade && L.c->b != "ussr") {
+        ImVec2 p0 = moscow, p2 = L.at, d = p2 - p0;
+        float len = std::sqrt(d.x * d.x + d.y * d.y); if (len < s(20)) continue;
+        ImVec2 p1 = (p0 + p2) * 0.5f + V(d.y, -d.x) * (0.22f * (d.x >= 0 ? 1.f : -1.f));
+        auto B = [&](float t) { float u = 1 - t; return p0 * (u * u) + p1 * (2 * u * t) + p2 * (t * t); };
+        int n = std::max(12, (int)(len / s(7)));
+        float ph = std::fmod(tm * 0.9f, 1.0f);
+        for (int k = 0; k < n; k++) {
+            if ((k & 1) == 0) continue;
+            float t0 = (k + ph) / n, t1 = std::min(1.f, (k + 0.7f + ph) / n);
+            line(B(t0), B(t1), IM_COL32(40, 20, 0, 110), s(3)); line(B(t0), B(t1), rgb(0xF2CF6A, 0.9f), s(1.4f));
         }
-        if (c.g == "communist" && c.b != "ussr") gfx::star(DL, V(at.x, at.y - s(13)), s(5), rgb(lightOn(bg) ? K_GOLD : K_RED));
-        if (c.b == "ussr" && !c.core && c.unrest >= 2) {   // trouble in a republic
+        DL->AddCircleFilled(p2, s(3.5f), rgb(0xF2CF6A)); DL->AddCircle(p2, s(3.5f), IM_COL32(40, 20, 0, 160), 12, s(1));
+    }
+
+    // the names, the biggest first, none laid over another
+    std::vector<ImVec4> placed;
+    auto freeAt = [&](ImVec2 c, float hw, float hh) {
+        for (auto& r : placed) if (c.x - hw < r.z && c.x + hw > r.x && c.y - hh < r.w && c.y + hh > r.y) return false;
+        placed.push_back(ImVec4(c.x - hw, c.y - hh, c.x + hw, c.y + hh)); return true;
+    };
+    for (auto& L : labs) {
+        Country& c = *L.c; ImVec2 at = L.at; float room = L.room;
+        ImU32 bg = colOf(L.best) | IM_COL32_A_MASK; bool lit = lightOn(bg);
+        ImU32 fg = lit ? rgb(0xFBF1DA) : rgb(0x2A221A), halo = lit ? IM_COL32(30, 10, 8, 150) : IM_COL32(250, 242, 222, 150);
+        if (c.id == "RUS") {
+            Str t = "Union of Soviet Socialist Republics";
+            ImFont* f = FN.mapMd; float sp = s(5);
+            if (mapTextW(f, t, sp) > room * 1.25f) { t = "U.S.S.R."; f = FN.mapBig; sp = s(14); }
+            freeAt(at, mapTextW(f, t, sp) / 2, f->FontSize / 2);
+            mapText(f, at, rgb(0xFBE3A8), IM_COL32(60, 6, 6, 190), t, sp);
+            if (M.zoom > 1.8f) { mapText(FN.mapSm, V(at.x, at.y + s(20)), rgb(0xFBE3A8), IM_COL32(60, 6, 6, 160), "Russia (RSFSR)", s(2)); freeAt(V(at.x, at.y + s(20)), s(60), s(8)); }
+        } else {
+            Str t = c.n; ImFont* f = room > s(190) ? FN.mapMd : FN.mapSm; float sp = room > s(190) ? s(3) : s(1.5f);
+            if (mapTextW(f, t, sp) > room) { f = FN.mapSm; sp = s(1); if (mapTextW(f, t, sp) > room) { if (M.zoom > 1.3f && mapTextW(FN.mapSm, c.id, sp) < room * 1.6f) t = c.id; else t.clear(); } }
+            if (!t.empty() && freeAt(at, mapTextW(f, t, sp) / 2 + s(2), f->FontSize / 2)) mapText(f, at, fg, halo, t, sp);
+        }
+        if (c.g == "communist" && c.b != "ussr") gfx::star(DL, V(at.x, at.y - s(13)), s(5), rgb(lit ? K_GOLD : K_RED), 0, IM_COL32(40, 10, 0, 160), s(1));
+        if (c.b == "ussr" && !c.core && c.unrest >= 2) {   // trouble in a republic: a beacon that pulses faster the worse it is
             bool small = room < s(60);
             ImVec2 m = small ? V(at.x, at.y) : V(at.x, at.y - s(15));
+            float sp = 0.8f + c.unrest * 0.5f, f = std::fmod(tm * sp, 1.0f);
+            DL->AddCircle(m, s(6) + f * s(16), rgb(c.unrest >= 4 ? 0xF2CF6A : 0xE8705F, 1 - f), 24, s(2));
             DL->AddCircleFilled(m, small ? s(4.5f) : s(7), c.unrest >= 4 ? rgb(K_GOLD) : rgb(K_BLACK));
             if (!small) textC(FN.uiCaps, V(m.x, m.y - s(0.5f)), c.unrest >= 4 ? rgb(K_REDDK) : rgb(K_GOLD), c.unrest >= 4 ? "!!" : "!");
         }
-        for (auto& wr : G.wars) if (wr.foe == c.id) icon("war", V(at.x + s(22), at.y - s(14)), s(8), rgb(K_BLACK));
-        if (c.trade && M.overlay == 0) DL->AddCircleFilled(V(at.x - s(20), at.y - s(13)), s(3.5f), rgb(K_GOLD));
+        for (auto& wr : G.wars) if (wr.foe == c.id) {   // at war: crossed swords in a red ring that flares
+            ImVec2 m = V(at.x + s(24), at.y - s(14));
+            float f = std::fmod(tm * 1.3f, 1.0f);
+            DL->AddCircle(m, s(10) + f * s(14), IM_COL32(200, 30, 20, (int)(200 * (1 - f))), 24, s(2.5f));
+            DL->AddCircleFilled(m, s(10), rgb(0x8E1114)); DL->AddCircle(m, s(10), rgb(K_GOLD), 20, s(1));
+            icon("war", m, s(6.5f), rgb(0xFBE7B5));
+        }
     }
 
-    // the legend
+    // cities: Moscow's star always; the others as the zoom allows, under the names they had that year
     {
-        float lx = o.x + s(10), ly = o.y + h - s(30);
-        rect(V(lx - s(4), ly - s(6)), V(o.x + w - s(10), ly + s(22)), IM_COL32(245, 238, 220, 215), s(3));
+        int y = year();
+        struct City { float lon, lat; const char* n; int kind; };
+        static const City CITIES[] = {
+            {30.3f, 59.95f, "Leningrad", 1}, {30.5f, 50.45f, "Kiev", 1}, {27.56f, 53.9f, "Minsk", 1}, {44.8f, 41.7f, "Tiflis", 1}, {49.87f, 40.4f, "Baku", 1},
+            {69.24f, 41.3f, "Tashkent", 1}, {76.9f, 43.25f, "Alma-Ata", 1}, {82.9f, 55.0f, "Novosibirsk", 1}, {60.6f, 56.84f, "Sverdlovsk", 1},
+            {44.5f, 48.7f, "Stalingrad", 1}, {131.9f, 43.1f, "Vladivostok", 1}, {33.1f, 68.97f, "Murmansk", 1}, {59.0f, 53.4f, "Magnitogorsk", 1}, {104.3f, 52.3f, "Irkutsk", 1},
+            {13.4f, 52.5f, "Berlin", 2}, {-0.13f, 51.5f, "London", 2}, {2.35f, 48.86f, "Paris", 2}, {12.5f, 41.9f, "Rome", 2}, {21.0f, 52.23f, "Warsaw", 2},
+            {-77.0f, 38.9f, "Washington", 2}, {116.4f, 39.9f, "Peking", 2}, {139.7f, 35.7f, "Tokyo", 2}, {77.2f, 28.6f, "Delhi", 2}, {31.2f, 30.0f, "Cairo", 2},
+            {-82.4f, 23.1f, "Havana", 2}, {32.85f, 39.93f, "Ankara", 2}, {51.4f, 35.7f, "Tehran", 2}, {69.2f, 34.5f, "Kabul", 2}, {105.85f, 21.0f, "Hanoi", 2},
+            {14.4f, 50.1f, "Prague", 2}, {19.04f, 47.5f, "Budapest", 2}, {20.46f, 44.8f, "Belgrade", 2}, {26.1f, 44.43f, "Bucharest", 2}, {24.94f, 60.17f, "Helsinki", 2},
+        };
+        auto nameOf = [&](const char* n) -> Str {
+            Str k = n;
+            if (k == "Leningrad") return y < 1924 ? "Petrograd" : "Leningrad";
+            if (k == "Stalingrad") return y < 1925 ? "Tsaritsyn" : y < 1961 ? "Stalingrad" : "Volgograd";
+            if (k == "Sverdlovsk") return y < 1924 ? "Yekaterinburg" : "Sverdlovsk";
+            if (k == "Tiflis") return y < 1936 ? "Tiflis" : "Tbilisi";
+            if (k == "Kiev" && y < 1934) return "Kharkov";
+            if (k == "Magnitogorsk" && y < 1931) return "";
+            if (k == "Novosibirsk" && y < 1926) return "Novonikolayevsk";
+            if (k == "Peking") return y >= 1928 && y < 1949 ? "Peiping" : "Peking";
+            return k;
+        };
+        for (auto& ct : CITIES) {
+            if (ct.kind == 1 ? M.zoom < 1.25f : M.zoom < 1.9f) continue;
+            float lon = ct.lon, lat = ct.lat;
+            if (Str(ct.n) == "Kiev" && y < 1934) { lon = 36.23f; lat = 49.99f; }   // the capital of Ukraine was Kharkov until 1934
+            Str n = nameOf(ct.n); if (n.empty()) continue;
+            ImVec2 p = toS(geoX(lon, lat), geoY(lat));
+            if (p.x < o.x || p.x > o.x + w || p.y < o.y || p.y > o.y + h) continue;
+            ImFont* f = FN.uiSmall; Str tn = tr(n); ImVec2 tz = f->CalcTextSizeA(f->FontSize, FLT_MAX, 0, tn.c_str());
+            ImVec2 tp = V(p.x + s(6), p.y - tz.y / 2);
+            if (!freeAt(tp + tz * 0.5f, tz.x / 2 + s(3), tz.y / 2)) continue;
+            DL->AddCircleFilled(p, s(3.2f), rgb(0x23201B)); DL->AddCircleFilled(p, s(1.8f), rgb(ct.kind == 1 ? 0xF2CF6A : 0xEDE3C9));
+            for (int k = 0; k < 8; k++) { float an = k * 0.785398f; DL->AddText(f, f->FontSize, tp + V(std::cos(an), std::sin(an)) * s(1.2f), IM_COL32(250, 242, 222, 130), tn.c_str()); }
+            DL->AddText(f, f->FontSize, tp, rgb(0x23201B), tn.c_str());
+        }
+        // Moscow
+        float pr = s(8) + std::sin(tm * 2.2f) * s(0.6f);
+        DL->AddCircleFilled(moscow, s(11), IM_COL32(60, 6, 6, 120), 24);
+        gfx::star(DL, moscow, pr, rgb(0xC0262A), 0, rgb(0xF2CF6A), s(1.5f));
+        mapText(FN.mapSm, V(moscow.x, moscow.y + s(16)), rgb(0xFBE3A8), IM_COL32(60, 6, 6, 200), "Moscow", s(2));
+    }
+
+    // the edge of the glass: a darkening towards the frame
+    {   float e = s(70); ImU32 d = IM_COL32(10, 12, 10, 150), z0 = IM_COL32(10, 12, 10, 0);
+        DL->AddRectFilledMultiColor(o, V(o.x + w, o.y + e), d, d, z0, z0);
+        DL->AddRectFilledMultiColor(V(o.x, o.y + h - e), o + V(w, h), z0, z0, d, d);
+        DL->AddRectFilledMultiColor(o, V(o.x + e, o.y + h), d, z0, z0, d);
+        DL->AddRectFilledMultiColor(V(o.x + w - e, o.y), o + V(w, h), z0, d, d, z0); }
+    DL->PopClipRect();
+    if (!live) return;
+
+    // the map's controls on a steel plate along the bottom: the map modes, the zoom, and the key
+    float pl = ctlL, pr = ctlR, ph = s(84), py = o.y + h - ph - s(10);
+    if (pr - pl > s(500)) {
+        beginLayer("##mapctl", V(pl, py - s(4)), V(pr, py + ph + s(6)));
+        chrome(V(pl, py), V(pr, py + ph), s(8));
+        ImVec2 ia = V(pl + s(8), py + s(8)), ib = V(pr - s(8), py + ph - s(8));
+        vgrad(ia, ib, rgb(0x2A2C26), rgb(0x1C1D19));
+        float bx = ia.x + s(8), by = ia.y + s(6);
+        for (int i = 0; i < 7; i++) {
+            float bw = tsize(FN.uiCaps, OVERLAYS[i]).x + s(18);
+            if (bx + bw > ib.x - s(140)) break;
+            if (button(fmt("##ov%d", i).c_str(), V(bx, by), V(bw, s(26)), OVERLAYS[i], M.overlay == i ? 0 : 2, true, OVERLAY_TIP[i], FN.uiCaps)) M.overlay = i;
+            bx += bw + s(4);
+        }
+        float zx = ib.x - s(8);
+        if (button("##zw", V(zx - s(64), by), V(s(64), s(26)), "World", 2, true, "See the whole world", FN.uiCaps)) M.zoom = 1;
+        if (button("##zo", V(zx - s(98), by), V(s(30), s(26)), "-", 2, M.zoom > 1, "Zoom out (mouse wheel)", FN.btn)) M.zoom = std::max(1.0f, M.zoom / 1.4f);
+        if (button("##zi", V(zx - s(132), by), V(s(30), s(26)), "+", 2, M.zoom < 12, "Zoom in (mouse wheel). Drag to move the map.", FN.btn)) M.zoom = std::min(12.0f, M.zoom * 1.4f);
+        float lx = ia.x + s(10), ly = by + s(36);
+        ImU32 ink = rgb(0xD8CDB2);
         if (M.overlay == 0) {
             for (auto b : {"ussr", "sat", "ally", "neutral", "west", "axis"}) {
-                rect(V(lx, ly), V(lx + s(14), ly + s(14)), blocCol(b)); frame_(V(lx, ly), V(lx + s(14), ly + s(14)), rgb(K_INK), 1);
-                Str n = blocName(b); text(FN.uiSmall, V(lx + s(18), ly - s(1)), rgb(K_INK), n); lx += s(28) + tsize(FN.uiSmall, n).x;
+                rect(V(lx, ly), V(lx + s(14), ly + s(14)), blocCol(b)); frame_(V(lx, ly), V(lx + s(14), ly + s(14)), rgb(0xB08A3E), 1);
+                Str n = blocName(b); text(FN.uiSmall, V(lx + s(19), ly - s(1)), ink, n); lx += s(30) + tsize(FN.uiSmall, n).x;
             }
-            DL->AddCircleFilled(V(lx + s(6), ly + s(7)), s(3.5f), rgb(K_GOLD)); text(FN.uiSmall, V(lx + s(14), ly - s(1)), rgb(K_INK), "trade agreement"); lx += s(130);
-            for (int k = 0; k < 5; k++) rect(V(lx + k * s(9), ly), V(lx + k * s(9) + s(8), ly + s(14)), unrestCol(k));
-            text(FN.uiSmall, V(lx + s(50), ly - s(1)), rgb(K_INK), "republics: loyal to sovereign");
+            if (lx + s(330) < ib.x) {
+                DL->AddCircleFilled(V(lx + s(6), ly + s(7)), s(3.5f), rgb(K_GOLD)); text(FN.uiSmall, V(lx + s(14), ly - s(1)), ink, "trade agreement"); lx += s(130);
+                for (int k = 0; k < 5; k++) rect(V(lx + k * s(9), ly), V(lx + k * s(9) + s(8), ly + s(14)), unrestCol(k));
+                text(FN.uiSmall, V(lx + s(50), ly - s(1)), ink, "republics: loyal to sovereign");
+            }
         } else {
             bool two = M.overlay == 1 || M.overlay == 4 || M.overlay == 6;
             unsigned lo = two ? 0xA8231B : 0xEDE3C9, md = 0xE6DCC2;
             unsigned hi = two ? 0x3E7C47 : M.overlay == 2 ? 0x8E1114 : M.overlay == 3 ? 0x3D2E7C : 0xC2410C;
-            float gw = s(220);
+            float gw = s(200);
             for (int k = 0; k < 44; k++) {
                 double t = k / 43.0;
                 ImU32 col = two ? (t < 0.5 ? lerpCol(lo, md, t * 2) : lerpCol(md, hi, (t - 0.5) * 2)) : lerpCol(lo, hi, t);
                 rect(V(lx + gw * k / 44, ly), V(lx + gw * (k + 1) / 44 + 1, ly + s(14)), col);
             }
             const char* L0[] = {"", "hostile", "none", "none", "shaky", "calm", "angry"}; const char* L1[] = {"", "friendly", "strong", "deep", "firm", "seething", "content"};
-            text(FN.uiSmall, V(lx + gw + s(8), ly - s(1)), rgb(K_INK), Str(L0[M.overlay]) + "  to  " + L1[M.overlay]);
-            text(FN.uiItalic, V(lx + gw + s(140), ly - s(1)), rgb(K_FADED), OVERLAY_TIP[M.overlay], w - gw - s(170));
+            Str lg = tr(L0[M.overlay]) + "  " + tr("to") + "  " + tr(L1[M.overlay]);
+            text(FN.uiSmall, V(lx + gw + s(8), ly - s(1)), ink, lg);
+            float tx = lx + gw + s(20) + tsize(FN.uiSmall, lg).x;
+            DL->PushClipRect(V(tx, ly - s(4)), V(ib.x, ly + s(20)), true);
+            text(FN.uiItalic, V(tx, ly - s(1)), rgb(0xA89C80), OVERLAY_TIP[M.overlay]);
+            DL->PopClipRect();
         }
+        endLayer();
     }
-    DL->PopClipRect();
-
-    // overlays and zoom
-    float bx = o.x + s(10), by = o.y + s(10);
-    for (int i = 0; i < 7; i++) {
-        float bw = tsize(FN.uiCaps, OVERLAYS[i]).x + s(18);
-        if (button(fmt("##ov%d", i).c_str(), V(bx, by), V(bw, s(26)), OVERLAYS[i], M.overlay == i ? 0 : 1, true, OVERLAY_TIP[i], FN.uiCaps)) M.overlay = i;
-        bx += bw + s(4);
-    }
-    float zx = o.x + w - s(10);
-    if (button("##zw", V(zx - s(64), by), V(s(64), s(26)), "World", 1, true, "See the whole world", FN.uiCaps)) M.zoom = 1;
-    if (button("##zo", V(zx - s(98), by), V(s(30), s(26)), "-", 1, M.zoom > 1, "Zoom out (mouse wheel)", FN.btn)) M.zoom = std::max(1.0f, M.zoom / 1.4f);
-    if (button("##zi", V(zx - s(132), by), V(s(30), s(26)), "+", 1, M.zoom < 12, "Zoom in (mouse wheel). Drag to move the map.", FN.btn)) M.zoom = std::min(12.0f, M.zoom * 1.4f);
 
     // the tooltip
     if (hoverP >= 0 && !M.dragged) {
@@ -1088,14 +1381,14 @@ void drawWorld(ImVec2 o, float w, float h) {
             ImGui::PushFont(FN.uiBold); ImGui::TextUnformatted(c->n.c_str()); ImGui::PopFont();
             Str region = geo::PIECES[hoverP].name;
             if (c->pieces.size() > 1 && region != c->n) ImGui::TextDisabled("%s", region.c_str());
-            ImGui::Text("%s, %s%s", blocName(c->b).c_str(), govName(c->g).c_str(), c->a.empty() ? "" : (" (" + c->a + ")").c_str());
+            ImGui::Text("%s, %s%s", tr(blocName(c->b)).c_str(), tr(govName(c->g)).c_str(), c->a.empty() ? "" : (" (" + c->a + ")").c_str());
             if (c->b == "ussr" && !c->core && c->hasNat) {
                 ImGui::Text("%.1f million people. %s. Nationalism %.0f, contentment %.0f.%s", c->pop, unrestName(c->unrest).c_str(), c->nat, contentment(*c), c->occ ? " Occupied by the enemy." : "");
                 Str w = worstNeed(*c); if (const NeedDef* nd = needDef(w)) ImGui::TextDisabled("Most lacking: %s (%.0f)", nd->n.c_str(), c->need.count(w) ? c->need.at(w) : 50.0);
             } else if (c->b == "ussr") ImGui::Text("%.1f million people.%s", c->pop, c->occ ? " Occupied by the enemy." : "");
-            else ImGui::Text("Relations %+.0f. Stability %.0f. Communists %.0f. Our network %.0f.", c->r, c->stab, c->red, c->net);
+            else ImGui::Text(tr("Relations %+.0f. Stability %.0f. Communists %.0f. Our network %.0f.").c_str(), c->r, c->stab, c->red, c->net);
             for (auto& wr : G.wars) if (wr.foe == c->id) ImGui::TextColored(gfx::rgb4(K_BAD), "At war with us: %s", wr.n.c_str());
-            ImGui::TextDisabled("Click for its file.");
+            ImGui::TextDisabled("%s", tr("Click for its file.").c_str());
         }
         ImGui::EndTooltip();
     }
@@ -1521,7 +1814,7 @@ void tabPolicy(ImVec2 o, float w) {
 void tabProjects(ImVec2 o, float w) {
     float x = o.x, y = o.y;
     y += text(FN.uiSmall, V(x, y), rgb(K_FADED), fmt("Great projects are paid from the treasury, a part each quarter (now %.0f bn rubles). Starting one costs 1 political capital; at most four at once. A project stalls when the treasury cannot pay.", G.rub), w) + s(12);
-    float cw = (w - s(20)) / 3, ch = s(166);
+    float cw = (w - s(20)) / 3, ch = s(182);
     std::vector<const Proj*> order;
     for (auto& p : PROJECTS) if (G.proj.count(p.id)) order.push_back(&p);
     for (auto& p : PROJECTS) if (!G.proj.count(p.id) && !G.built.count(p.id) && year() >= p.y - 4) order.push_back(&p);
@@ -1532,12 +1825,16 @@ void tabProjects(ImVec2 o, float w) {
         bool run = G.proj.count(p->id), done = G.built.count(p->id);
         Str why = run || done ? "" : projAvail(*p);
         card(V(cx, cy), V(cx + cw, cy + ch), done ? 0xEDE6D2 : 0xF8F1DE, run ? K_RED : 0xCDBF9C, run ? s(2) : 1);
-        medallion(V(cx + s(40), cy + s(42)), s(28), projPic(p->id), done);
+        Str ph = projPhoto(p->id); ImTextureID pt = ph.empty() ? (ImTextureID)0 : imageTex(ph);
+        if (pt) {   // a print of the works, clipped to the card; faded once it is built
+            gfx::photo(DL, pt, V(cx + s(14), cy + s(14)), V(s(104), s(78)), (i % 2) ? 1.6f : -1.8f, S, true);
+            if (done) rect(V(cx + s(10), cy + s(10)), V(cx + s(124), cy + s(98)), IM_COL32(237, 230, 210, 90));
+        } else medallion(V(cx + s(40), cy + s(42)), s(28), projPic(p->id), done);
         if (done) gfx::stamp(DL, V(cx + cw - s(62), cy + s(30)), tr("Built") + fmt(" %d", G.built.at(p->id) / 4), rgb(0x2F6B3A, 0.7f), -7, FN.stamp, FN.stamp->FontSize, 1);
-        float tx = cx + s(80), tw = cx + cw - s(12) - tx, ty = cy + s(10);
+        float tx = cx + s(pt ? 136 : 80), tw = cx + cw - s(12) - tx, ty = cy + s(10);
         ty += text(FN.disp, V(tx, ty), rgb(done ? K_FADED : K_INK), p->n, tw - (done ? s(90) : 0)) + s(2);
         ty += text(FN.uiSmall, V(tx, ty), rgb(K_INK), p->d, tw) + s(6);
-        ty = std::max(ty, cy + s(78));
+        ty = std::max(ty, cy + s(pt ? 104 : 78));
         std::vector<Chip> cs = describe(p->done);
         for (auto& pr : p->per) {
             static const std::map<Str,Str> PN = {{"natCA","Calmer Central Asia"},{"army","Army +3 lasting"},{"defence","Stronger defence"},{"evac","Industry safe from invasion"},
@@ -1841,6 +2138,28 @@ void tabChronicle(ImVec2 o, float w) {
 }
 
 // ---------------------------------------------------------------------------- an event's dossier
+/** The photograph for an event: one of its category's prints in images/photos, the same one each time it comes. */
+Str eventPhoto(const Event& e) {
+    static std::map<Str, int> have; static bool scanned = false;
+    if (!scanned) {
+        scanned = true; std::error_code ec;
+        for (auto& f : std::filesystem::directory_iterator(std::filesystem::u8path(imageDir() + "/photos"), ec)) {
+            Str n = f.path().filename().u8string(); size_t u = n.rfind('_');
+            if (u != Str::npos && n.size() > 4 && n.substr(n.size() - 4) == ".jpg") have[n.substr(0, u)]++;
+        }
+    }
+    Str id = e.id, p = e.pic, cat = p;
+    auto has = [&](const char* k) { return id.find(k) != Str::npos; };
+    if (p == "famine") cat = (has("famine") || has("harvest") || has("shortages") || has("grain")) ? "famine" : "farm";
+    else if (p == "rocket") cat = "space";
+    else if (p == "wave") cat = "factory";
+    else if (p == "atom" && (e.y >= 1955 || !e.y) && id != "chernobyl" && have.count("parade")) cat = "parade";   // the arms race: missiles on Red Square
+    if (id == "lenin" || id == "congress" || id == "intro") cat = "kremlin";
+    if (id == "stakhanov" || id == "greatbreak") cat = "factory";
+    if (!have.count(cat)) { if (p == "victory" && have.count("war")) cat = "war"; else return ""; }
+    uint32_t h = 2166136261u; for (unsigned char c : id) { h ^= c; h *= 16777619u; }
+    return fmt("photos/%s_%d.jpg", cat.c_str(), (int)(h % (uint32_t)have[cat]));
+}
 void eventDossier(ImVec2 D0, ImVec2 DZ) {
     if (G.queue.empty()) return;
     QEv q = G.queue.front(); const Event* e = event(q.id); if (!e) { G.queue.erase(G.queue.begin()); return; }
@@ -1849,13 +2168,16 @@ void eventDossier(ImVec2 D0, ImVec2 DZ) {
     ImGui::Begin("##dossier", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground);
     DL = ImGui::GetWindowDrawList();
     rect(D0, D0 + DZ, IM_COL32(20, 12, 10, 170));
-    float w = std::min(DZ.x - s(40), s(860));
+    Str photo = eventPhoto(*e);
+    ImTextureID pt = photo.empty() ? (ImTextureID)0 : imageTex(photo);
+    float w = std::min(DZ.x - s(40), s(pt ? 980 : 860));
+    float lx = s(pt ? 318 : 200), tw = w - lx - s(30), minH = s(pt ? 272 : 210);
     auto chs = e->ch(q.ctx);
     Str body = e->text(q.ctx), title = eventTitle(*e, q.ctx);
-    float th = tsize(FN.body, body, w - s(230)).y + tsize(FN.serif, title, w - s(240)).y;
+    float th = tsize(FN.body, body, tw).y + tsize(FN.serif, title, tw - s(10)).y;
     float chh = 0;
     for (auto& c : chs) { auto cs = describe(c.fx); chh += tsize(FN.uiBold, c.t, w - s(126)).y + (cs.empty() ? 0 : chipsH(w - s(126), cs) + s(6)) + s(18) + s(10); }
-    float h = std::max(s(210), th + s(84)) + chh + s(30);
+    float h = std::max(minH, th + s(84)) + chh + s(30);
     h = std::min(h, DZ.y - s(30));
     ImVec2 a = V(D0.x + (DZ.x - w) / 2, D0.y + (DZ.y - h) / 2);
     {   // a manila folder lies open under the sheet; its tab names the sender
@@ -1871,15 +2193,15 @@ void eventDossier(ImVec2 D0, ImVec2 DZ) {
     paper(a, a + V(w, h), K_PAPER);
     rect(a, V(a.x + w, a.y + s(6)), rgb(e->big ? K_RED : K_INK));
     // the picture, the stamp and the clip
-    ImVec2 pc = V(a.x + s(100), a.y + s(112));
-    medallion(pc, s(68), e->pic);
+    if (pt) gfx::photo(DL, pt, V(a.x + s(30), a.y + s(36)), V(s(256), s(192)), -2.2f, S, true);
+    else medallion(V(a.x + s(100), a.y + s(112)), s(68), e->pic);
     gfx::paperclip(DL, V(a.x + w * 0.62f, a.y - s(16)), S * 1.3f, 4);
-    float tx = a.x + s(200), ty = a.y + s(30);
+    float tx = a.x + lx, ty = a.y + s(30);
     text(FN.uiCaps, V(tx, ty), rgb(K_RED), dateStr() + (G.queue.size() > 1 ? fmt("   ·   %d more waiting", (int)G.queue.size() - 1) : "")); ty += s(22);
-    ty += text(FN.serif, V(tx, ty), rgb(K_INK), title, w - s(240)) + s(6);
+    ty += text(FN.serif, V(tx, ty), rgb(K_INK), title, tw - s(10)) + s(6);
     line(V(tx, ty), V(tx + s(60), ty), rgb(K_RED), s(2)); ty += s(12);
-    ty += text(FN.body, V(tx, ty), rgb(K_INK), body, w - s(230)) + s(20);
-    ty = std::max(ty, a.y + s(210));
+    ty += text(FN.body, V(tx, ty), rgb(K_INK), body, tw) + s(20);
+    ty = std::max(ty, a.y + minH);
     gfx::stamp(DL, V(a.x + w - s(110), a.y + s(44)), tr(e->big ? "Top secret" : "Secret"), rgb(K_RED, 0.75f), -8, FN.stamp, FN.stamp->FontSize, 1);
     float cy = ty;
     for (size_t i = 0; i < chs.size(); i++) {
@@ -1938,71 +2260,95 @@ void formSheet(ImVec2 a, ImVec2 b) {
 }
 void desk(ImVec2 o, ImVec2 z) {
     DL = ImGui::GetWindowDrawList();
-    gfx::desk(DL, o, o + z, S);
+    float barH = s(74), top = o.y + barH, bot = o.y + z.y;
+    float lw = s(304), lx = o.x + s(12);
+    bool world = U.tab == 0;
+    Country* fc = C(U.sel);
+    bool showFile = world && U.file && fc && !fc->hidden;
+    float fileW = s(372);
+    float ctlL = lx + lw + s(14), ctlR = o.x + z.x - (showFile ? fileW + s(26) : s(12));
+    // the map is the room: always there, the windows of the other tabs laid over it
+    drawWorld(V(o.x, top), z.x, z.y - barH, world && G.queue.empty() && !G.over.on, ctlL, ctlR);
+    if (!world) rect(V(o.x, top), o + z, IM_COL32(10, 11, 9, 150));
     topBar(o, z.x);
-    float top = o.y + s(86), lw = s(304);
-    leftColumn(V(o.x + s(10), top), lw, z.y - (top - o.y) - s(10));
-    // the folder tabs along the top of the sheet
-    float tx = o.x + lw + s(26), th = s(38), sheetTop = top + th - s(1);
-    ImVec2 ca = V(o.x + lw + s(22), sheetTop), cb = V(o.x + z.x - s(10), o.y + z.y - s(10));
-    int active = -1; ImVec2 actA, actB;
-    for (int i = 0; i < 10; i++) {
-        Str lab = TABS[i];
-        if (i == 8 && !G.wars.empty()) lab += fmt(" (%d)", (int)G.wars.size());
-        float tw = tsize(FN.btn, lab).x + s(46);
-        ImVec2 p = V(tx, top), zz = V(tw, th);
-        ImGui::SetCursorScreenPos(p);
-        if (ImGui::InvisibleButton(fmt("##tab%d", i).c_str(), zz)) { if (U.tab != i) sfx("page"); U.tab = i; }
-        bool hov = ImGui::IsItemHovered();
-        if (hov) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-        if (U.tab == i) { active = i; actA = p; actB = p + zz; }
-        else {
-            float k = s(7), y0 = p.y + s(5);
-            ImVec2 q[4] = {V(p.x, p.y + th), V(p.x + k, y0), V(p.x + tw - k, y0), V(p.x + tw, p.y + th)};
-            DL->AddConvexPolyFilled(q, 4, rgb(hov ? 0xCDB27C : 0xB99B66));
-            DL->AddRectFilledMultiColor(V(p.x + k, y0), V(p.x + tw - k, y0 + s(12)), IM_COL32(255, 245, 220, 70), IM_COL32(255, 245, 220, 70), IM_COL32(255, 245, 220, 0), IM_COL32(255, 245, 220, 0));
-            DL->AddPolyline(q, 4, rgb(0x6B5434), 0, s(1));
-            vgrad(V(p.x, p.y + th - s(6)), V(p.x + tw, p.y + th), IM_COL32(0, 0, 0, 0), IM_COL32(0, 0, 0, 50));
-            ImU32 tc = rgb(i == 8 && !G.wars.empty() ? 0x8E1114 : 0x3A2A18);
-            tabGlyph(i, V(p.x + s(20), p.y + s(22)), s(6), tc);
-            text(FN.btn, V(p.x + s(32), p.y + s(12)), tc, lab);
+    // the tabs: a row of steel buttons along the top of the map
+    float tabsY = top + s(16), th = s(36);
+    beginLayer("##tabs", V(ctlL - s(2), tabsY - s(2)), V(o.x + z.x - s(10), tabsY + th + s(6)));
+    {
+        float tx = ctlL;
+        for (int i = 0; i < 10; i++) {
+            Str lab = TABS[i];
+            if (i == 8 && !G.wars.empty()) lab += fmt(" (%d)", (int)G.wars.size());
+            float tw = tsize(FN.btn, lab).x + s(42);
+            ImVec2 p = V(tx, tabsY), zz = V(tw, th);
+            ImGui::SetCursorScreenPos(p);
+            if (ImGui::InvisibleButton(fmt("##tab%d", i).c_str(), zz)) { sfx("page"); U.tab = (U.tab == i && i != 0) ? 0 : i; }
+            bool hov = ImGui::IsItemHovered(), on = U.tab == i;
+            if (hov) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+            DL->AddRectFilled(p + V(s(1), s(3)), p + zz + V(s(1), s(3)), IM_COL32(0, 0, 0, 130), s(3));
+            vgrad(p, p + zz, rgb(on ? 0xA3161B : hov ? 0x4D5145 : 0x383B32), rgb(on ? 0x6E0B0E : hov ? 0x2E3029 : 0x20221D));
+            line(V(p.x + s(2), p.y + s(1)), V(p.x + tw - s(2), p.y + s(1)), on ? IM_COL32(255, 220, 200, 70) : IM_COL32(255, 255, 255, 30));
+            DL->AddRect(p, p + zz, on ? rgb(0xE2B23C) : rgb(0x0E0F0C), s(3), 0, s(1));
+            bool alarm = i == 8 && !G.wars.empty();
+            ImU32 tc = on ? rgb(0xFBE7B5) : alarm ? rgb(0xE8705F) : hov ? rgb(0xF2CF6A) : rgb(0xCFC4A8);
+            tabGlyph(i, V(p.x + s(17), p.y + th / 2), s(6), on ? rgb(0xF2CF6A) : tc);
+            text(FN.btn, V(p.x + s(30), p.y + (th - FN.btn->FontSize) / 2), tc, lab);
+            tx += tw + s(4);
+            if (ImGui::IsKeyPressed((ImGuiKey)(ImGuiKey_F1 + i))) { if (U.tab != i) sfx("page"); U.tab = i; }
         }
-        tx += tw - s(2);
-        if (ImGui::IsKeyPressed((ImGuiKey)(ImGuiKey_F1 + i))) { if (U.tab != i) sfx("page"); U.tab = i; }
     }
-    formSheet(ca, cb);
-    if (active >= 0) {   // the open tab, of a piece with the sheet
-        Str lab = TABS[active]; if (active == 8 && !G.wars.empty()) lab += fmt(" (%d)", (int)G.wars.size());
-        float k = s(7), tw = actB.x - actA.x;
-        ImVec2 q[4] = {V(actA.x - s(2), sheetTop + s(3)), V(actA.x + k - s(2), actA.y), V(actB.x - k + s(2), actA.y), V(actB.x + s(2), sheetTop + s(3))};
-        DL->AddConvexPolyFilled(q, 4, rgb(K_PAPER));
-        DL->AddLine(q[0], q[1], rgb(0x7A6A4A, 0.5f), s(1)); DL->AddLine(q[2], q[3], rgb(0x7A6A4A, 0.5f), s(1));
-        DL->AddRectFilled(V(actA.x + k - s(2), actA.y), V(actB.x - k + s(2), actA.y + s(3)), rgb(K_RED));
-        tabGlyph(active, V(actA.x + s(20), actA.y + s(21)), s(6), rgb(K_RED));
-        text(FN.btn, V(actA.x + s(32), actA.y + s(11)), rgb(K_RED), lab);
-        (void)tw;
+    endLayer();
+    if (ImGui::IsKeyPressed(ImGuiKey_Escape) && G.queue.empty()) { if (!world) U.tab = 0; else U.file = false; }
+    // the General Secretary's own file, down the left
+    float ly0 = top + s(16);
+    beginLayer("##left", V(lx - s(2), ly0 - s(2)), V(lx + lw + s(10), bot - s(2)));
+    leftColumn(V(lx, ly0), lw, bot - s(14) - ly0);
+    endLayer();
+    // a country's file, open over the map on the right
+    if (showFile) {
+        ImVec2 a = V(o.x + z.x - fileW - s(12), tabsY + th + s(24)), b = V(o.x + z.x - s(12), bot - s(12));
+        beginLayer("##cfileL", a - V(s(4), s(4)), b + V(s(10), s(10)));
+        ImVec2 ia, ib; bool closed = false;
+        warWindow(a, b, "", -1, ia, ib, &closed);
+        if (closed) U.file = false;
+        ImGui::SetCursorScreenPos(ia);
+        ImGui::BeginChild("##cfile", ib - ia, 0, ImGuiWindowFlags_NoBackground);
+        DL = ImGui::GetWindowDrawList();
+        ImVec2 co = ImGui::GetCursorScreenPos();
+        countryFile(co, ib.x - ia.x - s(14), s(1100));
+        ImGui::SetCursorScreenPos(co); ImGui::Dummy(V(ib.x - ia.x - s(14), s(1100)));
+        ImGui::EndChild();
+        endLayer();
     }
-    ImVec2 io = ca + V(s(22), s(20));
-    ImVec2 iz = cb - ca - V(s(34), s(32));
-    ImGui::SetCursorScreenPos(io);
-    bool noScroll = U.tab == 0 || U.tab == 2 || U.tab == 7;
-    ImGui::BeginChild("##content", iz, 0, noScroll ? ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse : 0);
-    DL = ImGui::GetWindowDrawList();
-    ImVec2 co = ImGui::GetCursorScreenPos();
-    float cw = iz.x - (noScroll ? 0 : s(18));
-    switch (U.tab) {
-        case 0: tabMap(co, cw, iz.y); break;
-        case 1: tabUnion(co, cw); break;
-        case 2: tabRepublics(co, cw, iz.y); break;
-        case 3: tabEconomy(co, cw); break;
-        case 4: tabPolicy(co, cw); break;
-        case 5: tabProjects(co, cw); break;
-        case 6: tabPolitburo(co, cw); break;
-        case 7: tabIntel(co, cw, iz.y); break;
-        case 8: tabWar(co, cw); break;
-        case 9: tabChronicle(co, cw); break;
+    // the open tab, as a window of the war room
+    if (!world) {
+        ImVec2 a = V(ctlL, tabsY + th + s(30)), b = V(o.x + z.x - s(12), bot - s(12));
+        beginLayer("##panel", a - V(s(6), s(18)), b + V(s(10), s(10)));
+        ImVec2 ia, ib; bool closed = false;
+        Str title = TABS[U.tab];
+        warWindow(a, b, title, U.tab, ia, ib, &closed);
+        if (closed) U.tab = 0;
+        ImVec2 io = ia + V(s(18), s(26)), iz = ib - ia - V(s(26), s(34));
+        ImGui::SetCursorScreenPos(io);
+        bool noScroll = U.tab == 2 || U.tab == 7;
+        ImGui::BeginChild("##content", iz, 0, ImGuiWindowFlags_NoBackground | (noScroll ? ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse : 0));
+        DL = ImGui::GetWindowDrawList();
+        ImVec2 co = ImGui::GetCursorScreenPos();
+        float cw = iz.x - (noScroll ? 0 : s(18));
+        switch (U.tab) {
+            case 1: tabUnion(co, cw); break;
+            case 2: tabRepublics(co, cw, iz.y); break;
+            case 3: tabEconomy(co, cw); break;
+            case 4: tabPolicy(co, cw); break;
+            case 5: tabProjects(co, cw); break;
+            case 6: tabPolitburo(co, cw); break;
+            case 7: tabIntel(co, cw, iz.y); break;
+            case 8: tabWar(co, cw); break;
+            case 9: tabChronicle(co, cw); break;
+        }
+        ImGui::EndChild();
+        endLayer();
     }
-    ImGui::EndChild();
     DL = ImGui::GetWindowDrawList();
     // a passing message
     if (!U.toast.empty() && ImGui::GetTime() - U.toastT < 5) {
@@ -2471,7 +2817,7 @@ void GenApp::debug(const std::string& cmd) {
     else if (w == "lang") A->cfg.lang = n;
     else if (w == "overlay") U.map.overlay = n;
     else if (w == "plan") { G.laws["econ"] = "plan"; setBudget("ind", 30); adoptPlan(PLAN_PRIOS[n].id, 1); }
-    else if (w == "sel") U.sel = cmd.substr(4);
+    else if (w == "sel") { U.sel = cmd.substr(4); U.file = true; }
     else if (w == "quarters") {
         for (int i = 0; i < n && !G.over.on; i++) {
             int guard = 0;
@@ -2486,6 +2832,7 @@ void GenApp::debug(const std::string& cmd) {
         int guard = 0;
         while (!G.queue.empty() && guard++ < 20) choose(0);
     } else if (w == "endgame") { Str k; std::istringstream e(cmd.substr(7)); e >> k; gameOver(k.empty() ? "centenary" : k);
+    } else if (w == "zoom") { U.map.zoom = (float)std::atof(cmd.substr(5).c_str());
     } else if (w == "die") { endLeader("died", "Died at the dacha after a short illness.");
     }
 }

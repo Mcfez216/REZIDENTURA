@@ -1,0 +1,121 @@
+# category  Library of Congress item  (title)
+war	http://www.loc.gov/item/93513344/	Salute to the ataman. Parade of Cossack artillery, passing the ataman or governor of the n
+war	http://www.loc.gov/item/2001695722/	Batteria d'accompagnemento in marcia verso il confine sovietico - Luglio 1941
+war	http://www.loc.gov/item/2005680127/	Stalingrad. Russian bread
+war	http://www.loc.gov/item/2005680120/	Stalingrad, first aid
+war	http://www.loc.gov/item/2009631683/	Durchbruch durch den westlichen Verteidigungsgürtel von Stalingrad
+war	http://www.loc.gov/item/2005680128/	Stalingrad. Mailing a letter home
+war	http://www.loc.gov/item/2005680113/	Stalingrad, machine gunner from Ferganek province
+war	http://www.loc.gov/item/2017648534/	[Russian prisoners being led out of Stalingrad]
+war	http://www.loc.gov/item/2005680105/	Battle for Stalingrad -- the clocks & watches workshop on the Volga
+war	http://www.loc.gov/item/96504046/	[Ruins of Stalingrad, Russia, Sept. 1942: three German soldiers walking down desolate stre
+war	http://www.loc.gov/item/99400164/	[Russian troops in a cornfield near Stalingrad wait to ambush advancing German troops]
+war	http://www.loc.gov/item/96504045/	[Ruins of Stalingrad, Russia, Sept. 1942: solitary walls and chimneys standing amid total 
+war	http://www.loc.gov/item/2017648535/	[German 88mm artillery position between the Volga nad Don Rivers; Battle of Stalingrad]
+crowd	http://www.loc.gov/item/89714520/	Celebration of May Day 1960 in Moscow. The parade of troops of the Moscow garrison on the 
+crowd	http://www.loc.gov/item/94512035/	[First columns of the working people of Moscow entering Red Square, during a mass demonstr
+crowd	http://www.loc.gov/item/2005680305/	[Soviet soldiers holding Nazi standards to the ground during the Victory Day parade in Red
+crowd	http://www.loc.gov/item/2007681751/	[Aerial view of Red Square, Moscow, during parade of military and workers in honor of the 
+crowd	http://www.loc.gov/item/2002697943/	[Revolution, Leningrad (Petrograd), USSR]
+crowd	http://www.loc.gov/item/2018687167/	Miting. Vystupaet S.I︠U︡.Rutgers
+crowd	http://www.loc.gov/item/2005697002/	Celebration of the first May 1960 in Moscow. Demonstration of representatives of the worki
+crowd	http://www.loc.gov/item/2005680048/	Moscow, Red Square--the students of the Military Communications Academy on parade
+parade	http://www.loc.gov/item/96505098/	[Rocket transports in Moscow Garrison Parade on Red Square]
+parade	http://www.loc.gov/item/89714964/	[Rocket weapons in parade of troops of the Moscow garrison on the Red Square in celebratio
+parade	http://www.loc.gov/item/96505147/	Moscow--47th October Revolution anniversary celebrations, Moscow garrison parade on the Re
+parade	http://www.loc.gov/item/96505160/	Moscow--47th October Revolution anniversary celebrations, Moscow garrison parade on the Re
+parade	http://www.loc.gov/item/2015647170/	[Soviet Intercontinental Ballistic Missile ("Big Brother")  shown for the first time in a 
+factory	http://www.loc.gov/item/2007676172/	[Soviet woman working in a foundry(?)
+factory	http://www.loc.gov/item/2017872070/	Women handling lathe in a factory in the USSR (Union of Soviet Socialist Republics)
+factory	http://www.loc.gov/item/2007676173/	[Women working at a vehicle factory(?) ]
+factory	http://www.loc.gov/item/2005680102/	Donbass, Dnepropetrovsk. Soldiers on an excursion at the Petrovskii Factory
+factory	http://www.loc.gov/item/2010646001/	"Yak" fighter planes, for the Red air force, on the assembly lines at a Soviet factory som
+factory	http://www.loc.gov/item/2005680039/	Dnipropetrovsʹk--Red Army soldiers on excursion at the Petrovskii Factory
+factory	http://www.loc.gov/item/2017872078/	Nursery school children in a creche of the caliber factory at a summer place in the USSR (
+factory	http://www.loc.gov/item/2003669962/	Rastet ekonomicheskoye mogushchestvo Sovetskogo gosudarstva
+factory	http://www.loc.gov/item/2003670810/	Magnitogorsk, USSR. 1941-42(?). Blast furnaces of the Magnitogorsk iron and steel works
+factory	http://www.loc.gov/item/2003670811/	Kuznetsk, Siberia, USSR, 1941(?). Stakhanovite Gussyev working in open hearth steel mills
+factory	http://www.loc.gov/item/2005682175/	Through the Soviet Union. Industry, agriculture, international meetings, students; and win
+famine	http://www.loc.gov/item/89709644/	The Bitter truth--actual conditions in the Russian starvation area
+famine	http://www.loc.gov/item/89710084/	The Bitter truth--actual conditions in the Russian starvation area
+famine	http://www.loc.gov/item/92500054/	[Two small coffins being carried on stretchers to cemetery in the Volga famine district of
+famine	http://www.loc.gov/item/2021670918/	People Await the Opening of a Soup Kitchen in Aleksandrovsk, Ukraine.
+famine	http://www.loc.gov/item/2021670925/	Jewish Refugees in Rowne, Poland.
+farm	http://www.loc.gov/item/2017872039/	Tashkent (vicinity), Uzbekistan, USSR (Union of Soviet Socialist Republics). Planting cott
+farm	http://www.loc.gov/item/2017824530/	Harvesting time at a collective farm in the USSR (Union of Soviet Socialist Republics). A 
+farm	http://www.loc.gov/item/2017872047/	Altai territory, Central Asia, USSR (Union of Soviet Socialist Republics). Children on a c
+farm	http://www.loc.gov/item/2017824532/	Klishevo collective farm, near Moscow, USSR (Union of Soviet Socialist Republics). A group
+farm	http://www.loc.gov/item/2017872023/	Moscow (vicinity), USSR (Union of Soviet Socialist Republics). Meeting of the elected mana
+farm	http://www.loc.gov/item/2017872042/	Krasnodar (vicinity), USSR (Union of Soviet Socialist Republics). Woman collective farmer 
+kremlin	http://www.loc.gov/item/91789616/	The Kremlin, Moscow, Russia
+kremlin	http://www.loc.gov/item/90712605/	[Kremlin. Dvenadt︠s︡ati apostolov, Moscow]
+kremlin	http://www.loc.gov/item/90712604/	[Kremlin. Spasshai︠a︡bashni︠a︡, Shater, Moscow]
+kremlin	http://www.loc.gov/item/2025715151/	Pavilion of the U.S.S.R., New York World's Fair, 1939. Red Square in Moscow
+kremlin	http://www.loc.gov/item/2021644071/	[Soviet soldier taking a photograph of another soldier in Red Square, Moscow, during Nixon
+kremlin	http://www.loc.gov/item/2002716401/	Celebration of May Day 1960 in Moscow. The parade of troops of the Moscow garrison on the 
+kremlin	http://www.loc.gov/item/2021683334/	[Image from LOOK - Job 56-6901 titled Moscow]
+kremlin	http://www.loc.gov/item/2021683368/	[Image from LOOK - Job 56-6901 titled Moscow]
+kremlin	http://www.loc.gov/item/2021683316/	[Image from LOOK - Job 56-6901 titled Moscow]
+atom	http://www.loc.gov/item/2017876417/	[Bikini attol (in the Pacific ocean). Aerial view of clouds raised by test explosion of an
+atom	http://www.loc.gov/item/2006691931/	Third British H-bomb explosion in the Christmas Island area [mushroom cloud]
+atom	http://www.loc.gov/item/2012648160/	[Mushroom cloud with ships below during Operation Crossroads nuclear weapons test on Bikin
+atom	http://www.loc.gov/item/2012648164/	[Mushroom cloud with ships below during Operation Crossroads nuclear weapons test on Bikin
+atom	http://www.loc.gov/item/2017645765/	Mushroom cloud
+atom	http://www.loc.gov/item/2005697092/	[Mushroom cloud rising above Bikini Atoll after 1946 atom bomb test]
+atom	http://www.loc.gov/item/2002720297/	[Aerial view of mushroom cloud from atomic bomb, Bikini Atoll in the Pacific]
+victory	http://www.loc.gov/item/2005680136/	[Soviet traffic police woman directing traffic at the Brandenburg Gate, Berlin]
+victory	http://www.loc.gov/item/2005680310/	In Berlin - Maria Shalneva
+victory	http://www.loc.gov/item/2005680142/	[Soviet soldiers assembled in front of the Brandenburg Gate]
+victory	http://www.loc.gov/item/2005680307/	[Two soldiers raising the Soviet flag on top of the Brandenburg Gate]
+victory	http://www.loc.gov/item/2005680320/	Berlin -- The end!
+victory	http://www.loc.gov/item/2005680143/	[Soldier raising the Soviet flag over the Reichstag]
+victory	http://www.loc.gov/item/2005680149/	Roman Karman
+victory	http://www.loc.gov/item/2005680144/	[Soviet soldiers stacking Nazi standards in Red Square after Victory Day parade]
+victory	http://www.loc.gov/item/2005680305/	[Soviet soldiers holding Nazi standards to the ground during the Victory Day parade in Red
+space	http://www.loc.gov/item/2013646073/	Captured German V-2 rocket being launched at White Sands Proving Ground or Fort Sill, Okla
+space	http://www.loc.gov/item/2023630115/	[Jupiter-C rocket in launch tower at Cape Canaveral Air Force Station, Florida]
+space	http://www.loc.gov/item/95509386/	Nighttime launch of Apollo 17
+space	http://www.loc.gov/item/96505155/	For the Day of Soviet Army and Navy A ballistic rocket on the launching site /
+space	http://www.loc.gov/item/2024640690/	[Apollo 1 mission Saturn rocket after capsule fire which killed three astronauts in Januar
+space	http://www.loc.gov/item/2023688884/	[World's Fairs and Expos]
+spy	http://www.loc.gov/item/2016824137/	[Telephone/radio operators?]
+spy	http://www.loc.gov/item/2007683013/	[Ham operator with his amateur radio equipment]
+spy	http://www.loc.gov/item/00650710/	Ted Gempp, operator of the radio station at Alpine, N.J., shown at microphone in the contr
+spy	http://www.loc.gov/item/2016874252/	Alexander Friedberg, radio operator. He puts the dispatcher on the air for calls and is re
+rail	http://www.loc.gov/item/2018681190/	[Trans-Siberian Railway metal truss bridge on stone piers, over the Kama River near Perm, 
+rail	http://www.loc.gov/item/2003652649/	[A train on the Ussuri line of the Trans-Siberian railway, between Vladivostok and Khabaro
+rail	http://www.loc.gov/item/2018679231/	[Railway near the Maselgskaia Station]
+rail	http://www.loc.gov/item/2018682759/	Kamennai︠a︡ rozsypʹ okolo 20-go razʺi︠e︡zda
+rail	http://www.loc.gov/item/2018682867/	Razrabotka vyemki versty 423-ĭ, piketʺ No. 5.
+rail	http://www.loc.gov/item/2018682834/	Snabzhenie lʹdomʺ i vodoĭ parovozovʺ prokhodi︠a︡shchikhʺ cherezʺ stant︠s︡ii︠u︡ Erofeĭ-Pavl
+rail	http://www.loc.gov/item/2018682764/	Vyemka versty 264-ĭ
+rail	http://www.loc.gov/item/2018682751/	Mostʺ 204-ĭ versty, piketʺ No. 170, cherezʺ kli︠u︡chʹ Bukhtinskiĭ
+rail	http://www.loc.gov/item/2018682827/	Snabzhenie rabochago parovoza vodoĭ izʺ ri︠e︡ki Urki pri pomoshchi vederʺ. Versta 366-i︠a︡
+map	http://www.loc.gov/item/2011585267/	Route of the 281st Engineer Combat Battalion : 3 November 1944 to 8 May 1945
+map	http://www.loc.gov/item/2011593048/	Battles and campaigns : World War II, European and African theater
+map	http://www.loc.gov/item/2004629023/	[March 11, 1945], HQ Twelfth Army Group situation map
+map	http://www.loc.gov/item/2004629220/	[October 27, 1944], HQ Twelfth Army Group situation map
+map	http://www.loc.gov/item/2017586294/	Russian Socialist Federated Soviet Republic 1922
+map	http://www.loc.gov/item/2021668661/	Economic Map of Georgia.
+map	http://www.loc.gov/item/2018694072/	Zoogeoraficheskai︠a︡ uchebnai︠a︡ karta SSSR
+chart	http://www.loc.gov/item/2007677095/	[Cartoon related to the stock market crash of 1929]: "First in war, first in peace, first 
+chart	http://www.loc.gov/item/2003662222/	[Four oil derricks in water, Baku, Azerbijan Soviet Socialistic Republic]
+science	http://www.loc.gov/item/2013650165/	[Dr. Alexander Gettler, toxicologist and forensic chemist, and Dr. Charles Norris, New Yor
+science	http://www.loc.gov/item/2013650166/	[Dr. Alexander Gettler, toxicologist and forensic chemist with the Office of Chief Medical
+science	http://www.loc.gov/item/2017645517/	Miniature equipment used in petroleum research at the laboratories of the Gulf Oil Corp. i
+science	http://www.loc.gov/item/2006675174/	[George Washington Carver working in a laboratory]
+crowd	http://www.loc.gov/item/2017872650/	Crowds of people and a guard of honor of tanks, meeting M. Maisky, Soviet ambassador, and 
+crowd	http://www.loc.gov/item/2017872024/	Kiev (vicinity), Ukraine, USSR (Union of Soviet Socialist Republics). General meeting to d
+crowd	http://www.loc.gov/item/2017872023/	Moscow (vicinity), USSR (Union of Soviet Socialist Republics). Meeting of the elected mana
+crowd	http://www.loc.gov/item/2017872087/	Moscow. USSR (Union of Soviet Socialist Republics). Deputies to the Supreme Soviet in the 
+crowd	http://www.loc.gov/item/2017872066/	Moscow, USSR (Union of Soviet Socialist Republics). Preparing prescriptions in the Moscow 
+war	http://www.loc.gov/item/2017824539/	Red Army soldiers in the USSR (Union of Soviet Socialist Republics)
+war	http://www.loc.gov/item/2017854346/	Russian officers in black leather coats surrounded by a group of American soldiers, truck 
+war	http://www.loc.gov/item/2017853982/	An American soldier engineer climbing into the cab of his train. An engineer in private li
+war	http://www.loc.gov/item/2017824540/	Machine gunners of the far eastern Red Army in the USSR (Union of Soviet Socialist Republi
+war	http://www.loc.gov/item/2017824537/	Practical exercises of the Red Army in the far eastern territory of the USSR (Union of Sov
+war	http://www.loc.gov/item/2017872053/	Women guerrilla fighters in the USSR (Union of Soviet Socialist Republics)
+war	http://www.loc.gov/item/2017854193/	Somewhere in the Persian corridor. A United States Army truck convoy carrying supplies for
+victory	http://www.loc.gov/item/2017872650/	Crowds of people and a guard of honor of tanks, meeting M. Maisky, Soviet ambassador, and 
+farm	http://www.loc.gov/item/2017824532/	Klishevo collective farm, near Moscow, USSR (Union of Soviet Socialist Republics). A group
+kremlin	http://www.loc.gov/item/2017872082/	Moscow, USSR (Union of Soviet Socialist Republics). A grade school

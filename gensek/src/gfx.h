@@ -40,6 +40,7 @@ struct Fonts {
     ImFont *label = nullptr, *bar = nullptr, *btn = nullptr, *figure = nullptr;
     // display: Oswald for headings and big figures, Stalinist One for the name plate, Russo One for the calendar
     ImFont *disp = nullptr, *dispSm = nullptr, *dispBig = nullptr, *dispHuge = nullptr, *logo = nullptr, *calSm = nullptr, *titleBig = nullptr;
+    ImFont *mapSm = nullptr, *mapMd = nullptr, *mapBig = nullptr;                // the map's lettering: spaced serif capitals
 };
 extern Fonts F;
 /** Load the game's fonts from a folder. If a file is missing, `fallback` (a .ttf path) or ImGui's own font is used. */

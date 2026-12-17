@@ -88,6 +88,11 @@ projects, campaigns, countries and factions. The dossiers and the chronicle stay
 `gensek.cfg` beside the saves. The Russian labels are in `tools/ru.txt`. `tools/make_lang.py` turns them into
 `src/lang.cpp`.
 
+The pictures are in `images/` with their `CREDITS.txt`. The map's relief is baked by `tools/make_relief.py` from NASA's
+Blue Marble topography (public domain). The photographs pinned to the dossiers and the projects come from the Library of
+Congress. `tools/fetch_photos.py` reads the list in `tools/photos.txt`, keeps only the pictures the Library marks as
+public domain or free of known restrictions, and crops and tones them like old prints.
+
 The sounds are in `sounds/` and the music in `music/`, each with a `CREDITS.txt`. The Soviet March is by Shane Ivers
 (silvermansound.com), licensed CC BY 4.0.
 
@@ -113,7 +118,7 @@ The script merges Natural Earth countries into the game's pieces (French West Af
 writes `src/mapdata.cpp`.
 
 - Windows, cross-compiled from Linux with Zig (`pip install ziglang`): `./build_win.sh` builds `dist/Gensek.exe`
-  and copies the fonts, sounds and music beside it.
+  and copies the fonts, sounds, music and images beside it.
 - Linux (SDL2 + OpenGL 3; `apt install libsdl2-dev`): `./build_linux.sh` builds `build/linux/gensek`.
 - Headless test: `./build.sh [games]` plays whole games with bots from 1922 to 2022. It checks the invariants and
   a save/load round trip, and prints a table of the Union decade by decade.

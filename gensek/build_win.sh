@@ -21,4 +21,5 @@ done
 $ZIG c++ -target x86_64-windows-gnu -O2 $OBJS -o dist/Gensek.exe -municode -Wl,--subsystem,windows -ld3d11 -ld3dcompiler_47 -ldxgi -ldwmapi -lgdi32 -limm32 -luser32 -lkernel32 -lshell32 -lole32 -lwinmm -static -s
 mkdir -p dist/fonts && cp -u $R/fonts/*.ttf $R/fonts/OFL-*.txt dist/fonts/
 mkdir -p dist/sounds dist/music && cp -u sounds/* dist/sounds/ && cp -u music/* dist/music/
+mkdir -p dist/images/photos && cp -u images/*.jpg images/*.png images/CREDITS.txt dist/images/ && cp -u images/photos/*.jpg dist/images/photos/
 echo built dist/Gensek.exe

@@ -40,7 +40,7 @@ struct Settings {
     int lang = 0;                             // the interface: 0 English, 1 Russian
     int pictures = 1;                         // faces and streets: 0 pixel art, 1 period photographs (config key "pics")
     bool coach = true;                        // the guide on the course: each step outlined
-    bool walks = true;                        // play the walk to each of your meetings and drops on a street map
+    bool walks = false;                       // play the walk to each of your meetings and drops on a street map
     bool simple = true;                       // Simple mode: only the screens a new player needs; the rest a click away
     bool tourDone = false;                    // the tour of the desk has been seen
     bool tooltips = true;
@@ -48,7 +48,7 @@ struct Settings {
     bool toasts = true;                       // after each day, short notices of what happened
     bool streetChoices = true;
     bool closeCalls = true;                   // after a close call with surveillance, show the replay
-    bool dayReplay = true;                   // after End day, show the day on the map when something happened in the street
+    bool dayReplay = false;                  // after End day, show the day on the map when something happened in the street
     bool scenes = true;                       // play your own long meetings and recruitment approaches as scenes                // decide yourself when a meeting or a drop meets surveillance
     bool confirmEndDay = false;               // ask before ending a day on which something urgent is still undone
     int palette = 0;                          // 0 the usual inks, 1 for colour-blind eyes (blue and vermilion)
@@ -79,7 +79,9 @@ struct App {
     int writingFrame = -10;                   // the frame the report to Centre was last on screen (for the sound of typing)
     bool haveSound(const std::string& name);  // sounds\<name>.mp3 or .wav is there
     std::string placeSound(const Site* s);    // amb_park..., amb_cafe... for a site that is a park or a café (if there is a recording), else ""
-    void sfx(const char* name);               // a sound effect, if they are on
+    void sfx(const char* name);
+    int paceNow() const;                      // 0 story, 1 brisk, 2 fast, -1 a mixture of your own (ui_extra.cpp)
+    void setPace(int k);               // a sound effect, if they are on
     void soundWatch();                        // every frame: sounds for what has just happened
     std::function<void(const std::string&)> openFile;   // open a file with whatever the system uses for it
     void loadSettings();
@@ -370,6 +372,9 @@ public:                                   // (the tests open the replay and read
     ImTextureID itemPhoto(const std::string& text, uint32_t seed);
     bool openReplay = false;
     static int todayUnix();
+    void testSelectPerson(int id) { selPerson = id; }      // (the tests pick a file, and read what was said)
+    const std::string& testNote() const { return note; }
+    void testClearNote() { note.clear(); }
 private:
     bool mapReplay = false;
     double replayT0 = 0;

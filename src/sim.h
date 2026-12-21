@@ -461,7 +461,11 @@ public:
     struct Advice { int tab; std::string text, why; int act = AV_NONE, d = -1, b = -1; };
     std::vector<Advice> advice();
     std::string doAdvice(const Advice& a);    // the one-click version: puts the orders in the planner, says what it did
-    bool freeBlock(int& d, int& b, const Order& o, bool evening = false);   // the first block from today that is left to routine and takes o
+    bool freeBlock(int& d, int& b, const Order& o, bool evening = false);
+    /** One click from his file: the next thing to do with him put in the Planner (a lunch, the approach once sanctioned,
+     *  or the standard agenda on an agent's next agreed meeting). Says what was done, or why not. (sim_engage.cpp) */
+    std::string quickMeet(int personId);
+    std::string quickMeetLabel(const Person& p) const;   // the button's words; empty when there is nothing to do in one click   // the first block from today that is left to routine and takes o
     void arcDecide(const Decision& d, int option);
     int goalNow() const;
     void rescaleOldMoney();                       // a save from before the real currencies, put into them

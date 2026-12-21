@@ -587,6 +587,61 @@ bool Sim::freeBlock(int& d, int& b, const Order& o, bool evening) {
     return false;
 }
 
+std::string Sim::quickMeetLabel(const Person& p) const {
+    if (g.phase != PH_PLAY || !p.live() || p.handler != 0 || training() || g.internal) return "";
+    if (p.stage == AGENT) return p.nextMeet >= g.day ? "Prepare his next meeting" : "";
+    if (p.stage == DEVELOPING && p.sanction == 2) return "Plan the approach";
+    return "Plan a lunch with him";
+}
+
+std::string Sim::quickMeet(int personId) {
+    Person* pp = person(personId);
+    if (!pp) return "";
+    Person& p = *pp;
+    std::string what = quickMeetLabel(p);
+    if (what.empty()) return gx(&p, p.handler != 0 ? p.label() + " is run by " + handlerName(p) + "." : std::string("There is nothing to plan with him in one click."));
+    if (p.stage == AGENT) {
+        int d = p.nextMeet;
+        for (int b = 0; b < 3; b++) {
+            Order o = order(d, b);
+            if (!o.appointment || o.type != O_MEET_CLAN || o.person != p.id) continue;
+            usualAgenda(o, p, d);
+            setOrder(d, b, o);
+            std::string got;
+            if (o.pay) got += fstr(", %d %s for him", o.pay, T().currency);
+            if (o.film) got += fstr(", %d cassette%s", o.film, o.film == 1 ? "" : "s");
+            if (o.camera) got += ", a camera";
+            if (o.train) got += std::string(", instruction in ") + SKILL_LABEL[o.trainWhat];
+            if (o.present) got += ", a birthday present";
+            return gx(&p, "The standard agenda for " + p.label() + "'s meeting on " + fmtShort(d) + ", " + BLOCK_LABEL[b] + ": a long meeting, his film collected" + got + ". Change it in the Planner if you like.");
+        }
+        return gx(&p, p.label() + "'s next meeting (" + fmtShort(d) + ") is not in the Planner yet.");
+    }
+    // one meeting with him in the coming week is enough
+    for (int d = g.day; d <= std::min(g.postEnd, g.day + 7); d++)
+        for (int b = 0; b < 3; b++)
+            if (isSet(d, b)) { Order o = order(d, b); if ((o.type == O_MEET_OVERT || o.type == O_MEET_CLAN) && o.person == p.id) return gx(&p, "You are already seeing " + p.label() + ": " + fmtShort(d) + ", " + BLOCK_LABEL[b] + "."); }
+    Order o;
+    bool evening = false;
+    if (p.stage == DEVELOPING && p.sanction == 2) {
+        Site* best = nullptr;
+        for (auto& s : g.sites) if (s.type == ST_MEET && !s.retired && s.casing >= 1 && (!best || s.exposure < best->exposure)) best = &s;
+        if (!best) return "You have no cased meeting site yet. Case one first (Sites), and the approach can be planned.";
+        o.type = O_MEET_CLAN; o.person = p.id; o.site = best->id; o.longMeet = true;
+        const int at[3] = {A_MONEY, A_IDEO, A_EGO};
+        int k = 0;
+        for (int i = 1; i < 3; i++) if (p.estV[at[i]] > p.estV[at[k]]) k = i;
+        o.pitch = k;
+        evening = true;
+    } else { o.type = O_MEET_OVERT; o.person = p.id; }
+    int d, b;
+    if (!freeBlock(d, b, o, evening) && !(evening && freeBlock(d, b, o, false))) return "No free part of a day in the coming week. Clear something in the Planner first.";
+    setOrder(d, b, o);
+    std::string r = "Planned. " + describe(o) + ": " + fmtShort(d) + ", " + BLOCK_LABEL[b] + ".";
+    if (o.pitch >= 0) r += std::string("\n\nThe pitch is on ") + PITCH[o.pitch] + ", the motive your assessment rates highest. Change it in the Planner if you see him differently.";
+    return gx(&p, r);
+}
+
 std::string Sim::doAdvice(const Advice& a) {
     if (g.phase != PH_PLAY) return "";
     auto placed = [&](const Order& o, int d, int b) { setOrder(d, b, o); return describe(o) + ": " + fmtShort(d) + ", " + BLOCK_LABEL[b] + "."; };

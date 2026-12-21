@@ -246,6 +246,20 @@ void App::shortcuts() {
     }
 }
 
+// ============================================================================ the pace: how much of the street you play yourself
+int App::paceNow() const {
+    if (cfg.walks && cfg.scenes && cfg.streetChoices && cfg.dayReplay) return 0;
+    if (!cfg.walks && cfg.scenes && cfg.streetChoices && !cfg.dayReplay) return 1;
+    if (!cfg.walks && !cfg.scenes && !cfg.streetChoices && !cfg.dayReplay) return 2;
+    return -1;
+}
+void App::setPace(int k) {
+    cfg.walks = k == 0; cfg.dayReplay = k == 0;
+    cfg.scenes = cfg.streetChoices = k <= 1;
+    cfg.closeCalls = k <= 1;
+    saveSettings();
+}
+
 // ============================================================================ the settings
 void App::settingsPopup(ImVec2 centre) {
     if (openSettings) { ImGui::OpenPopup("Settings"); openSettings = false; }
@@ -263,6 +277,25 @@ void App::settingsPopup(ImVec2 centre) {
         ImGui::SetNextWindowSizeConstraints(ImVec2(0, 0), ImVec2(FLT_MAX, std::max(160.f, vh - 150 * S)));
         ImGui::BeginChild("##setbody", ImVec2(890 * S, 0), ImGuiChildFlags_AutoResizeY);
     }
+    head("ТЕМП", "Pace");
+    hint("How much of the street you play by hand. Whatever you choose, every played moment has a 'Play it out for me' button, and the decisions that matter are always yours.");
+    {
+        static const char* const PN[3] = {"Story##pace", "Brisk##pace", "Fast##pace"};
+        static const char* const PT[3] = {"You walk to every meeting and drop yourself, play your meetings as scenes, decide in the street, and see each day on the map.",
+                                          "Your meetings and approaches are scenes and you decide in the street; the walks and the daily map are left out. The usual choice.",
+                                          "Your officer plays the street, the meetings and the approaches himself. You plan, read and decide; days pass quickly."};
+        int pn = paceNow();
+        for (int k = 0; k < 3; k++) {
+            if (k) ImGui::SameLine();
+            bool on = pn == k;
+            if (on ? uiPrimary(PN[k], ImVec2(150 * S, 0)) : uiBtn(PN[k], ImVec2(150 * S, 0))) setPace(k);
+            uiRec(std::string("pace:") + std::to_string(k));
+            if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s", PT[k]);
+        }
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s", pn < 0 ? "(your own mixture: see The game, below)" : PT[pn]);
+    }
+
     head("ОКНА", "Windows");
     hint("Any screen can be opened in a window of its own: right-click its name in the list on the left, or click the small mark at the right of the name. "
          "Drag a window by its title bar: to another monitor if you have one. Drop one window on another to make them share a frame, side by side or as tabs. "

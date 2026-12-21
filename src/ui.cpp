@@ -735,7 +735,11 @@ void App::doEndDay(bool run) {
     for (int n = 0; n < maxN; n++) {
         if (n > 0 && cfg.runStopMeeting) {
             std::string mine;
-            for (auto& p : sim.g.persons) if (p.stage == AGENT && p.handler == 0 && p.nextMeet == sim.g.day) mine = p.label();
+            for (auto& p : sim.g.persons) if (p.stage == AGENT && p.handler == 0 && p.nextMeet == sim.g.day) {
+                bool ready = false;          // an agenda already filled in (by you or your deputy) needs nothing more of you
+                for (int b = 0; b < 3; b++) { Order o = sim.order(sim.g.day, b); if (o.person == p.id && o.type == O_MEET_CLAN && (o.pay || o.film || o.camera || o.train || o.brush || o.present)) ready = true; }
+                if (!ready) mine = p.label();
+            }
             if (!mine.empty()) { why = "Your meeting with " + mine + " is today: plan it before the day is run."; break; }
         }
         if (n == maxN - 1) why = fstr("The run reached its limit of %d days (Settings).", maxN);
@@ -2075,6 +2079,23 @@ void App::popups() {
             // the reception and the dead drop are played too, and answer with their own number
             int playedOwn = d.kind == DK_RECEPTION ? receptionGame(d, PW) : d.kind == DK_DROP ? dropGame(d, PW) : d.kind == DK_WALK ? walkGame(d, PW) : -1;
             bool ownGame = d.kind == DK_RECEPTION || d.kind == DK_DROP || d.kind == DK_WALK;
+            auto answerWith = [&](int answer) {
+                    int day0 = sim.g.day;
+                    size_t cables0 = sim.g.cables.size();
+                    sim.askInStreet = cfg.streetChoices; sim.askScenes = cfg.scenes; sim.askWalk = cfg.walks;
+                    sim.decideText.clear();
+                    sim.decide(d.id, answer);
+                    if (!sim.decideText.empty()) { note = sim.decideText; sim.decideText.clear(); }
+                    autosave();
+                    ImGui::CloseCurrentPopup();
+                    bool replays = d.kind == DK_STREET || d.kind == DK_SCENE || d.kind == DK_BRUSH || d.kind == DK_ENCOUNTER || d.kind == DK_SCENE2 || d.kind == DK_RECEPTION || d.kind == DK_DROP || d.kind == DK_VET || d.kind == DK_WALK;
+                    if (replays && sim.g.day != day0 && sim.g.phase == PH_PLAY) {    // the day ran on to its end
+                        if (cfg.dayReplay && sim.g.decisions.empty()) for (auto& x : sim.trail) if (x.cov || x.signs > 0) { openReplay = true; break; }
+                        reportDay = sim.g.day - 1; selRow = 0;
+                        pushToasts(day0, cables0);
+                        if (cfg.jumpAfterDay) wantTab = T_REPORT;
+                    }
+            };
             for (size_t i = 0; i < (ownGame ? (playedOwn >= 0 ? 1u : 0u) : d.opts.size()); i++) {
               if (!ownGame) {
                 if (d.kind == DK_BRUSH && (int)i != played) continue;
@@ -2105,24 +2126,28 @@ void App::popups() {
                 if (!hit) continue;
               }
                 {
-                    int answer = ownGame ? playedOwn : (int)i;
-                    int day0 = sim.g.day;
-                    size_t cables0 = sim.g.cables.size();
-                    sim.askInStreet = cfg.streetChoices; sim.askScenes = cfg.scenes; sim.askWalk = cfg.walks;
-                    sim.decideText.clear();
-                    sim.decide(d.id, answer);
-                    if (!sim.decideText.empty()) { note = sim.decideText; sim.decideText.clear(); }
-                    autosave();
-                    ImGui::CloseCurrentPopup();
-                    bool replays = d.kind == DK_STREET || d.kind == DK_SCENE || d.kind == DK_BRUSH || d.kind == DK_ENCOUNTER || d.kind == DK_SCENE2 || d.kind == DK_RECEPTION || d.kind == DK_DROP || d.kind == DK_VET || d.kind == DK_WALK;
-                    if (replays && sim.g.day != day0 && sim.g.phase == PH_PLAY) {    // the day ran on to its end
-                        if (cfg.dayReplay && sim.g.decisions.empty()) for (auto& x : sim.trail) if (x.cov || x.signs > 0) { openReplay = true; break; }
-                        reportDay = sim.g.day - 1; selRow = 0;
-                        pushToasts(day0, cables0);
-                        if (cfg.jumpAfterDay) wantTab = T_REPORT;
-                    }
+                    answerWith(ownGame ? playedOwn : (int)i);
                     break;
                 }
+            }
+            // a set piece you would rather not play this time, or ever: your officer plays it out as a trained man would
+            bool* askFlag = d.kind == DK_WALK ? &cfg.walks : d.kind == DK_STREET ? &cfg.streetChoices
+                          : (d.kind == DK_SCENE || d.kind == DK_BRUSH || d.kind == DK_DROP || d.kind == DK_RECEPTION || d.kind == DK_ENCOUNTER || d.kind == DK_SCENE2 || d.kind == DK_VET) ? &cfg.scenes : nullptr;
+            if (askFlag && !g.decisions.empty() && g.decisions[0].id == d.id) {
+                ImGui::Dummy(ImVec2(1, 6 * S));
+                skin::divider(ImGui::GetWindowDrawList(), ImGui::GetCursorScreenPos(), PW, S);
+                ImGui::Dummy(ImVec2(1, 6 * S));
+                int autoAns = -1;
+                const char* kindWord = d.kind == DK_WALK ? "walks" : d.kind == DK_STREET ? "moments in the street" : "scenes";
+                if (uiBtn("Play it out for me##autoplay") || ImGui::IsKeyPressed(ImGuiKey_0, false)) autoAns = sim.defaultOption(g.decisions[0]);
+                uiRec("decision:auto");
+                if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s", "Your officer does what a trained man would, and the day goes on. Key: 0");
+                ImGui::SameLine();
+                std::string always = std::string("Always play ") + kindWord + " for me##autoall";
+                if (uiBtn(always.c_str())) { *askFlag = false; saveSettings(); autoAns = sim.defaultOption(g.decisions[0]); }
+                uiRec("decision:autoall");
+                if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s", "From now on these are played out without stopping the day. Turn them back on under Settings, Pace.");
+                if (autoAns >= 0) answerWith(autoAns);
             }
         }
         uiEndModal();

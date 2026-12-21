@@ -1197,6 +1197,48 @@ int main(int argc, char** argv) {
         check(s.g.game == 1 && s.g.west == 0, "a false traitor is proposed to Centre through Line KR");
         s.g.west = 0; s.g.game = 0;
     }
+    {   // the pace, and one click from a file
+        Sim::CareerOpts o;
+        o.start = TH_LONDON;
+        s.newCareer(81, "Petrov", o);
+        a.inGame = true;
+        s.g.decisions.clear();
+        bool w0 = a.cfg.walks, sc0 = a.cfg.scenes, st0 = a.cfg.streetChoices, r0 = a.cfg.dayReplay, cc0 = a.cfg.closeCalls;
+        a.setPace(2);
+        check(a.paceNow() == 2 && !a.cfg.walks && !a.cfg.scenes && !a.cfg.streetChoices, "Fast pace leaves the street to the officer");
+        a.setPace(1);
+        click("tab:Planner"); frames(2);
+        check(a.paceNow() == 1 && onScreen("Pace: Brisk###pace"), "the pace is one button on the Planner");
+        click("Pace: Brisk###pace"); frames(2);
+        check(a.paceNow() == 2, "and one click changes it");
+        a.cfg.walks = w0; a.cfg.scenes = sc0; a.cfg.streetChoices = st0; a.cfg.dayReplay = r0; a.cfg.closeCalls = cc0;
+        Person* who = nullptr; Person* ag = nullptr;
+        for (auto& p : s.g.persons) {
+            if (p.live() && p.handler == 0 && p.stage != AGENT && !who) who = &p;
+            if (p.stage == AGENT && p.handler == 0 && p.nextMeet >= s.g.day && !ag) ag = &p;
+        }
+        if (who) {
+            a.testSelectPerson(who->id);
+            click("tab:Contacts"); frames(2);
+            std::string lab = gx(who, s.quickMeetLabel(*who));
+            check(!lab.empty() && onScreen(lab), "a file offers the next thing to do with him: " + lab);
+            shot("71-contacts-quick");
+            click(lab); frames(2);
+            bool planned = false;
+            for (int d = s.g.day; d <= s.g.day + 7; d++) for (int b = 0; b < 3; b++) { Order q = s.order(d, b); if (s.isSet(d, b) && q.person == who->id) planned = true; }
+            check(planned, "one click puts it in the Planner: " + a.testNote());
+            if (onScreen("OK##note")) click("OK##note");
+            std::string again = s.quickMeet(who->id);
+            check(again.find("already") != std::string::npos, "and it is not planned twice: " + again);
+        }
+        if (ag) {
+            std::string r = s.quickMeet(ag->id);
+            bool ready = false;
+            for (int b = 0; b < 3; b++) { Order q = s.order(ag->nextMeet, b); if (q.person == ag->id && q.type == O_MEET_CLAN && (q.pay || q.film || q.camera || q.train || q.present || q.collect)) ready = true; }
+            check(ready, "an agent's next meeting is prepared in one click: " + r);
+        }
+        a.testClearNote();
+    }
     // ---- scenarios: one operation, a few months, a score
     for (int k = 1; k < N_SCENARIO; k++) {
         Sim::CareerOpts o;
@@ -2882,6 +2924,7 @@ int main(int argc, char** argv) {
         }
         frames(30);
         check(onScreen("drop:go") && onScreen("decision:0"), "the drop is a scene: do it now, or walk on");
+        check(onScreen("decision:auto") && onScreen("decision:autoall"), "a played scene can be left to the officer: once, or always");
         check(audio::moodPlaying() == "mood_climax", "the music rises at the drop: " + audio::moodPlaying());
         shot("66-drop");
         s.g.decisions.clear();
@@ -2932,6 +2975,16 @@ int main(int argc, char** argv) {
             int res = a.walk.result;
             click("walk:continue"); frames(3);
             check(s.g.day == day0 + 1 && (res == 1 || res == 2), fstr("the walk's result goes back to the day (%d), and the day is played (day %d -> %d, phase %d, decisions %d)", res, day0, s.g.day, (int)s.g.phase, (int)s.g.decisions.size()) + (s.g.decisions.empty() ? std::string() : " " + s.g.decisions[0].title + " kind " + std::to_string(s.g.decisions[0].kind)));
+            while (!s.g.decisions.empty()) s.g.decisions.clear();
+            frames(2);
+            // the same walk, left to the officer with one click
+            d.id = s.g.nextId++;
+            s.g.decisions.push_back(d);
+            int day1 = s.g.day;
+            frames(4);
+            check(onScreen("decision:auto"), "the walk can be played out for you");
+            click("decision:auto"); frames(3);
+            check(s.g.day == day1 + 1, fstr("'Play it out for me' plays the day on (day %d -> %d)", day1, s.g.day));
             while (!s.g.decisions.empty()) s.g.decisions.clear();
             frames(2);
         }

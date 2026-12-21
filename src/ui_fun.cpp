@@ -144,6 +144,12 @@ void App::replayWindow() {
     ImGui::SameLine();
     if (uiPrimary("Close##replay", ImVec2(120 * S, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
     uiRec("Close##replay");
+    ImGui::SameLine();
+    {
+        bool every = cfg.dayReplay;
+        if (uiCheckbox("Open this by itself after each day##replayauto", &every)) { cfg.dayReplay = every; saveSettings(); }
+        if (ImGui::IsItemHovered() && cfg.tooltips) ImGui::SetTooltip("%s", "Untick and the day on the map waits in the Daily report until you ask for it.");
+    }
     (void)g;
     uiEndModal();
 }

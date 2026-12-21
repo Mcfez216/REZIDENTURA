@@ -125,6 +125,15 @@ static const std::unordered_map<std::string, const char*>& dict() {
         {"THE DESK: THREE CASES FROM OTHER STATIONS", "ЗА СТОЛОМ: ТРИ ДЕЛА ИЗ ДРУГИХ РЕЗИДЕНТУР"}, {"THE MEMORANDUM", "ЗАПИСКА"}, {"THE CODEBOOK", "КОДОВАЯ ТАБЛИЦА"},
         {"Heard", "Принято"}, {"Pad sheet", "Лист блокнота"}, {"Your working", "Расчёт"},
         {"A decision", "Решение"}, {"Note", "Записка"}, {"Writing it up", "Отчёт в Центр"}, {"The week's newspaper", "Газета недели"}, {"Save to a file", "Сохранить в файл"},
+        // the pace and one-click actions
+        {"Play it out for me", "Пусть решит офицер"}, {"Always play walks for me", "Прогулки всегда без меня"},
+        {"Always play scenes for me", "Сцены всегда без меня"}, {"Always play moments in the street for me", "Улицу всегда без меня"},
+        {"Pace", "Темп"}, {"Story", "Сюжет"}, {"Brisk", "Бодро"}, {"Fast", "Быстро"},
+        {"Pace: Story", "Темп: сюжет"}, {"Pace: Brisk", "Темп: бодро"}, {"Pace: Fast", "Темп: быстро"}, {"Pace: your own", "Темп: свой"},
+        {"Plan a lunch with him", "Назначить обед"}, {"Plan a lunch with her", "Назначить обед"}, {"Plan the approach", "Назначить вербовочную беседу"},
+        {"Prepare his next meeting", "Подготовить следующую встречу"}, {"Prepare her next meeting", "Подготовить следующую встречу"},
+        {"Open this by itself after each day", "Показывать после каждого дня"},
+        {"Right-click for what can be done with him at once.", "Правый щелчок: что можно сделать сразу."},
         // the course, simple mode, WHAT NOW? (version 1.7 refinements)
         {"What now?", "Что теперь?"}, {"one click does it", "всё одним щелчком"}, {"Do it", "Сделать"}, {"Show me", "Показать"},
         {"Play to the next moment  >>", "Играть до следующего события  >>"}, {"Run on to the next moment  >>", "Дальше до следующего события  >>"},

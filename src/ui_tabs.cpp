@@ -541,6 +541,12 @@ void App::tabPlanner() {
         }
         if (!sim.training() && fl.btn("Book a countersurveillance team")) note = sim.requestCS(day);
         if (!sim.training()) {
+            static const char* const PACE[4] = {"Pace: your own###pace", "Pace: Story###pace", "Pace: Brisk###pace", "Pace: Fast###pace"};
+            int pn = paceNow();
+            if (fl.btn(PACE[pn + 1])) setPace(pn < 0 ? 1 : (pn + 1) % 3);
+            if (ImGui::IsItemHovered() && cfg.tooltips)
+                ImGui::SetTooltip("%s", "How much of the street you play by hand (click to change):\nStory: you walk to every meeting, play the scenes, decide in the street, see each day on the map.\n"
+                                        "Brisk: the scenes and the street decisions, without the walks and the daily map.\nFast: your officer plays all of it; you plan and decide.");
             if (fl.btn(g.deputy ? "Deputy: ON###deputy" : "Deputy: OFF###deputy")) {
                 g.deputy = !g.deputy;
                 if (g.deputy) { g.deputyDay = -1; sim.deputyPlan(); note = sim.deputyLog.empty() ? "Your deputy will put the routine in order each morning." : sim.deputyLog; }
@@ -859,7 +865,24 @@ void App::tabContacts() {
                     if (uiSelectable(p.full().c_str(), selPerson == p.id, ImGuiSelectableFlags_SpanAllColumns, ImVec2(0, ImGui::GetTextLineHeight() * 1.5f))) selPerson = p.id;
                     ImGui::PopStyleColor();
                     uiRec("person:" + p.name);
-                    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s, %s", p.job.c_str(), p.employer.c_str());
+                    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s, %s\n\n%s", p.job.c_str(), p.employer.c_str(), tr("Right-click for what can be done with him at once."));
+                    if (ImGui::BeginPopupContextItem("##rowacts")) {      // the usual things, straight from the card index
+                        selPerson = p.id;
+                        int pid = p.id;
+                        std::string q = sim.quickMeetLabel(p);
+                        if (!q.empty() && uiSelectable(gx(&p, q).c_str(), false, 0, ImVec2(260 * S, 0))) {
+                            for (int d = g.day; d <= g.day + 7; d++) for (int k = 0; k < 3; k++) rememberForUndo(d, k);
+                            note = sim.quickMeet(pid);
+                        }
+                        uiRec("rowact:meet");
+                        if (p.stage == AGENT && p.live() && uiSelectable(p.handler ? "Instruct..." : "Radio instruction...", false, 0, ImVec2(260 * S, 0))) {
+                            instrPerson = pid; instrTempo = -1; instrReq = -2; instrCallout = false; openInstr = true;
+                        }
+                        if (p.live() && p.stage != AGENT && p.sanction == 0 && uiSelectable("Propose recruitment (sanction)", false, 0, ImVec2(260 * S, 0))) note = sim.requestSanction(p);
+                        if (p.live() && uiSelectable("Request trace", false, 0, ImVec2(260 * S, 0))) note = sim.requestTrace(p);
+                        if (uiSelectable(p.note.empty() ? "Add a note" : "Edit note", false, 0, ImVec2(260 * S, 0))) notePerson = pid;
+                        ImGui::EndPopup();
+                    }
                     ImGui::PopID();
                     cell(STAGE_LABEL[p.stage]);
                     cell(SECTOR_SHORT[p.sector]);
@@ -875,6 +898,10 @@ void App::tabContacts() {
             struct Act { std::string label; bool main; std::function<void()> go; };
             std::vector<Act> acts;
             int id = sel->id;
+            {   // the next thing to do with him, in one click: it goes straight into the Planner
+                std::string q = sim.quickMeetLabel(*sel);
+                if (!q.empty()) acts.push_back({gx(sel, q), true, [this, id] { for (int d = sim.g.day; d <= sim.g.day + 7; d++) for (int k = 0; k < 3; k++) rememberForUndo(d, k); note = sim.quickMeet(id); }});
+            }
             if (sel->stage == AGENT) acts.push_back({sel->handler ? "Instruct..." : "Radio instruction...", true, [this, id] { instrPerson = id; instrTempo = -1; instrReq = -2; instrCallout = false; openInstr = true; }});
             if (sel->live()) {
                 acts.push_back({"Request trace", sel->stage != AGENT, [this, id] { if (Person* q = sim.person(id)) note = sim.requestTrace(*q); }});
